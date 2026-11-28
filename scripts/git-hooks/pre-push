@@ -14,6 +14,25 @@ for previous in "$here/pre-push.before-openh2o" "$(git config --global core.hook
   fi
 done
 top=$(git rev-parse --show-toplevel) || exit 1
+# Lint first, as the lint job in .github/workflows/tests.yml runs it and at the ruff version it
+# pins, so an unused import is refused here rather than turning the run on main red. It reads the
+# working folder, so an uncommitted edit counts too. With neither that ruff nor uvx on this
+# computer the push goes on with a notice, and the lint job still runs on GitHub.
+ruff_pin=$(sed -n 's/.*pip install ruff==\([0-9.]*\).*/\1/p' "$top/.github/workflows/tests.yml" | head -1)
+ruff_cmd=""
+if [ -n "$ruff_pin" ] && [ "$(ruff --version 2>/dev/null)" = "ruff $ruff_pin" ]; then
+  ruff_cmd="ruff"
+elif [ -n "$ruff_pin" ] && command -v uvx >/dev/null 2>&1; then
+  ruff_cmd="uvx --quiet ruff@$ruff_pin"
+fi
+if [ -n "$ruff_cmd" ]; then
+  (cd "$top" && $ruff_cmd check --quiet .) || {
+    echo "pre-push: ruff found the problems above. Fix them in a new commit, then push again." >&2
+    exit 1
+  }
+else
+  echo "pre-push: ruff ${ruff_pin:-(no pinned version found)} is not on this computer, so the lint check was skipped." >&2
+fi
 python3 -I "$top/scripts/test_reasons.py" check --repo "$top"
 status=$?
 case $status in

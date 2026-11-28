@@ -24,7 +24,10 @@ fi
 target=$(cd "$top" && git rev-parse --git-path hooks)
 case "$target" in /*) ;; *) target="$top/$target" ;; esac
 for name in commit-msg pre-push; do
-  if [ -e "$target/$name" ] && ! cmp -s "$target/$name" "$top/scripts/git-hooks/$name"; then
+  # An earlier copy of this repository's own hook is replaced, never kept beside it: kept, it
+  # would run first on every push and repeat its checks.
+  if [ -e "$target/$name" ] && ! cmp -s "$target/$name" "$top/scripts/git-hooks/$name" \
+     && ! grep -q 'Installed by `make hooks`' "$target/$name"; then
     [ -e "$target/$name.before-openh2o" ] || mv "$target/$name" "$target/$name.before-openh2o"
   fi
   rm -f "$target/$name"
