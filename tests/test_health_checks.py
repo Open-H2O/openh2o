@@ -11,6 +11,7 @@ logged against the dashboard.
 """
 
 import json
+from collections import namedtuple
 from datetime import timedelta
 from decimal import Decimal
 
@@ -37,6 +38,9 @@ from health.checks import (
     run_all_checks,
 )
 from health.models import HealthCheckResult
+
+# shutil.disk_usage's answer, for a stand-in disk.
+_DiskUsage = namedtuple("_DiskUsage", "total used free")
 
 
 # "skipped" joined the vocabulary in Phase 91 (ISS-087): a check whose module is
@@ -92,10 +96,23 @@ class TestCheckDisk:
         result = check_disk()
         assert result["status"] in VALID_STATUSES
 
-    def test_status_green_in_test_environment(self):
-        """Disk usage should be well under 90% in a fresh test environment."""
-        result = check_disk()
-        assert result["status"] == "green"
+    @pytest.mark.parametrize(
+        "pct_used, expected",
+        [(50, "green"), (80, "green"), (85, "yellow"), (90, "yellow"), (95, "red")],
+    )
+    def test_status_follows_the_percent_used(self, monkeypatch, pct_used, expected):
+        """The status is read from a stand-in disk, not the machine the suite runs on,
+        whose fullness says nothing about the check (a CI runner's disk was once over 80%)."""
+        import health.checks as checks
+
+        total = 100 * 1024**3
+        used = pct_used * 1024**3
+        monkeypatch.setattr(
+            checks.shutil,
+            "disk_usage",
+            lambda path: _DiskUsage(total=total, used=used, free=total - used),
+        )
+        assert check_disk()["status"] == expected
 
     def test_details_contains_base_dir(self):
         result = check_disk()
