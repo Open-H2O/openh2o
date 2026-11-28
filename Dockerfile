@@ -46,8 +46,26 @@ RUN pip install --no-cache-dir --require-hashes -r requirements.lock
 # exists. `uname -m` reflects the platform the build actually runs on,
 # so no build arg is required. `curl -f` makes a failed download fail the build
 # instead of silently saving an HTML error page as the "binary".
+#
+# The version is pinned and each binary's SHA-256 is checked, so the CSS changes
+# only when this file does, and a replaced file on the download address fails the
+# build instead of running in it. The sums are the release's own sha256sums.txt.
+# To upgrade: set the version, take both linux sums from that release's
+# sha256sums.txt, rebuild, and diff static/css/output.css. `--retry` rides out a
+# short outage of the download address, which once failed every build for twelve
+# minutes.
+ARG TAILWIND_VERSION=v4.3.5
+ARG TAILWIND_SHA256_X64=e47695cee3f0d90623a91f3939b08bdee610eb5ad99340adff9d4145b284d6cc
+ARG TAILWIND_SHA256_ARM64=ffcd0d21dbd7c605dc12743ff0c0b47debc963c86b399674084c1c8f2c96ecad
 RUN tw_arch="$(uname -m | sed -e 's/x86_64/x64/' -e 's/aarch64/arm64/')" \
-    && curl -sfLO "https://github.com/tailwindlabs/tailwindcss/releases/latest/download/tailwindcss-linux-$tw_arch" \
+    && case "$tw_arch" in \
+         x64) tw_sum="$TAILWIND_SHA256_X64" ;; \
+         arm64) tw_sum="$TAILWIND_SHA256_ARM64" ;; \
+         *) echo "no Tailwind binary for $tw_arch" >&2; exit 1 ;; \
+       esac \
+    && curl -sfLO --retry 5 --retry-delay 10 --retry-all-errors \
+         "https://github.com/tailwindlabs/tailwindcss/releases/download/$TAILWIND_VERSION/tailwindcss-linux-$tw_arch" \
+    && echo "$tw_sum  tailwindcss-linux-$tw_arch" | sha256sum -c - \
     && mv "tailwindcss-linux-$tw_arch" tailwindcss \
     && chmod +x tailwindcss
 
