@@ -215,9 +215,9 @@
       "reason": "Unchanged at 1824 by Plan 153.2-01 (2026-11-14): every one of the 76 use areas x 24 months is now recorded from its OpenET fields (data/merced/openet_fields.json), each field's crop ET over its acres inside the use area, over the use area's acres, received 2026-11-14. Before that: MOVED 1717 -> 1824 by Plan 153-06 (2026-11-12), read off a candidate built from the working tree: 76 use areas x 24 months (Oct 2024 to Sep 2026), every one recorded. The 107 months Earth Engine had no figure for (61 in December 2025, 46 in January 2026) carry the figure OpenET's own service sent, received 2026-11-12; nothing is filled in by OpenH2O. Before that: OpenET's crop ET recorded once per use area and month by load_openet_fixture, at the figure and the day the file says it was received (2026-11-12). MOVED 1824 -> 1717 by Plan 153-05, read off a candidate built from the working tree: 76 use areas x 24 months (Oct 2024 to Sep 2026), less the 107 use-area months OpenET sent no crop ET for (61 in December 2025, 46 in January 2026). Those months have no record and are never filled in."
     },
     "datasync.OpenETField": {
-      "expected": 78,
+      "expected": 8844,
       "tolerance": 0,
-      "reason": "MOVED 0 -> 78 by Plan 153.2-01 (2026-11-14): the OpenET fields that overlap the 76 use areas, loaded from data/merced/openet_fields.json (received 2026-11-14 from OpenET's field list). Each carries OpenET's number and its acres; no outline (the demonstration carries none)."
+      "reason": "MOVED 78 -> 8844 (2026-12-01): the 78 OpenET fields that overlap the 76 use areas (data/merced/openet_fields.json, received 2026-11-14), plus 8,766 more inside or crossing the Merced Subbasin's boundary that overlap no use area (data/merced/openet_fields_whole_area.json.gz, received 2026-12-01 by a --whole-area run of OpenET's field list), for the Map page's crop ET layer. The 8,766 carry OpenET's outline and acres and are marked whole_area_only. Before: 0 -> 78 by Plan 153.2-01 (2026-11-14)."
     },
     "datasync.OpenETFieldShare": {
       "expected": 84,
@@ -225,9 +225,9 @@
       "reason": "MOVED 0 -> 84 by Plan 153.2-01 (2026-11-14): each use area's acres inside each OpenET field, measured from OpenET's outlines in EPSG 3310 after repair: 69 use areas overlap one field, 6 two and one three (69 + 12 + 3 = 84)."
     },
     "datasync.OpenETFieldMonth": {
-      "expected": 1872,
+      "expected": 212256,
       "tolerance": 0,
-      "reason": "MOVED 0 -> 1872 by Plan 153.2-01 (2026-11-14): 78 OpenET fields x 24 months (Oct 2024 to Sep 2026), crop ET and rain exactly as OpenET's field list sent them, received 2026-11-14. Every field has both figures for every month."
+      "reason": "MOVED 1872 -> 212256 (2026-12-01): 8,844 OpenET fields x 24 months (Oct 2024 to Sep 2026), crop ET and rain exactly as OpenET's field list sent them; the use areas' 78 fields (1,872, received 2026-11-14) and the whole area's 8,766 (210,384, received 2026-12-01). Every field has both figures for every month. Before: 0 -> 1872 by Plan 153.2-01 (2026-11-14)."
     },
     "datasync.OpenETFieldMonthEvent": {
       "expected": 0,

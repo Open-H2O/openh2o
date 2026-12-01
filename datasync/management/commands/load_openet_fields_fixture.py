@@ -10,6 +10,11 @@ stored as the field's geometry (a polygon is kept as a one-part multipolygon); a
 file gives no outline keeps none. The shares are stored as the file states them and are not
 worked out again from the outlines.
 
+A second file (``data/merced/openet_fields_whole_area.json.gz``, gzipped) holds every other
+OpenET field inside the demonstration's boundary, the Map page's crop ET layer: no shares, and
+each field marked ``whole_area_only`` as a ``--whole-area`` lookup listed it. A file is read as
+gzip when its first bytes say so.
+
 **Every row must say when it was received.** A field or month without a received day, a
 month received before it ended, an overlap naming a use area this database does not have,
 or an overlap or month naming a field the file does not list, is refused with nothing
@@ -25,6 +30,7 @@ Usage:
 """
 
 import datetime as dt
+import gzip
 import json
 from decimal import Decimal
 from pathlib import Path
@@ -109,7 +115,11 @@ class Command(BaseCommand):
         fixture = Path(options["fixture"])
         if not fixture.exists():
             raise CommandError(f"File not found: {fixture}")
-        payload = json.loads(fixture.read_text())
+        raw = fixture.read_bytes()
+        # The whole area's file is gzipped (it is tens of megabytes as text); read by its first bytes.
+        if raw[:2] == b"\x1f\x8b":
+            raw = gzip.decompress(raw)
+        payload = json.loads(raw)
 
         # --- Every row checked first. Nothing below this block writes. ---
         problems = _problems(payload)
@@ -133,17 +143,27 @@ class Command(BaseCommand):
             )
 
         with transaction.atomic():
-            fields = {}
+            # A row the database holds already is updated; the rest are written in bulk, since the
+            # whole area's file holds thousands of fields and hundreds of thousands of months.
+            held = OpenETField.objects.in_bulk([row["field_id"] for row in payload["fields"]], field_name="field_id")
+            fields, new_fields = {}, []
             for row in payload["fields"]:
-                field, _ = OpenETField.objects.update_or_create(
-                    field_id=row["field_id"],
-                    defaults={
-                        "area_acres": _depth(row.get("area_acres")),
-                        "geometry": _outline(row.get("outline")),
-                        "received_on": _day(row["received_on"]),
-                    },
-                )
+                values = {
+                    "area_acres": _depth(row.get("area_acres")),
+                    "geometry": _outline(row.get("outline")),
+                    "received_on": _day(row["received_on"]),
+                    "whole_area_only": row.get("whole_area_only") is True,
+                }
+                field = held.get(row["field_id"])
+                if field is None:
+                    field = OpenETField(field_id=row["field_id"], **values)
+                    new_fields.append(field)
+                else:
+                    for name, value in values.items():
+                        setattr(field, name, value)
+                    field.save()
                 fields[row["field_id"]] = field
+            OpenETField.objects.bulk_create(new_fields, batch_size=1000)
             for row in payload["shares"]:
                 OpenETFieldShare.objects.update_or_create(
                     parcel=parcels[row["parcel_number"]],
@@ -151,18 +171,28 @@ class Command(BaseCommand):
                     defaults={"overlap_acres": Decimal(str(row["overlap_acres"]))},
                 )
             months = set()
+            held_months = {
+                (stored.field_id, stored.month): stored
+                for stored in OpenETFieldMonth.objects.filter(field__in=[f.pk for f in held.values()])
+            }
+            new_months = []
             for row in payload["months"]:
                 first = crop_et.month_first(str(row["month"]))
-                OpenETFieldMonth.objects.update_or_create(
-                    field=fields[row["field_id"]],
-                    month=first,
-                    defaults={
-                        "et_mm": _depth(row.get("et_mm")),
-                        "pr_mm": _depth(row.get("pr_mm")),
-                        "received_on": _day(row["received_on"]),
-                    },
-                )
+                field = fields[row["field_id"]]
+                values = {
+                    "et_mm": _depth(row.get("et_mm")),
+                    "pr_mm": _depth(row.get("pr_mm")),
+                    "received_on": _day(row["received_on"]),
+                }
+                stored = held_months.get((field.pk, first))
+                if stored is None:
+                    new_months.append(OpenETFieldMonth(field=field, month=first, **values))
+                else:
+                    for name, value in values.items():
+                        setattr(stored, name, value)
+                    stored.save()
                 months.add(crop_et.month_text(first))
+            OpenETFieldMonth.objects.bulk_create(new_months, batch_size=2000)
             recorded = 0
             for parcel in sorted(parcels.values(), key=lambda p: p.parcel_number):
                 recorded += len(crop_et.record_received_months(parcel, months))

@@ -94,6 +94,9 @@ STEPS = [
     ("load_station_fixture", ["--fixture", str(_DATA / "merced" / "stations.json")]),
     ("load_reading_fixture", ["--fixture", str(_DATA / "merced" / "readings.json")]),
     ("load_openet_fields_fixture", ["--fixture", str(_DATA / "merced" / "openet_fields.json")]),
+    # Every other OpenET field in the boundary, for the Map page's crop ET layer. These fields
+    # overlap no use area, so they hold no share and move no figure.
+    ("load_openet_fields_fixture", ["--fixture", str(_DATA / "merced" / "openet_fields_whole_area.json.gz")]),
     ("seed_calculation_plan", []),
     # Both water years in one invocation: the command rebuilds the ledger on
     # each run, so a second invocation would wipe the first year's rows.
