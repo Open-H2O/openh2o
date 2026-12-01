@@ -21,7 +21,6 @@ at once. A refused request keeps its row, counts nothing, and raises :class:`Ope
 with OpenET's own words.
 """
 
-import csv
 import gzip
 import io
 import json
@@ -262,7 +261,12 @@ def _depth(text):
 
 
 def figures(ids, start, end):
-    """``[(field number, first of the month, crop ET mm, rain mm)]``, sorted, values read as text."""
+    """``[(field number, first of the month, crop ET mm, rain mm)]``, sorted, values read as text.
+
+    Asked in JSON: OpenET refuses a large extraction in CSV (HTTP 413, "For large extractions
+    choose file_format=JSON"), and its JSON answer is one object a row with the CSV's columns.
+    Each depth is parsed straight to a Decimal, so it keeps the digits OpenET sent.
+    """
     values = {}
     for batch in _batches(ids):
         body = {
@@ -271,10 +275,11 @@ def figures(ids, start, end):
             "field_ids": batch,
             "models": ["ensemble"],
             "variables": ["et", "pr"],
-            "file_format": "csv",
+            "file_format": "json",
         }
         answer = _post("figures", FIGURES_PATH, body, len(batch))
-        for line in csv.DictReader(io.StringIO(answer.decode("utf-8-sig"))):
+        rows = json.loads(answer.decode("utf-8-sig"), parse_float=Decimal, parse_int=Decimal)
+        for line in rows if isinstance(rows, list) else []:
             variable = _COLLECTIONS.get((line.get("collection") or "").strip())
             if variable is None:
                 continue
