@@ -441,6 +441,16 @@ class MadeUpOpenET:
             for i in body["field_ids"]:
                 rows.append(["2025-07-01", i, "ensemble_et", "111.111"])
                 rows.append(["2025-07-01", i, "gridmet_pr", "2.222"])
+            if str(body.get("file_format", "")).lower() == "json":
+                # Shaped like OpenET's JSON answer of 2026-12-01: one object a row, the depth a number.
+                text = "[" + ",".join(
+                    f'{{"time": "{t}", "field_id": {f}, "collection": "{c}", "value_mm": {v}}}'
+                    for t, f, c, v in rows
+                ) + "]"
+                return _response(200, text.encode(), "application/json")
+            # OpenET refuses a large extraction in CSV (2026-12-01, HTTP 413).
+            if len(body["field_ids"]) > 1:
+                return _response(413, {"detail": "For large extractions choose file_format=JSON for compressed output."})
             return _response(200, _figures_csv(rows), "text/csv; charset=utf-8")
         return _response(404, {"detail": "Not Found"})
 
@@ -484,7 +494,7 @@ def test_outlines_send_integers_and_read_the_outlines(openet_key, no_wait):
     assert got[MADE_UP_A].geom_type in ("Polygon", "MultiPolygon")
 
 
-def test_figures_ask_for_monthly_crop_et_and_rain_and_read_the_csv(openet_key, no_wait):
+def test_figures_ask_for_monthly_crop_et_and_rain_and_read_the_json(openet_key, no_wait):
     from datasync import field_list
 
     service = MadeUpOpenET()
@@ -495,10 +505,26 @@ def test_figures_ask_for_monthly_crop_et_and_rain_and_read_the_csv(openet_key, n
     assert body["interval"] == "monthly"
     assert body["models"] == ["ensemble"]
     assert sorted(body["variables"]) == ["et", "pr"]
-    assert body["file_format"].lower() == "csv"
+    assert body["file_format"].lower() == "json"
     assert body["field_ids"] == [MADE_UP_A]
     assert body["date_range"] == ["2025-07-01", "2025-07-31"]
     assert list(rows) == [(MADE_UP_A, JULY_1, D("111.111"), D("2.222"))]
+
+
+def test_a_large_figures_request_is_answered_and_read_exactly(openet_key, no_wait, settings):
+    """OpenET refuses a large extraction in CSV (HTTP 413, 2026-12-01: 399 fields, 24 months); asked
+    in JSON it answers, and every depth is read as the text OpenET sent, never through a float."""
+    from datasync import field_list
+
+    settings.OPENET_FIELDS_PER_REQUEST = 399
+    made_up = list(range(99000000001, 99000000400))  # 399 made-up numbers
+    service = MadeUpOpenET()
+    with mock.patch("requests.request", side_effect=service):
+        rows = field_list.figures(made_up, dt.date(2025, 7, 1), dt.date(2025, 7, 31))
+    assert len(service.paid("/geodatabase/timeseries")) == 1
+    assert len(rows) == 399
+    assert {(et, pr) for _n, _m, et, pr in rows} == {(D("111.111"), D("2.222"))}
+    assert all(str(et) == "111.111" for _n, _m, et, _pr in rows)
 
 
 def test_a_request_never_carries_more_field_numbers_than_the_account_allows(openet_key, no_wait, settings):
@@ -1118,6 +1144,50 @@ def test_a_field_with_no_outline_in_the_file_loads_with_none(tmp_path):
     path = _fields_file(tmp_path, None)
     call_command("load_openet_fields_fixture", "--fixture", str(path), stdout=io.StringIO())
     assert OpenETField.objects.get(field_id=MADE_UP_A).geometry is None
+
+
+def _whole_area_file(tmp_path, whole_area_only):
+    """A made-up whole-area file, gzipped: one made-up field in no use area, with one month."""
+    field = {"field_id": MADE_UP_A, "area_acres": "10.00", "received_on": "2025-12-01",
+             "outline": {"type": "Polygon", "coordinates": [MADE_UP_RING]}}
+    if whole_area_only is not None:
+        field["whole_area_only"] = whole_area_only
+    payload = {
+        "meta": {"source": "made up for this test"},
+        "fields": [field],
+        "shares": [],
+        "months": [{"field_id": MADE_UP_A, "month": "2025-10", "et_mm": "30.48", "pr_mm": "1.0",
+                    "received_on": "2025-12-01"}],
+    }
+    path = tmp_path / "made_up_whole_area.json.gz"
+    path.write_bytes(gzip.compress(json.dumps(payload).encode()))
+    return path
+
+
+def test_the_fields_load_reads_a_gzipped_file(tmp_path):
+    from datasync.models import OpenETField, OpenETFieldMonth
+
+    path = _whole_area_file(tmp_path, True)
+    call_command("load_openet_fields_fixture", "--fixture", str(path), stdout=io.StringIO())
+    field = OpenETField.objects.get(field_id=MADE_UP_A)
+    assert field.geometry.geom_type == "MultiPolygon"
+    assert OpenETFieldMonth.objects.get(field=field).et_mm == D("30.48")
+
+
+def test_the_fields_load_keeps_a_whole_area_mark(tmp_path):
+    from datasync.models import OpenETField
+
+    path = _whole_area_file(tmp_path, True)
+    call_command("load_openet_fields_fixture", "--fixture", str(path), stdout=io.StringIO())
+    assert OpenETField.objects.get(field_id=MADE_UP_A).whole_area_only is True
+
+
+def test_a_field_with_no_whole_area_mark_in_the_file_loads_unmarked(tmp_path):
+    from datasync.models import OpenETField
+
+    path = _whole_area_file(tmp_path, None)
+    call_command("load_openet_fields_fixture", "--fixture", str(path), stdout=io.StringIO())
+    assert OpenETField.objects.get(field_id=MADE_UP_A).whole_area_only is False
 
 
 # ---------------------------------------------------------------- the run stamps its fields

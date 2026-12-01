@@ -130,10 +130,19 @@ EXPECTED_STEPS = [
     "load_station_fixture",
     "load_reading_fixture",
     "load_openet_fields_fixture",
+    "load_openet_fields_fixture",
     "seed_calculation_plan",
     "refresh_merced_accounting",
     "seed_merced_measurements",
 ]
+
+
+def test_the_demonstration_loads_the_whole_areas_fields_after_the_use_areas_fields():
+    """The second fields load is the file of every OpenET field in the boundary that no use area
+    overlaps (the Map page's crop ET layer); it holds no use area's share, so no figure moves."""
+    loads = [args for name, args in demo.STEPS if name == "load_openet_fields_fixture"]
+    assert [Path(a[1]).name for a in loads] == ["openet_fields.json", "openet_fields_whole_area.json.gz"]
+    assert all(Path(a[1]).is_file() for a in loads)
 
 
 def test_the_steps_are_the_sequence_the_build_runs():
