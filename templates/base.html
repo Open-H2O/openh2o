@@ -237,14 +237,23 @@
     </script>
 
     <script>
-    // HTMX loading bar
+    // HTMX loading bar. A block that polls itself (hx-trigger "every 3s": a calculation or a
+    // finalize while it runs) shows its own spinner, so its polls leave the bar alone; before,
+    // the bar swept across the top of the page every 3 seconds for the whole run.
     (function() {
         var bar = document.getElementById('loading-bar');
-        document.body.addEventListener('htmx:beforeRequest', function() {
+        function polls(evt) {
+            var elt = evt.detail && evt.detail.elt;
+            var trigger = elt && elt.getAttribute && elt.getAttribute('hx-trigger');
+            return !!trigger && trigger.indexOf('every ') !== -1;
+        }
+        document.body.addEventListener('htmx:beforeRequest', function(evt) {
+            if (polls(evt)) { return; }
             bar.style.transition = 'transform 0.4s cubic-bezier(0.4, 0, 0.2, 1)';
             bar.style.transform = 'scaleX(0.7)';
         });
-        document.body.addEventListener('htmx:afterRequest', function() {
+        document.body.addEventListener('htmx:afterRequest', function(evt) {
+            if (polls(evt)) { return; }
             bar.style.transform = 'scaleX(1)';
             setTimeout(function() {
                 bar.style.transition = 'none';

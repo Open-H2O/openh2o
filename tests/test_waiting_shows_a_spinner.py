@@ -59,6 +59,6 @@ def test_the_loading_bar_leaves_out_a_request_that_polls():
     """The bar's handler asks whether the element that sent the request polls (an
     hx-trigger of "every ...") and does nothing for it."""
     source = BASE.read_text()
-    handler = source[source.index("htmx:beforeRequest"):source.index("// Toast notification system")]
+    handler = source[source.index("// HTMX loading bar"):source.index("// Toast notification system")]
     assert "hx-trigger" in handler
     assert "every " in handler

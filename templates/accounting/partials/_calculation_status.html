@@ -10,9 +10,9 @@
   {% if not calculation %}
   <p class="text-secondary text-base m-0">OpenH2O has no record of when this water year was last calculated.</p>
   {% elif calculation.status == "queued" %}
-  <p class="text-base m-0">Waiting to start.</p>
+  <div class="row-start"><span class="spinner-sm" aria-hidden="true"></span><p class="text-base m-0">Waiting to start.</p></div>
   {% elif calculation.status == "running" %}
-  <p class="text-base m-0">Running since {{ calculation.started_at|time:"g:i A" }}{% if calculation_month_total %}, month {{ calculation_month_number }} of {{ calculation_month_total }}{% endif %}.</p>
+  <div class="row-start"><span class="spinner-sm" aria-hidden="true"></span><p class="text-base m-0">Running since {{ calculation.started_at|time:"g:i A" }}{% if calculation_month_total %}, month {{ calculation_month_number }} of {{ calculation_month_total }}{% endif %}.</p></div>
   {% else %}
   <div class="mb-sm"><span class="badge badge-pill {{ calculation_badge_class }}">{{ calculation_badge_text }}</span></div>
   <p class="text-base m-0">{{ calculation.outcome }}</p>
