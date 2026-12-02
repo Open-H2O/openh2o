@@ -1465,6 +1465,12 @@ def canal_water_by_month(pod: PointOfDiversion) -> list[dict[str, Any]]:
         ordered.append(groups[None])
 
     _add_group_totals(ordered)
+    # A canal point shows its loss columns in every year. A point straight to
+    # use shows them only in a year that still holds losses, such as a
+    # finalized year calculated while the point was a canal point, so the
+    # columns on the page always add up to the headgate figure.
+    for group in ordered:
+        group["totals"]["shows_losses"] = pod.has_canal or bool(group["totals"]["losses"])
     if ordered and not any(g["is_open"] for g in ordered):
         ordered[0]["is_open"] = True  # nothing open: the newest year still opens
     return ordered
