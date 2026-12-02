@@ -1052,10 +1052,11 @@ html { color-scheme: dark; }
     gap: var(--space-lg);
     min-width: 0;
 }
-.page-grid-account-stack > .page-grid-account-balance > .budget-panel {
-    flex: 0 0 auto;
-}
-.page-grid-account-stack > .page-grid-account-stack-fill {
+/* The balance card takes what the column has left over the history, and its
+   panel seats its figures in the middle of it (the base rule above): a table
+   stretched over the slack ended on about 100px of empty card (both page
+   readers, 2026-12-01), a panel a little roomier does not. */
+.page-grid-account-stack > .page-grid-account-balance {
     flex: 1 1 auto;
 }
 /* The account's use-area map sits on row 2: under
@@ -5573,6 +5574,27 @@ details[open] > summary .disclosure-mark {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
     gap: var(--space-lg);
+}
+/* The panel takes the height the information card leaves the Allocation vs.
+   use card, its figures in the middle, so the table ends on the card's foot
+   instead of over a band of blank card (both page readers, 2026-12-01). */
+.page-grid-account-balance > .zone-budget-results {
+    flex: 1 1 auto;
+}
+.zone-budget-results > .budget-panel {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+/* Three choices, one a line, each the widest one's width: in a row they
+   wrapped two and one at a zone card's width (both page readers). */
+.choice-stack {
+    display: inline-grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-xs);
+}
+.choice-stack > .btn-xs {
+    width: 100%;
 }
 
 /* -- Screen-reader-only utility (a11y) ------------------------------------ */
