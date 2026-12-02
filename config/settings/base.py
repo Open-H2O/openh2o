@@ -422,7 +422,9 @@ OPENET_MONTHLY_BUDGET = int(os.environ.get("OPENET_MONTHLY_BUDGET", "100"))
 
 # Field numbers OpenET takes in one request. 100 is OpenET's published first
 # tier; an account linked to a Google Cloud project gets 400. Set it from the
-# account's own status ("Max Field IDS"), not from memory.
+# account's own status ("Max Field IDS"), not from memory. OpenET refuses a
+# request carrying exactly that figure, so a request carries one fewer
+# (datasync.field_list.per_request).
 OPENET_FIELDS_PER_REQUEST = int(os.environ.get("OPENET_FIELDS_PER_REQUEST", "100"))
 
 # OpenET source selection: "fields" = OpenET's field list (crop ET and rain

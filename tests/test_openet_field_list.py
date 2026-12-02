@@ -523,7 +523,7 @@ def test_a_large_figures_request_is_answered_and_read_exactly(openet_key, no_wai
     in JSON it answers, and every depth is read as the text OpenET sent, never through a float."""
     from datasync import field_list
 
-    settings.OPENET_FIELDS_PER_REQUEST = 399
+    settings.OPENET_FIELDS_PER_REQUEST = 400  # the account's figure; a request carries 399
     made_up = list(range(99000000001, 99000000400))  # 399 made-up numbers
     service = MadeUpOpenET()
     with mock.patch("requests.request", side_effect=service):
@@ -537,13 +537,13 @@ def test_a_large_figures_request_is_answered_and_read_exactly(openet_key, no_wai
 def test_a_request_never_carries_more_field_numbers_than_the_account_allows(openet_key, no_wait, settings):
     from datasync import field_list
 
-    settings.OPENET_FIELDS_PER_REQUEST = 100
+    settings.OPENET_FIELDS_PER_REQUEST = 100  # the account's figure; a request carries 99
     made_up = list(range(99000000001, 99000000251))  # 250 made-up numbers
     service = MadeUpOpenET()
     with mock.patch("requests.request", side_effect=service):
         field_list.figures(made_up, dt.date(2025, 7, 1), dt.date(2025, 7, 31))
     sizes = [len(c["body"]["field_ids"]) for c in service.paid("/geodatabase/timeseries")]
-    assert sizes == [100, 100, 50]
+    assert sizes == [99, 99, 52]
     sent = [i for c in service.paid("/geodatabase/timeseries") for i in c["body"]["field_ids"]]
     assert sent == made_up
 
@@ -1078,9 +1078,10 @@ def test_the_dry_run_cuts_the_strips_at_the_accounts_own_limit_and_sends_no_paid
 
 def test_the_dry_run_counts_the_figures_of_fields_waiting_on_their_outlines(openet_key, no_wait, settings):
     """A whole-area run stopped after its lookups: three fields wait on their outlines. At two
-    fields a request, a run sends 2 outline requests and up to 2 figures requests for them."""
+    fields a request (the setting at 3), a run sends 2 outline requests and up to 2 figures
+    requests for them."""
     settings.OPENET_MODE = "fields"
-    settings.OPENET_FIELDS_PER_REQUEST = 2
+    settings.OPENET_FIELDS_PER_REQUEST = 3
     service = _triangle_basin()
     settings.OPENET_MONTHLY_BUDGET = 3  # the use area's lookup and both strips
     _run(service, whole_area=True)

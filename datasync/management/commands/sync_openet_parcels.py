@@ -209,7 +209,7 @@ class Command(BaseCommand):
 
     @staticmethod
     def _per_request():
-        return max(1, int(getattr(settings, "OPENET_FIELDS_PER_REQUEST", 100)))
+        return field_list.per_request()
 
     def _sync_fields(self, parcels, start_date, end_date):
         """Run the field-list route. Returns True when the monthly allowance stopped it."""

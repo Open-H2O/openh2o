@@ -161,8 +161,17 @@ def account_max_area_acres():
         return DEFAULT_MAX_AREA_ACRES
 
 
+def per_request():
+    """How many field numbers one outline or figures request carries: one fewer than
+    OPENET_FIELDS_PER_REQUEST, which the guide says to set to the account's "Max Field IDS".
+    OpenET refuses a request carrying exactly that figure (2026-12-01: 400 refused at 400,
+    "Must not exceed 400 ids", and 399 answered), so the operator copies the figure OpenET
+    shows and the site stays under it."""
+    return max(1, int(getattr(settings, "OPENET_FIELDS_PER_REQUEST", 100)) - 1)
+
+
 def _batches(ids):
-    size = max(1, int(getattr(settings, "OPENET_FIELDS_PER_REQUEST", 100)))
+    size = per_request()
     ids = [int(i) for i in ids]
     return [ids[n:n + size] for n in range(0, len(ids), size)]
 
