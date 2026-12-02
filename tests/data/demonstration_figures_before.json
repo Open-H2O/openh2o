@@ -256,39 +256,39 @@
    {
     "period": "ReportingPeriod:WY 2025-2026",
     "water_type": "WaterType:SW",
-    "budget": "D:1010.6433",
+    "budget": "D:1020.8517",
     "carryover": null,
-    "available": "D:1010.6433",
-    "used": "D:918.7666",
+    "available": "D:1020.8517",
+    "used": "D:928.0470",
     "used_lines": [
      {
       "kind": "unknown",
       "pill": "Unknown",
       "pill_class": "unknown",
-      "amount": "D:918.77"
+      "amount": "D:928.05"
      }
     ],
     "used_label": "delivered",
-    "remaining": "D:91.8767",
+    "remaining": "D:92.8047",
     "ledger_count": 130
    },
    {
     "period": "ReportingPeriod:WY 2024-2025",
     "water_type": "WaterType:SW",
-    "budget": "D:1007.8231",
+    "budget": "D:1018.0032",
     "carryover": null,
-    "available": "D:1007.8231",
-    "used": "D:916.2028",
+    "available": "D:1018.0032",
+    "used": "D:925.4575",
     "used_lines": [
      {
       "kind": "unknown",
       "pill": "Unknown",
       "pill_class": "unknown",
-      "amount": "D:916.20"
+      "amount": "D:925.46"
      }
     ],
     "used_label": "delivered",
-    "remaining": "D:91.6203"
+    "remaining": "D:92.5457"
    }
   ],
   "MER Surface Service Area: Wrenfield Water District (MER-WR-006-DEMO)": [
@@ -29339,7 +29339,7 @@
     "MER-APN-067",
     "2024-10-01",
     "surface_delivered",
-    "D:1.5600",
+    "D:1.5700",
     "",
     ""
    ],
@@ -29366,7 +29366,7 @@
     "MER-APN-067",
     "2024-11-01",
     "surface_delivered",
-    "D:0.3000",
+    "D:0.3100",
     "",
     ""
    ],
@@ -29474,7 +29474,7 @@
     "MER-APN-067",
     "2025-03-01",
     "surface_delivered",
-    "D:1.1000",
+    "D:1.1100",
     "",
     ""
    ],
@@ -29501,7 +29501,7 @@
     "MER-APN-067",
     "2025-04-01",
     "surface_delivered",
-    "D:2.8800",
+    "D:2.9100",
     "",
     ""
    ],
@@ -29528,7 +29528,7 @@
     "MER-APN-067",
     "2025-05-01",
     "surface_delivered",
-    "D:4.2400",
+    "D:4.2800",
     "",
     ""
    ],
@@ -29555,7 +29555,7 @@
     "MER-APN-067",
     "2025-06-01",
     "surface_delivered",
-    "D:4.0500",
+    "D:4.0900",
     "",
     ""
    ],
@@ -29582,7 +29582,7 @@
     "MER-APN-067",
     "2025-07-01",
     "surface_delivered",
-    "D:3.7800",
+    "D:3.8200",
     "",
     ""
    ],
@@ -29609,7 +29609,7 @@
     "MER-APN-067",
     "2025-08-01",
     "surface_delivered",
-    "D:3.2700",
+    "D:3.3000",
     "",
     ""
    ],
@@ -29636,7 +29636,7 @@
     "MER-APN-067",
     "2025-09-01",
     "surface_delivered",
-    "D:2.2600",
+    "D:2.2900",
     "",
     ""
    ],
@@ -29663,7 +29663,7 @@
     "MER-APN-067",
     null,
     "surface_delivered",
-    "D:23.9200",
+    "D:24.1600",
     "",
     ""
    ],
@@ -29681,7 +29681,7 @@
     "MER-APN-067",
     null,
     "supplies",
-    "D:27.5083",
+    "D:27.7499",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -29708,7 +29708,7 @@
     "MER-APN-067",
     null,
     "balance",
-    "D:9.1938",
+    "D:9.4354",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -29726,7 +29726,7 @@
     "MER-APN-068",
     "2024-10-01",
     "surface_delivered",
-    "D:0.9400",
+    "D:0.9500",
     "",
     ""
    ],
@@ -29753,7 +29753,7 @@
     "MER-APN-068",
     "2024-11-01",
     "surface_delivered",
-    "D:0.1800",
+    "D:0.1900",
     "",
     ""
    ],
@@ -29888,7 +29888,7 @@
     "MER-APN-068",
     "2025-04-01",
     "surface_delivered",
-    "D:1.7400",
+    "D:1.7600",
     "",
     ""
    ],
@@ -29915,7 +29915,7 @@
     "MER-APN-068",
     "2025-05-01",
     "surface_delivered",
-    "D:2.5700",
+    "D:2.5900",
     "",
     ""
    ],
@@ -29942,7 +29942,7 @@
     "MER-APN-068",
     "2025-06-01",
     "surface_delivered",
-    "D:2.4500",
+    "D:2.4800",
     "",
     ""
    ],
@@ -29969,7 +29969,7 @@
     "MER-APN-068",
     "2025-07-01",
     "surface_delivered",
-    "D:2.2900",
+    "D:2.3100",
     "",
     ""
    ],
@@ -29996,7 +29996,7 @@
     "MER-APN-068",
     "2025-08-01",
     "surface_delivered",
-    "D:1.9800",
+    "D:2.0000",
     "",
     ""
    ],
@@ -30023,7 +30023,7 @@
     "MER-APN-068",
     "2025-09-01",
     "surface_delivered",
-    "D:1.3700",
+    "D:1.3800",
     "",
     ""
    ],
@@ -30050,7 +30050,7 @@
     "MER-APN-068",
     null,
     "surface_delivered",
-    "D:14.4800",
+    "D:14.6200",
     "",
     ""
    ],
@@ -30068,7 +30068,7 @@
     "MER-APN-068",
     null,
     "supplies",
-    "D:16.5541",
+    "D:16.7003",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -30095,7 +30095,7 @@
     "MER-APN-068",
     null,
     "balance",
-    "D:6.3872",
+    "D:6.5334",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -30113,7 +30113,7 @@
     "MER-APN-069",
     "2024-10-01",
     "surface_delivered",
-    "D:2.0900",
+    "D:2.1100",
     "",
     ""
    ],
@@ -30248,7 +30248,7 @@
     "MER-APN-069",
     "2025-03-01",
     "surface_delivered",
-    "D:1.4700",
+    "D:1.4900",
     "",
     ""
    ],
@@ -30275,7 +30275,7 @@
     "MER-APN-069",
     "2025-04-01",
     "surface_delivered",
-    "D:3.8600",
+    "D:3.9000",
     "",
     ""
    ],
@@ -30302,7 +30302,7 @@
     "MER-APN-069",
     "2025-05-01",
     "surface_delivered",
-    "D:5.6800",
+    "D:5.7400",
     "",
     ""
    ],
@@ -30329,7 +30329,7 @@
     "MER-APN-069",
     "2025-06-01",
     "surface_delivered",
-    "D:5.4300",
+    "D:5.4900",
     "",
     ""
    ],
@@ -30356,7 +30356,7 @@
     "MER-APN-069",
     "2025-07-01",
     "surface_delivered",
-    "D:5.0700",
+    "D:5.1200",
     "",
     ""
    ],
@@ -30383,7 +30383,7 @@
     "MER-APN-069",
     "2025-08-01",
     "surface_delivered",
-    "D:4.3800",
+    "D:4.4200",
     "",
     ""
    ],
@@ -30410,7 +30410,7 @@
     "MER-APN-069",
     "2025-09-01",
     "surface_delivered",
-    "D:3.0300",
+    "D:3.0600",
     "",
     ""
    ],
@@ -30437,7 +30437,7 @@
     "MER-APN-069",
     null,
     "surface_delivered",
-    "D:32.0700",
+    "D:32.3900",
     "",
     ""
    ],
@@ -30455,7 +30455,7 @@
     "MER-APN-069",
     null,
     "supplies",
-    "D:37.3022",
+    "D:37.6262",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -30482,7 +30482,7 @@
     "MER-APN-069",
     null,
     "balance",
-    "D:4.7117",
+    "D:5.0357",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -30500,7 +30500,7 @@
     "MER-APN-070",
     "2024-10-01",
     "surface_delivered",
-    "D:0.7100",
+    "D:0.7200",
     "",
     ""
    ],
@@ -30635,7 +30635,7 @@
     "MER-APN-070",
     "2025-03-01",
     "surface_delivered",
-    "D:0.5000",
+    "D:0.5100",
     "",
     ""
    ],
@@ -30662,7 +30662,7 @@
     "MER-APN-070",
     "2025-04-01",
     "surface_delivered",
-    "D:1.3100",
+    "D:1.3200",
     "",
     ""
    ],
@@ -30689,7 +30689,7 @@
     "MER-APN-070",
     "2025-05-01",
     "surface_delivered",
-    "D:1.9300",
+    "D:1.9500",
     "",
     ""
    ],
@@ -30716,7 +30716,7 @@
     "MER-APN-070",
     "2025-06-01",
     "surface_delivered",
-    "D:1.8500",
+    "D:1.8700",
     "",
     ""
    ],
@@ -30743,7 +30743,7 @@
     "MER-APN-070",
     "2025-07-01",
     "surface_delivered",
-    "D:1.7200",
+    "D:1.7400",
     "",
     ""
    ],
@@ -30770,7 +30770,7 @@
     "MER-APN-070",
     "2025-08-01",
     "surface_delivered",
-    "D:1.4900",
+    "D:1.5000",
     "",
     ""
    ],
@@ -30797,7 +30797,7 @@
     "MER-APN-070",
     "2025-09-01",
     "surface_delivered",
-    "D:1.0300",
+    "D:1.0400",
     "",
     ""
    ],
@@ -30824,7 +30824,7 @@
     "MER-APN-070",
     null,
     "surface_delivered",
-    "D:10.9000",
+    "D:11.0100",
     "",
     ""
    ],
@@ -30842,7 +30842,7 @@
     "MER-APN-070",
     null,
     "supplies",
-    "D:12.4886",
+    "D:12.5986",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -30869,7 +30869,7 @@
     "MER-APN-070",
     null,
     "balance",
-    "D:4.6533",
+    "D:4.7633",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -30887,7 +30887,7 @@
     "MER-APN-071",
     "2024-10-01",
     "surface_delivered",
-    "D:1.3100",
+    "D:1.3200",
     "",
     ""
    ],
@@ -30914,7 +30914,7 @@
     "MER-APN-071",
     "2024-11-01",
     "surface_delivered",
-    "D:0.2500",
+    "D:0.2600",
     "",
     ""
    ],
@@ -31022,7 +31022,7 @@
     "MER-APN-071",
     "2025-03-01",
     "surface_delivered",
-    "D:0.9200",
+    "D:0.9300",
     "",
     ""
    ],
@@ -31049,7 +31049,7 @@
     "MER-APN-071",
     "2025-04-01",
     "surface_delivered",
-    "D:2.4100",
+    "D:2.4400",
     "",
     ""
    ],
@@ -31076,7 +31076,7 @@
     "MER-APN-071",
     "2025-05-01",
     "surface_delivered",
-    "D:3.5600",
+    "D:3.5900",
     "",
     ""
    ],
@@ -31103,7 +31103,7 @@
     "MER-APN-071",
     "2025-06-01",
     "surface_delivered",
-    "D:3.4000",
+    "D:3.4300",
     "",
     ""
    ],
@@ -31130,7 +31130,7 @@
     "MER-APN-071",
     "2025-07-01",
     "surface_delivered",
-    "D:3.1700",
+    "D:3.2100",
     "",
     ""
    ],
@@ -31157,7 +31157,7 @@
     "MER-APN-071",
     "2025-08-01",
     "surface_delivered",
-    "D:2.7400",
+    "D:2.7700",
     "",
     ""
    ],
@@ -31184,7 +31184,7 @@
     "MER-APN-071",
     "2025-09-01",
     "surface_delivered",
-    "D:1.9000",
+    "D:1.9100",
     "",
     ""
    ],
@@ -31211,7 +31211,7 @@
     "MER-APN-071",
     null,
     "surface_delivered",
-    "D:20.0700",
+    "D:20.2700",
     "",
     ""
    ],
@@ -31229,7 +31229,7 @@
     "MER-APN-071",
     null,
     "supplies",
-    "D:22.9751",
+    "D:23.1779",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -31256,7 +31256,7 @@
     "MER-APN-071",
     null,
     "balance",
-    "D:8.0737",
+    "D:8.2765",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -31274,7 +31274,7 @@
     "MER-APN-072",
     "2024-10-01",
     "surface_delivered",
-    "D:1.6200",
+    "D:1.6300",
     "",
     ""
    ],
@@ -31301,7 +31301,7 @@
     "MER-APN-072",
     "2024-11-01",
     "surface_delivered",
-    "D:0.3100",
+    "D:0.3200",
     "",
     ""
    ],
@@ -31409,7 +31409,7 @@
     "MER-APN-072",
     "2025-03-01",
     "surface_delivered",
-    "D:1.1400",
+    "D:1.1500",
     "",
     ""
    ],
@@ -31436,7 +31436,7 @@
     "MER-APN-072",
     "2025-04-01",
     "surface_delivered",
-    "D:2.9900",
+    "D:3.0200",
     "",
     ""
    ],
@@ -31463,7 +31463,7 @@
     "MER-APN-072",
     "2025-05-01",
     "surface_delivered",
-    "D:4.4000",
+    "D:4.4400",
     "",
     ""
    ],
@@ -31490,7 +31490,7 @@
     "MER-APN-072",
     "2025-06-01",
     "surface_delivered",
-    "D:4.2000",
+    "D:4.2500",
     "",
     ""
    ],
@@ -31517,7 +31517,7 @@
     "MER-APN-072",
     "2025-07-01",
     "surface_delivered",
-    "D:3.9300",
+    "D:3.9700",
     "",
     ""
    ],
@@ -31544,7 +31544,7 @@
     "MER-APN-072",
     "2025-08-01",
     "surface_delivered",
-    "D:3.3900",
+    "D:3.4300",
     "",
     ""
    ],
@@ -31571,7 +31571,7 @@
     "MER-APN-072",
     "2025-09-01",
     "surface_delivered",
-    "D:2.3500",
+    "D:2.3700",
     "",
     ""
    ],
@@ -31598,7 +31598,7 @@
     "MER-APN-072",
     null,
     "surface_delivered",
-    "D:24.8300",
+    "D:25.0800",
     "",
     ""
    ],
@@ -31616,7 +31616,7 @@
     "MER-APN-072",
     null,
     "supplies",
-    "D:28.4576",
+    "D:28.7084",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -31643,7 +31643,7 @@
     "MER-APN-072",
     null,
     "balance",
-    "D:10.4045",
+    "D:10.6553",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -31661,7 +31661,7 @@
     "MER-APN-073",
     "2024-10-01",
     "surface_delivered",
-    "D:1.6400",
+    "D:1.6600",
     "",
     ""
    ],
@@ -31796,7 +31796,7 @@
     "MER-APN-073",
     "2025-03-01",
     "surface_delivered",
-    "D:1.1600",
+    "D:1.1700",
     "",
     ""
    ],
@@ -31823,7 +31823,7 @@
     "MER-APN-073",
     "2025-04-01",
     "surface_delivered",
-    "D:3.0300",
+    "D:3.0600",
     "",
     ""
    ],
@@ -31850,7 +31850,7 @@
     "MER-APN-073",
     "2025-05-01",
     "surface_delivered",
-    "D:4.4600",
+    "D:4.5100",
     "",
     ""
    ],
@@ -31877,7 +31877,7 @@
     "MER-APN-073",
     "2025-06-01",
     "surface_delivered",
-    "D:4.2700",
+    "D:4.3100",
     "",
     ""
    ],
@@ -31904,7 +31904,7 @@
     "MER-APN-073",
     "2025-07-01",
     "surface_delivered",
-    "D:3.9900",
+    "D:4.0300",
     "",
     ""
    ],
@@ -31931,7 +31931,7 @@
     "MER-APN-073",
     "2025-08-01",
     "surface_delivered",
-    "D:3.4400",
+    "D:3.4700",
     "",
     ""
    ],
@@ -31958,7 +31958,7 @@
     "MER-APN-073",
     "2025-09-01",
     "surface_delivered",
-    "D:2.3800",
+    "D:2.4100",
     "",
     ""
    ],
@@ -31985,7 +31985,7 @@
     "MER-APN-073",
     null,
     "surface_delivered",
-    "D:25.2000",
+    "D:25.4500",
     "",
     ""
    ],
@@ -32003,7 +32003,7 @@
     "MER-APN-073",
     null,
     "supplies",
-    "D:28.9862",
+    "D:29.2407",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -32030,7 +32030,7 @@
     "MER-APN-073",
     null,
     "balance",
-    "D:9.5299",
+    "D:9.7844",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -32048,7 +32048,7 @@
     "MER-APN-074",
     "2024-10-01",
     "surface_delivered",
-    "D:1.8800",
+    "D:1.9000",
     "",
     ""
    ],
@@ -32102,7 +32102,7 @@
     "MER-APN-074",
     "2024-12-01",
     "surface_delivered",
-    "D:0.3700",
+    "D:0.3800",
     "",
     ""
    ],
@@ -32183,7 +32183,7 @@
     "MER-APN-074",
     "2025-03-01",
     "surface_delivered",
-    "D:1.3300",
+    "D:1.3400",
     "",
     ""
    ],
@@ -32210,7 +32210,7 @@
     "MER-APN-074",
     "2025-04-01",
     "surface_delivered",
-    "D:3.4700",
+    "D:3.5100",
     "",
     ""
    ],
@@ -32237,7 +32237,7 @@
     "MER-APN-074",
     "2025-05-01",
     "surface_delivered",
-    "D:5.1100",
+    "D:5.1600",
     "",
     ""
    ],
@@ -32264,7 +32264,7 @@
     "MER-APN-074",
     "2025-06-01",
     "surface_delivered",
-    "D:4.8900",
+    "D:4.9400",
     "",
     ""
    ],
@@ -32291,7 +32291,7 @@
     "MER-APN-074",
     "2025-07-01",
     "surface_delivered",
-    "D:4.5700",
+    "D:4.6100",
     "",
     ""
    ],
@@ -32318,7 +32318,7 @@
     "MER-APN-074",
     "2025-08-01",
     "surface_delivered",
-    "D:3.9400",
+    "D:3.9800",
     "",
     ""
    ],
@@ -32345,7 +32345,7 @@
     "MER-APN-074",
     "2025-09-01",
     "surface_delivered",
-    "D:2.7300",
+    "D:2.7600",
     "",
     ""
    ],
@@ -32372,7 +32372,7 @@
     "MER-APN-074",
     null,
     "surface_delivered",
-    "D:28.8600",
+    "D:29.1500",
     "",
     ""
    ],
@@ -32390,7 +32390,7 @@
     "MER-APN-074",
     null,
     "supplies",
-    "D:33.0900",
+    "D:33.3816",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -32417,7 +32417,7 @@
     "MER-APN-074",
     null,
     "balance",
-    "D:11.5428",
+    "D:11.8344",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -32435,7 +32435,7 @@
     "MER-APN-075",
     "2024-10-01",
     "surface_delivered",
-    "D:17.9400",
+    "D:18.1200",
     "",
     ""
    ],
@@ -32462,7 +32462,7 @@
     "MER-APN-075",
     "2024-11-01",
     "surface_delivered",
-    "D:3.5000",
+    "D:3.5300",
     "",
     ""
    ],
@@ -32489,7 +32489,7 @@
     "MER-APN-075",
     "2024-12-01",
     "surface_delivered",
-    "D:3.5700",
+    "D:3.6000",
     "",
     ""
    ],
@@ -32516,7 +32516,7 @@
     "MER-APN-075",
     "2025-01-01",
     "surface_delivered",
-    "D:1.1800",
+    "D:1.2000",
     "",
     ""
    ],
@@ -32543,7 +32543,7 @@
     "MER-APN-075",
     "2025-02-01",
     "surface_delivered",
-    "D:0.8000",
+    "D:0.8100",
     "",
     ""
    ],
@@ -32570,7 +32570,7 @@
     "MER-APN-075",
     "2025-03-01",
     "surface_delivered",
-    "D:12.6600",
+    "D:12.7900",
     "",
     ""
    ],
@@ -32597,7 +32597,7 @@
     "MER-APN-075",
     "2025-04-01",
     "surface_delivered",
-    "D:33.1700",
+    "D:33.5000",
     "",
     ""
    ],
@@ -32624,7 +32624,7 @@
     "MER-APN-075",
     "2025-05-01",
     "surface_delivered",
-    "D:48.8300",
+    "D:49.3200",
     "",
     ""
    ],
@@ -32651,7 +32651,7 @@
     "MER-APN-075",
     "2025-06-01",
     "surface_delivered",
-    "D:46.6800",
+    "D:47.1600",
     "",
     ""
    ],
@@ -32678,7 +32678,7 @@
     "MER-APN-075",
     "2025-07-01",
     "surface_delivered",
-    "D:43.6000",
+    "D:44.0400",
     "",
     ""
    ],
@@ -32705,7 +32705,7 @@
     "MER-APN-075",
     "2025-08-01",
     "surface_delivered",
-    "D:37.6300",
+    "D:38.0200",
     "",
     ""
    ],
@@ -32732,7 +32732,7 @@
     "MER-APN-075",
     "2025-09-01",
     "surface_delivered",
-    "D:26.0600",
+    "D:26.3200",
     "",
     ""
    ],
@@ -32759,7 +32759,7 @@
     "MER-APN-075",
     null,
     "surface_delivered",
-    "D:275.6200",
+    "D:278.4100",
     "",
     ""
    ],
@@ -32777,7 +32777,7 @@
     "MER-APN-075",
     null,
     "supplies",
-    "D:317.7307",
+    "D:320.5151",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -32804,7 +32804,7 @@
     "MER-APN-075",
     null,
     "balance",
-    "D:22.8163",
+    "D:25.6007",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -32822,7 +32822,7 @@
     "MER-APN-076",
     "2024-10-01",
     "surface_delivered",
-    "D:29.9600",
+    "D:30.2600",
     "",
     ""
    ],
@@ -32849,7 +32849,7 @@
     "MER-APN-076",
     "2024-11-01",
     "surface_delivered",
-    "D:5.8400",
+    "D:5.9000",
     "",
     ""
    ],
@@ -32876,7 +32876,7 @@
     "MER-APN-076",
     "2024-12-01",
     "surface_delivered",
-    "D:5.9500",
+    "D:6.0100",
     "",
     ""
    ],
@@ -32903,7 +32903,7 @@
     "MER-APN-076",
     "2025-01-01",
     "surface_delivered",
-    "D:1.9700",
+    "D:1.9900",
     "",
     ""
    ],
@@ -32930,7 +32930,7 @@
     "MER-APN-076",
     "2025-02-01",
     "surface_delivered",
-    "D:1.3300",
+    "D:1.3500",
     "",
     ""
    ],
@@ -32957,7 +32957,7 @@
     "MER-APN-076",
     "2025-03-01",
     "surface_delivered",
-    "D:21.1500",
+    "D:21.3600",
     "",
     ""
    ],
@@ -32984,7 +32984,7 @@
     "MER-APN-076",
     "2025-04-01",
     "surface_delivered",
-    "D:55.3900",
+    "D:55.9500",
     "",
     ""
    ],
@@ -33011,7 +33011,7 @@
     "MER-APN-076",
     "2025-05-01",
     "surface_delivered",
-    "D:81.5400",
+    "D:82.3600",
     "",
     ""
    ],
@@ -33038,7 +33038,7 @@
     "MER-APN-076",
     "2025-06-01",
     "surface_delivered",
-    "D:77.9600",
+    "D:78.7500",
     "",
     ""
    ],
@@ -33065,7 +33065,7 @@
     "MER-APN-076",
     "2025-07-01",
     "surface_delivered",
-    "D:72.8100",
+    "D:73.5400",
     "",
     ""
    ],
@@ -33092,7 +33092,7 @@
     "MER-APN-076",
     "2025-08-01",
     "surface_delivered",
-    "D:62.8500",
+    "D:63.4800",
     "",
     ""
    ],
@@ -33119,7 +33119,7 @@
     "MER-APN-076",
     "2025-09-01",
     "surface_delivered",
-    "D:43.5100",
+    "D:43.9500",
     "",
     ""
    ],
@@ -33146,7 +33146,7 @@
     "MER-APN-076",
     null,
     "surface_delivered",
-    "D:460.2600",
+    "D:464.9000",
     "",
     ""
    ],
@@ -33164,7 +33164,7 @@
     "MER-APN-076",
     null,
     "supplies",
-    "D:528.9402",
+    "D:533.5890",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -33191,7 +33191,7 @@
     "MER-APN-076",
     null,
     "balance",
-    "D:47.0415",
+    "D:51.6903",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -33902,7 +33902,7 @@
     "MER-ACCT-008 \u00b7 Tulepine Bottomlands Ranch",
     null,
     "surface_delivered",
-    "D:916.2028",
+    "D:925.4575",
     "",
     ""
    ],
@@ -33929,7 +33929,7 @@
     "MER-ACCT-008 \u00b7 Tulepine Bottomlands Ranch",
     null,
     "supplies",
-    "D:1054.0330",
+    "D:1063.2877",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -33956,7 +33956,7 @@
     "MER-ACCT-008 \u00b7 Tulepine Bottomlands Ranch",
     null,
     "balance",
-    "D:134.3547",
+    "D:143.6094",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -34631,7 +34631,7 @@
     "Halvern Irrigation-Urban GSA",
     null,
     "surface_delivered",
-    "D:843.0661",
+    "D:847.6720",
     "",
     ""
    ],
@@ -34658,7 +34658,7 @@
     "Halvern Irrigation-Urban GSA",
     null,
     "supplies",
-    "D:1185.3932",
+    "D:1189.9991",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -34676,7 +34676,7 @@
     "Halvern Irrigation-Urban GSA",
     null,
     "balance",
-    "D:7.4623",
+    "D:12.0682",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -34739,7 +34739,7 @@
     "Halvern Valley GSA",
     null,
     "surface_delivered",
-    "D:8003.0073",
+    "D:8007.6561",
     "",
     ""
    ],
@@ -34766,7 +34766,7 @@
     "Halvern Valley GSA",
     null,
     "supplies",
-    "D:13821.9012",
+    "D:13826.5500",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -34784,7 +34784,7 @@
     "Halvern Valley GSA",
     null,
     "balance",
-    "D:-313.2676",
+    "D:-308.6188",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -35171,7 +35171,7 @@
     "MER Surface Service Area: Tulepine Bottomlands Ranch (MER-WR-008-DEMO)",
     null,
     "surface_delivered",
-    "D:916.2028",
+    "D:925.4575",
     "",
     ""
    ],
@@ -35198,7 +35198,7 @@
     "MER Surface Service Area: Tulepine Bottomlands Ranch (MER-WR-008-DEMO)",
     null,
     "supplies",
-    "D:1054.0330",
+    "D:1063.2877",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -35216,7 +35216,7 @@
     "MER Surface Service Area: Tulepine Bottomlands Ranch (MER-WR-008-DEMO)",
     null,
     "balance",
-    "D:134.3547",
+    "D:143.6094",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -35225,7 +35225,7 @@
     "MER Surface Service Area: Tulepine Bottomlands Ranch (MER-WR-008-DEMO)",
     null,
     "delivered",
-    "D:916.2028",
+    "D:925.4575",
     "",
     ""
    ],
@@ -35315,7 +35315,7 @@
     "",
     null,
     "surface_delivered",
-    "D:8846.0734",
+    "D:8855.3281",
     "",
     ""
    ],
@@ -35342,7 +35342,7 @@
     "",
     null,
     "supplies",
-    "D:16275.6188",
+    "D:16284.8735",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -35369,15 +35369,15 @@
     "",
     null,
     "balance",
-    "D:-337.8962",
+    "D:-328.6415",
     "Default Methodology 721bc1ae69a9",
     ""
    ]
   ],
   "dashboard": {
    "grand_consumptive_use": "D:15472.4407",
-   "grand_supply_total": "D:16275.6188",
-   "grand_supply_surface": "D:8846.0734",
+   "grand_supply_total": "D:16284.8735",
+   "grand_supply_surface": "D:8855.3281",
    "grand_supply_groundwater": "D:4470.9724",
    "grand_supply_precip": "D:2958.5730",
    "grand_surface_lines": [
@@ -35391,7 +35391,7 @@
      "kind": "unknown",
      "pill": "Unknown",
      "pill_class": "unknown",
-     "amount": "D:916.20"
+     "amount": "D:925.46"
     }
    ],
    "grand_groundwater_lines": [
@@ -35410,7 +35410,7 @@
    ],
    "grand_not_consumed": "D:1141.0743",
    "grand_uses_total": "D:16613.5150",
-   "grand_net": "D:-337.8962",
+   "grand_net": "D:-328.6415",
    "accounts_with_estimates": 11,
    "grand_calculation_runs": 912,
    "accounts_in_surplus": 4,
@@ -35498,7 +35498,7 @@
     {
      "parcel_number": "MER-APN-076",
      "gross_et": "D:440.8221",
-     "unmet": "D:73.2503"
+     "unmet": "D:69.8340"
     },
     {
      "parcel_number": "MER-APN-037",
@@ -35506,14 +35506,14 @@
      "unmet": "D:64.5685"
     },
     {
-     "parcel_number": "MER-APN-075",
-     "gross_et": "D:270.0894",
-     "unmet": "D:49.5232"
-    },
-    {
      "parcel_number": "MER-APN-060",
      "gross_et": "D:60.9614",
      "unmet": "D:48.2388"
+    },
+    {
+     "parcel_number": "MER-APN-075",
+     "gross_et": "D:270.0894",
+     "unmet": "D:47.4771"
     },
     {
      "parcel_number": "MER-APN-031",
@@ -35601,19 +35601,19 @@
      "unmet": "D:4.1949"
     },
     {
-     "parcel_number": "MER-APN-069",
-     "gross_et": "D:29.5015",
-     "unmet": "D:3.6760"
-    },
-    {
      "parcel_number": "MER-APN-022",
      "gross_et": "D:19.9254",
      "unmet": "D:3.5721"
     },
     {
+     "parcel_number": "MER-APN-069",
+     "gross_et": "D:29.5015",
+     "unmet": "D:3.4379"
+    },
+    {
      "parcel_number": "MER-APN-074",
      "gross_et": "D:11.9658",
-     "unmet": "D:1.7454"
+     "unmet": "D:1.6561"
     },
     {
      "parcel_number": "MER-APN-046",
@@ -35623,35 +35623,35 @@
     {
      "parcel_number": "MER-APN-073",
      "gross_et": "D:10.4564",
-     "unmet": "D:1.5361"
+     "unmet": "D:1.4582"
     },
     {
      "parcel_number": "MER-APN-072",
      "gross_et": "D:10.2098",
-     "unmet": "D:1.4224"
+     "unmet": "D:1.3458"
     },
     {
      "parcel_number": "MER-APN-067",
      "gross_et": "D:9.8223",
-     "unmet": "D:1.3557"
+     "unmet": "D:1.2817"
     },
     {
      "parcel_number": "MER-APN-071",
      "gross_et": "D:8.3357",
-     "unmet": "D:1.2331"
+     "unmet": "D:1.1710"
     },
     {
      "parcel_number": "MER-APN-068",
      "gross_et": "D:5.7399",
-     "unmet": "D:0.6228"
+     "unmet": "D:0.5781"
     },
     {
      "parcel_number": "MER-APN-070",
      "gross_et": "D:4.2811",
-     "unmet": "D:0.4243"
+     "unmet": "D:0.3906"
     }
    ],
-   "unmet_demand_total": "D:2826.2839",
+   "unmet_demand_total": "D:2820.1251",
    "unmet_demand_count": 46,
    "attention_total": 77,
    "periods_to_close": 1,
@@ -35781,12 +35781,12 @@
       "has_calculations": true,
       "consumptive_use_gross": "D:919.6783",
       "consumptive_use_net": "D:781.8481",
-      "surface": "D:916.2028",
+      "surface": "D:925.4575",
       "groundwater": "D:0.0000",
       "precip": "D:137.8302",
-      "supply_total": "D:1054.0330",
+      "supply_total": "D:1063.2877",
       "water_not_consumed": "D:0",
-      "net_vs_supply": "D:134.3547",
+      "net_vs_supply": "D:143.6094",
       "allocation": "D:341.3908",
       "remaining": "D:341.3908",
       "calculation_runs": 120
@@ -35868,12 +35868,12 @@
       "has_calculations": true,
       "consumptive_use_gross": "D:1152.1930",
       "consumptive_use_net": "D:951.9184",
-      "surface": "D:843.0661",
+      "surface": "D:847.6720",
       "groundwater": "D:142.0525",
       "precip": "D:200.2746",
-      "supply_total": "D:1185.3932",
+      "supply_total": "D:1189.9991",
       "water_not_consumed": "D:25.7379",
-      "net_vs_supply": "D:7.4623",
+      "net_vs_supply": "D:12.0682",
       "allocation": "D:750.3200",
       "carryover": "D:0",
       "remaining": "D:608.2675",
@@ -35886,12 +35886,12 @@
       "has_calculations": true,
       "consumptive_use_gross": "D:13327.5827",
       "consumptive_use_net": "D:10725.4939",
-      "surface": "D:8003.0073",
+      "surface": "D:8007.6561",
       "groundwater": "D:3216.8051",
       "precip": "D:2602.0888",
-      "supply_total": "D:13821.9012",
+      "supply_total": "D:13826.5500",
       "water_not_consumed": "D:807.5861",
-      "net_vs_supply": "D:-313.2676",
+      "net_vs_supply": "D:-308.6188",
       "allocation": "D:2660.4716",
       "carryover": "D:0",
       "remaining": "D:-556.3335",
@@ -35976,12 +35976,12 @@
       "has_calculations": true,
       "consumptive_use_gross": "D:919.6783",
       "consumptive_use_net": "D:781.8481",
-      "surface": "D:916.2028",
+      "surface": "D:925.4575",
       "groundwater": "D:0.0000",
       "precip": "D:137.8302",
-      "supply_total": "D:1054.0330",
+      "supply_total": "D:1063.2877",
       "water_not_consumed": "D:0",
-      "net_vs_supply": "D:134.3547",
+      "net_vs_supply": "D:143.6094",
       "allocation": null,
       "carryover": null,
       "remaining": null,
@@ -36010,12 +36010,12 @@
   },
   "accounts_list": {
    "grand_consumptive_use": "D:15472.4407",
-   "grand_supply_total": "D:16275.6188",
-   "grand_supply_surface": "D:8846.0734",
+   "grand_supply_total": "D:16284.8735",
+   "grand_supply_surface": "D:8855.3281",
    "grand_supply_groundwater": "D:4470.9724",
    "grand_supply_precip": "D:2958.5730",
    "grand_not_consumed": "D:1141.0743",
-   "grand_net": "D:-337.8962",
+   "grand_net": "D:-328.6415",
    "has_allocations": true,
    "engine_has_never_run": false,
    "total_count": 12,
@@ -36146,12 +36146,12 @@
       "has_calculations": true,
       "consumptive_use_gross": "D:919.6783",
       "consumptive_use_net": "D:781.8481",
-      "surface": "D:916.2028",
+      "surface": "D:925.4575",
       "groundwater": "D:0.0000",
       "precip": "D:137.8302",
-      "supply_total": "D:1054.0330",
+      "supply_total": "D:1063.2877",
       "water_not_consumed": "D:0",
-      "net_vs_supply": "D:134.3547",
+      "net_vs_supply": "D:143.6094",
       "allocation": "D:341.3908",
       "remaining": "D:341.3908",
       "calculation_runs": 120
@@ -65206,7 +65206,7 @@
     "MER-APN-067",
     "2025-11-01",
     "surface_delivered",
-    "D:0.4600",
+    "D:0.4700",
     "",
     ""
    ],
@@ -65233,7 +65233,7 @@
     "MER-APN-067",
     "2025-12-01",
     "surface_delivered",
-    "D:0.3000",
+    "D:0.3100",
     "",
     ""
    ],
@@ -65314,7 +65314,7 @@
     "MER-APN-067",
     "2026-03-01",
     "surface_delivered",
-    "D:2.6800",
+    "D:2.7100",
     "",
     ""
    ],
@@ -65341,7 +65341,7 @@
     "MER-APN-067",
     "2026-04-01",
     "surface_delivered",
-    "D:2.1500",
+    "D:2.1700",
     "",
     ""
    ],
@@ -65368,7 +65368,7 @@
     "MER-APN-067",
     "2026-05-01",
     "surface_delivered",
-    "D:4.0000",
+    "D:4.0400",
     "",
     ""
    ],
@@ -65395,7 +65395,7 @@
     "MER-APN-067",
     "2026-06-01",
     "surface_delivered",
-    "D:4.1800",
+    "D:4.2200",
     "",
     ""
    ],
@@ -65422,7 +65422,7 @@
     "MER-APN-067",
     "2026-07-01",
     "surface_delivered",
-    "D:3.8000",
+    "D:3.8400",
     "",
     ""
    ],
@@ -65449,7 +65449,7 @@
     "MER-APN-067",
     "2026-08-01",
     "surface_delivered",
-    "D:3.0200",
+    "D:3.0500",
     "",
     ""
    ],
@@ -65476,7 +65476,7 @@
     "MER-APN-067",
     "2026-09-01",
     "surface_delivered",
-    "D:2.1300",
+    "D:2.1500",
     "",
     ""
    ],
@@ -65503,7 +65503,7 @@
     "MER-APN-067",
     null,
     "surface_delivered",
-    "D:23.9800",
+    "D:24.2200",
     "",
     ""
    ],
@@ -65521,7 +65521,7 @@
     "MER-APN-067",
     null,
     "supplies",
-    "D:27.9236",
+    "D:28.1658",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -65548,7 +65548,7 @@
     "MER-APN-067",
     null,
     "balance",
-    "D:10.5972",
+    "D:10.8394",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -65620,7 +65620,7 @@
     "MER-APN-068",
     "2025-12-01",
     "surface_delivered",
-    "D:0.1800",
+    "D:0.1900",
     "",
     ""
    ],
@@ -65701,7 +65701,7 @@
     "MER-APN-068",
     "2026-03-01",
     "surface_delivered",
-    "D:1.6300",
+    "D:1.6400",
     "",
     ""
    ],
@@ -65728,7 +65728,7 @@
     "MER-APN-068",
     "2026-04-01",
     "surface_delivered",
-    "D:1.3000",
+    "D:1.3200",
     "",
     ""
    ],
@@ -65755,7 +65755,7 @@
     "MER-APN-068",
     "2026-05-01",
     "surface_delivered",
-    "D:2.4200",
+    "D:2.4500",
     "",
     ""
    ],
@@ -65782,7 +65782,7 @@
     "MER-APN-068",
     "2026-06-01",
     "surface_delivered",
-    "D:2.5300",
+    "D:2.5500",
     "",
     ""
    ],
@@ -65809,7 +65809,7 @@
     "MER-APN-068",
     "2026-07-01",
     "surface_delivered",
-    "D:2.3000",
+    "D:2.3200",
     "",
     ""
    ],
@@ -65836,7 +65836,7 @@
     "MER-APN-068",
     "2026-08-01",
     "surface_delivered",
-    "D:1.8300",
+    "D:1.8400",
     "",
     ""
    ],
@@ -65863,7 +65863,7 @@
     "MER-APN-068",
     "2026-09-01",
     "surface_delivered",
-    "D:1.2900",
+    "D:1.3100",
     "",
     ""
    ],
@@ -65890,7 +65890,7 @@
     "MER-APN-068",
     null,
     "surface_delivered",
-    "D:14.5200",
+    "D:14.6600",
     "",
     ""
    ],
@@ -65908,7 +65908,7 @@
     "MER-APN-068",
     null,
     "supplies",
-    "D:16.8608",
+    "D:17.0074",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -65935,7 +65935,7 @@
     "MER-APN-068",
     null,
     "balance",
-    "D:7.0076",
+    "D:7.1542",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -65953,7 +65953,7 @@
     "MER-APN-069",
     "2025-10-01",
     "surface_delivered",
-    "D:1.0800",
+    "D:1.0900",
     "",
     ""
    ],
@@ -65980,7 +65980,7 @@
     "MER-APN-069",
     "2025-11-01",
     "surface_delivered",
-    "D:0.6200",
+    "D:0.6300",
     "",
     ""
    ],
@@ -66034,7 +66034,7 @@
     "MER-APN-069",
     "2026-01-01",
     "surface_delivered",
-    "D:0.4400",
+    "D:0.4500",
     "",
     ""
    ],
@@ -66088,7 +66088,7 @@
     "MER-APN-069",
     "2026-03-01",
     "surface_delivered",
-    "D:3.6000",
+    "D:3.6300",
     "",
     ""
    ],
@@ -66115,7 +66115,7 @@
     "MER-APN-069",
     "2026-04-01",
     "surface_delivered",
-    "D:2.8800",
+    "D:2.9100",
     "",
     ""
    ],
@@ -66142,7 +66142,7 @@
     "MER-APN-069",
     "2026-05-01",
     "surface_delivered",
-    "D:5.3700",
+    "D:5.4200",
     "",
     ""
    ],
@@ -66169,7 +66169,7 @@
     "MER-APN-069",
     "2026-06-01",
     "surface_delivered",
-    "D:5.6000",
+    "D:5.6600",
     "",
     ""
    ],
@@ -66196,7 +66196,7 @@
     "MER-APN-069",
     "2026-07-01",
     "surface_delivered",
-    "D:5.1000",
+    "D:5.1500",
     "",
     ""
    ],
@@ -66223,7 +66223,7 @@
     "MER-APN-069",
     "2026-08-01",
     "surface_delivered",
-    "D:4.0400",
+    "D:4.0800",
     "",
     ""
    ],
@@ -66250,7 +66250,7 @@
     "MER-APN-069",
     "2026-09-01",
     "surface_delivered",
-    "D:2.8600",
+    "D:2.8900",
     "",
     ""
    ],
@@ -66277,7 +66277,7 @@
     "MER-APN-069",
     null,
     "surface_delivered",
-    "D:32.1600",
+    "D:32.4800",
     "",
     ""
    ],
@@ -66295,7 +66295,7 @@
     "MER-APN-069",
     null,
     "supplies",
-    "D:37.5514",
+    "D:37.8762",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -66322,7 +66322,7 @@
     "MER-APN-069",
     null,
     "balance",
-    "D:5.0376",
+    "D:5.3624",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -66475,7 +66475,7 @@
     "MER-APN-070",
     "2026-03-01",
     "surface_delivered",
-    "D:1.2200",
+    "D:1.2400",
     "",
     ""
    ],
@@ -66502,7 +66502,7 @@
     "MER-APN-070",
     "2026-04-01",
     "surface_delivered",
-    "D:0.9800",
+    "D:0.9900",
     "",
     ""
    ],
@@ -66529,7 +66529,7 @@
     "MER-APN-070",
     "2026-05-01",
     "surface_delivered",
-    "D:1.8300",
+    "D:1.8500",
     "",
     ""
    ],
@@ -66556,7 +66556,7 @@
     "MER-APN-070",
     "2026-06-01",
     "surface_delivered",
-    "D:1.9000",
+    "D:1.9200",
     "",
     ""
    ],
@@ -66583,7 +66583,7 @@
     "MER-APN-070",
     "2026-07-01",
     "surface_delivered",
-    "D:1.7300",
+    "D:1.7500",
     "",
     ""
    ],
@@ -66610,7 +66610,7 @@
     "MER-APN-070",
     "2026-08-01",
     "surface_delivered",
-    "D:1.3800",
+    "D:1.3900",
     "",
     ""
    ],
@@ -66637,7 +66637,7 @@
     "MER-APN-070",
     "2026-09-01",
     "surface_delivered",
-    "D:0.9700",
+    "D:0.9800",
     "",
     ""
    ],
@@ -66664,7 +66664,7 @@
     "MER-APN-070",
     null,
     "surface_delivered",
-    "D:10.9300",
+    "D:11.0400",
     "",
     ""
    ],
@@ -66682,7 +66682,7 @@
     "MER-APN-070",
     null,
     "supplies",
-    "D:12.7150",
+    "D:12.8256",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -66709,7 +66709,7 @@
     "MER-APN-070",
     null,
     "balance",
-    "D:5.0457",
+    "D:5.1563",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -66781,7 +66781,7 @@
     "MER-APN-071",
     "2025-12-01",
     "surface_delivered",
-    "D:0.2500",
+    "D:0.2600",
     "",
     ""
    ],
@@ -66862,7 +66862,7 @@
     "MER-APN-071",
     "2026-03-01",
     "surface_delivered",
-    "D:2.2500",
+    "D:2.2800",
     "",
     ""
    ],
@@ -66889,7 +66889,7 @@
     "MER-APN-071",
     "2026-04-01",
     "surface_delivered",
-    "D:1.8000",
+    "D:1.8200",
     "",
     ""
    ],
@@ -66916,7 +66916,7 @@
     "MER-APN-071",
     "2026-05-01",
     "surface_delivered",
-    "D:3.3600",
+    "D:3.3900",
     "",
     ""
    ],
@@ -66943,7 +66943,7 @@
     "MER-APN-071",
     "2026-06-01",
     "surface_delivered",
-    "D:3.5000",
+    "D:3.5400",
     "",
     ""
    ],
@@ -66970,7 +66970,7 @@
     "MER-APN-071",
     "2026-07-01",
     "surface_delivered",
-    "D:3.1900",
+    "D:3.2200",
     "",
     ""
    ],
@@ -66997,7 +66997,7 @@
     "MER-APN-071",
     "2026-08-01",
     "surface_delivered",
-    "D:2.5300",
+    "D:2.5600",
     "",
     ""
    ],
@@ -67024,7 +67024,7 @@
     "MER-APN-071",
     "2026-09-01",
     "surface_delivered",
-    "D:1.7900",
+    "D:1.8100",
     "",
     ""
    ],
@@ -67051,7 +67051,7 @@
     "MER-APN-071",
     null,
     "surface_delivered",
-    "D:20.1200",
+    "D:20.3300",
     "",
     ""
    ],
@@ -67069,7 +67069,7 @@
     "MER-APN-071",
     null,
     "supplies",
-    "D:23.3593",
+    "D:23.5624",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -67096,7 +67096,7 @@
     "MER-APN-071",
     null,
     "balance",
-    "D:9.4346",
+    "D:9.6377",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -67141,7 +67141,7 @@
     "MER-APN-072",
     "2025-11-01",
     "surface_delivered",
-    "D:0.4800",
+    "D:0.4900",
     "",
     ""
    ],
@@ -67168,7 +67168,7 @@
     "MER-APN-072",
     "2025-12-01",
     "surface_delivered",
-    "D:0.3100",
+    "D:0.3200",
     "",
     ""
    ],
@@ -67195,7 +67195,7 @@
     "MER-APN-072",
     "2026-01-01",
     "surface_delivered",
-    "D:0.3400",
+    "D:0.3500",
     "",
     ""
    ],
@@ -67249,7 +67249,7 @@
     "MER-APN-072",
     "2026-03-01",
     "surface_delivered",
-    "D:2.7900",
+    "D:2.8100",
     "",
     ""
    ],
@@ -67276,7 +67276,7 @@
     "MER-APN-072",
     "2026-04-01",
     "surface_delivered",
-    "D:2.2300",
+    "D:2.2600",
     "",
     ""
    ],
@@ -67303,7 +67303,7 @@
     "MER-APN-072",
     "2026-05-01",
     "surface_delivered",
-    "D:4.1600",
+    "D:4.2000",
     "",
     ""
    ],
@@ -67330,7 +67330,7 @@
     "MER-APN-072",
     "2026-06-01",
     "surface_delivered",
-    "D:4.3400",
+    "D:4.3800",
     "",
     ""
    ],
@@ -67357,7 +67357,7 @@
     "MER-APN-072",
     "2026-07-01",
     "surface_delivered",
-    "D:3.9500",
+    "D:3.9800",
     "",
     ""
    ],
@@ -67384,7 +67384,7 @@
     "MER-APN-072",
     "2026-08-01",
     "surface_delivered",
-    "D:3.1300",
+    "D:3.1600",
     "",
     ""
    ],
@@ -67411,7 +67411,7 @@
     "MER-APN-072",
     "2026-09-01",
     "surface_delivered",
-    "D:2.2100",
+    "D:2.2400",
     "",
     ""
    ],
@@ -67438,7 +67438,7 @@
     "MER-APN-072",
     null,
     "surface_delivered",
-    "D:24.9000",
+    "D:25.1500",
     "",
     ""
    ],
@@ -67456,7 +67456,7 @@
     "MER-APN-072",
     null,
     "supplies",
-    "D:28.9098",
+    "D:29.1612",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -67483,7 +67483,7 @@
     "MER-APN-072",
     null,
     "balance",
-    "D:11.8036",
+    "D:12.0550",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -67501,7 +67501,7 @@
     "MER-APN-073",
     "2025-10-01",
     "surface_delivered",
-    "D:0.8500",
+    "D:0.8600",
     "",
     ""
    ],
@@ -67636,7 +67636,7 @@
     "MER-APN-073",
     "2026-03-01",
     "surface_delivered",
-    "D:2.8300",
+    "D:2.8600",
     "",
     ""
    ],
@@ -67663,7 +67663,7 @@
     "MER-APN-073",
     "2026-04-01",
     "surface_delivered",
-    "D:2.2700",
+    "D:2.2900",
     "",
     ""
    ],
@@ -67690,7 +67690,7 @@
     "MER-APN-073",
     "2026-05-01",
     "surface_delivered",
-    "D:4.2200",
+    "D:4.2600",
     "",
     ""
    ],
@@ -67717,7 +67717,7 @@
     "MER-APN-073",
     "2026-06-01",
     "surface_delivered",
-    "D:4.4000",
+    "D:4.4500",
     "",
     ""
    ],
@@ -67744,7 +67744,7 @@
     "MER-APN-073",
     "2026-07-01",
     "surface_delivered",
-    "D:4.0000",
+    "D:4.0400",
     "",
     ""
    ],
@@ -67771,7 +67771,7 @@
     "MER-APN-073",
     "2026-08-01",
     "surface_delivered",
-    "D:3.1700",
+    "D:3.2100",
     "",
     ""
    ],
@@ -67798,7 +67798,7 @@
     "MER-APN-073",
     "2026-09-01",
     "surface_delivered",
-    "D:2.2500",
+    "D:2.2700",
     "",
     ""
    ],
@@ -67825,7 +67825,7 @@
     "MER-APN-073",
     null,
     "surface_delivered",
-    "D:25.2700",
+    "D:25.5200",
     "",
     ""
    ],
@@ -67843,7 +67843,7 @@
     "MER-APN-073",
     null,
     "supplies",
-    "D:29.3209",
+    "D:29.5762",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -67870,7 +67870,7 @@
     "MER-APN-073",
     null,
     "balance",
-    "D:10.9278",
+    "D:11.1831",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -67888,7 +67888,7 @@
     "MER-APN-074",
     "2025-10-01",
     "surface_delivered",
-    "D:0.9700",
+    "D:0.9800",
     "",
     ""
    ],
@@ -67915,7 +67915,7 @@
     "MER-APN-074",
     "2025-11-01",
     "surface_delivered",
-    "D:0.5600",
+    "D:0.5700",
     "",
     ""
    ],
@@ -67942,7 +67942,7 @@
     "MER-APN-074",
     "2025-12-01",
     "surface_delivered",
-    "D:0.3600",
+    "D:0.3700",
     "",
     ""
    ],
@@ -68023,7 +68023,7 @@
     "MER-APN-074",
     "2026-03-01",
     "surface_delivered",
-    "D:3.2400",
+    "D:3.2700",
     "",
     ""
    ],
@@ -68050,7 +68050,7 @@
     "MER-APN-074",
     "2026-04-01",
     "surface_delivered",
-    "D:2.6000",
+    "D:2.6300",
     "",
     ""
    ],
@@ -68077,7 +68077,7 @@
     "MER-APN-074",
     "2026-05-01",
     "surface_delivered",
-    "D:4.8300",
+    "D:4.8800",
     "",
     ""
    ],
@@ -68104,7 +68104,7 @@
     "MER-APN-074",
     "2026-06-01",
     "surface_delivered",
-    "D:5.0400",
+    "D:5.0900",
     "",
     ""
    ],
@@ -68131,7 +68131,7 @@
     "MER-APN-074",
     "2026-07-01",
     "surface_delivered",
-    "D:4.5900",
+    "D:4.6300",
     "",
     ""
    ],
@@ -68158,7 +68158,7 @@
     "MER-APN-074",
     "2026-08-01",
     "surface_delivered",
-    "D:3.6400",
+    "D:3.6800",
     "",
     ""
    ],
@@ -68185,7 +68185,7 @@
     "MER-APN-074",
     "2026-09-01",
     "surface_delivered",
-    "D:2.5700",
+    "D:2.6000",
     "",
     ""
    ],
@@ -68212,7 +68212,7 @@
     "MER-APN-074",
     null,
     "surface_delivered",
-    "D:28.9400",
+    "D:29.2400",
     "",
     ""
    ],
@@ -68230,7 +68230,7 @@
     "MER-APN-074",
     null,
     "supplies",
-    "D:33.6363",
+    "D:33.9289",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -68257,7 +68257,7 @@
     "MER-APN-074",
     null,
     "balance",
-    "D:14.0736",
+    "D:14.3662",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -68275,7 +68275,7 @@
     "MER-APN-075",
     "2025-10-01",
     "surface_delivered",
-    "D:9.2800",
+    "D:9.3700",
     "",
     ""
    ],
@@ -68302,7 +68302,7 @@
     "MER-APN-075",
     "2025-11-01",
     "surface_delivered",
-    "D:5.3500",
+    "D:5.4000",
     "",
     ""
    ],
@@ -68329,7 +68329,7 @@
     "MER-APN-075",
     "2025-12-01",
     "surface_delivered",
-    "D:3.4900",
+    "D:3.5200",
     "",
     ""
    ],
@@ -68356,7 +68356,7 @@
     "MER-APN-075",
     "2026-01-01",
     "surface_delivered",
-    "D:3.8100",
+    "D:3.8500",
     "",
     ""
    ],
@@ -68383,7 +68383,7 @@
     "MER-APN-075",
     "2026-02-01",
     "surface_delivered",
-    "D:1.3300",
+    "D:1.3500",
     "",
     ""
    ],
@@ -68410,7 +68410,7 @@
     "MER-APN-075",
     "2026-03-01",
     "surface_delivered",
-    "D:30.9300",
+    "D:31.2400",
     "",
     ""
    ],
@@ -68437,7 +68437,7 @@
     "MER-APN-075",
     "2026-04-01",
     "surface_delivered",
-    "D:24.8000",
+    "D:25.0500",
     "",
     ""
    ],
@@ -68464,7 +68464,7 @@
     "MER-APN-075",
     "2026-05-01",
     "surface_delivered",
-    "D:46.1400",
+    "D:46.6100",
     "",
     ""
    ],
@@ -68491,7 +68491,7 @@
     "MER-APN-075",
     "2026-06-01",
     "surface_delivered",
-    "D:48.1400",
+    "D:48.6200",
     "",
     ""
    ],
@@ -68518,7 +68518,7 @@
     "MER-APN-075",
     "2026-07-01",
     "surface_delivered",
-    "D:43.8000",
+    "D:44.2400",
     "",
     ""
    ],
@@ -68545,7 +68545,7 @@
     "MER-APN-075",
     "2026-08-01",
     "surface_delivered",
-    "D:34.7400",
+    "D:35.1000",
     "",
     ""
    ],
@@ -68572,7 +68572,7 @@
     "MER-APN-075",
     "2026-09-01",
     "surface_delivered",
-    "D:24.5800",
+    "D:24.8300",
     "",
     ""
    ],
@@ -68599,7 +68599,7 @@
     "MER-APN-075",
     null,
     "surface_delivered",
-    "D:276.3900",
+    "D:279.1800",
     "",
     ""
    ],
@@ -68617,7 +68617,7 @@
     "MER-APN-075",
     null,
     "supplies",
-    "D:320.0209",
+    "D:322.8128",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -68644,7 +68644,7 @@
     "MER-APN-075",
     null,
     "balance",
-    "D:25.1987",
+    "D:27.9906",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -68662,7 +68662,7 @@
     "MER-APN-076",
     "2025-10-01",
     "surface_delivered",
-    "D:15.4900",
+    "D:15.6500",
     "",
     ""
    ],
@@ -68689,7 +68689,7 @@
     "MER-APN-076",
     "2025-11-01",
     "surface_delivered",
-    "D:8.9300",
+    "D:9.0200",
     "",
     ""
    ],
@@ -68716,7 +68716,7 @@
     "MER-APN-076",
     "2025-12-01",
     "surface_delivered",
-    "D:5.8200",
+    "D:5.8800",
     "",
     ""
    ],
@@ -68743,7 +68743,7 @@
     "MER-APN-076",
     "2026-01-01",
     "surface_delivered",
-    "D:6.3600",
+    "D:6.4200",
     "",
     ""
    ],
@@ -68770,7 +68770,7 @@
     "MER-APN-076",
     "2026-02-01",
     "surface_delivered",
-    "D:2.2300",
+    "D:2.2500",
     "",
     ""
    ],
@@ -68797,7 +68797,7 @@
     "MER-APN-076",
     "2026-03-01",
     "surface_delivered",
-    "D:51.6500",
+    "D:52.1700",
     "",
     ""
    ],
@@ -68824,7 +68824,7 @@
     "MER-APN-076",
     "2026-04-01",
     "surface_delivered",
-    "D:41.4100",
+    "D:41.8300",
     "",
     ""
    ],
@@ -68851,7 +68851,7 @@
     "MER-APN-076",
     "2026-05-01",
     "surface_delivered",
-    "D:77.0500",
+    "D:77.8300",
     "",
     ""
    ],
@@ -68878,7 +68878,7 @@
     "MER-APN-076",
     "2026-06-01",
     "surface_delivered",
-    "D:80.3900",
+    "D:81.2000",
     "",
     ""
    ],
@@ -68905,7 +68905,7 @@
     "MER-APN-076",
     "2026-07-01",
     "surface_delivered",
-    "D:73.1400",
+    "D:73.8700",
     "",
     ""
    ],
@@ -68932,7 +68932,7 @@
     "MER-APN-076",
     "2026-08-01",
     "surface_delivered",
-    "D:58.0200",
+    "D:58.6100",
     "",
     ""
    ],
@@ -68959,7 +68959,7 @@
     "MER-APN-076",
     "2026-09-01",
     "surface_delivered",
-    "D:41.0500",
+    "D:41.4700",
     "",
     ""
    ],
@@ -68986,7 +68986,7 @@
     "MER-APN-076",
     null,
     "surface_delivered",
-    "D:461.5400",
+    "D:466.2000",
     "",
     ""
    ],
@@ -69004,7 +69004,7 @@
     "MER-APN-076",
     null,
     "supplies",
-    "D:532.2349",
+    "D:536.8968",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -69031,7 +69031,7 @@
     "MER-APN-076",
     null,
     "balance",
-    "D:46.1862",
+    "D:50.8481",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -69742,7 +69742,7 @@
     "MER-ACCT-008 \u00b7 Tulepine Bottomlands Ranch",
     null,
     "surface_delivered",
-    "D:918.7666",
+    "D:928.0470",
     "",
     ""
    ],
@@ -69769,7 +69769,7 @@
     "MER-ACCT-008 \u00b7 Tulepine Bottomlands Ranch",
     null,
     "supplies",
-    "D:1062.5329",
+    "D:1071.8133",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -69796,7 +69796,7 @@
     "MER-ACCT-008 \u00b7 Tulepine Bottomlands Ranch",
     null,
     "balance",
-    "D:145.3126",
+    "D:154.5930",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -70345,7 +70345,7 @@
     "Halvern Irrigation-Urban GSA",
     null,
     "surface_delivered",
-    "D:866.3408",
+    "D:870.9593",
     "",
     ""
    ],
@@ -70372,7 +70372,7 @@
     "Halvern Irrigation-Urban GSA",
     null,
     "supplies",
-    "D:1216.1339",
+    "D:1220.7524",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -70390,7 +70390,7 @@
     "Halvern Irrigation-Urban GSA",
     null,
     "balance",
-    "D:-5.3207",
+    "D:-0.7022",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -70453,7 +70453,7 @@
     "Halvern Valley GSA",
     null,
     "surface_delivered",
-    "D:7065.6789",
+    "D:7070.3408",
     "",
     ""
    ],
@@ -70480,7 +70480,7 @@
     "Halvern Valley GSA",
     null,
     "supplies",
-    "D:12535.3086",
+    "D:12539.9705",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -70498,7 +70498,7 @@
     "Halvern Valley GSA",
     null,
     "balance",
-    "D:-1342.1766",
+    "D:-1337.5147",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -70885,7 +70885,7 @@
     "MER Surface Service Area: Tulepine Bottomlands Ranch (MER-WR-008-DEMO)",
     null,
     "surface_delivered",
-    "D:918.7666",
+    "D:928.0470",
     "",
     ""
    ],
@@ -70912,7 +70912,7 @@
     "MER Surface Service Area: Tulepine Bottomlands Ranch (MER-WR-008-DEMO)",
     null,
     "supplies",
-    "D:1062.5329",
+    "D:1071.8133",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -70930,7 +70930,7 @@
     "MER Surface Service Area: Tulepine Bottomlands Ranch (MER-WR-008-DEMO)",
     null,
     "balance",
-    "D:145.3126",
+    "D:154.5930",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -70939,7 +70939,7 @@
     "MER Surface Service Area: Tulepine Bottomlands Ranch (MER-WR-008-DEMO)",
     null,
     "delivered",
-    "D:918.7666",
+    "D:928.0470",
     "",
     ""
    ],
@@ -71029,7 +71029,7 @@
     "",
     null,
     "surface_delivered",
-    "D:7932.0197",
+    "D:7941.3001",
     "",
     ""
    ],
@@ -71056,7 +71056,7 @@
     "",
     null,
     "supplies",
-    "D:14986.3214",
+    "D:14995.6018",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -71083,15 +71083,15 @@
     "",
     null,
     "balance",
-    "D:-1377.6055",
+    "D:-1368.3251",
     "Default Methodology 721bc1ae69a9",
     ""
    ]
   ],
   "dashboard": {
    "grand_consumptive_use": "D:15214.8711",
-   "grand_supply_total": "D:14986.3214",
-   "grand_supply_surface": "D:7932.0197",
+   "grand_supply_total": "D:14995.6018",
+   "grand_supply_surface": "D:7941.3001",
    "grand_supply_groundwater": "D:4380.1292",
    "grand_supply_precip": "D:2674.1725",
    "grand_surface_lines": [
@@ -71105,7 +71105,7 @@
      "kind": "unknown",
      "pill": "Unknown",
      "pill_class": "unknown",
-     "amount": "D:918.77"
+     "amount": "D:928.05"
     }
    ],
    "grand_groundwater_lines": [
@@ -71124,7 +71124,7 @@
    ],
    "grand_not_consumed": "D:1149.0558",
    "grand_uses_total": "D:16363.9269",
-   "grand_net": "D:-1377.6055",
+   "grand_net": "D:-1368.3251",
    "accounts_with_estimates": 11,
    "grand_calculation_runs": 912,
    "accounts_in_surplus": 4,
@@ -71212,7 +71212,7 @@
     {
      "parcel_number": "MER-APN-076",
      "gross_et": "D:464.7395",
-     "unmet": "D:80.2666"
+     "unmet": "D:76.8822"
     },
     {
      "parcel_number": "MER-APN-060",
@@ -71227,7 +71227,7 @@
     {
      "parcel_number": "MER-APN-075",
      "gross_et": "D:270.0439",
-     "unmet": "D:50.6256"
+     "unmet": "D:48.6087"
     },
     {
      "parcel_number": "MER-APN-034",
@@ -71332,45 +71332,45 @@
     {
      "parcel_number": "MER-APN-069",
      "gross_et": "D:30.8708",
-     "unmet": "D:3.7737"
+     "unmet": "D:3.5379"
     },
     {
      "parcel_number": "MER-APN-073",
      "gross_et": "D:8.2580",
-     "unmet": "D:1.0789"
+     "unmet": "D:1.0220"
     },
     {
      "parcel_number": "MER-APN-067",
      "gross_et": "D:7.7502",
-     "unmet": "D:0.9371"
+     "unmet": "D:0.8828"
     },
     {
      "parcel_number": "MER-APN-072",
      "gross_et": "D:7.7542",
-     "unmet": "D:0.6778"
-    },
-    {
-     "parcel_number": "MER-APN-071",
-     "gross_et": "D:6.2751",
-     "unmet": "D:0.5640"
+     "unmet": "D:0.6217"
     },
     {
      "parcel_number": "MER-APN-074",
      "gross_et": "D:5.0542",
-     "unmet": "D:0.5567"
+     "unmet": "D:0.5279"
+    },
+    {
+     "parcel_number": "MER-APN-071",
+     "gross_et": "D:6.2751",
+     "unmet": "D:0.5187"
     },
     {
      "parcel_number": "MER-APN-068",
      "gross_et": "D:4.5496",
-     "unmet": "D:0.4309"
+     "unmet": "D:0.3982"
     },
     {
      "parcel_number": "MER-APN-070",
      "gross_et": "D:3.3772",
-     "unmet": "D:0.2725"
+     "unmet": "D:0.2478"
     }
    ],
-   "unmet_demand_total": "D:3678.6058",
+   "unmet_demand_total": "D:3672.6699",
    "unmet_demand_count": 47,
    "attention_total": 77,
    "periods_to_close": 1,
@@ -71500,12 +71500,12 @@
       "has_calculations": true,
       "consumptive_use_gross": "D:917.2203",
       "consumptive_use_net": "D:773.4540",
-      "surface": "D:918.7666",
+      "surface": "D:928.0470",
       "groundwater": "D:0.0000",
       "precip": "D:143.7663",
-      "supply_total": "D:1062.5329",
+      "supply_total": "D:1071.8133",
       "water_not_consumed": "D:0",
-      "net_vs_supply": "D:145.3126",
+      "net_vs_supply": "D:154.5930",
       "allocation": "D:341.3908",
       "remaining": "D:341.3908",
       "calculation_runs": 120
@@ -71587,12 +71587,12 @@
       "has_calculations": true,
       "consumptive_use_gross": "D:1193.5475",
       "consumptive_use_net": "D:997.0037",
-      "surface": "D:866.3408",
+      "surface": "D:870.9593",
       "groundwater": "D:153.2493",
       "precip": "D:196.5438",
-      "supply_total": "D:1216.1339",
+      "supply_total": "D:1220.7524",
       "water_not_consumed": "D:27.9071",
-      "net_vs_supply": "D:-5.3207",
+      "net_vs_supply": "D:-0.7022",
       "allocation": "D:750.3200",
       "carryover": "D:0",
       "remaining": "D:597.0707",
@@ -71605,12 +71605,12 @@
       "has_calculations": true,
       "consumptive_use_gross": "D:13045.9090",
       "consumptive_use_net": "D:10725.7341",
-      "surface": "D:7065.6789",
+      "surface": "D:7070.3408",
       "groundwater": "D:3149.4548",
       "precip": "D:2320.1749",
-      "supply_total": "D:12535.3086",
+      "supply_total": "D:12539.9705",
       "water_not_consumed": "D:831.5762",
-      "net_vs_supply": "D:-1342.1766",
+      "net_vs_supply": "D:-1337.5147",
       "allocation": "D:2660.4716",
       "carryover": "D:0",
       "remaining": "D:-488.9832",
@@ -71695,12 +71695,12 @@
       "has_calculations": true,
       "consumptive_use_gross": "D:917.2203",
       "consumptive_use_net": "D:773.4540",
-      "surface": "D:918.7666",
+      "surface": "D:928.0470",
       "groundwater": "D:0.0000",
       "precip": "D:143.7663",
-      "supply_total": "D:1062.5329",
+      "supply_total": "D:1071.8133",
       "water_not_consumed": "D:0",
-      "net_vs_supply": "D:145.3126",
+      "net_vs_supply": "D:154.5930",
       "allocation": null,
       "carryover": null,
       "remaining": null,
@@ -71729,12 +71729,12 @@
   },
   "accounts_list": {
    "grand_consumptive_use": "D:15214.8711",
-   "grand_supply_total": "D:14986.3214",
-   "grand_supply_surface": "D:7932.0197",
+   "grand_supply_total": "D:14995.6018",
+   "grand_supply_surface": "D:7941.3001",
    "grand_supply_groundwater": "D:4380.1292",
    "grand_supply_precip": "D:2674.1725",
    "grand_not_consumed": "D:1149.0558",
-   "grand_net": "D:-1377.6055",
+   "grand_net": "D:-1368.3251",
    "has_allocations": true,
    "engine_has_never_run": false,
    "total_count": 12,
@@ -71865,12 +71865,12 @@
       "has_calculations": true,
       "consumptive_use_gross": "D:917.2203",
       "consumptive_use_net": "D:773.4540",
-      "surface": "D:918.7666",
+      "surface": "D:928.0470",
       "groundwater": "D:0.0000",
       "precip": "D:143.7663",
-      "supply_total": "D:1062.5329",
+      "supply_total": "D:1071.8133",
       "water_not_consumed": "D:0",
-      "net_vs_supply": "D:145.3126",
+      "net_vs_supply": "D:154.5930",
       "allocation": "D:341.3908",
       "remaining": "D:341.3908",
       "calculation_runs": 120
