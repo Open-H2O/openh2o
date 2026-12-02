@@ -220,3 +220,19 @@ def test_the_conveyance_field_words_are_the_approved_ones():
         "below before dividing the water. Straight to use, no canal: OpenH2O "
         "does not subtract canal losses, and the shares below are not used."
     )
+
+
+def test_a_year_that_still_holds_losses_keeps_its_loss_columns():
+    # Calculated as a canal point (a finalized year keeps these rows), then
+    # switched to straight to use with no recalculation: the year's stored
+    # 14.25 AF of losses stay on the page, so its columns add up to 95.00.
+    rp, pod, fields = _canal()
+    allocate_district_delivery(pod, rp, efficiency=EFF)
+    _no_canal(pod)
+
+    html = _page(pod)
+
+    assert "Losses in the canal below this headgate" not in html
+    section = html[html.index('id="where-the-water-went"') :]
+    assert ">Evaporation<" in section
+    assert "11.40" in section
