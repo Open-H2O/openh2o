@@ -33,6 +33,11 @@ FLOORS = {
     "pillow": "13.0.0",
     "pyjwt": "2.14.0",
     "certifi": "2026.10.18",
+    # 2026-12-01: oauthlib's token-grant client_id and device-code fixes (4.0.0, 4.0.1),
+    # which need django-allauth 65.19.6 or later; 65.23.0 also parses a provider's
+    # email-verified claim strictly (65.22.1), which matters with email authentication on.
+    "oauthlib": "4.0.1",
+    "django-allauth": "65.23.0",
 }
 
 PIN = re.compile(r"^([A-Za-z0-9_.-]+)==([^\s;\\]+)", re.M)
