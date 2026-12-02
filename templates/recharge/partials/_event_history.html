@@ -69,8 +69,7 @@
     {% if event.void_open %}{% include "partials/_void_form.html" with row=event target="#event-history" as_row=True colspan=5 %}{% endif %}
     {% endfor %}
     <tr class="row-subtotal">
-      <td class="tfoot-total">All {{ group.count }} event{{ group.count|pluralize }}, {{ group.period_name }}</td>
-      <td></td>
+      <td class="tfoot-total" colspan="2">All {{ group.count }} event{{ group.count|pluralize }}, {{ group.period_name }}</td>
       <td class="td-num-bold td-total">{{ group.volume|floatformat:2|intcomma }}</td>
       <td></td>
       {% if user_can_write %}<td></td>{% endif %}

@@ -1052,12 +1052,41 @@ html { color-scheme: dark; }
     gap: var(--space-lg);
     min-width: 0;
 }
-/* The balance card takes what the column has left over the history, and its
-   panel seats its figures in the middle of it (the base rule above): a table
-   stretched over the slack ended on about 100px of empty card (both page
-   readers, 2026-12-01), a panel a little roomier does not. */
-.page-grid-account-stack > .page-grid-account-balance {
+/* The balance card is its content's height (its panel too) and the history
+   takes what the column has left, its table as tall as the card, so a table
+   row gives up the slack: a few px more a row reads as breathing room, where
+   a band of empty card under the table (round 1) or a panel twice its
+   figures' height (round 2) read as unfinished to both page readers
+   (2026-12-01). */
+.page-grid-account-stack > .page-grid-account-balance > .budget-panel {
+    flex: 0 0 auto;
+}
+.page-grid-account-stack > #event-history {
     flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+}
+.page-grid-account-stack > #event-history > .table-scroll {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+}
+.page-grid-account-stack > #event-history > .table-scroll > table {
+    flex: 1 1 auto;
+    height: 100%;
+}
+/* Start and End take a quarter each and Water type stands a gutter clear of
+   Volume, so the two dates are not split by the spare width and the volume
+   and its type are not pressed together (both page readers, round 2). */
+.page-grid-account-stack > #event-history th:nth-child(1),
+.page-grid-account-stack > #event-history th:nth-child(2) {
+    width: 24%;
+}
+.page-grid-account-stack > #event-history th:nth-child(3) {
+    width: 14%;
+}
+.page-grid-account-stack > #event-history :is(th, td):nth-child(4) {
+    padding-left: var(--space-xl);
 }
 /* The account's use-area map sits on row 2: under
    Account information and Account balance, above the breakdown table that the
@@ -1072,7 +1101,11 @@ html { color-scheme: dark; }
    the card stays short. */
 .period-close {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    /* The right column is its content's width up to 40% and sits on the
+       card's right edge, so a button and its status line are tied to the edge
+       instead of starting mid-card over an empty right third (both page
+       readers, 2026-12-01). */
+    grid-template-columns: minmax(0, 1fr) fit-content(40%);
     gap: var(--space-xl);
     align-items: start;
 }
@@ -5586,10 +5619,11 @@ details[open] > summary .disclosure-mark {
     flex-direction: column;
     justify-content: center;
 }
-/* Three choices, one a line, each the widest one's width: in a row they
-   wrapped two and one at a zone card's width (both page readers). */
+/* Three choices, one a line, each the card's width: in a row they wrapped
+   two and one at a zone card's width (both page readers, round 1), and as
+   narrow chips at the card's left edge they looked unfinished (round 2). */
 .choice-stack {
-    display: inline-grid;
+    display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-xs);
 }
