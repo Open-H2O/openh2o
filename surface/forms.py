@@ -226,7 +226,7 @@ class PointOfDiversionForm(forms.ModelForm):
         model = PointOfDiversion
         fields = [
             "name", "stream_name", "max_rate_cfs", "status",
-            "local_name",
+            "local_name", "kind",
             "evaporation_fraction", "evaporation_band_percent",
             "seepage_fraction", "seepage_band_percent",
             "spill_fraction", "spill_band_percent", "spill_device",
@@ -240,6 +240,7 @@ class PointOfDiversionForm(forms.ModelForm):
                 "step": "0.0001",
             }),
             "status": forms.Select(attrs={"class": "form-select"}),
+            "kind": forms.Select(attrs={"class": "form-select"}),
             "local_name": forms.TextInput(attrs={
                 "class": "form-input",
                 "placeholder": "e.g. Turnout 14",
@@ -316,8 +317,9 @@ class PointOfDiversionForm(forms.ModelForm):
         self.fields["evaporation_band_percent"].required = False
         self.fields["seepage_band_percent"].required = False
         self.fields["spill_band_percent"].required = False
-        # A post that leaves the method out keeps the point's current one.
+        # A post that leaves the method or the kind out keeps the point's current one.
         self.fields["division_method"].required = False
+        self.fields["kind"].required = False
         self.fields["lining"].required = False
         self.fields["lining"].choices = [("", "Not stated")] + list(
             PointOfDiversion.LINING_CHOICES
@@ -325,6 +327,9 @@ class PointOfDiversionForm(forms.ModelForm):
 
     def clean_division_method(self):
         return self.cleaned_data.get("division_method") or self.instance.division_method
+
+    def clean_kind(self):
+        return self.cleaned_data.get("kind") or self.instance.kind
 
     def clean_lining(self):
         return self.cleaned_data.get("lining") or None

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""State the lining of each demonstration point of diversion.
+"""State the lining and kind of each demonstration point of diversion.
 
 Each point of diversion is stated as lined, unlined or pipe, to help with
 seepage calculations. Every demonstration point
@@ -60,8 +60,18 @@ LINING_BY_POD = {
     "MER-BPOD-001 El Nido Canal Recharge Intake": ("unlined", _UNLINED),
 }
 
+# The two demonstration points that take water straight to use, with no canal:
+# the riparian take pumps from the river onto its fields, and the hydroelectric
+# diversion's water runs through the power plant. Every other point is into a
+# canal or ditch, the default.
+NO_CANAL_PODS = {
+    "MER-POD-009-DEMO Bottomlands Riparian Take",
+    "MER-POD-010-DEMO Merced Falls Hydroelectric Diversion",
+}
+
+
 def apply_demo_pod_lining():
-    """Set each demonstration point's lining and note; return how many changed."""
+    """Set each demonstration point's lining, kind and note; return how many changed."""
     changed = 0
     for name, (lining, note) in LINING_BY_POD.items():
         pod = PointOfDiversion.objects.filter(name=name).first()
@@ -70,10 +80,12 @@ def apply_demo_pod_lining():
         notes = pod.notes or ""
         if note not in notes:
             notes = f"{notes}\n\n{note}" if notes else note
-        if pod.lining == lining and pod.notes == notes:
+        kind = "no_canal" if name in NO_CANAL_PODS else "canal"
+        if pod.lining == lining and pod.notes == notes and pod.kind == kind:
             continue
         pod.lining = lining
         pod.notes = notes
+        pod.kind = kind
         pod.save()
         changed += 1
     return changed

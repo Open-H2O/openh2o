@@ -61,6 +61,12 @@
         {{ form.status }}
       </div>
 
+      <div class="form-group form-span-2">
+        <label class="form-label" for="{{ form.kind.id_for_label }}">{{ form.kind.label }}</label>
+        {{ form.kind }}
+        <div class="form-help">{{ form.kind.help_text }}</div>
+      </div>
+
       <h2 class="card-header-ruled mt-lg form-span-2">Losses in the canal below this headgate</h2>
       <p class="text-secondary text-sm mb-md form-span-2">Each share below is a fraction of the net diversion for direct use. Every month, OpenH2O subtracts these losses before dividing the rest among the use areas.</p>
 

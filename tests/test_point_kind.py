@@ -163,9 +163,11 @@ def test_a_canal_points_page_keeps_its_losses_card_and_columns():
 
     html = _page(pod)
 
-    assert "Losses in the canal below this headgate" in html
+    # The losses card shows the seepage share, and the month's seepage of
+    # 95 x 0.12 = 11.40 AF is a column in Where the water went.
+    assert "12.00%" in html
     section = html[html.index('id="where-the-water-went"') :]
-    assert ">Canal losses<" in section
+    assert "11.40" in section
 
 
 def test_a_no_canal_points_page_has_no_losses_card_and_no_loss_columns():
@@ -176,6 +178,7 @@ def test_a_no_canal_points_page_has_no_losses_card_and_no_loss_columns():
     html = _page(pod)
 
     assert "Losses in the canal below this headgate" not in html
+    assert "12.00%" not in html
     section = html[html.index('id="where-the-water-went"') :]
     assert ">Canal losses<" not in section
     assert ">Evaporation<" not in section
@@ -202,3 +205,18 @@ def test_the_demonstrations_river_take_and_hydroelectric_diversion_have_no_canal
     assert riparian.kind == "no_canal"
     assert hydro.kind == "no_canal"
     assert atwater.kind == "canal"
+
+
+# Default wording, approved by the maintainer on 2026-12-02. To change the wording, update this test in the same commit.
+def test_the_conveyance_field_words_are_the_approved_ones():
+    field = PointOfDiversion._meta.get_field("kind")
+    assert field.verbose_name == "Conveyance"
+    assert field.choices == [
+        ("canal", "Into a canal or ditch"),
+        ("no_canal", "Straight to use, no canal"),
+    ]
+    assert field.help_text == (
+        "Into a canal or ditch: each month, OpenH2O subtracts the canal losses "
+        "below before dividing the water. Straight to use, no canal: OpenH2O "
+        "subtracts no canal losses, and the shares below are not used."
+    )

@@ -278,6 +278,24 @@ class PointOfDiversion(models.Model):
     max_rate_cfs = models.DecimalField(
         "Max rate", max_digits=10, decimal_places=4, null=True, blank=True
     )
+    # Where the water goes from the point. A canal point's month loses its
+    # evaporation, seepage and spill shares before anything is divided; a point
+    # that takes water straight to use (a pump or a pipe with no canal) has no
+    # canal-loss step and no canal-losses card. Every point starts as a canal
+    # point, so no figure moves until an operator changes a point.
+    KIND_CHOICES = [
+        ("canal", "Into a canal or ditch"),
+        ("no_canal", "Straight to use, no canal"),
+    ]
+    kind = models.CharField(
+        "Conveyance",
+        max_length=10,
+        choices=KIND_CHOICES,
+        default="canal",
+        help_text="Into a canal or ditch: each month, OpenH2O subtracts the canal "
+        "losses below before dividing the water. Straight to use, no canal: "
+        "OpenH2O subtracts no canal losses, and the shares below are not used.",
+    )
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="active")
     notes = models.TextField(blank=True)
 
@@ -520,6 +538,11 @@ class PointOfDiversion(models.Model):
 
     def spill_display(self):
         return self._loss_display(self.spill_fraction, self.spill_band_percent)
+
+    @property
+    def has_canal(self):
+        """True for a point into a canal or ditch, the only kind that loses water in a canal."""
+        return self.kind != "no_canal"
 
     def __str__(self):
         return self.name

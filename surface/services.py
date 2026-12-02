@@ -484,8 +484,20 @@ def _month_losses(
     places; ``available`` is what is left and carries the rounding residual,
     so the four figures add back to ``diverted`` exactly. Raises
     :class:`CanalLossesTooLarge` when the three fractions together reach the
-    whole.
+    whole. A point that takes water straight to use, with no canal, loses
+    nothing: its shares are not used and the whole of ``diverted`` is
+    available (the stored row then clears any losses an earlier run wrote).
     """
+    if not pod.has_canal:
+        zero = Decimal("0")
+        return {
+            "diverted_af": diverted,
+            "evaporation_af": zero,
+            "seepage_af": zero,
+            "spill_af": zero,
+            "available_af": diverted,
+            "loss_fraction": zero,
+        }
     total_fraction = (
         pod.evaporation_fraction + pod.seepage_fraction + pod.spill_fraction
     )
