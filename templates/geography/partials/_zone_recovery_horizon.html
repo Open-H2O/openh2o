@@ -17,7 +17,7 @@ highlighted; "Use agency default" clears the override to NULL.
   <p class="text-tertiary text-sm" style="margin: 0 0 var(--space-sm) 0;">
     What happens to this zone's unused allocation at the end of the water year. An overdrawn allocation always carries into the next water year as a debt. OpenH2O records the carry-over when the rollover_allocations command is run for the water year that closed.
   </p>
-  <div class="choice-stack">
+  <div class="flex" style="gap: var(--space-xs); flex-wrap: wrap;">
     <button type="button"
             class="btn-xs {% if not rh_override %}btn-primary{% else %}btn-secondary{% endif %}"
             hx-post="{% url 'geography:zone_recovery_horizon' zone.pk %}"

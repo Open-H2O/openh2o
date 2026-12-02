@@ -1117,7 +1117,10 @@ html { color-scheme: dark; }
 .period-close-form {
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
+    /* Each card's button ends on the card's right edge, so the Calculation
+       and Finalize buttons line up one above the other (a page reader,
+       round 3). */
+    align-items: flex-end;
     gap: var(--space-sm);
 }
 .period-close-form > div {
@@ -5623,17 +5626,6 @@ details[open] > summary .disclosure-mark {
     display: flex;
     flex-direction: column;
     justify-content: center;
-}
-/* Three choices, one a line, each the card's width: in a row they wrapped
-   two and one at a zone card's width (both page readers, round 1), and as
-   narrow chips at the card's left edge they looked unfinished (round 2). */
-.choice-stack {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-xs);
-}
-.choice-stack > .btn-xs {
-    width: 100%;
 }
 
 /* -- Screen-reader-only utility (a11y) ------------------------------------ */
