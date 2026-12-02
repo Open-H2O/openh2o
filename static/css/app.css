@@ -1109,6 +1109,11 @@ html { color-scheme: dark; }
     gap: var(--space-xl);
     align-items: start;
 }
+/* With the right column at its content's width the left one is wide, so its
+   prose keeps the house measure. */
+.period-close > :first-child > p {
+    max-width: 75ch;
+}
 .period-close-form {
     display: flex;
     flex-direction: column;
