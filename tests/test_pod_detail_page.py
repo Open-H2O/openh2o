@@ -196,7 +196,26 @@ class TestPodPageGrid:
         pod = PointOfDiversionFactory()
         html = _pod_page(pod)
         assert "page-grid-account" in html
-        assert (
-            'page-grid-account-full" style="padding: 0;" id="diversion-records-section"'
-            in html
-        )
+        assert 'page-grid-account-full pod-records" id="diversion-records-section"' in html
+
+    def test_the_water_diverted_figures_head_the_information_card_and_nothing_shares_its_row(self):
+        """Water diverted beside the information card was faulted stretched (its figures in a band of
+        blank fill) and at its own height (an empty block under it), so its figures head the
+        information card, which takes the page's width."""
+        pod = PointOfDiversionFactory()
+        html = _pod_page(pod)
+        assert "page-grid-account-balance" not in html
+        card = html.index("Point of diversion information")
+        figures = html.index('class="budget-panel"', card)
+        fields = html.index("pod-info-fields", card)
+        records = html.index('id="diversion-records-section"')
+        assert card < figures < fields < records
+
+    def test_the_add_form_is_a_card_of_its_own_under_the_records_table(self):
+        pod = PointOfDiversionFactory()
+        html = _pod_page(pod)
+        section = html[html.index('id="diversion-records-section"'):]
+        table_end = section.index("</table>") if "</table>" in section else section.index("No diversion records yet.")
+        form = section.index("form-grid form-grid--four")
+        assert section.count('class="card-raised"', 0, form) >= 2
+        assert table_end < form

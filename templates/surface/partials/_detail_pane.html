@@ -32,14 +32,14 @@
 {% endif %}
 
 {% comment %}
-  Composed as a page at 1,730 CSS px, reusing
-  the account page's grid UNCHANGED (.page-grid-account*): Diversion
-  point information beside Water diverted at one height (the
-  zone-lead layout, copied here), the records table full width below,
-  then the full-width cards for the device, canal losses and the rest. A plain
-  .page-grid-2col would put POD info, the re-diversion chain and records in one
-  tall left column beside a right column that ends a third of the way down;
-  the account grid is the worked shape to copy.
+  Composed as a page on the account page's grid (.page-grid-account*): one
+  information card the page's width, its head the Water diverted figures
+  (Diverted minus Return flow equals Net diversion) and its fields in columns
+  under them, then the records table and the full-width cards for the device,
+  canal losses and the rest. Water diverted was a card of its own beside the
+  information card; stretched to that card's height its three figures sat in a
+  band of blank fill, and at their own height they left a block empty beneath
+  them, so the figures head the card instead and nothing shares the row.
 {% endcomment %}
 {% if user_can_write %}
 <div class="row-start" style="gap: var(--space-sm); margin-bottom: var(--space-md);">
@@ -50,13 +50,82 @@
 <div class="pane-stack">
   <div class="page-grid-account">
 
-    <!-- Diversion point information (+ Re-diversion, when this POD re-diverts) -->
-    <div class="card-raised page-grid-account-info">
+    <!-- Diversion point information: the Water diverted figures, the fields (+ Re-diversion, when this POD re-diverts) -->
+    <div class="card-raised page-grid-account-full">
       <h2 class="section-header">
         Point of diversion information {% include "partials/_demo_marker.html" %}
       </h2>
 
-      <div class="field-grid-2">
+    {% comment %}
+        The card's head: Diverted minus Return flow equals Net diversion, for the
+        CURRENT water year only (accounting.services.current_period_id, the
+        same helper the zone page and the allocations list read). The panel's
+        figures are current_totals, the SAME group _pod_detail_context builds
+        the table from -- never a second query, so a guard can assert the two
+        can never disagree. The head names the thing (rule 8), not "Diversion
+        records" (that is the table's own head below).
+    {% endcomment %}
+      <div class="pod-info-lead">
+        <div class="page-grid-account-head mb-md">
+          <h3 class="section-header-flush">Water diverted</h3>
+          <div class="text-secondary text-base">
+            {% if current_period %}
+              {% if current_totals %}{{ current_period.name }} &middot; {{ current_totals.count }} record{{ current_totals.count|pluralize }}{% else %}No records in {{ current_period.name }}.{% endif %}
+            {% else %}
+              {% include "partials/_no_water_year.html" %}
+            {% endif %}
+          </div>
+        </div>
+        {% if current_totals %}
+        <div class="budget-panel">
+          <div class="budget-panel-body">
+            <div class="budget-panel-row">
+              <div class="budget-seg">
+                <div class="budget-seg-label">Diverted</div>
+                <div class="budget-seg-value">{{ current_totals.diverted|floatformat:2|intcomma }}<span class="budget-seg-unit">AF</span></div>
+                <div class="budget-seg-caption">recorded at this point{% if current_period %}, {{ current_period.name }}{% endif %}</div>
+              </div>
+              <div class="budget-op">&minus;</div>
+              <div class="budget-seg">
+                <div class="budget-seg-label">Return flow</div>
+                <div class="budget-seg-value">{{ current_totals.returned|floatformat:2|intcomma }}<span class="budget-seg-unit">AF</span></div>
+                <div class="budget-seg-caption">returned to the stream{% if current_period %}, {{ current_period.name }}{% endif %}</div>
+              </div>
+              <div class="budget-op">&equals;</div>
+              <div class="budget-seg budget-seg--result">
+                <div class="budget-seg-label">Net diversion</div>
+                <div class="budget-seg-value {% if current_totals.retained >= 0 %}text-surplus{% else %}text-deficit{% endif %}">{{ current_totals.retained|floatformat:2|intcomma }}<span class="budget-seg-unit">AF</span></div>
+                {% comment %}Omit the clause with no current period, or this would read "Diverted less returned, ." literally.{% endcomment %}
+                <div class="budget-seg-notes"><p class="text-tertiary">Diverted less returned{% if current_period %}, {{ current_period.name }}{% endif %}.</p></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        {% else %}
+        <div class="budget-panel">
+          <div class="budget-panel-body">
+            <div class="budget-panel-row">
+              <div class="budget-seg">
+                <div class="budget-seg-label">Diverted</div>
+                <div class="budget-seg-value text-tertiary">&mdash;</div>
+              </div>
+              <div class="budget-op">&minus;</div>
+              <div class="budget-seg">
+                <div class="budget-seg-label">Return flow</div>
+                <div class="budget-seg-value text-tertiary">&mdash;</div>
+              </div>
+              <div class="budget-op">&equals;</div>
+              <div class="budget-seg budget-seg--result">
+                <div class="budget-seg-label">Net diversion</div>
+                <div class="budget-seg-value text-tertiary">&mdash;</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="field-grid-auto pod-info-fields">
         <div class="field-group">
           <div class="field-label">Name</div>
           <div class="field-value">{{ pod.name }}</div>
@@ -140,77 +209,8 @@
       {% endif %}
     </div>
 
-    {% comment %}
-      The lead panel: Diverted minus Return flow equals Net diversion, for the
-      CURRENT water year only (accounting.services.current_period_id, the
-      same helper the zone page and the allocations list read). The panel's
-      figures are current_totals, the SAME group _pod_detail_context builds
-      the table from -- never a second query, so a guard can assert the two
-      can never disagree. The head names the thing (rule 8), not "Diversion
-      records" (that is the table's own head below).
-    {% endcomment %}
-    <div class="card-raised page-grid-account-balance">
-      <div class="page-grid-account-head mb-md">
-        <h2 class="section-header-flush">Water diverted</h2>
-        <div class="text-secondary text-base">
-          {% if current_period %}
-            {% if current_totals %}{{ current_period.name }} &middot; {{ current_totals.count }} record{{ current_totals.count|pluralize }}{% else %}No records in {{ current_period.name }}.{% endif %}
-          {% else %}
-            {% include "partials/_no_water_year.html" %}
-          {% endif %}
-        </div>
-      </div>
-      {% if current_totals %}
-      <div class="budget-panel">
-        <div class="budget-panel-body">
-          <div class="budget-panel-row">
-            <div class="budget-seg">
-              <div class="budget-seg-label">Diverted</div>
-              <div class="budget-seg-value">{{ current_totals.diverted|floatformat:2|intcomma }}<span class="budget-seg-unit">AF</span></div>
-              <div class="budget-seg-caption">recorded at this point{% if current_period %}, {{ current_period.name }}{% endif %}</div>
-            </div>
-            <div class="budget-op">&minus;</div>
-            <div class="budget-seg">
-              <div class="budget-seg-label">Return flow</div>
-              <div class="budget-seg-value">{{ current_totals.returned|floatformat:2|intcomma }}<span class="budget-seg-unit">AF</span></div>
-              <div class="budget-seg-caption">returned to the stream{% if current_period %}, {{ current_period.name }}{% endif %}</div>
-            </div>
-            <div class="budget-op">&equals;</div>
-            <div class="budget-seg budget-seg--result">
-              <div class="budget-seg-label">Net diversion</div>
-              <div class="budget-seg-value {% if current_totals.retained >= 0 %}text-surplus{% else %}text-deficit{% endif %}">{{ current_totals.retained|floatformat:2|intcomma }}<span class="budget-seg-unit">AF</span></div>
-              {% comment %}Omit the clause with no current period, or this would read "Diverted less returned, ." literally.{% endcomment %}
-              <div class="budget-seg-notes"><p class="text-tertiary">Diverted less returned{% if current_period %}, {{ current_period.name }}{% endif %}.</p></div>
-            </div>
-          </div>
-        </div>
-      </div>
-      {% else %}
-      <div class="budget-panel">
-        <div class="budget-panel-body">
-          <div class="budget-panel-row">
-            <div class="budget-seg">
-              <div class="budget-seg-label">Diverted</div>
-              <div class="budget-seg-value text-tertiary">&mdash;</div>
-            </div>
-            <div class="budget-op">&minus;</div>
-            <div class="budget-seg">
-              <div class="budget-seg-label">Return flow</div>
-              <div class="budget-seg-value text-tertiary">&mdash;</div>
-            </div>
-            <div class="budget-op">&equals;</div>
-            <div class="budget-seg budget-seg--result">
-              <div class="budget-seg-label">Net diversion</div>
-              <div class="budget-seg-value text-tertiary">&mdash;</div>
-            </div>
-          </div>
-        </div>
-      </div>
-      {% endif %}
-    </div>
-
-    <!-- Diversion Records: full width, still #diversion-records-section and still the diversion_record_create HTMX target -->
-    <div class="card-raised page-grid-account-full" style="padding: 0;" id="diversion-records-section">
+    {# Diversion Records: full width, still #diversion-records-section and the diversion_record_create HTMX target; it holds two cards (_diversion_records.html), the records table, then the add or edit form. #}
+    <div class="page-grid-account-full pod-records" id="diversion-records-section">
       {% include "surface/partials/_diversion_records.html" %}
     </div>
 

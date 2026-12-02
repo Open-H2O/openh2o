@@ -31,6 +31,7 @@
   (2016 rule vs the 2026 rewrite) is derived and rarely needed, so it rides
   the row's own `title` attribute instead of taking a column of its own.
 {% endcomment %}
+<div class="card-raised" style="padding: 0;">
 <div class="ledger-card-head">
   <h2 class="section-header-flush" style="margin-bottom: var(--space-xs);">Diversion records</h2>
   <div class="text-secondary text-base">{{ record_count }} record{{ record_count|pluralize }} over {{ record_groups|length }} water year{{ record_groups|length|pluralize }}.</div>
@@ -116,9 +117,11 @@
 {% else %}
   <p class="text-tertiary text-sm" style="padding: 0 var(--space-lg) var(--space-lg);">No diversion records yet.</p>
 {% endif %}
+</div>
 
+{% comment %}The add or edit form is a card of its own under the table, so it never reads as the table's last row.{% endcomment %}
 {% if user_can_write %}
-<div style="padding: 0 var(--space-lg) var(--space-lg);">
+<div class="card-raised">
 {% if edit_record %}
 {% include "surface/partials/_diversion_record_edit_form.html" %}
 {% else %}

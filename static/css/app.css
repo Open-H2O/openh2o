@@ -1040,6 +1040,25 @@ html { color-scheme: dark; }
 .page-grid-account-full {
     grid-column: 1 / -1;
 }
+/* The point of diversion's information card heads with its Water diverted
+   figures, set apart from the fields under them; the panel is its content's
+   height, never stretched (a figure band in blank fill was the fault of the
+   card it replaces). */
+.pod-info-lead {
+    margin-bottom: var(--space-lg);
+}
+/* Its fields in columns of at least 220px (.field-grid-auto takes 280px), so
+   the four short fields share one row at the standard width. */
+.field-grid-auto.pod-info-fields {
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+}
+/* The point of diversion's records section: the records card, then the add or
+   edit form in a card of its own, the house gap between them. */
+.pod-records {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-lg);
+}
 /* A right column of two cards (the recharge site: Water recharged at its own
    height, Event history under it taking what is left), so the column ends
    level with the information card instead of one card stretched over blank

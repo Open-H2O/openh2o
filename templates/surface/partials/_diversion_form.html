@@ -1,18 +1,18 @@
 {% comment %}
-  One two-track grid at the records card's full
-  width (the wrapper in _diversion_records.html has no width cap). Month
-  beside the diverted volume, the returned volume beside the flow rate, the
-  diversion type beside the data state, how it is known beside the device;
-  the notes span both tracks. The form uses no `form-stack` class (it is undefined).
+  A card of its own under the records table (_diversion_records.html), on the
+  four tracks of a page-wide form (.form-grid--four, as the recharge site's Log
+  recharge event card): the month, the diverted and returned volumes and the
+  flow rate on one row; the diversion type, data status, how it is known and
+  the device on the next; the notes across the card.
 {% endcomment %}
 <form hx-post="{% url 'surface:diversion_record_create' pod.pk %}"
       hx-target="#diversion-records-section"
       hx-swap="innerHTML"
-      class="form-grid"
-      style="padding: var(--space-md) 0; border-top: 1px solid var(--color-border);">
+      class="form-grid form-grid--four"
+      style="margin: 0;">
   {% csrf_token %}
   <div class="row-between form-span-2" style="align-items: flex-start;">
-    <h3 class="text-sm font-semibold text-secondary m-0">Add diversion record</h3>
+    <h2 class="section-header-flush">Add diversion record</h2>
   </div>
   {% if form.non_field_errors %}
   <div class="text-xs form-span-2" style="color: var(--furnace-400);">{{ form.non_field_errors|join:", " }}</div>
