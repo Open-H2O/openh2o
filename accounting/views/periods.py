@@ -11,7 +11,12 @@ from django.views.decorators.http import require_GET, require_POST
 
 from core.history import change_note
 from accounting import finalize, fingerprints
-from accounting.engine_run import create_request, start_calculation
+from accounting.engine_run import (
+    create_request,
+    end_interrupted,
+    restart_if_stranded,
+    start_calculation,
+)
 from accounting.locks import finalized_message
 from accounting.forms import PeriodFinalizeForm, ReportingPeriodForm
 from accounting.models import AllocationPlan, CalculationRequest, ReportingPeriod
@@ -90,6 +95,9 @@ def _calculation_card_context(period):
     )
     if latest is None:
         return {"calculation": None, "calculation_active": False}
+    if latest.status == "running" and end_interrupted():
+        # Its worker died (a restart during the run): say how it ended.
+        latest.refresh_from_db()
     active = latest.status in ("queued", "running")
     total = len(latest.months or [])
     context = {
@@ -232,17 +240,23 @@ def period_calculate(request, pk):
     way ``ACCESS_CONTROL_ENFORCED`` is set). A finalized period is refused
     with the same sentence the other write screens use. While a calculation
     for this period is waiting or running, pressing it again starts nothing:
-    the page shows the one already under way.
+    the page shows the one already under way. A run whose worker died (no
+    session holds the lock) is ended first, so it never blocks the press.
     """
     period = get_object_or_404(ReportingPeriod, pk=pk)
     if period.is_finalized:
         messages.error(request, finalized_message(period.name))
         return redirect("accounting:period_detail", pk=period.pk)
 
+    # A run whose worker died is ended first, so it never blocks the press; a
+    # request left waiting by that worker gets a worker instead of a twin.
+    end_interrupted()
     under_way = CalculationRequest.objects.filter(
         reporting_period=period, status__in=("queued", "running")
     ).exists()
-    if not under_way:
+    if under_way:
+        restart_if_stranded()
+    else:
         calculation = create_request(
             "screen", reporting_period=period, requested_by=request.user
         )

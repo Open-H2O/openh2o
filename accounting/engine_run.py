@@ -37,6 +37,12 @@ requests whose months overlap are merged before running: the oldest is kept,
 the months are united, and the other one is given the kept one's result when it
 finishes, so a screen still polling it sees how it ended.
 
+**A worker that dies.** The lock goes with a dead worker's database session;
+its request row would read ``running`` for good. So wherever a running row is
+read (the status block, a new press, the queue), a running row with no lock
+held is ended as failed with :func:`interrupted_sentence`, naming the month
+it stopped at (:func:`end_interrupted`).
+
 **Never ``--force``.** A finalized period is refused up front, naming the
 period, and the database lock refuses anything that gets past that. The one
 request that is not refused carries an ``override_reason``: an administrator's
@@ -724,6 +730,103 @@ def _queued():
     return CalculationRequest.objects.filter(status="queued").order_by("requested_at", "pk")
 
 
+def worker_running():
+    """Whether some database session holds the calculation's lock: a worker is alive.
+
+    Read from ``pg_locks`` rather than by taking the lock, so a page that asks
+    never holds it for an instant and turns away a worker starting up at that
+    moment. A bigint advisory key shows there as its high and low 32 bits, with
+    ``objsubid`` 1.
+    """
+    high, low = ADVISORY_LOCK_KEY >> 32, ADVISORY_LOCK_KEY & 0xFFFFFFFF
+    with connections[DEFAULT_DB_ALIAS].cursor() as cursor:
+        cursor.execute(
+            "SELECT EXISTS (SELECT 1 FROM pg_locks l JOIN pg_database d "
+            "ON d.oid = l.database WHERE d.datname = current_database() "
+            "AND l.locktype = 'advisory' AND l.granted AND l.objsubid = 1 "
+            "AND l.classid::bigint = %s AND l.objid::bigint = %s)",
+            [high, low],
+        )
+        return bool(cursor.fetchone()[0])
+
+
+def interrupted_sentence(request_obj):
+    """The outcome of a run whose worker died before it finished (a restart, an upgrade).
+
+    Names the month it stopped at (the first one not committed) and the months
+    before it, which committed one by one and stay.
+    """
+    months = list(request_obj.months or [])
+    done = request_obj.months_done or 0
+    again = "Run the calculation again."
+    cause = "without finishing, probably because the server restarted."
+    if done >= len(months):
+        return f"The calculation stopped {cause} {again}"
+    sentence = f"The calculation stopped at {month_label(months[done])} {cause}"
+    if done == 1:
+        sentence += f" The month before, {month_label(months[0])}, stays as calculated."
+    elif done > 1:
+        sentence += (
+            f" The months before, {month_label(months[0])} through "
+            f"{month_label(months[done - 1])}, stay as calculated."
+        )
+    return f"{sentence} {again}"
+
+
+def _end_interrupted(pks):
+    """End the ``running`` rows among ``pks`` as failed. Only a row still running is touched."""
+    ended = []
+    now = timezone.now()
+    for row in CalculationRequest.objects.filter(pk__in=pks, status="running"):
+        detail = (
+            f"No worker held the calculation lock at {now.isoformat()}; the run "
+            f"had committed {row.months_done or 0} of {len(row.months or [])} "
+            f"months. Its process ended without writing how the run went "
+            f"(a restart or an upgrade of the web container stops it)."
+        )
+        changed = CalculationRequest.objects.filter(pk=row.pk, status="running").update(
+            status="failed",
+            outcome=interrupted_sentence(row),
+            error_detail=detail,
+            finished_at=now,
+        )
+        if changed:
+            ended.append(row.pk)
+    if ended:
+        _record_health()
+    return ended
+
+
+def end_interrupted():
+    """End every run no worker is running; returns the pks ended.
+
+    Called wherever a ``running`` row is read: the status block, a new press,
+    and :func:`_drain`. The running rows are listed BEFORE the lock is looked
+    at: a worker that takes the lock afterwards only ever starts ``queued``
+    rows, so a row that was running while nobody held the lock is dead, and
+    a run that finished in between is no longer ``running`` and is skipped.
+    """
+    pks = list(
+        CalculationRequest.objects.filter(status="running").values_list("pk", flat=True)
+    )
+    if not pks or worker_running():
+        return []
+    return _end_interrupted(pks)
+
+
+def restart_if_stranded():
+    """Start a worker for requests left waiting when no worker is running.
+
+    A worker that died mid-run also leaves the requests that arrived during it
+    queued. A press for a water year that has one starts no new request (the
+    second-press rule) but does start a worker; when a worker is in fact
+    alive, the extra one finds the lock taken and exits.
+    """
+    head = _queued().first()
+    if head is not None and not worker_running():
+        start_calculation(head)
+
+
 def _merge_overlapping(head, queued):
     """Fold queued requests whose months overlap ``head``'s into it.
 
@@ -776,7 +879,14 @@ def _mirror(head, absorbed):
 
 
 def _drain():
-    """Run every queued request, oldest first. The caller holds the lock."""
+    """Run every queued request, oldest first. The caller holds the lock.
+
+    A row still ``running`` when the lock is taken was left by a worker that
+    died, so it is ended first.
+    """
+    _end_interrupted(
+        list(CalculationRequest.objects.filter(status="running").values_list("pk", flat=True))
+    )
     handled = []
     while True:
         queued = list(_queued())

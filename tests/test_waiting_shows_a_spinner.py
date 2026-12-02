@@ -14,6 +14,7 @@ from tests.test_run_from_screen import (  # noqa: F401  (fixtures)
     _client,
     _request,
     _status_url,
+    a_live_worker,
     operator,
 )
 from tests.test_run_accounting import world  # noqa: F401  (fixture)
@@ -33,7 +34,8 @@ def test_a_running_calculation_shows_a_spinner(world, operator):  # noqa: F811
         months_done=4,
         started_at=datetime(2026, 12, 1, 17, 18, tzinfo=LOS_ANGELES),
     )
-    html = _status_html(world.period, operator)
+    with a_live_worker():
+        html = _status_html(world.period, operator)
     assert 'class="spinner-sm"' in html
     assert "month 5 of 12" in html
 

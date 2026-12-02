@@ -20,16 +20,18 @@ evenly, 4.0000 each.
 Every assertion is a stored value or an exact sentence.
 """
 import zoneinfo
+from contextlib import contextmanager
 from datetime import date, datetime
 from decimal import Decimal
 
 import pytest
 from django.contrib.auth import get_user_model
+from django.db import DEFAULT_DB_ALIAS, connections
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client
 from django.urls import reverse
 
-from accounting.engine_run import request_for_months
+from accounting.engine_run import ADVISORY_LOCK_KEY, request_for_months
 from accounting.locks import finalized_message
 from accounting.models import CalculationRequest
 from core.access import READ_ONLY_MESSAGE
@@ -126,6 +128,21 @@ def _request(period, **fields):
     return CalculationRequest.objects.create(reporting_period=period, **defaults)
 
 
+@contextmanager
+def a_live_worker():
+    """Another database session holds the calculation's lock, as a running worker does.
+
+    A running row with no lock held is a worker that died, and is ended when read.
+    """
+    other = connections.create_connection(DEFAULT_DB_ALIAS)
+    try:
+        with other.cursor() as cursor:
+            cursor.execute("SELECT pg_advisory_lock(%s)", [ADVISORY_LOCK_KEY])
+        yield
+    finally:
+        other.close()
+
+
 def _finalize(period):
     period.is_finalized = True
     period.save(update_fields=["is_finalized"])
@@ -175,7 +192,8 @@ def test_a_second_press_while_one_is_waiting_or_running_starts_nothing(world, op
         CalculationRequest.objects.all().delete()
         under_way = _request(world.period, status=status)
 
-        response = _client(operator).post(_calculate_url(world.period))
+        with a_live_worker():
+            response = _client(operator).post(_calculate_url(world.period))
 
         assert response.status_code == 302
         assert list(CalculationRequest.objects.all()) == [under_way]
@@ -264,7 +282,8 @@ def test_a_running_calculation_says_since_when_and_which_month_and_polls(world, 
         started_at=datetime(2026, 10, 6, 4, 51, tzinfo=LOS_ANGELES),
     )
 
-    response = _client(operator).get(_status_url(world.period))
+    with a_live_worker():
+        response = _client(operator).get(_status_url(world.period))
 
     html = response.content.decode()
     assert response.status_code == 200
