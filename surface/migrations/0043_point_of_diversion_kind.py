@@ -31,12 +31,12 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='pointofdiversion',
             name='kind',
-            field=models.CharField(choices=[('canal', 'Into a canal or ditch'), ('no_canal', 'Straight to use, no canal')], default='canal', help_text='Into a canal or ditch: each month, OpenH2O subtracts the canal losses below before dividing the water. Straight to use, no canal: OpenH2O subtracts no canal losses, and the shares below are not used.', max_length=10, verbose_name='Conveyance'),
+            field=models.CharField(choices=[('canal', 'Into a canal or ditch'), ('no_canal', 'Straight to use, no canal')], default='canal', help_text='Into a canal or ditch: each month, OpenH2O subtracts the canal losses below before dividing the water. Straight to use, no canal: OpenH2O does not subtract canal losses, and the shares below are not used.', max_length=10, verbose_name='Conveyance'),
         ),
         migrations.AddField(
             model_name='pointofdiversionevent',
             name='kind',
-            field=models.CharField(choices=[('canal', 'Into a canal or ditch'), ('no_canal', 'Straight to use, no canal')], default='canal', help_text='Into a canal or ditch: each month, OpenH2O subtracts the canal losses below before dividing the water. Straight to use, no canal: OpenH2O subtracts no canal losses, and the shares below are not used.', max_length=10, verbose_name='Conveyance'),
+            field=models.CharField(choices=[('canal', 'Into a canal or ditch'), ('no_canal', 'Straight to use, no canal')], default='canal', help_text='Into a canal or ditch: each month, OpenH2O subtracts the canal losses below before dividing the water. Straight to use, no canal: OpenH2O does not subtract canal losses, and the shares below are not used.', max_length=10, verbose_name='Conveyance'),
         ),
         pgtrigger.migrations.AddTrigger(
             model_name='pointofdiversion',

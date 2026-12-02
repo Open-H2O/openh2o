@@ -294,7 +294,7 @@ class PointOfDiversion(models.Model):
         default="canal",
         help_text="Into a canal or ditch: each month, OpenH2O subtracts the canal "
         "losses below before dividing the water. Straight to use, no canal: "
-        "OpenH2O subtracts no canal losses, and the shares below are not used.",
+        "OpenH2O does not subtract canal losses, and the shares below are not used.",
     )
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="active")
     notes = models.TextField(blank=True)

@@ -218,5 +218,5 @@ def test_the_conveyance_field_words_are_the_approved_ones():
     assert field.help_text == (
         "Into a canal or ditch: each month, OpenH2O subtracts the canal losses "
         "below before dividing the water. Straight to use, no canal: OpenH2O "
-        "subtracts no canal losses, and the shares below are not used."
+        "does not subtract canal losses, and the shares below are not used."
     )
