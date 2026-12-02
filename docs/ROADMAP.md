@@ -31,17 +31,23 @@ These parts of OpenH2O are built and tested. Each one ends with a link to its co
   [`accounting/models.py`](../accounting/models.py),
   [`accounting/carryover_math.py`](../accounting/carryover_math.py) and
   [`accounting/management/commands/rollover_allocations.py`](../accounting/management/commands/rollover_allocations.py).
-- **Dividing a canal delivery among fields.** OpenH2O keeps each headgate's delivery
-  as one monthly total. It subtracts the canal's losses and any delivery recorded for
-  a single field, then divides the rest among the other fields by the shares set on
-  the point of diversion, or by acreage where no shares are set. For a headgate set to
-  divide by crop ET, OpenH2O divides in proportion to each field's ETAW
+- **Dividing a canal delivery among fields.** OpenH2O keeps each headgate's delivery as
+  one monthly total. Each point of diversion records its conveyance: either into a canal
+  or ditch, or straight to use with no canal. At a point into a canal or ditch, OpenH2O
+  subtracts the canal's losses each month. At a point straight to use, it subtracts
+  none. Every existing point starts as into a canal or ditch, so it keeps its canal
+  losses, and its figures do not change until someone changes its conveyance. OpenH2O
+  then subtracts any delivery recorded for a single field. It divides the rest among the
+  other fields by the shares set on the point of diversion, or by acreage where no
+  shares are set. A field fallow in that month does not take a share. A headgate can be set to
+  divide by crop ET. There, OpenH2O divides in proportion to each field's ETAW
   (Evapotranspiration of Applied Water: crop ET minus effective precipitation for the
-  month), caps each field at its ETAW divided by its irrigation efficiency and records
-  any water left over against the headgate. In a month when no field has ETAW, it uses
-  the shares. A point of diversion that does not serve a field shows the water left
-  after canal losses as delivered to the recharge site it feeds, or to no field, and
-  OpenH2O does not credit it to any account. The code is in
+  month). It caps each field at its ETAW divided by its irrigation efficiency and
+  records any water left over against the headgate. In a month when no field has ETAW,
+  it uses the shares, and it also uses the shares while any field the point serves waits
+  for OpenET's figures. Some points of diversion do not serve a field. For those,
+  OpenH2O shows the water left after any canal losses as delivered to the recharge site
+  the point feeds, or to no field, and does not credit it to any account. The code is in
   [`accounting/allocation_math.py`](../accounting/allocation_math.py) and
   [`surface/services.py`](../surface/services.py).
 - **A web address for each record.** Each boundary, zone, use area, well,
