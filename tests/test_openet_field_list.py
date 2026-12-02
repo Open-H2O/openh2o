@@ -401,13 +401,16 @@ class MadeUpOpenET:
 
     ``fields`` maps a made-up field number to its made-up outline square (lower-left corner in
     longitude and latitude); ``lookups`` maps a rectangle's west edge to the numbers it holds;
-    ``refuse`` names paths answered with OpenET's refusal.
+    ``refuse`` names paths answered with OpenET's refusal; ``max_field_ids`` is the account's
+    "Max Field IDS", and a request carrying that many numbers or more is refused, as OpenET
+    refused 400 at 400 on 2026-12-01.
     """
 
-    def __init__(self, fields=None, lookups=None, refuse=(), max_area=200000):
+    def __init__(self, fields=None, lookups=None, refuse=(), max_area=200000, max_field_ids=400):
         self.fields = fields or {}
         self.lookups = lookups or {}
         self.refuse = set(refuse)
+        self.max_field_ids = max_field_ids
         #: The account's "Max Area Acres"; None makes the status read fail to give one.
         self.max_area = max_area
         self.calls = []
@@ -424,9 +427,13 @@ class MadeUpOpenET:
         self.calls.append({"method": method, "path": path, "body": body})
         if path == "/account/status":
             return _response(200, {"Tier": 1, "Monthly Requests": f"{self.used} used of 100",
-                                   "Max Area Acres": self.max_area, "Max Field IDS": 400})
+                                   "Max Area Acres": self.max_area, "Max Field IDS": self.max_field_ids})
         if path in self.refuse:
             return _response(404, {"detail": "No conforming data found in geodatabase."})
+        if body and len(body.get("field_ids") or []) >= self.max_field_ids:
+            # OpenET's answer of 2026-12-01 to 400 numbers at "Max Field IDS" 400; the count did not move.
+            return _response(404, {"detail": "Single query field id limit exceeded. "
+                                             f"Must not exceed {self.max_field_ids} ids."})
         self.used += 1
         if path == "/geodatabase/metadata/ids":
             west = min(body["geometry"][0::2])
@@ -539,6 +546,39 @@ def test_a_request_never_carries_more_field_numbers_than_the_account_allows(open
     assert sizes == [100, 100, 50]
     sent = [i for c in service.paid("/geodatabase/timeseries") for i in c["body"]["field_ids"]]
     assert sent == made_up
+
+
+def test_a_batch_never_carries_the_accounts_own_figure(openet_key, no_wait, settings):
+    """OpenET refuses a request carrying exactly its "Max Field IDS" (400 at 400, 2026-12-01), so a
+    site set to the account's figure sends at most one fewer, for outlines and figures alike."""
+    from datasync import field_list
+
+    settings.OPENET_FIELDS_PER_REQUEST = 400
+    made_up = list(range(99000000001, 99000000401))  # 400 made-up numbers
+    service = MadeUpOpenET(max_field_ids=400)
+    with mock.patch("requests.request", side_effect=service):
+        field_list.outlines(made_up)
+        field_list.figures(made_up, dt.date(2025, 7, 1), dt.date(2025, 7, 31))
+    for path in ("/geodatabase/metadata/boundaries", "/geodatabase/timeseries"):
+        sizes = [len(c["body"]["field_ids"]) for c in service.paid(path)]
+        assert sizes == [399, 1]
+
+
+def test_a_run_set_to_the_accounts_figure_fetches_every_outline_and_figure(openet_key, no_wait, settings):
+    """A run with OPENET_FIELDS_PER_REQUEST at the account's "Max Field IDS" is never refused for
+    carrying too many numbers."""
+    settings.OPENET_MODE = "fields"
+    settings.OPENET_FIELDS_PER_REQUEST = 2
+    settings.OPENET_MONTHLY_BUDGET = 50
+    service = _two_groups()
+    service.max_field_ids = 2
+    with mock.patch("requests.request", side_effect=service):
+        call_command("sync_openet_parcels", start_date="2025-07-01", end_date="2025-07-31",
+                     stdout=io.StringIO())
+    assert all(len(c["body"]["field_ids"]) < 2 for c in service.paid() if "field_ids" in (c["body"] or {}))
+    asked_figures = {i for c in service.paid("/geodatabase/timeseries") for i in c["body"]["field_ids"]}
+    assert asked_figures == {MADE_UP_A, MADE_UP_B, MADE_UP_C}
+    assert "/geodatabase/metadata/boundaries" in [c["path"] for c in service.paid()]
 
 
 def test_the_default_is_the_published_first_tier_of_100():
