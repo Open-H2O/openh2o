@@ -2565,9 +2565,12 @@ html { color-scheme: dark; }
     font-weight: 600;
 }
 
+/* Lettering is the supply token, as the orange badge's is the deficit token;
+   `--forest-400` measured about 2.4:1 on the card ("Active" on a recharge site,
+   page scan 2026-12-01). */
 .badge-green {
     background-color: oklch(0.45 0.12 155 / 0.2);
-    color: var(--forest-400);
+    color: var(--color-supply);
 }
 
 /* Lettering is the deficit token (5.0:1 on the card), the colour `.text-deficit`
