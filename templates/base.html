@@ -242,10 +242,16 @@
     // the bar swept across the top of the page every 3 seconds for the whole run.
     (function() {
         var bar = document.getElementById('loading-bar');
+        // Asked before the request, of the element that sent it, and the answer kept on the
+        // request itself: by afterRequest an outerHTML swap has already replaced that element.
         function polls(evt) {
+            var xhr = evt.detail && evt.detail.xhr;
+            if (xhr && xhr.oh2oPolls !== undefined) { return xhr.oh2oPolls; }
             var elt = evt.detail && evt.detail.elt;
             var trigger = elt && elt.getAttribute && elt.getAttribute('hx-trigger');
-            return !!trigger && trigger.indexOf('every ') !== -1;
+            var answer = !!trigger && trigger.indexOf('every ') !== -1;
+            if (xhr) { xhr.oh2oPolls = answer; }
+            return answer;
         }
         document.body.addEventListener('htmx:beforeRequest', function(evt) {
             if (polls(evt)) { return; }

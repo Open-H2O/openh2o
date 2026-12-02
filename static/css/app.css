@@ -4510,10 +4510,13 @@ details[open] > summary .disclosure-mark {
 
 /* -- CSS spinner --------------------------------------------------------- */
 
+/* 18px with a 2px ring: at 14px beside 16px text the turning arc read as a
+   speck (the maintainer asked for "a normal modern rotating dial" while a
+   calculation runs, 2026-12-01). */
 .spinner-sm {
     display: inline-block;
-    width: 14px;
-    height: 14px;
+    width: 18px;
+    height: 18px;
     border: 2px solid var(--color-border);
     border-top-color: var(--color-accent);
     border-radius: 50%;
