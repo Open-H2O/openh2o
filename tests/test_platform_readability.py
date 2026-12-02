@@ -544,6 +544,10 @@ EXPECTED_UNREACHABLE = {
     "/accounts/login/": "HTTP 302",
     "/accounts/login/code/confirm/": "HTTP 302",
     "/accounts/password/set/": "HTTP 302",
+    # allauth 65.22's reauthentication by emailed code: not offered
+    # (ACCOUNT_REAUTHENTICATION_METHODS is password only), so both refuse.
+    "/accounts/reauthenticate/code/": "HTTP 403",
+    "/accounts/reauthenticate/code/confirm/": "HTTP 403",
     "/accounts/signup/": "HTTP 302",
     "/accounts/social/connections/": "HTTP 301",
     "/accounts/social/login/cancelled/": "HTTP 301",

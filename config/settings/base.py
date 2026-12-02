@@ -284,6 +284,10 @@ ACCOUNT_FORMS = {
 ACCOUNT_MAX_EMAIL_ADDRESSES = 1
 # No email goes to an address that has no account.
 ACCOUNT_EMAIL_UNKNOWN_ACCOUNTS = False
+# Confirming who you are again is by password only. allauth 65.22 added an
+# emailed code by default, with pages OpenH2O never offered or worded; this
+# keeps the sign-in screens as they were (its code pages answer 403).
+ACCOUNT_REAUTHENTICATION_METHODS = ("password",)
 LOGIN_REDIRECT_URL = "/"
 LOGOUT_REDIRECT_URL = "/"
 SOCIALACCOUNT_PROVIDERS = {}
