@@ -9,7 +9,7 @@ body:
         Thanks for reporting a bug. This tracker is for the **OpenH2O software** itself.
 
         If you are using a running deployment and a *number* looks wrong, that is data
-        for your operator to review, not a code bug — please use that site's in-app
+        for your operator to review, not a code bug. Please use that site's in-app
         **Send feedback** widget instead, or contact whoever runs your deployment.
   - type: textarea
     id: what-happened
@@ -27,7 +27,7 @@ body:
     id: version
     attributes:
       label: Build version
-      description: The version string in the site footer (e.g. v1.14-46-g087bf7d), or the commit you deployed.
+      description: The version string in the site footer (e.g. v3.1-163-gf7c256bf), or the commit you deployed.
     validations:
       required: false
   - type: dropdown

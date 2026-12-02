@@ -7,9 +7,9 @@ body:
     attributes:
       value: |
         Thanks for the idea. One thing to keep in mind: OpenH2O has deliberate
-        constraints — single-tenant, no Node.js build step, no Celery/Redis — so it
+        constraints (single-tenant, no Node.js build step, no Celery/Redis), so it
         stays runnable on the smallest practical server. Proposals that fit those
-        bounds are easiest to land. See the "Key Constraints" section of CLAUDE.md.
+        bounds are easiest to land. See "Limits of the stack" in ARCHITECTURE.md.
   - type: textarea
     id: problem
     attributes:
@@ -21,7 +21,7 @@ body:
     id: proposal
     attributes:
       label: Proposed approach
-      description: How might it work? Optional — a clear problem is enough to start.
+      description: How might it work? Optional. A clear problem is enough to start.
     validations:
       required: false
   - type: dropdown

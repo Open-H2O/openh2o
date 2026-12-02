@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "openh2o"
 version = "0.1.0"
-description = "Open Water Accounting Platform for California water agencies"
+description = "OpenH2O keeps a water organization's records and water accounts."
 requires-python = ">=3.12"
 license = "AGPL-3.0-or-later"
 authors = [{ name = "Brent Vanderburgh" }]
