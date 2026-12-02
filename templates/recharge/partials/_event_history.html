@@ -83,26 +83,4 @@
   <p class="text-tertiary text-sm" style="padding: 0 var(--space-lg) var(--space-lg);">No recharge events recorded.</p>
 {% endif %}
 
-{% if user_can_write %}
-<div style="max-width: 640px; padding: 0 var(--space-lg) var(--space-lg);">
-<form class="border-separator"
-      hx-post="{% url 'recharge:event_create' site.pk %}"
-      hx-target="#event-history" hx-swap="innerHTML">
-  {% csrf_token %}
-  <h3 class="section-header text-sm mb-sm">Log recharge event</h3>
-  {% for field in event_form %}
-  <div class="form-group">
-    <label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}</label>
-    {{ field }}
-    {% if field.errors %}
-    <div class="form-help text-furnace">
-      {% for error in field.errors %}{{ error }}{% endfor %}
-    </div>
-    {% endif %}
-  </div>
-  {% endfor %}
-  <button type="submit" class="btn-primary btn-sm">Log event</button>
-</form>
-</div>
-{% endif %}
 {% if panel_oob %}{% include "recharge/partials/_water_recharged.html" with oob=True %}{% endif %}

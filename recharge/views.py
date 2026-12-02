@@ -343,7 +343,9 @@ def recharge_site_detail(request, pk):
 def recharge_event_create(request, pk):
     """Create a RechargeEvent for a site and auto-distribute it to the ledger.
 
-    Renders the event-history partial (table + inline form) for HTMX swap.
+    Answers into the Log recharge event card (#log-event): a refused event comes
+    back as the form with its errors; a saved one as an empty form, with the event
+    history and the Water recharged panel out of band.
     """
     site = get_object_or_404(RechargeSite, pk=pk)
 
@@ -353,16 +355,9 @@ def recharge_event_create(request, pk):
 
     form = RechargeEventForm(request.POST)
     if not form.is_valid():
-        events = _site_events(site)
-        event_groups = _group_recharge_events(events, ReportingPeriod.objects.all())
-        context = {
-            "site": site,
-            "events": events,
-            "event_count": sum(group["count"] for group in event_groups),
-            "event_groups": event_groups,
-            "event_form": form,
-        }
-        return render(request, "recharge/partials/_event_history.html", context)
+        return render(
+            request, "recharge/partials/_log_event_form.html", {"site": site, "event_form": form}
+        )
 
     event = form.save(commit=False)
     event.recharge_site = site
@@ -375,27 +370,33 @@ def recharge_event_create(request, pk):
         refuse_if_finalized(event.start_date)
     except PeriodFinalized as exc:
         form.add_error("start_date", str(exc))
-        events = _site_events(site)
-        event_groups = _group_recharge_events(events, ReportingPeriod.objects.all())
-        return render(request, "recharge/partials/_event_history.html", {
-            "site": site,
-            "events": events,
-            "event_count": sum(group["count"] for group in event_groups),
-            "event_groups": event_groups,
-            "event_form": form,
-        })
+        return render(
+            request, "recharge/partials/_log_event_form.html", {"site": site, "event_form": form}
+        )
     event.save()
     ledger_msg = _credit_event(event, "Event saved.")
-    return _history_response(
-        request, site, ledger_msg=ledger_msg, zone_missing=site.zone_id is None
-    )
+    context = _history_context(site, ledger_msg=ledger_msg, zone_missing=site.zone_id is None)
+    context["saved"] = True
+    return render(request, "recharge/partials/_log_event_form.html", context)
 
 
 def _history_response(
     request, site, *, event_form=None, ledger_msg=None, zone_missing=False,
     void_key=None, void_reason="", void_error="",
 ):
-    """The event-history partial for a site, with a sentence about what just happened.
+    """The event-history partial for a site, with a sentence about what just happened."""
+    context = _history_context(
+        site, event_form=event_form, ledger_msg=ledger_msg, zone_missing=zone_missing,
+        void_key=void_key, void_reason=void_reason, void_error=void_error,
+    )
+    return render(request, "recharge/partials/_event_history.html", context)
+
+
+def _history_context(
+    site, *, event_form=None, ledger_msg=None, zone_missing=False,
+    void_key=None, void_reason="", void_error="",
+):
+    """What the event-history partial needs, with a sentence about what just happened.
 
     The "Water recharged" panel rides along out of band, built from the same
     event groups as the table, so the two agree as soon as the response lands.
@@ -424,7 +425,7 @@ def _history_response(
     if ledger_msg:
         context["ledger_msg"] = ledger_msg
         context["zone_missing"] = zone_missing
-    return render(request, "recharge/partials/_event_history.html", context)
+    return context
 
 
 def render_event_history(

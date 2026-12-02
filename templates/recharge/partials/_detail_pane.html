@@ -135,12 +135,28 @@
       </div>
     </div>
 
-    {% include "recharge/partials/_water_recharged.html" %}
+    {% comment %}
+      The right column: Water recharged at its own height, Event history
+      under it taking the rest, so the column ends level with Site
+      information (912px against 856px for El Nido Recharge Basin 1 at
+      1,730). Water recharged alone, stretched to the information card's
+      height, sat its three figures in a band of blank fill. The log form
+      is its own card below (#log-event), so the history stays a table.
+    {% endcomment %}
+    <div class="page-grid-account-stack">
+      {% include "recharge/partials/_water_recharged.html" %}
 
-    <!-- Event history: full width, still #event-history and still the recharge_event_create HTMX target -->
-    <div class="card-raised page-grid-account-full" style="padding: 0;" id="event-history">
-      {% include "recharge/partials/_event_history.html" %}
+      <!-- Event history: still #event-history, the target of the rows' edit and void menus -->
+      <div class="card-raised page-grid-account-stack-fill" style="padding: 0;" id="event-history">
+        {% include "recharge/partials/_event_history.html" %}
+      </div>
+    </div><!-- /page-grid-account-stack -->
+
+    {% if user_can_write %}
+    <div class="card-raised page-grid-account-full" id="log-event">
+      {% include "recharge/partials/_log_event_form.html" %}
     </div>
+    {% endif %}
 
     {% comment %}
       Recent measurements: full width, ONE grouped table. tr.row-group

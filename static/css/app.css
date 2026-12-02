@@ -1040,6 +1040,24 @@ html { color-scheme: dark; }
 .page-grid-account-full {
     grid-column: 1 / -1;
 }
+/* A right column of two cards (the recharge site: Water recharged at its own
+   height, Event history under it taking what is left), so the column ends
+   level with the information card instead of one card stretched over blank
+   fill. Inside the stack the balance card is its content's height, so its
+   panel is not stretched either. */
+.page-grid-account-stack {
+    grid-column: 2;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-lg);
+    min-width: 0;
+}
+.page-grid-account-stack > .page-grid-account-balance > .budget-panel {
+    flex: 0 0 auto;
+}
+.page-grid-account-stack > .page-grid-account-stack-fill {
+    flex: 1 1 auto;
+}
 /* The account's use-area map sits on row 2: under
    Account information and Account balance, above the breakdown table that the
    balance partial renders next to the balance card. Stacked (the container
@@ -1162,6 +1180,7 @@ html { color-scheme: dark; }
     }
     .page-grid-account-info,
     .page-grid-account-balance,
+    .page-grid-account-stack,
     .page-grid-account-full {
         grid-column: 1;
     }
@@ -2908,6 +2927,14 @@ html { color-scheme: dark; }
 .budget-panel-body .budget-seg {
     min-width: 0;
     padding-right: var(--space-xl);
+}
+/* A cell holding the How measured rows (a label, a pill and a figure, none of
+   which can wrap) never shrinks below them; its neighbours, whose labels wrap,
+   give up the width instead. At a 1,535 viewport the zone page's Used cell was
+   33px narrower than its rows and the figures ran 10px across the divider into
+   Remaining (the maintainer's screenshot, 2026-12-01). */
+.budget-panel-body .budget-seg:has(> .budget-breakdown-group--kinds) {
+    min-width: auto;
 }
 /* The operator sits on the divider, beside the figure it applies to. It
    stretches so the rule runs the full height of the row, breakdowns included. */
@@ -5728,10 +5755,37 @@ details[open] > summary .disclosure-mark {
     margin-top: 0;
     padding-top: 0;
 }
+/* Four tracks for a form the width of the page (the recharge site's Log
+   recharge event card): the two dates, the volume and its water type on one
+   row, the two sentence fields a half each on the next. */
+.form-grid--four {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.form-grid--four > .form-span-half {
+    grid-column: span 2;
+}
+.form-grid--four > h2 {
+    margin-bottom: var(--space-md);
+}
+/* Notes sits beside a one-line field here, so it opens at its two rows rather
+   than the 120px a form page gives it, and the row does not hang a blank
+   band under the field beside it. It still grows by its handle. */
+.form-grid--four .form-textarea {
+    min-height: 0;
+}
+@media (max-width: 1100px) {
+    .form-grid--four {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
 @media (max-width: 640px) {
     .form-grid,
+    .form-grid--four,
     .form-grid--row {
         grid-template-columns: minmax(0, 1fr);
+    }
+    .form-grid--four > .form-span-half {
+        grid-column: 1 / -1;
     }
 }
 

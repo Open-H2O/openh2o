@@ -1,0 +1,32 @@
+{% comment %}
+  The Log recharge event card's body (recharge/views.py recharge_event_create), the full width of
+  the page under Site information and the right column. It is its own swap target: a refused event
+  comes back here alone with its errors; a saved one comes back as an empty form, with the event
+  history (into #event-history) and the Water recharged panel out of band.
+  The four short fields share one row (the two dates, the volume and its water type); the two
+  that hold sentences share the next.
+{% endcomment %}
+<form class="form-grid form-grid--four" style="margin: 0;"
+      hx-post="{% url 'recharge:event_create' site.pk %}"
+      hx-target="#log-event" hx-swap="innerHTML">
+  {% csrf_token %}
+  <h2 class="section-header-flush form-span-2">Log recharge event</h2>
+  {% for field in event_form %}
+  <div class="form-group{% if field.name == 'source_description' or field.name == 'notes' %} form-span-half{% endif %}">
+    <label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}</label>
+    {{ field }}
+    {% if field.errors %}
+    <div class="form-help text-furnace">
+      {% for error in field.errors %}{{ error }}{% endfor %}
+    </div>
+    {% endif %}
+  </div>
+  {% endfor %}
+  <div class="form-span-2"><button type="submit" class="btn-primary btn-sm">Log event</button></div>
+</form>
+{% if saved %}
+<div hx-swap-oob="innerHTML:#event-history">
+  {% include "recharge/partials/_event_history.html" with panel_oob=False %}
+</div>
+{% include "recharge/partials/_water_recharged.html" with oob=True %}
+{% endif %}
