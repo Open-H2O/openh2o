@@ -503,7 +503,7 @@ saves the file at once unless you tick Dry run.
 | The state's sampling schedule | `import_schedule` or `/drinking/schedule/import/` | The command and the screen read the Last and Next Sample Report from California's Division of Drinking Water. A newer file changes the frequency and dates of rows already on the schedule. |
 | A year of production by month and source | `/drinking/production/import/`, or `import_production` | It reads an eAR export or a monthly log. The screen and the command both save to the site's water system. The command needs `--pwsid` only when someone has added a second system another way, such as on the administration site. |
 | Past ledger entries, as a CSV file | `import_ledger_csv`, or the Upload CSV page of the Use Ledger (`/accounting/ledger/upload/`) | Create the water years first. See **Past ledger entries** below the table. |
-| A year of diversion volumes, in California's Water Use Reported export or the organization's own book of deliveries | `/surface/diversion/import/`, or `import_diversion_records` | Set the reporting year and create the water years. See **Diversion volumes** below the table. |
+| A year of diversion volumes, in California's Water Use Reported export or the organization's own book of deliveries | `/surface/diversion/import/`, or `import_diversion_records` | Set the reporting year, then create the water years with `create_water_year`. See **Diversion volumes** below the table. |
 
 Import water accounts from a spreadsheet with Import accounts on the Accounts page or the
 `import_accounts` command. Allocations have no import, so create them on the Allocations

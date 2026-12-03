@@ -151,13 +151,15 @@ ROW_83 = (
 )
 ROW_83_NOW = "An import screen shows a preview and saves only after you confirm."
 ROW_84 = "`add_water_system` or `/drinking/onboard/`"
+#: The table cell keeps the first sentence; the rest is below the table, as a list.
+#: " ... " separates parts that are each checked on their own.
 ROW_85 = (
-    "A PWSID is the identification number of a public water system in EPA's records. "
+    "A PWSID is the identification number of a public water system in EPA's records. ... "
     "The command and the page add the system and its facilities from EPA's "
-    "Envirofacts records. A site keeps the records of one water system. Once a "
-    "system is on the site, OpenH2O refuses a different PWSID. To update the system "
+    "Envirofacts records. ... A site keeps the records of one water system. Once a "
+    "system is on the site, OpenH2O refuses a different PWSID. ... To update the system "
     "from EPA's record, run the command again or look up the same PWSID and press "
-    "Refresh. Add the sampling points with `add_sampling_point` or on the page that "
+    "Refresh. ... Add the sampling points with `add_sampling_point` or on the page that "
     "follows."
 )
 ROW_85_NOW = (
@@ -204,10 +206,14 @@ def _flat(text):
     return " ".join(text.split())
 
 
+def _holds(fixed, text):
+    return all(part.strip() in text for part in fixed.split(" ... "))
+
+
 @pytest.mark.parametrize("row", sorted(GUIDE_ROWS))
 def test_the_fixed_sentence_is_in_its_guide(row):
     guide, fixed, _ = GUIDE_ROWS[row]
-    assert fixed in _flat(guide.read_text(encoding="utf-8")), f"row {row}"
+    assert _holds(fixed, _flat(guide.read_text(encoding="utf-8"))), f"row {row}"
 
 
 @pytest.mark.parametrize("row", sorted(GUIDE_ROWS))
@@ -216,7 +222,7 @@ def test_the_now_sentence_is_gone(row):
     if not now or now in fixed:
         pytest.skip("a new row, or a Now that the Fixed text contains")
     text = _flat(guide.read_text(encoding="utf-8"))
-    assert fixed in text  # the guide must carry the replacement, so this fails today
+    assert _holds(fixed, text)  # the guide must carry the replacement, so this fails today
     assert now not in text, f"row {row}"
 
 
