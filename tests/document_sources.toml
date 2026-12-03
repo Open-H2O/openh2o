@@ -2394,11 +2394,11 @@ checked_at = "3a340c75"
 
 [[section]]
 document = "docs/INSTALL-WITHOUT-DOCKER.md"
-heading = "4. Copy OpenH2O onto the computer"
+heading = "4. Clone the repository"
 files = []
 why_none = "A git clone of the public repository and a pwd; no claim about how OpenH2O's code behaves."
 labels = []
-checked_at = "3a340c75"
+checked_at = "49c1ad82"
 
 [[section]]
 document = "docs/INSTALL-WITHOUT-DOCKER.md"
@@ -2417,9 +2417,9 @@ checked_at = "3a340c75"
 [[section]]
 document = "docs/INSTALL-WITHOUT-DOCKER.md"
 heading = "6. Build the site's styling"
-files = ["static/css/input.css", "config/settings/base.py"]
+files = ["static/css/input.css", "config/settings/base.py", "Dockerfile"]
 labels = []
-checked_at = "6419a322"
+checked_at = "49c1ad82"
 
 [[section]]
 document = "docs/INSTALL-WITHOUT-DOCKER.md"
@@ -2432,9 +2432,10 @@ files = [
   "config/wsgi.py",
   "manage.py",
   "Dockerfile",
+  "datasync/adapters/gee.py",
 ]
 labels = []
-checked_at = "6419a322"
+checked_at = "49c1ad82"
 
 [[section]]
 document = "docs/INSTALL-WITHOUT-DOCKER.md"

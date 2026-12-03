@@ -16,6 +16,9 @@ installation, the settings depend on who needs to reach the site. This guide cov
 a site that only this computer can reach and a site that everyone on the office
 network can reach.
 
+Nobody has yet followed this guide from start to finish on a fresh computer with the
+production settings and `LOG_DIR` in place.
+
 ---
 
 ## 1. When to take this path
@@ -39,9 +42,7 @@ Install it as section 1 of DEPLOY.md describes, or follow this guide.
 
 ### The organization prefers not to install Docker
 
-An organization may not want Docker on an office computer that already does other
-work. It may have a policy about what software can be installed, or prefer software
-it can manage with the tools it already uses.
+Choose this path when the organization does not want Docker installed.
 
 ### What is different on this path
 
@@ -84,7 +85,7 @@ Here is what each package is for.
 <!-- defines: repository -->
 **`git`** copies OpenH2O onto the computer. OpenH2O's code is kept in a *repository*
 on GitHub. A repository is a folder of the program's files together with the history
-of every change.
+of every change to them.
 
 **`curl`** downloads one file in section 6. Most computers already have it.
 
@@ -160,9 +161,9 @@ database.
 
 ---
 
-## 4. Copy OpenH2O onto the computer
+## 4. Clone the repository
 
-Copy OpenH2O into your home folder:
+Clone the repository into your home folder:
 
 ```bash
 cd ~
@@ -271,14 +272,17 @@ python3 -c "import secrets; print(secrets.token_urlsafe(50))"
 Then open `.env` in a text editor, such as `nano .env`. For each setting below,
 change the line the example file already has, or add the line where the file has
 none. OpenH2O is built on Django, a Python web framework, and the settings whose
-names begin `DJANGO_` are Django's. `ALLOWED_HOSTS` lists the addresses the site
-answers at. `localhost` and `127.0.0.1` are two names for the address a computer
-uses for itself, and no other computer can reach that address. Each computer on an
-office network also has a numeric *IP address*, such as `192.168.1.40`, that works
-only inside that network. `hostname -I` prints this computer's address.
-`CSRF_TRUSTED_ORIGINS` lists `https://` addresses and stays empty on a site without
-HTTPS. The last three settings are on by default and assume HTTPS. This path has no
-HTTPS, so turn them off. Section 9 explains why sign-in fails if they stay on.
+names begin `DJANGO_` are Django's.
+
+- `ALLOWED_HOSTS` lists the addresses the site answers at. `localhost` and
+  `127.0.0.1` are two names for the address a computer uses for itself, and no other
+  computer can reach that address. Each computer on an office network also has a
+  numeric *IP address*, such as `192.168.1.40`, that works only inside that network.
+  `hostname -I` prints this computer's address.
+- `CSRF_TRUSTED_ORIGINS` lists `https://` addresses and stays empty on a site without
+  HTTPS.
+- The last three settings are on by default and assume HTTPS. This path has no
+  HTTPS, so turn them off. Section 9 explains why sign-in fails if they stay on.
 
 ```bash
 SECRET_KEY=<paste-the-generated-key>
@@ -313,18 +317,23 @@ sudo mkdir -p /var/log/openh2o
 sudo chown "$USER" /var/log/openh2o
 ```
 
-`OPENH2O_MODULES` lists the sections of OpenH2O that the site runs. When `.env` has
-no `OPENH2O_MODULES` line, the site runs every section except `reporting`. An
+`OPENH2O_MODULES` lists the modules of OpenH2O that the site runs. When `.env` has
+no `OPENH2O_MODULES` line, the site runs every module except `reporting`. An
 organization that runs only a drinking-water system can switch water accounting off.
-The sections `parcels` and `accounting` go on or off together. The sections `wells`,
+The modules `parcels` and `accounting` go on or off together. The modules `wells`,
 `datasync`, `surface`, `recharge` and `reporting` need `parcels` and `accounting`. To
-switch water accounting off, leave `parcels`, `accounting` and the five sections that
+switch water accounting off, leave `parcels`, `accounting` and the five modules that
 need them out of `OPENH2O_MODULES`. The site keeps the sign-in, the map and Drinking
 water. Add this line to `.env` for a drinking-water system without water accounting:
 
 ```bash
 OPENH2O_MODULES=core,geography,measurements,standards,drinking,setup,infrastructure,health,feedback
 ```
+
+<!-- defines: google_earth_engine -->
+Google Earth Engine is Google's service for analyzing satellite imagery. To use it,
+follow [the Earth Engine guide](earth-engine-tier-setup.md), and set
+`GEE_SERVICE_ACCOUNT_KEY_FILE` in `.env` to the key file's full path on this computer.
 
 <!-- defines: environment_variable --><!-- defines: terminal -->
 A *terminal* is the window where you type a command for the computer to run. Load
@@ -335,15 +344,12 @@ set -a && source .env && set +a
 ```
 
 This turns each line of `.env` into an *environment variable*, a named value the
-computer hands to every program the terminal starts. Every OpenH2O program reads `.env`
-when the file exists. The file a program starts from chooses its settings before that.
-`manage.py` defaults to the production settings. A `DJANGO_SETTINGS_MODULE` line in
-`.env` does not choose the settings by itself. It takes effect for a command you type
-when you load `.env` into the terminal first, as above. It also takes effect for the web
-server run as a service through `EnvironmentFile=` (section 8). If you start the web
-server by hand without loading `.env`, it runs with the development settings, because
-the file it starts from defaults to them. Load `.env` once in each new terminal, so
-every command runs on the same settings.
+computer hands to every program the terminal starts. Load `.env` once in each new
+terminal, before any command. Every OpenH2O program reads `.env` when the file exists,
+but only after it has chosen its settings: without the loaded `DJANGO_SETTINGS_MODULE`,
+`manage.py` runs with the production settings and a web server started by hand runs
+with the development settings. The service in section 8 loads `.env` through
+`EnvironmentFile=`.
 
 ---
 
@@ -405,8 +411,6 @@ commands with `.venv/bin/python manage.py`.
 ### The background service
 
 <!-- defines: wsgi_gunicorn --><!-- defines: systemd --><!-- defines: port -->
-The service file below uses a few terms.
-
 **Gunicorn** is the web server. It receives each request from a browser and hands
 it to OpenH2O's code. WSGI is the standard way a Python web server makes that
 handover. Its workers and threads set how many requests it can handle at once.
@@ -456,8 +460,6 @@ sudo systemctl enable --now openh2o
 sudo systemctl status openh2o
 ```
 
-Six lines in the file need explaining.
-
 - **`EnvironmentFile=`** hands every value in `.env` to the web server as it starts,
   including `DJANGO_SETTINGS_MODULE`. Keep this line. Without it, the web server runs
   with the development settings, which show the site's internals on any error page.
@@ -472,8 +474,6 @@ Six lines in the file need explaining.
   choice.
 - **`--access-logfile`** records each request in `/var/log/openh2o/access.log`.
   Section 10 explains that file and how to keep its size in check.
-- **`Restart=on-failure`** starts the web server again after a crash.
-- **`WantedBy=multi-user.target`** starts it when the computer starts.
 
 Open the site at `http://localhost`. On a server with no screen, check it with
 `curl -I http://localhost`, which should print a status line with 200 or 302.
@@ -663,8 +663,7 @@ sudo systemctl start openh2o
 
 ## 12. What has been tested
 
-Nobody has yet followed this guide from start to finish on a fresh computer with the
-production settings and `LOG_DIR` in place. A test in this repository checks that
-the guide names the same map libraries and the same Python, PostgreSQL and PostGIS
-versions as the Docker build. If a step here fails, please report it at
+A test in this repository checks that the guide names the same map libraries and the
+same Python, PostgreSQL, PostGIS and Tailwind versions as the Docker build. If a step
+here fails, please report it at
 github.com/Open-H2O/openh2o/issues.
