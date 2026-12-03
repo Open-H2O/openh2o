@@ -653,8 +653,9 @@ make show-cron     # shows what is installed
 ```
 
 [Scheduled jobs](../DEPLOY.md#scheduled-jobs) in DEPLOY.md lists the jobs, their times
-and the log folder. When the installed schedule holds OpenH2O jobs without its BEGIN and
-END lines, `make install-cron` changes nothing and says so;
+and the log folder, and [Data pruning](../DEPLOY.md#data-pruning) says what the monthly
+prune deletes and keeps. When the installed schedule holds OpenH2O jobs without its
+BEGIN and END lines, `make install-cron` changes nothing and says so;
 [Installing the schedule](../DEPLOY.md#installing-the-schedule) in DEPLOY.md gives the
 fix.
 
@@ -664,9 +665,9 @@ The times are in the computer's own time zone. Set the site's time zone with
 <!-- defines: google_earth_engine -->Google Earth Engine is Google's service for
 analyzing satellite imagery. [OpenET and rain](../DEPLOY.md#openet-and-rain) in
 DEPLOY.md says what the monthly OpenET job asks for on each setting, and how OpenH2O
-calculates a month without rain on record. Run `sync_precip_parcels` by hand for each
-new period on `api` and `gee`, with `--start-date` and `--end-date`. On those two
-settings OpenET does not send rain. `sync_precip_parcels` reads gridMET rainfall
+calculates a month without rain on record. The default setting is `fields`. Run
+`sync_precip_parcels` by hand for each new period on `api` and `gee`, with
+`--start-date` and `--end-date`. On those two settings OpenET does not send rain. `sync_precip_parcels` reads gridMET rainfall
 through Earth Engine. It stops with an error when Earth Engine is not set up in
 `GEE_PROJECT`, `GEE_SERVICE_ACCOUNT_EMAIL` and `GEE_SERVICE_ACCOUNT_KEY_FILE`.
 `docs/earth-engine-tier-setup.md` explains that setup.
@@ -702,8 +703,7 @@ The populate step finds every gauge and well that public services report near th
 boundary. Many of them never return data: a stream gauge that has been taken out of
 service, a CDEC sensor that posts only event readings, a well last measured a decade
 ago. Stations like these fill the monitoring view with grey Dormant markers. Find out
-which stations report, keep those, and remove the stations with no usable data before
-you hand the site over.
+which stations report, keep those, and remove the rest before you hand the site over.
 
 1. **Turn on the stations in the boundary.** The populate step creates every station
    switched off, and the schedule fetches data only for stations that are on. For a
