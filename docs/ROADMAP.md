@@ -32,8 +32,8 @@ These parts of OpenH2O are built and tested. Each one ends with a link to its co
   [`accounting/carryover_math.py`](../accounting/carryover_math.py) and
   [`accounting/management/commands/rollover_allocations.py`](../accounting/management/commands/rollover_allocations.py).
 - **Dividing a canal delivery among fields.** OpenH2O keeps each headgate's delivery
-  as one monthly total. It subtracts the canal's losses and any delivery recorded for
-  a single field, then divides the rest among the other fields by the shares set on
+  as one monthly total. It subtracts any canal losses and the deliveries recorded for
+  individual fields, then divides the rest among the other fields by the shares set on
   the point of diversion, or by acreage where no shares are set. For a headgate set to
   divide by crop ET, OpenH2O divides in proportion to each field's ETAW
   (Evapotranspiration of Applied Water: crop ET minus effective precipitation for the

@@ -4,34 +4,30 @@
 
 ## Reporting a vulnerability
 
-Please report security problems privately, not in a public GitHub issue. Use
-GitHub's private vulnerability reporting on this repository: open the
-**Security** tab and choose **Report a vulnerability**. That starts a
-confidential thread with the maintainer, who aims to reply within a few days.
+Please report a security problem privately, never in a public GitHub issue. Open this repository's Security tab and choose Report a vulnerability. That opens a form that starts a confidential thread with the maintainer. The issue chooser also links the form, at github.com/Open-H2O/openh2o/security/advisories/new.
+
+The maintainer aims to reply within a few days.
 
 ## Scope
 
-OpenH2O is self-hosted software, and each site serves one organization. The most
-useful reports concern the code in this repository: sign-in, access control, data
-exposure, injection, and the adapters that fetch external data.
+Each organization runs its own copy of OpenH2O, so a problem lies either in the code every copy shares or in one site's own setup. The first is in scope: the code in this repository and the settings it ships, including:
 
-A misconfiguration in an operator's own site, such as a weak `.env` file or an
-open database port, is the operator's to fix. A setting OpenH2O ships with by
-default that you believe is unsafe is in scope, and we want to hear about it.
+- sign-in and sign-up, which stays closed while `ACCESS_CONTROL_ENFORCED` is on, as it is by default;
+- access control for administrators, operators and viewers, and records shown to the wrong people;
+- injection;
+- the adapters in `datasync/adapters/` that fetch data from outside services;
+- the production settings, such as the start-up checks, HSTS, the HTTPS redirect and secure cookies.
+
+A weak `.env` file, an open database port or another flaw in one site's own setup is for whoever runs that site to fix.
 
 ## Supported versions
 
-OpenH2O is a young project. The supported version is a recent `main`. Security
-fixes land there, and every push to `main` runs a clean-install check and the
-test suite on GitHub. Tags mark milestones, not security baselines, and can be
-several weeks behind `main`. Run a recent `main` to stay current.
+Security fixes are made on `main`, and the supported version is a recent `main`. Every push to `main` runs a clean-install check and the test suite, less its release and network tests, on GitHub.
 
-A release puts one commit from `main` on the live demo at openh2o.com. Its
-checks run before it goes out, and it goes out only if they pass. After it goes
-out, a check of the live home page runs, and a failure there puts the previous
-release back. The footer of every page shows the most recent tag before the
-commit the site was built from. That tag is not always the latest release. When
-the build is past that tag, the footer also shows the number of commits since
-the tag and the commit. On 22 November 2026, openh2o.com showed
-v3.1-5-gffb4ee54: tag v3.1, five commits later, commit ffb4ee54. To run what
-openh2o.com runs, use the commit its footer names.
+Tags mark milestones, not security baselines.
+
+A site that holds an organization's records moves to a recent `main` with `make upgrade`. The command checks for local edits the new version would change, backs up the database and uploaded files, moves the code to the newest commit, rebuilds and runs the health checks. A failed backup, code update, rebuild or health check stops the upgrade, as does finding such edits. See section 11 of [DEPLOY.md](DEPLOY.md).
+
+The public demonstration at openh2o.com is released one commit at a time, by default the newest on `main`, once its tests run and deploy checks on GitHub are green. If its home page then fails a check, the previous release goes back.
+
+The footer of a site built through `make` or `make upgrade`, openh2o.com's included, shows which commit the site was built from, in the form `git describe` gives. It begins with the most recent tag before that commit, which is not always the latest tag. If the commit is past that tag, the footer adds the number of commits since the tag and the commit itself. On 3 December 2026 openh2o.com showed `v3.1-163-gf7c256bf`: tag v3.1, 163 commits later, commit f7c256bf.

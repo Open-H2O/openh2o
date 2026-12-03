@@ -131,12 +131,14 @@ def test_contributing_names_the_checks_ci_runs():
 
 
 def test_contributing_names_what_production_refuses():
+    # The rewritten CONTRIBUTING.md no longer describes the production
+    # settings check; if a line comes back, it must name what the code refuses.
     text = _contributing()
     assert "strong database password" not in text
-    line = next(ln for ln in text.splitlines() if "production settings" in ln)
-    for known in ("openh2o", "postgres", "password", "changeme"):
-        assert known in line
-    assert "ALLOWED_HOSTS" in line
+    for line in (ln for ln in text.splitlines() if "production settings" in ln):
+        for known in ("openh2o", "postgres", "password", "changeme"):
+            assert known in line
+        assert "ALLOWED_HOSTS" in line
 
 
 def test_contributing_says_which_adapters_lack_a_parameter_map():
@@ -155,7 +157,8 @@ def test_contributing_says_which_adapters_lack_a_parameter_map():
     paragraph = next(
         p for p in _contributing().split("\n\n") if "PARAMETER_MAP" in p
     )
-    assert "OpenET" in paragraph
+    for code in sorted(lacking):
+        assert f"`{code}`" in paragraph
 
 
 # --- five small defects -------------------------------------------------------
