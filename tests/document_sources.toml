@@ -93,20 +93,14 @@ checked_at = "e720eb19"
 
 [[section]]
 document = "README.md"
-heading = "The AI agent keeps working after setup"
+heading = "Running the site with an AI agent"
 files = [
-  "parcels/management/commands/import_parcels.py",
-  "wells/management/commands/import_wells.py",
-  "accounting/management/commands/import_ledger_csv.py",
-  "accounting/ledger_import.py",
-  "surface/management/commands/import_diversion_records.py",
-  "drinking/management/commands/import_production.py",
-  "infrastructure/importer.py",
-  "datasync/management/commands/sync_openet_parcels.py",
-  "datasync/management/commands/prune_dataless_stations.py",
-  "health/management/commands/run_health_checks.py",
-  "health/checks.py",
   "crontab.txt",
+  "scripts/install-cron.sh",
+  "scripts/windows/install-schedule.ps1",
+  "datasync/management/commands/sync_source.py",
+  "health/checks.py",
+  "health/views.py",
 ]
 labels = []
 checked_at = "e720eb19"
