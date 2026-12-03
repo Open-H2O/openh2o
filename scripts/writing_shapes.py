@@ -143,7 +143,6 @@ DISTRICT_ENTITY: tuple = (
     (r"a groundwater agency's published table", "names the efficiency table's publisher, not the reader (2026-10-12)"),
     (r"records the agency on the water system", "the lab file's regulating agency, not the reader (2026-10-15)"),
     (r"a groundwater agency's or a county's", "a local registry's keeper, not the reader (2026-10-11)"),
-    (r"one organization: a district, an agency, a farm or a ditch company", "the kinds of organization a site serves, not the reader (2026-10-11)"),
     (r"A water agency or district running OpenH2O", "who needs Earth Engine's paid license, not the reader (2026-10-17)"),
 )
 _DISTRICT_KEPT = re.compile("|".join(f"(?:{phrase})" for phrase, _ in DISTRICT_ENTITY), re.I)
@@ -166,15 +165,12 @@ CALIFORNIA_NAMES: tuple = (
     (r"California.s Environmental Laboratory Accreditation Program", "ELAP spelled out"),
     (r"California's program for accrediting laboratories", "ELAP is a California program"),
     (r"California's 2014 law under which GSAs manage", "SGMA is a California law"),
-    (r"In California, the \**Sustainable Groundwater Management Act", "SGMA spelled out (2026-10-17)"),
-    (r"California DDW", "DDW is California's Division of Drinking Water"),
     (r"California.s Division of Drinking Water", "DDW spelled out"),
     (r"California Central Valley Groundwater Surface Water Simulation", "C2VSim spelled out"),
     (r"California.s SDWIS format", "the lab file layout is California's Division of Drinking Water's (2026-10-14)"),
     (r"California.s Water Use Reported export", "the State Water Board's published diversion file (2026-10-14)"),
     (r"SDWIS4 file holds every water system in California", "the Division of Drinking Water's file covers the state's systems (2026-10-14)"),
     (r"California.s Electronic\s+Annual\s+Report", "the eAR is California's report (2026-10-14)"),
-    (r"open up California's water data", "the Consortium's purpose, in its own terms"),
     (r"so the wizard finds none outside California", "the Setup Wizard's subbasin and parcel sources cover one state (2026-10-18)"),
     (r"California water system", "a PS Code is built from the PWSID only in California's format; another state's code is typed as the lab file has it"),
     (r"California PS Code", "the same: only California's PS Codes begin with the PWSID"),

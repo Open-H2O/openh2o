@@ -4,323 +4,228 @@
 
 # OpenH2O (Open Water Accounting Platform)
 
-OpenH2O is water-data management software that an organization can run on an office computer, its own servers or a rented server costing about $15 a month, with an AI agent doing the installation.
+OpenH2O stores a water manager's records of wells and meters, surface-water diversions, recharge and drinking-water quality. Each month it calculates every [use area](#a-note-on-terms)'s water balance from that area's meter readings and diversion records, the month's rainfall and crop evapotranspiration from OpenET. It is open source under the GNU Affero General Public License, version 3 or later.
 
-OpenH2O keeps an organization's own water records: measurements, deliveries, wells, diversions, recharge and drinking-water quality results. Satellite evapotranspiration (ET) from OpenET is one of its data sources. A feature that writes figures in California's reporting format is under development and switched off by default. OpenH2O does not submit reports to the state. OpenH2O and the software it runs on are open source, so any organization, or an engineering firm working for one, can run it, read it and improve it.
-
-> **Live demo:** [openh2o.com](https://openh2o.com) · **License:** [AGPL-3.0-or-later](#license) · **Deploy guide:** [DEPLOY.md](DEPLOY.md) · **Deploy it with an AI:** [docs/AI-OPERATOR-GUIDE.md](docs/AI-OPERATOR-GUIDE.md)
-
----
+OpenH2O runs on an office computer, on an organization's own servers or on a rented server. To install it with an AI agent, follow [docs/AI-OPERATOR-GUIDE.md](docs/AI-OPERATOR-GUIDE.md), which is written for the agent or the person directing one. To work through the installation yourself, follow [DEPLOY.md](DEPLOY.md), which gives every command for installing with Docker.
 
 ## Who this is for
 
-OpenH2O is for anyone who keeps water records, anywhere in the United States: engineers and managers at water agencies and districts, growers, ditch tenders and drinking-water system operators. Some parts cover California only. They include the basin and parcel downloads in setup, the CIMIS and CDEC station sources, DWR's Water Data Library and SGMA Portal sources, the California DDW lab exports and sampling schedule, and the GEARS and CalWATRS file layouts. For land outside California, a site loads its own boundary as described in docs/DATA-IMPORT.md section 2 (the Setup Wizard or `import_boundary`), and its own use areas as described in section 3 (the Import use areas screen or `import_parcels`).
+OpenH2O is for anyone who keeps water records: engineers and managers at water agencies and districts, growers, ditch tenders and drinking-water system operators. Each site holds one organization's records.
 
-In California, the **Sustainable Groundwater Management Act (SGMA)** requires hundreds of local **Groundwater Sustainability Agencies (GSAs)** and water districts to account for the water their basins use. Many of them are small and have no software staff. The water-accounting software available today is excellent but expensive, and a vendor runs nearly every installation. OpenH2O is meant to make water-accounting software affordable for those organizations.
+Some parts cover California only: the basin and parcel downloads in setup; the CIMIS and CDEC station sources; the California Department of Water Resources' Water Data Library and SGMA Portal sources; the Division of Drinking Water's sampling schedule and electronic Annual Report production layout; and the GEARS and CalWATRS report layouts.
 
-<!-- defines: repository -->
-> **An organization with no software staff can install OpenH2O itself:** point a frontier AI agent at this *repository* (a folder holding all of the program's files, kept on a website called GitHub with a complete history of every change ever made to it) and at a low-cost rented computer, and the agent does the installation, with no purchasing process to wait for. An engineering firm or consultant can run OpenH2O just as well, and for many organizations that is the sensible choice. Because an organization can also install it with its own staff, a vendor contract is a choice and not a requirement.
-
-Each OpenH2O site keeps the water records of one organization: a district, an agency, a farm or a ditch company. OpenH2O accounts for surface water and groundwater, separately or together, and for active recharge.
+For land outside California, a site skips those setup downloads and loads its own boundary and use areas instead: the boundary through the Setup Wizard or the `import_boundary` command, the use areas through the Import use areas screen or the `import_parcels` command. Sections 2 and 3 of [docs/DATA-IMPORT.md](docs/DATA-IMPORT.md) explain both.
 
 ### A note on terms
-- **GSA**: Groundwater Sustainability Agency, the local body responsible for a basin under SGMA.
-- **OpenET**: a service that publishes satellite estimates of evapotranspiration. OpenH2O uses them to estimate consumptive use.
-- **Use area**: OpenH2O's record of the land under one Assessor Parcel Number (APN), with its owner, area in acres and outline on the map. Outlines that share a parcel number become one use area, so a use area can be several pieces of land. The parcel download in setup adds one use area for each APN.
 
----
+- **Use area**: OpenH2O's record of one parcel's land, with its parcel number, owner, area in acres and outline on the map. In an imported file, outlines that share a parcel number become one use area, so a use area can cover several pieces of land.
 
 ## Three ways to deploy
 
-| Path | Who it's for | Start here |
-|------|--------------|------------|
-| **AI-operated** | An organization with no software staff, using a frontier AI agent | [docs/AI-OPERATOR-GUIDE.md](docs/AI-OPERATOR-GUIDE.md) |
-| **Manual deploy** | An IT person or consultant installing it on a new Linux server | [DEPLOY.md](DEPLOY.md) |
-| **Single computer** | An organization running it on one office computer or a laptop | [Quick start](#quick-start-single-computer) below |
+All three paths run OpenH2O with Docker, as three containers: the database, the web application and Caddy. Choose by who installs and who needs to reach the site.
 
-The three paths install the same software. The configuration depends on who needs
-to reach the site: people at the computer itself, people on an office network, or
-anyone on the internet. Only a site on the internet needs a domain name and
-encryption.
+| Path | Who installs | Who can reach the site | Guide |
+|---|---|---|---|
+| AI-assisted | An AI agent | This computer only, an office network, or the public internet | [docs/AI-OPERATOR-GUIDE.md](docs/AI-OPERATOR-GUIDE.md) |
+| Manual | A person | This computer only, an office network, or the public internet | [DEPLOY.md](DEPLOY.md) |
+| Quick start | A person | Anything that can reach this computer | [Quick start](#quick-start-single-computer) below |
 
-<!-- defines: tls_https -->
-*HTTPS* encrypts the connection between a browser and a website, and the browser
-shows a padlock when it is in use. HTTPS depends on a *certificate*, a file that
-proves the address belongs to the site. A site that only people inside the
-building can reach can run without either.
+Only a site on the public internet needs a domain name and HTTPS.
 
-<!-- defines: docker -->
-Each path normally uses Docker. A site reached only from this computer or the office
-network can also run without it. OpenH2O ships as three *containers*. A container is
-a sealed package that holds one part of the program and everything that part needs,
-and it runs the same way on any computer. Docker is the program that builds and runs
-containers. Without Docker, you install OpenH2O's parts directly on the computer.
-Installing without Docker is the only option on a hosted server whose provider does
-not allow containers.
-[docs/INSTALL-WITHOUT-DOCKER.md](docs/INSTALL-WITHOUT-DOCKER.md) describes the whole
-process.
+As shipped, `docker-compose.yml` opens the site's ports on every network the computer is connected to, so anything that can reach the computer can reach the site.
 
-A new installation starts with an empty database. The setup steps then load the
-demonstration, a real groundwater basin with published records and invented sample
-data, which you can explore before you load your own. The
-demonstration is labeled as demonstration data wherever it appears, and replacing
-it with your organization's own basin is the usual next step.
+To install without Docker, follow [docs/INSTALL-WITHOUT-DOCKER.md](docs/INSTALL-WITHOUT-DOCKER.md). It installs OpenH2O directly on a Linux computer, with commands written for Ubuntu 24.04 LTS, for a site reached from that computer or an office network. It does not cover people outside the office.
 
 ### Quick start (single computer)
+
+The quick start uses the development settings, which are for work on the code. A site that holds an organization's real records uses the production settings in [docs/AI-OPERATOR-GUIDE.md](docs/AI-OPERATOR-GUIDE.md) Phase 2 instead.
 
 ```bash
 git clone https://github.com/Open-H2O/openh2o.git
 cd openh2o
 cp .env.example .env
-# For a quick look on your own machine, set these two lines in .env:
-#   SECRET_KEY=<any-random-string>             # base settings require it, no default
-#   DJANGO_SETTINGS_MODULE=config.settings.local   # dev mode: DEBUG on, dev DB password is fine
-#
-# WARNING: config.settings.local is for LOOKING AT IT, not for holding an
-# organization's real records. DEBUG=True prints the site's internals on any
-# error page, and it defaults ALLOWED_HOSTS to "*" if you set none. To run
-# OpenH2O with real records on one computer, use production settings with the
-# three plain-HTTP settings (SECURE_SSL_REDIRECT, SESSION_COOKIE_SECURE,
-# CSRF_COOKIE_SECURE) turned off and OPENH2O_FORWARDED_PROTO=http in .env, or
-# every sign-in fails with a 403 error - see docs/AI-OPERATOR-GUIDE.md Phase 2.
-docker compose up -d --build         # start db + web + caddy
+# Set these two lines in .env:
+#   SECRET_KEY=<any-random-string>
+#   DJANGO_SETTINGS_MODULE=config.settings.local
+docker compose up -d --build
 docker compose exec web python manage.py migrate
-docker compose exec web python manage.py seed_data      # reference data
-docker compose exec web python manage.py load_demonstration   # the demonstration data (remove_demonstration takes it out)
-docker compose exec web python manage.py createsuperuser   # your login for the trial
+docker compose exec web python manage.py seed_data
+docker compose exec web python manage.py load_demonstration
+docker compose exec web python manage.py createsuperuser
 ```
 
-Use these settings only to look around. To keep real records on one computer, use
-the production settings described in
-[docs/AI-OPERATOR-GUIDE.md](docs/AI-OPERATOR-GUIDE.md), Phase 2.
+Sign in with the superuser account the last command creates. A new site keeps sign-up closed through the `ACCESS_CONTROL_ENFORCED` setting. The public demonstration at openh2o.com turns that setting off.
 
-<!-- defines: localhost -->
-<!-- defines: superuser -->
-Open `http://localhost` and sign in with the *superuser* you just created.
-`localhost` and `127.0.0.1` both mean the computer you are using, and only that
-computer can reach the site at those addresses. The superuser is the one account
-that can do everything in OpenH2O: add staff accounts, change settings and see
-every page. It is separate from your computer login, and you create it by hand
-before anyone can sign in. Most pages need a sign-in, and a new site keeps sign-up
-closed through the `ACCESS_CONTROL_ENFORCED` setting. The public demo at
-openh2o.com turns that setting off.
+`load_demonstration` loads the same demonstration that openh2o.com shows: a real groundwater basin's published records with invented sample data, all labeled as demonstration data. It reads files in the repository, so it does not need a key or a network. To take it out:
 
-<!-- defines: seed_data -->
-You will see the demonstration, the same one running at
-[openh2o.com](https://openh2o.com). *Seeding* means loading a starting set of data
-into the empty database: small reference lists such as units and categories, or a
-whole demonstration dataset. The demonstration's streams, monitoring stations,
-readings, satellite ET, water rights, deliveries, parcels and ledger entries all
-ship with OpenH2O, so loading it does not need a key.
+```bash
+docker compose exec web python manage.py remove_demonstration
+```
 
-The demonstration's consumptive-use figures come from that stored satellite ET. To
-calculate those figures for your own records, OpenH2O needs an OpenET key (free from
-[etdata.org](https://etdata.org)). `run_calculations` also needs a calculation
-method: `load_demonstration` creates one for the demonstration, and
-`seed_calculation_plan` creates one for your own site. For a site with a domain,
-encryption, scheduled data updates and production security settings, follow
-[DEPLOY.md](DEPLOY.md). `make help` lists every shortcut command.
+`run_accounting` calculates a site's monthly figures and needs a calculation method. `seed_calculation_plan` creates one for a site's own records, as `load_demonstration` did for the demonstration. Crop ET comes from OpenET with an OpenET key, or through Google Earth Engine ([docs/earth-engine-tier-setup.md](docs/earth-engine-tier-setup.md)).
 
----
+## Running the site with an AI agent
 
-## The AI agent keeps working after setup
+[docs/AI-OPERATOR-GUIDE.md](docs/AI-OPERATOR-GUIDE.md) takes an AI agent from a bare computer to a running OpenH2O site, stopping at each checkpoint to confirm with the person it works for. Setup is done when staff can sign in and manage the organization's records without the agent.
 
-For an organization with no software staff, a capable AI agent such as Claude Code
-can install OpenH2O and then keep running the site and explaining it to the staff.
+Before loading any records, the agent reads the organization's files and asks how its records are kept. OpenH2O is built to import records in the organization's current form, though the agent converts a few first, such as deliveries in miner's inches. [docs/DATA-IMPORT.md](docs/DATA-IMPORT.md) describes each import.
 
-- **Loading existing records.** Point the agent at the records you already have, such
-  as a county assessor's parcel export, a set of spreadsheets or an export from an
-  old system. The agent works out how your columns match OpenH2O's importers and
-  loads the records. Several import tools accept your own column names. You can check
-  a file before an import saves anything. <!-- defines: dry_run -->An import command
-  checks the file in a *dry run*. An import screen shows a preview. `import_parcels`
-  does not import any use area when an outline cannot be read, a parcel cannot be
-  saved or the file names a headgate that is not on the site. The other imports save
-  each row that passes their checks and report the rows they rejected. See
-  [docs/DATA-IMPORT.md](docs/DATA-IMPORT.md).
-- **Routine work.** The agent can run the monthly data updates, remove monitoring
-  stations that have stopped reporting and read the health check on a schedule. It
-  can also explain what each health check result means.
-- **Troubleshooting.** When something breaks, the agent can read the logs and the
-  deployment guide and often fix the problem without a vendor's support ticket.
+The agent also installs a schedule. Each night the site calculates every reporting period not yet finalized and backs up. Every 6 hours it runs health checks. The schedule also syncs the monitoring stations that are switched on, including CIMIS and NOAA stations once their keys are set. On Windows, all of this stops while the installing account is signed out.
 
-[docs/AI-OPERATOR-GUIDE.md](docs/AI-OPERATOR-GUIDE.md) takes an agent through the
-installation and through each of these jobs.
-
----
+When asked later to look at the site, the agent uses the guide to fix failing checks on the site itself: its server, schedule and stored data. When a check flags the organization's own records, its card links to a page where staff can review the records.
 
 ## What it looks like
 
-These screenshots show the demonstration data, the same records as the live demo at
-[openh2o.com](https://openh2o.com). Invented sample data carries a *Demo* label and
-appears beside the real published records.
+These screenshots come from the demonstration at [openh2o.com](https://openh2o.com). Each page shown carries the demonstration banner, which notes that the demonstration mixes invented sample data with real published records.
 
-**The dashboard** shows the water balance for the water year: supplies by source, uses (crop ET and pumped water not consumed), the balance between supplies and uses, and how many accounts are in surplus or in deficit.
+**The dashboard** shows the water year's recorded supplies and uses by account and zone. Uses are crop ET, which is OpenET's satellite estimate, and pumped water not consumed. The balance is supplies minus uses.
 
-![The OpenH2O dashboard for water year 2025-2026, showing supplies of 15,846.63 acre-feet by source, uses of 17,515.96 acre-feet (crop ET of 16,209.28 plus pumped water not consumed of 1,306.68) and a balance of -1,669.32 acre-feet](docs/screenshots/dashboard.png)
+![Dashboard water balance panel showing supplies by source, with surface water and groundwater marked metered, estimated or unknown; uses; the balance; and how many accounts are in surplus and in deficit.](docs/screenshots/dashboard.png)
 
-**The map** shows the boundary, management areas, subbasins and other areas, rivers
-and canals, points of diversion, use areas, wells, recharge sites and
-drinking-water facilities, each as its own layer. On the demo, anyone can open the map without signing in.
+**The map** opens on aerial imagery. Use areas, wells, points of diversion, recharge sites and drinking-water facilities each have a layer and a page of their own. Clicking one on the map gives a link to its page. The map needs a sign-in under the default setting. With `ACCESS_CONTROL_ENFORCED` off, as on an open demonstration such as openh2o.com, it opens without one.
 
-![The OpenH2O map as first opened, crop ET off, over aerial imagery of farmland, showing the Merced Subbasin boundary in white, management areas as pale sand-coloured lines, blue rivers, gold wells, teal points of diversion and a right-hand Layers panel with Areas, Waterways, Crop ET and Records sections](docs/screenshots/map.jpg)
+![Map on aerial imagery with the Layers panel open, grouping layers as Areas, Waterways, Crop ET, Records and Monitoring stations.](docs/screenshots/map.jpg)
 
-**The drinking-water page** shows each public water system under its EPA PWSID
-and names the source of every figure.
+**The Water systems page**, under Drinking water, shows each public water system on the site and labels where its figures came from.
 
-![The OpenH2O drinking-water page for a city's water system, showing its PWSID, system type, owner type and population served, each labeled with its EPA Envirofacts source](docs/screenshots/drinking-water.png)
-
----
+![Water systems page giving a public water system's PWSID, status, system type, state classification, owner type, primary source, regulating agency, population served and service connections, with identity and population sections labeled "Source: EPA Envirofacts (SDWIS)".](docs/screenshots/drinking-water.png)
 
 ## What it does
 
-<!-- defines: postgis -->
-- **Parcels and wells** with their locations and boundaries, plus points of diversion and well inventories. Every record is stored in *PostgreSQL*, the database program behind the site. *PostGIS* is the add-on that lets PostgreSQL work with maps, boundaries and points.
-- **A water ledger** that records supplies, use and allocations by water type and zone. Every figure can be traced to its entries.
-- **Surface-water rights**, with points of diversion and diversion records.
-- **Managed aquifer recharge** sites and events.
-- **Drinking-water quality.** Water systems, facilities and sampling points are kept under their EPA PWSID. OpenH2O imports California DDW lab exports and the state's sampling schedule. It also imports a water system's monthly production. On the Add a water system page, you enter a system's PWSID and OpenH2O fills in the system's details from EPA's records. Quality and quantity records live in the same site.
-- **Data from public sources.** <!-- defines: api_key --> USGS, CDEC and DWR's Water Data Library and SGMA Portal are switched on and do not need credentials. CIMIS and NOAA are switched on and start fetching once you add a free API key. An *API key* is a long password-like string that lets a program fetch data from another organization's computers. Treat it like a password. CNRFC is off until you turn it on. OpenET's crop ET and rain come in once you set its key, through a job that runs on the 8th of each month. OpenH2O maps every source's data to one shared vocabulary (see [Data standards](#data-standards--interoperability)).
-- **Reporting (under development, off by default):** figures written in California's reporting format. OpenH2O does not submit reports to the state.
-- **Open-standards publishing (not yet live).** The data model is designed for publishing as OGC SensorThings, Frictionless Data Packages and WaDE 2.0, but OpenH2O does not publish anywhere yet.
-- **A health dashboard** that shows how current each data source is.
-- **Interactive maps** built with MapLibre GL JS. The maps open on aerial imagery, with a dark basemap one click away.
-- **In-app feedback (optional, off by default).** A built-in form lets users send bug reports, ideas and questions without leaving the site, and it attaches screenshots and diagnostics automatically. Reports are stored on the site and can also be forwarded to a triage service. Turn it on with `FEEDBACK_ENABLED=True` on a site where someone will read the reports.
+OpenH2O is built from modules: use areas, the water accounting, wells, surface water, recharge, drinking water, data from public sources, reporting, Site Health and others. The `OPENH2O_MODULES` setting names the modules a site runs; when it is not set, a site runs every module except reporting.
 
----
+- **The calculation.** Each use area's month is a chain of steps: crop water use, less effective rain, less surface water delivered times its irrigation efficiency, with a floor at zero. The Methodology Settings page turns steps on and off and sets their order. The calculation runs every night for each reporting period not finalized, and again when someone saves a ledger entry, meter reading, surface-water record or fallow period, or voids or corrects one of those records.
+- **Corrections.** A wrong record, such as a meter reading, ledger entry or lab result, is voided, not deleted. A wrong figure is replaced by a new, correcting record, and the page shows the old record struck through. Change history logs changes to tracked records and the user or command that made each change. No scheduled job prunes its entries.
+- **Finalized years.** The nightly run and the Run the calculation button refuse a finalized water year. With access control on (the default), only an administrator can correct or void a record in that year, with a typed reason that Change history keeps.
+- **Public data.** USGS, CDEC, and the Department of Water Resources' Water Data Library and SGMA Portal do not need a key. CIMIS, NOAA and OpenET's monthly crop ET sync once their keys are set. CNRFC is off because it publishes forecasts, not readings. Readings for stations that no source covers can be typed by hand.
+- **Drinking water.** A site keeps the records of one water system. The Add a water system page looks up the system's PWSID in EPA's Envirofacts records and saves the system and its facilities. Lab results, monthly production and the Division of Drinking Water's sampling schedule are imported from files described in [docs/DATA-IMPORT.md](docs/DATA-IMPORT.md).
+- **Reporting** is under development and off by default. It writes CSV files in California's reporting format, for GEARS and CalWATRS. OpenH2O does not submit reports to the state.
+- **Site Health** runs 16 checks every 6 hours on the database, disk space, the HTTPS certificate, migrations, backups, the calculation, how current the syncing data sources are, and the records themselves.
 
 ## Data standards & interoperability
 
-Every measurement OpenH2O stores or receives is mapped to one shared vocabulary,
-which lets the data be published to open standards without remapping for each
-site.
+OpenH2O keeps one list of eighteen kinds of measurement, such as stream discharge or depth to groundwater. Each kind has a UCUM unit.
 
-- The **ObservedProperty registry** links every measured quantity (stream discharge, depth to groundwater, ET, reservoir storage and others) to a **UCUM unit**, and to its **USGS parameter code** and **EPA WQX characteristic name** where one exists.
-- A **SourceParameter crosswalk** maps each outside source's own parameter codes to that vocabulary. USGS code `00060`, CDEC code `20` and a CNRFC streamflow forecast all resolve to the same `discharge` concept.
-- Measurements carry **quality flags** (provisional, approved or estimated), and groundwater wells carry a **vertical datum** (NAVD88 or NGVD29). Both follow OGC SensorThings conventions.
-- A **conformance check** (`check_conformance`) lists each kind of measurement that lacks a unit or a USGS code and counts the stored measurements not linked to a kind. It exits with an error when a kind lacks a unit. Someone has to run it by hand, and OpenH2O does not publish anywhere yet.
+- **Source codes.** Codes from seven outside sources and from hand entry map onto that list, so USGS `00060`, CDEC `20` and CNRFC `streamflow` are all recorded as stream discharge. The mapping is published as [docs/crosswalk.csv](docs/crosswalk.csv).
+- **Quality and datum.** Meter readings and sensor measurements are flagged provisional, approved or estimated. When a well's vertical datum is entered, it is NAVD88 or NGVD29.
+- **Record addresses.** Records of eleven types, among them wells, points of diversion and water systems, have addresses ending `/id/<type>/<number>/`. The start of each address follows the site's "Where your record addresses are published" setting. A browser that opens an address is sent to the record's page, which needs a sign-in. A program that asks the address for JSON-LD gets schema.org JSON-LD. This lets a site on the public internet register its records that have a location with the Internet of Water's Geoconnex index.
+- **Planned, not built.** Publishing through the OGC SensorThings API, as a Frictionless Data Package and in WaDE 2.0.
 
-The full crosswalk, the standards roadmap (OGC SensorThings API, Frictionless,
-WaDE 2.0) and a machine-readable export are in
-**[docs/DATA-STANDARDS.md](docs/DATA-STANDARDS.md)**. If you run another water-data
-platform, the registry and the crosswalk are the parts you can reuse directly.
-
----
+Another water-data platform can copy this design: one list of kinds of measurement, a mapping of outside sources' codes onto it, and a check that every kind has a unit. OpenH2O's check is `check_conformance`, which exits with an error when a kind lacks a UCUM unit. The test suite runs it on every change, but no site runs it on a schedule. The `standards/` folder is a working example that can be reused under the AGPL. See [docs/DATA-STANDARDS.md](docs/DATA-STANDARDS.md).
 
 ## Tech stack
 
-<!-- defines: reverse_proxy -->
-<!-- defines: cron -->
-<!-- defines: docker_compose -->
-**Caddy** is a *reverse proxy*: a program that receives traffic from outside and
-passes it to OpenH2O. Caddy also obtains the encryption certificate automatically once `OPENH2O_SITE_ADDRESS` names the site's domain.
-***cron*** is Linux's built-in scheduler, which runs commands on a timetable, such
-as every night at 2 a.m. **Docker Compose** is a tool installed with Docker that
-starts, stops and rebuilds all three containers together from one file,
-`docker-compose.yml`.
+| Component | Technology |
+| --- | --- |
+| Language | Python 3.12 |
+| Web framework | Django 5.2 with GeoDjango |
+| Database | PostgreSQL 16 with PostGIS 3.4 |
+| Application server | Gunicorn |
+| Web server and HTTPS | Caddy |
+| Containers | Docker Compose: `db`, `web`, `caddy` |
+| Styling | Tailwind CSS (standalone binary) |
+| Browser libraries | htmx, MapLibre GL JS, Chart.js |
+| Change history | django-pghistory |
+| Scheduled work | cron (`crontab.txt`) |
 
-| Component | Technology | Why |
-|-----------|------------|-----|
-| Framework | Django 5 + GeoDjango | A complete web framework with built-in map support, all in Python |
-| Database | PostgreSQL 16 + PostGIS 3.4 | The standard open-source database for spatial data |
-| Frontend | HTMX + Tailwind (standalone binary) | No Node.js tools to maintain |
-| Maps | MapLibre GL JS | Open vector maps with no API key |
-| Reverse proxy | Caddy | Automatic HTTPS with almost no setup |
-| Background work | Django management commands + cron | Small enough for 2–4 GB of memory without Celery or Redis |
-| Packaging | Docker Compose | One command starts everything |
+There is no Node.js build step. The image build compiles Tailwind CSS with its standalone binary, so building the site needs only Docker and a network connection. Visitors' browsers load htmx and MapLibre GL JS from unpkg, Chart.js from jsDelivr, the Public Sans font from Google Fonts, and map tiles from OpenFreeMap and ArcGIS Online.
 
-OpenH2O has no Node.js build step and does not use Celery or Redis, which keeps it
-small enough for a server with 2 to 4 GB of memory. Each site serves one
-organization (no multi-tenancy).
+The platform is designed for a small server with 2 to 4 GB of memory, so there is no Celery and no Redis. Work that would outlast a web request, such as the calculation, runs as its own `manage.py` process. Scheduled work runs from cron.
 
----
+Caddy answers at the address in `OPENH2O_SITE_ADDRESS`. Left unset, it serves plain HTTP on port 80. That suits a site behind a service that handles HTTPS, or one reached only from its own computer or the office network, which also sets `OPENH2O_FORWARDED_PROTO=http`. Set to a bare domain name, Caddy obtains a certificate for that domain.
+
+django-pghistory database triggers record each insert, update and delete on every tracked model, whether it came from a form, the admin, a management command or raw SQL. The history leaves out geometry columns and a few others, such as `updated_at`. See [ARCHITECTURE.md](ARCHITECTURE.md) for the full design.
 
 ## Repository layout
 
-```
-openh2o/
-  config/        Django project + settings (base / local / production)
-  core/          User model, roles, site config, seed commands
-  geography/     GSA boundaries, management zones, basin codes
-  parcels/       Parcel registry and the accounting ledger
-  wells/         Well inventory and meters
-  measurements/  Meter readings, sensors, quality flags
-  accounting/    Water accounts, allocations, reporting periods
-  surface/       Surface-water rights, points of diversion, diversions
-  recharge/      Managed aquifer recharge sites and events
-  drinking/      Drinking-water systems, facilities, sampling points, lab results, production and the sampling schedule
-  infrastructure/ Adding and importing wells, points of diversion and recharge sites
-  datasync/      External data adapters (7 sources + OpenET)
-  setup/         First-run setup wizard (watershed, sources, imports)
-  reporting/     California's reporting format (under development, off by default)
-  standards/     Canonical vocabulary, crosswalk, conformance gate
-  health/        System health checks and data pruning
-  feedback/      In-app feedback widget intake (stores + optional forward)
-  templates/     Django templates (HTMX partials)
-  static/        Design tokens, compiled CSS, map toolkit
-  tests/         pytest suite (factory_boy fixtures)
-  docs/          Deployment, AI operator, and data standards guides, and the Earth Engine tier guide (an optional way of reading OpenET's crop ET and gridMET rainfall through Google Earth Engine)
-```
+Each Django app has its own top-level folder, alongside the project settings, templates, tests, guides and tools.
+
+| Folder | What it holds |
+|---|---|
+| `config/` | Django project: URL routing, settings (base, local, production), pages outside the apps (home, Help, About, Settings, search) |
+| `core/` | Users, site settings, change history, corrections, the module registry, the demonstration and seed commands |
+| `geography/` | Boundaries, zones, rivers and canals, the map |
+| `parcels/` | Use areas, Use Ledger rows, fallow periods, irrigation methods |
+| `wells/` | Wells |
+| `measurements/` | Meters, meter readings, sensors, water measurements |
+| `accounting/` | Water accounts, allocations, water years, the calculation, the dashboard, the Use Ledger and settings pages |
+| `surface/` | Water rights, points of diversion, diversion records, canal losses |
+| `recharge/` | Recharge sites, events, measurements |
+| `drinking/` | Water systems, facilities, sampling points, lab results, production, the sampling schedule |
+| `datasync/` | Data sources and their adapters, sync commands, monitoring stations, OpenET crop ET |
+| `infrastructure/` | Add and Import pages for wells, points of diversion, recharge sites |
+| `setup/` | Setup Wizard |
+| `reporting/` | GEARS and CalWATRS files, off by default (OpenH2O does not submit reports to the state) |
+| `standards/` | Kinds of measurement, source-code mapping |
+| `health/` | Site Health |
+| `feedback/` | In-app Feedback button |
+| `templates/` | Django templates, shared partials, sign-in, Help, base and error pages |
+| `static/` | CSS, JavaScript (including the shared map code), images |
+| `tests/` | The pytest suite (pytest-django, factory_boy) |
+| `docs/` | Guides, listed in docs/README.md |
+| `scripts/` | Operator and developer tools outside the running site: backup, restore, upgrade, sync runner, git hooks and others |
+| `data/` | The demonstration's files and the checks run against it |
+| `error-pages/` | The page Caddy shows when the site does not answer |
+| `backups/`, `secrets/` | Kept empty in git: a site's backups and key files |
+| `.github/workflows/` | GitHub checks: tests, deploy checks, clean install |
+
+Each app is its own module in `core/modules.py`. Core, geography, measurements and standards are always on, and the other twelve can be switched off, some only together ([ARCHITECTURE.md](ARCHITECTURE.md) has the details). The use area model is still named `Parcel`, so use areas and the Use Ledger's rows live in `parcels/`, while the Use Ledger's pages live in `accounting/`.
 
 ## Cost to run
 
-<!-- defines: google_earth_engine -->
-<!-- defines: smtp -->
-**Google Earth Engine** is a separate Google service for processing satellite imagery at
-large scale. OpenH2O can also read OpenET's crop ET and gridMET rainfall through Google
-Earth Engine.
-**Transactional email** is how a website sends its own messages, such as password
-resets, through an outside mail provider.
+| Item | Cost |
+|---|---|
+| OpenH2O | Free software, GNU AGPL version 3 or later |
+| Server | Office computer, rented server (about $15 a month) or own data center; 2 to 4 GB memory |
+| CDEC, USGS, DWR Water Data Library, SGMA Portal | No key |
+| CIMIS, NOAA Climate Data Online | A key each, set in `.env` |
+| OpenET (default setting) | Free key from etdata.org |
+| Google Earth Engine (optional) | Paid version; Limited plan $0.40 per EECU-hour |
+| Password-reset email | Any SMTP provider |
 
-| Item | Typical cost |
-|------|--------------|
-| Virtual server (2–4 GB RAM) | $15–30 a month |
-| Domain name | About $12 a year |
-| AI coding agent (one way to install) | Installing with an AI agent means pointing a frontier AI subscription, such as Claude Code, at the repository. An engineering firm, a consultant or the organization's own staff can install OpenH2O instead, following DEPLOY.md. |
-| OpenET (satellite ET) | An OpenET key is free, and the default reads OpenET's own service with it. In November 2026, OpenET's first tier allowed 100 requests a month and 100 OpenET fields in each request. A monthly run sends one request for every 100 OpenET fields over the organization's use areas. |
-| Google Earth Engine (optional) | Not needed by default. A water agency or district running OpenH2O needs Earth Engine's paid version. Google's Limited plan is one of the paid version's plans. It has no plan fee and charges for computing time only. Google offers it to self-serve customers whose work is occasional and not business-critical. The other plans start at $500 a month. At the measured rate, the computing time costs cents a year: about 26 cents for a year of monthly ET on 50,000 parcels. Allow a few dollars a year for recalculating past months. A public agency should ask Google which plan applies before it registers. Setup is in docs/earth-engine-tier-setup.md. |
-| Transactional email (password resets) | A free tier covers most organizations |
-| CIMIS / NOAA / CDEC / USGS / DWR data | Free (public APIs) |
+In November 2026, OpenET's first tier allowed 100 requests a month and 100 fields in each request. OpenH2O's monthly OpenET run spends these requests. It asks for every field that overlaps a use area, 99 to a request, and a first run also spends requests finding those fields. When the month's allowance runs out, the next run continues where it stopped.
+
+Google Earth Engine is optional. It reads OpenET's crop ET and gridMET rainfall with a Google service-account key file, and its reads do not count against the OpenET allowance. Earth Engine's paid version is required for most government and business use. Its Limited plan has no plan fee and charges only for computing time. A year of monthly ET for 50,000 parcels of about 70 acres is estimated at about 26 cents. Google offers Limited to self-serve customers with occasional, non-business-critical work. Other plans start at $500 a month, so a public agency should ask Google which applies. See [docs/earth-engine-tier-setup.md](docs/earth-engine-tier-setup.md).
+
+[DEPLOY.md](DEPLOY.md) covers the keys and connecting to an SMTP provider.
 
 ## Testing
 
-```bash
-make test     # pytest, pinned to local settings
+```sh
+make test
+make test T=tests/<file>.py
 ```
 
-<!-- defines: allowed_hosts -->
-The tests use pytest, pytest-django and factory_boy and live in [tests/](tests/).
-The production settings will not start with an empty or well-known database
-password, or without a real `ALLOWED_HOSTS`. `ALLOWED_HOSTS` is the list of web
-addresses the site answers to, and the site refuses requests addressed to any other
-name. `make test` therefore runs with `--ds=config.settings.local`.
+`make test` runs the pytest suite in `tests/` inside the web container with every module on, in parallel with one worker per CPU; `T=` names one file or test, which runs serially. It uses the local settings (`--ds=config.settings.local`) because the production settings refuse to start with an empty or stock database password or an empty `ALLOWED_HOSTS`.
+
+Tests marked `release` take many minutes each and are left out of `make test`; `make test-release` runs them, as does GitHub's deploy-checks workflow before a release and every Monday. One compares the figures the demonstration's water-year pages print with a stored figures file, so a change that moves any of those figures fails that test until the file matches; `make figures-moved` lists every figure that moved.
+
+`make test-droppable` checks that each optional module can be left out: the remaining pages still render, the dropped routes return 404 and the sidebar has no dead links.
+
+On every push to `main` and every pull request, GitHub runs:
+
+- the lint check
+- the suite, without the release tests and the tests that reach outside services
+- a clean-install check that a fresh install does not hold demonstration data
+
+Before opening a pull request, read [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Contributing
 
-Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
-Because OpenH2O is licensed under the AGPL, contributions are made under the same
-license.
+Report bugs and ideas in a [GitHub issue](https://github.com/Open-H2O/openh2o/issues). Describe what you expected and what happened. For a bug, also give the steps that reproduce the problem. Report a security problem privately through GitHub's private vulnerability reporting (Security tab, then Report a vulnerability), never in a public issue, as [SECURITY.md](SECURITY.md) describes.
+
+[CONTRIBUTING.md](CONTRIBUTING.md) covers getting set up, the ground rules for a change and adding a data adapter. By submitting a contribution, you agree to license it under AGPL-3.0-or-later.
 
 ## License
 
-OpenH2O is licensed under the **GNU Affero General Public License, version 3 or
-later (AGPL-3.0-or-later)**. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
+OpenH2O is licensed under the GNU Affero General Public License, version 3 or later. The full text is in [LICENSE](LICENSE) and the notice is in [NOTICE](NOTICE).
 
-The AGPL is written for software that people use over a network. Its
-**Section 13** says that if you run a modified version of OpenH2O and let people use
-it over a network, you must offer those users the source code of your version. Any
-organization or vendor that improves OpenH2O and hosts it therefore has to offer its
-users the improved code.
+Section 13 of the AGPL applies if you run a modified version and let people use it over a network. You must then offer those users its source code. The page footer and the About page link to OpenH2O's own source, so on a modified site, set `SOURCE_CODE_URL` to point the footer's Source code link at your published source.
+
+Libraries that OpenH2O depends on carry their own licenses, including psycopg (LGPL-3.0) and GEOS (LGPL-2.1). [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) lists psycopg and GEOS with their licenses.
 
 ## Acknowledgments
 
-OpenH2O builds on earlier work. Its idea and much of its accounting method come
-from the **Groundwater Accounting Platform**, open-source software that **ESA
-(formerly Sitka Technology Group)** develops and the **California Water Data
-Consortium** oversees. The Consortium is the nonprofit set up in 2019 to open up
-California's water data. The Groundwater Accounting Platform is also released
-under the AGPL.
+OpenH2O reimplements the methodology of the Groundwater Accounting Platform from scratch, in Python. The Groundwater Accounting Platform is stewarded by the California Water Data Consortium and developed by ESA. OpenH2O's design most closely parallels the platform's Qanat community release. OpenH2O also draws on the earlier Rio implementation (Rosedale-Rio Bravo) and on the Zybach sibling deployment (Natural Resources Districts, Nebraska).
 
-OpenH2O was written from scratch in Python and does not use any of the Groundwater
-Accounting Platform's code. We studied how the Groundwater Accounting Platform
-works, and we are grateful to the people who built it.
+Thanks to ESA and the California Water Data Consortium for their work on the Groundwater Accounting Platform.
