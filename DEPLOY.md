@@ -235,7 +235,7 @@ settings. Keep `DEBUG` off, keep `ALLOWED_HOSTS` set to the site's own address a
 the strong database password.
 
 <!-- defines: port -->
-Note: these settings do not narrow who can reach the computer. A *port* is a numbered
+Warning: these settings do not narrow who can reach the computer. A *port* is a numbered
 entry point on a computer for one kind of network traffic. Port 80 carries plain web
 traffic, which a browser uses for an `http://` address with no port number. Port 443
 carries encrypted web traffic. As shipped, `docker-compose.yml` opens both ports
@@ -340,10 +340,10 @@ docker compose up -d --build
 ```
 
 The three containers start one after another. The database has to report healthy before
-the website container starts. The website container then runs the
+the website container starts. The website container then gathers the styling and images, runs the
 <!-- defines: migrations -->migrations that create or update the database tables
-(section 6), and creates the administrator account if `.env` asks for one (section 7).
-It then reports healthy, and Caddy starts. A first build takes a few minutes. Check
+(section 6), creates a cache table, and creates the administrator account if `.env` asks
+for one (section 7). It then reports healthy, and Caddy starts. A first build takes a few minutes. Check
 with:
 
 ```bash
@@ -672,7 +672,7 @@ whichever the server has. With `ufw`:
 sudo ufw status verbose
 ```
 
-Note: Docker writes its own firewall rules for the ports in `docker-compose.yml`, and
+Warning: Docker writes its own firewall rules for the ports in `docker-compose.yml`, and
 those rules take effect ahead of `ufw`. A `ufw` rule that blocks port 80 therefore
 does not block the site. To keep the site on this computer only, change the port
 lines in `docker-compose.yml` as Branch A describes, and test from a second
@@ -859,8 +859,8 @@ docker compose exec web python manage.py check_conformance
 #### The nightly calculation
 
 `run_accounting` never changes a finalized period. Only an administrator's correction or
-void does, in the months each covers. Each run's record shows on the period's page and on
-Site health.
+void does, in the months each covers. `run_calculations --force` also overwrites a
+finalized month's figures. Each run's record shows on the period's page and on Site health.
 
 You can also run the calculation by hand, for one water year or one month:
 `docker compose exec web python manage.py run_accounting --period "WY 2025-2026"` or
@@ -1105,7 +1105,8 @@ and adds any of them OpenH2O does not hold.
 `prune_old_data` deletes:
 
 - sync logs and health-check results older than a year
-- published readings OpenH2O received more than a year ago, whatever date they describe
+- published readings OpenH2O received more than a year ago, whatever date they describe,
+  unless OpenH2O received a newer value for the same reading within the year
 - every record more than a day old that OpenH2O keeps while work waits for a person or
   runs in the background: an import upload nobody finished, a finalize run, and a Setup
   Wizard step, finished or not

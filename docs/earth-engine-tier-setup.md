@@ -29,7 +29,7 @@ millimeters from the dataset's `et_ensemble_mad` band.
 
 As of December 2026, Google gives Earth Engine away for research, teaching, journalism and some nonprofit work. A government agency can use it free only if it is in one of the United Nations' Least Developed Countries, is part of a recognized Indigenous government, or is using it for scholarly research. Google requires a paid license for any other government use, including testing and prototyping, and for any business, such as a farm. A water agency or district running OpenH2O therefore needs the paid version. A nonprofit ditch company or mutual water company should ask Google whether it qualifies before relying on the free version.
 
-The paid version has two charges: a monthly plan fee and a charge for computing time. Google measures it in EECU-hours and, as of December 2026, charges $0.40 an hour. (EECU stands for Earth Engine Compute Unit.) `scripts/benchmarks/gee_eecu_bench.py` measured the computing time on 76 to 7,600 real crop parcels. Extended from those runs, a year of monthly ET for 50,000 parcels of about 70 acres uses about 0.65 EECU-hours, which costs about 26 cents. Allow a few dollars a year for recalculating past months when new data arrives.
+The paid version has two charges: a monthly plan fee and a charge for computing time. Google measures computing time in EECU-hours and, as of December 2026, charges $0.40 an hour. (EECU stands for Earth Engine Compute Unit.) `scripts/benchmarks/gee_eecu_bench.py` measured the computing time on 76 real crop parcels and on copies of them, up to 7,600. Extended from those runs, a year of monthly ET for 50,000 parcels of about 70 acres uses about 0.65 EECU-hours, which costs about 26 cents. These figures cover the ET reading only: the monthly job also reads the spread between OpenET's models, and `sync_precip_parcels` reads the rain, and neither was measured. Allow a few dollars a year for recalculating past months when new data arrives.
 
 The plan fee is most of the bill. As of December 2026, Google's Limited plan has no plan fee: you pay only for computing time. Google offers it to self-serve customers whose work is occasional and not business-critical, and says it is not meant for enterprise customers. The other plans start at $500 a month. A small organization that matches the Limited plan's description can choose it. A public agency should ask Google which plan applies before it registers.
 
@@ -46,7 +46,7 @@ To estimate your own computing time, use the measured rate. Each parcel uses
 
 If Google changes its price, multiply the EECU-hours by the new price. Only
 `scripts/benchmarks/gee_eecu_bench.py` needs the Drive API. To run that script,
-also run `gcloud services enable drive.googleapis.com`.
+also run `gcloud services enable drive.googleapis.com` after step 1.
 
 ---
 
