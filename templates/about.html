@@ -43,7 +43,7 @@
     <p class="about-title">OpenH2O</p>
     {% module_nouns "measurements:measurements" "accounting:deliveries" "wells:wells" "surface:surface diversions" "recharge:managed aquifer recharge" "accounting:mixed-use accounting" as data_nouns %}<p class="about-purpose card-raised">
       OpenH2O is open-source software that keeps an organization's {{ data_nouns }} in one system the organization runs itself.
-      An AI coding assistant can install it on an office computer or a server from <a href="https://github.com/Open-H2O/openh2o" class="text-link" target="_blank" rel="noopener noreferrer">the code on GitHub</a>.
+      An AI coding assistant can install it on an office computer or a server from <a href="{{ source_code_url }}" class="text-link" target="_blank" rel="noopener noreferrer">its source code</a>.
     </p>
   </section>
 
@@ -109,7 +109,7 @@
           </tr>
           <tr>
             <td class="col-name">Source code</td>
-            <td>The source code is on GitHub at <a href="https://github.com/Open-H2O/openh2o" class="text-link" target="_blank" rel="noopener noreferrer">github.com/Open-H2O/openh2o</a>.</td>
+            <td>The source code is at <a href="{{ source_code_url }}" class="text-link" target="_blank" rel="noopener noreferrer">{{ source_code_url|cut:"https://"|cut:"http://" }}</a>.</td>
           </tr>
           <tr>
             <td class="col-name">License</td>
