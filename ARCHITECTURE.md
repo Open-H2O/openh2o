@@ -20,7 +20,10 @@ per account. It runs in Docker Compose (`docker-compose.yml`): a `web` container
   builds (`Dockerfile`), and htmx and MapLibre load from a CDN, so building the site needs only
   Docker.
 - **No background job queue (such as Celery) and no Redis.** The platform is designed for a small
-  server with 2 to 4 GB of memory (`config/settings/base.py`). Work that would outlast a web request, such as the calculation (see "The calculation" below), runs as its own `manage.py` process. OpenH2O runs three kinds of work through `run_pending_import` (`core/pending_imports.py`): committing a file import, finalizing a water year and running the Setup Wizard's parcel, stream and station steps. `run_pending_import` is named for the file imports, which used it first. Each run's `PendingImport` row holds its status and result. An import page and the Setup Wizard read the result from that row; the water year page reads `ReportingPeriod.is_finalized` once the run ends. Scheduled work runs from cron (`crontab.txt`, installed by `make install-cron`).
+  server with 2 to 4 GB of memory (`config/settings/base.py`).
+  - Work that would outlast a web request, such as the calculation (see "The calculation" below), runs as its own `manage.py` process.
+  - OpenH2O runs three kinds of work through `run_pending_import` (`core/pending_imports.py`): committing a file import, finalizing a water year and running the Setup Wizard's parcel, stream and station steps. Each run's `PendingImport` row holds its status and result. An import page and the Setup Wizard read the result from that row; the water year page reads `ReportingPeriod.is_finalized` once the run ends.
+  - Scheduled work runs from cron (`crontab.txt`, installed by `make install-cron`).
 - **Caddy in front** (`Caddyfile`). It answers at the address in `OPENH2O_SITE_ADDRESS` from `.env`.
   Unset, that is port 80 at any address over plain HTTP, for a site reached only from this computer or
   the office network, or one behind a service that handles the HTTPS (a tunnel, for example); a bare
@@ -181,6 +184,8 @@ columns and `updated_at` are not copied into history. Who made a change comes fr
 as `migrate`), and `change_note()` adds a reason. The Change history page (`/changes/`,
 `core/views.py` `change_history`) reads the records back through `core/changes.py`.
 
+### The event tables
+
 **Nothing is pruned, and the event tables are append-only.** `track_changes` passes `append_only=True`
 to `pghistory.track`, which puts a pgtrigger `Protect` trigger named `append_only` on every event
 table. It refuses every `UPDATE` and `DELETE` that runs with the trigger in force, whether from a form,
@@ -198,11 +203,13 @@ that exists so the trigger has a migration in `core`; its URI is `core.history.C
 (`change_note`), so a lock on it would refuse the note. Anyone who can write to the database can
 still change who a change is attributed to, but cannot remove the row.
 
-The demonstration is the one door through the lock. `forget_events` in `core/demonstration.py` deletes
+`forget_events` in `core/demonstration.py` is the only code that deletes history past the lock. It deletes
 the history entries the demonstration's load steps and its removal wrote, inside `pgtrigger.ignore(*history_lock_uris())` (the URIs
 are built from the registered event models, so none is typed by hand). The history context stays
 outside the ignore, as in `accounting/locks.py` `override` (django-pghistory issue #237), and the
-context row's delete runs inside `pgtrigger.ignore(CONTEXT_LOCK_URI)`. Nothing else gets this door.
+context row's delete runs inside `pgtrigger.ignore(CONTEXT_LOCK_URI)`.
+
+### Voided records
 
 **A wrong record is voided, never deleted.** `core/corrections.py` holds the rule. The eleven kinds of
 record a person enters that a figure or a list reads (meter readings, water levels, ledger entries,
@@ -214,8 +221,9 @@ through `change_note()`. Their default manager is `CorrectableQuerySet`, whose
 `current()` keeps rows that are neither voided nor replaced, and applies the same two conditions
 through each relation named in the model's `current_through` (a ledger row is current only while
 its use area is). Every calculation, every total of a figure, the duplicate checks of the forms and
-imports and the map layers read `.current()`, so a voided record can be entered again correctly. Two
-things still see a voided record: a use area keeps its number, so no new one can take it, and the
+imports and the map layers read `.current()`, so a voided record can be entered again correctly.
+
+Two things still see a voided record: a use area keeps its number, so no new one can take it, and the
 counts of records on file (the home page, the Use Areas list) include it. A page that lists records
 reads every row and draws a voided one struck, with one line under it
 (`templates/partials/_record_marks.html`). `tests/test_current_records_01.py` reads the source of
@@ -224,6 +232,8 @@ the calculation and reporting code and fails on a read of a covered model that i
 page words, the months a void recalculates and `can_void`: rows OpenH2O writes itself cannot be
 voided, because the next run would write them again. The view (`core/corrections_views.py`, the `...`
 menu at the end of a row) requests the recalculation.
+
+### Corrected records
 
 **A wrong figure is corrected with a new record, never overwritten.** `correct()` in the same module copies
 the old row, applies the changed fields the kind's `correct_fields` allows, sets `replaces` and
@@ -237,15 +247,17 @@ refigures the next read, as a void does. A correction may carry one photo or PDF
 stored under `MEDIA_ROOT/corrections/` with a random name, `core/record_attachments.py`), served only to a
 signed-in person through `core:record_attachment`.
 
-**A finalized year: administrators only, through the one door.** Inside a finalized water year an
+### A finalized year
+
+Inside a finalized water year an
 administrator can correct or void a record; the view opens `accounting.locks.override(reason)` with the
 reason the administrator typed around the write and around the recalculation request, which carries it as
-`CalculationRequest.override_reason`, so `run_accounting --request` opens the same door for those months
+`CalculationRequest.override_reason`, so `run_accounting --request` opens the same override for those months
 and every change carries `override=True` and the reason in Change history. Apart from the Load and Remove
 buttons on the Demonstration data page, nothing else a person does in the browser opens it; the nightly run and "Run the calculation" still refuse a finalized year. Inside the
-door `override_open()` is true and the Python-side refusals (`refuse_if_finalized`, and the finalized-year
+override `override_open()` is true and the Python-side refusals (`refuse_if_finalized`, and the finalized-year
 row errors of the water level, lab result and production imports) stand aside as the database lock does. The diversion
-and ledger imports refuse a finalized-year row even inside the door. The lock itself (`accounting/locks.py`,
+and ledger imports refuse a finalized-year row even inside the override. The lock itself (`accounting/locks.py`,
 `LOCKED_MODELS`) covers nineteen tables: the ledger, allocations, credits and calculation results, every kind of record
 a person enters that feeds a figure except use areas, and the two tables of filed figures (the stored OpenET figures and settings such as
 irrigation methods are not locked). The recorded crop ET in `datasync.CropETFigure` is locked the same way, except that a month's first row may still be added in a finalized year (`FIRST_ROW_OPEN_MODELS`). A lab result takes its
@@ -256,7 +268,9 @@ Django connection sets the session setting `openh2o.time_zone` to `TIME_ZONE`
 lock follows the site's own zone with no migration; a session that never set it (psql by hand) reads
 America/Los_Angeles.
 
-**Figures as filed.** Finalizing a water year writes down the figures of each use area with a Water use card, each active account, each zone and all active accounts together
+### Figures as filed
+
+Finalizing a water year writes down the figures of each use area with a Water use card, each active account, each zone and all active accounts together
 (`accounting/statements.py`): `PeriodStatement` (the period, its kind `filed` or `restated`,
 when and by whom) and one `PeriodStatementRow` per figure (scope `use_area`, `account`,
 `zone` or `site`, the place's id and printed name, the month or none for the year, a key from `FIGURES`, the
@@ -265,17 +279,30 @@ behind the place used the same plan and settings). The rows are
 read by one collector off the same functions the pages call (`parcels.views.water_use_for` and the balance line,
 `_account_summary_row` and `account_groundwater_budget`, `_zone_summary_rows` and `_zone_budget_row`,
 `_account_rollup`), never a second computation, and `figures_now` reads the same set without saving it.
-The Finalize water year button posts to `period_finalize`, which saves a `PendingImport` of kind `finalize` and starts `run_pending_import`. That process calls `run_stored_finalize` in `accounting/finalize.py`. In one transaction, that function locks the year's `ReportingPeriod` row, writes the statement, marks the year finalized and writes the fingerprint. If any step fails, the transaction rolls back and the year stays open. After it acquires the lock, the process checks that the year is still open, so a second run does not write a second statement. `period_finalize` also refuses a second run while a `finalize` import for the year is waiting or running. To tell a stopped process from a slow one, the water year view tries the lock with `select_for_update(nowait=True)`. If the view acquires the lock while the year is still open and the import has been waiting or running for more than a minute, the process has stopped, and the view marks the import failed. Reopening keeps every statement, and finalizing again writes a `restated` one. A correction or void
+
+1. The Finalize water year button posts to `period_finalize`, which saves a `PendingImport` of kind `finalize` and starts `run_pending_import`.
+2. That process calls `run_stored_finalize` in `accounting/finalize.py`.
+3. In one transaction, that function locks the year's `ReportingPeriod` row, writes the statement, marks the year finalized and writes the year's code. If any step fails, the transaction rolls back and the year stays open.
+
+After it acquires the lock, the process checks that the year is still open, so a second run does not write a second statement. `period_finalize` also refuses a second run while a `finalize` import for the year is waiting or running.
+
+To tell a stopped process from a slow one, the water year view tries the lock with `select_for_update(nowait=True)`. If the view acquires the lock while the year is still open and the import has been waiting or running for more than a minute, the process has stopped, and the view marks the import failed.
+
+Reopening keeps every statement, and finalizing again writes a `restated` one. A correction or void
 inside a finalized year takes none. Both tables are in `LOCKED_MODELS` on their own period column and also refuse
-every UPDATE, even inside `override`: a statement is never edited. A demonstration load finalizes WY 2024-2025 with `finalize_year` in `accounting/finalize.py`. `run_stored_finalize` calls the same function. The water year page's Figures as filed card loads its comparison from `accounting:period_figures`,
+every UPDATE, even inside `override`: a statement is never edited. A demonstration load finalizes WY 2024-2025 with `finalize_year` in `accounting/finalize.py`. `run_stored_finalize` calls the same function.
+
+The water year page's Figures as filed card loads its comparison from `accounting:period_figures`,
 kept in the cache under the statement ids and a change token (the newest history id of each table in `_FIGURE_MODELS` and of each correction kind, plus
 the newest calculation request and statement), because reading every figure takes seconds; each group of moved figures names the corrections and voids
 made since the oldest statement to records that touch its use areas (the `use_areas` hook in `core/corrections.py`).
 The account and use area pages compare the figures they already computed with the newest statement's.
 
-`take_statement` runs `SET CONSTRAINTS ALL IMMEDIATE` before its inserts. Django creates foreign keys `DEFERRABLE INITIALLY DEFERRED`, so their checks wait in Postgres' deferred-trigger queue until the commit. On each insert into `accounting_periodstatementrow`, two of its triggers fire: the finalized-year lock and the change-history insert trigger. Both read `pgtrigger.ignore` inside a block that catches the error Postgres raises for a setting that was never set. Postgres rescans the deferred-trigger queue after every caught error (`AfterTriggerEndSubXact` in its `trigger.c`), so each row costs more than the one before. On a Merced-size copy, 433,228 statement rows took 482 s with the checks deferred and 21 s with the checks made immediate. The setting stays in force for the rest of the transaction, so a write that relies on a deferred check cannot follow `take_statement` in the same transaction.
+`take_statement` runs `SET CONSTRAINTS ALL IMMEDIATE` before its inserts. Django creates foreign keys `DEFERRABLE INITIALLY DEFERRED`, so their checks wait in Postgres' deferred-trigger queue until the commit. On each insert into `accounting_periodstatementrow`, two of its triggers fire: the finalized-year lock and the change-history insert trigger. Both read `pgtrigger.ignore` inside a block that catches the error Postgres raises for a setting that was never set. Postgres rescans the deferred-trigger queue after every caught error (`AfterTriggerEndSubXact` in its `trigger.c`), so each row costs more than the one before. The setting stays in force for the rest of the transaction, so a write that relies on a deferred check cannot follow `take_statement` in the same transaction.
 
-**The year's code.** The screen says "Changes to this year's records" and "code"; the code's own names say fingerprint. `core/fingerprint.py` computes one SHA-256 digest per part of a water year and one for the
+### The year's code (fingerprint)
+
+`core/fingerprint.py` computes one SHA-256 digest per part of a water year and one for the
 whole year: every table in `LOCKED_MODELS` plus the use areas with a ledger row or calculation in the year, rows chosen
 by the same rule the lock reads, read through the default managers so voided and replaced rows are in, and then the
 Change history of those rows with each entry's context. A row is a JSON array of its columns in the stored order (keys sorted inside a JSON column, Decimal as normalized
@@ -286,19 +313,35 @@ finalizing again takes a new one and keeps the first. A correction or void does 
 press it. A column or table a later version adds is ignored by an older code; a stored one that no longer exists is
 answered as a part OpenH2O can no longer read, never as a change.
 
-"No changes found" says what the code covers is the same as when it was issued. It does not say the records were right. Everything outside the parts is left out, so ordinary work does not read as a changed record: a use area's acres and other details (the part reads only its
-number and its marking columns, and leaves out its Change history), a fallow period's end month after the year's end (and
-that table's Change history), and every table with no part, among them links and settings that feed figures and are not locked (for example `geography.ParcelZone`,
-`geography.Zone`, `accounting.WaterAccount`, `wells.WellIrrigatedParcel`, `wells.WellMeter`,
-`surface.PointOfDiversionParcel`, `core.SiteConfig`) and the stored OpenET figures (`datasync.OpenETCache`). The field list keeps its figures in `datasync.OpenETFieldMonth`, and every route records crop ET in `datasync.CropETFigure`. Check for changes covers neither table. A change to a link or a setting can move the Figures as filed card without changing the code: a zone membership, a well link, an account's status and the site settings are read when a page opens, and a meter link and a point of diversion's use areas reach the ledger at the next recalculation. Check for changes runs inside OpenH2O: it cannot catch a change to the software,
+"No changes found" says what the code covers is the same as when it was issued. It does not say the records were right. Everything outside the parts is left out, so ordinary work does not read as a changed record:
+
+- a use area's acres and other details (the part reads only its number and its marking columns, and leaves out its Change history);
+- a fallow period's end month after the year's end (and that table's Change history);
+- every table with no part, among them links and settings that feed figures and are not locked, for example:
+  - `geography.ParcelZone`
+  - `geography.Zone`
+  - `accounting.WaterAccount`
+  - `wells.WellIrrigatedParcel`
+  - `wells.WellMeter`
+  - `surface.PointOfDiversionParcel`
+  - `core.SiteConfig`
+- the stored OpenET figures (`datasync.OpenETCache`).
+
+The field list keeps its figures in `datasync.OpenETFieldMonth`, and every route records crop ET in `datasync.CropETFigure`. Check for changes covers neither table. A change to a link or a setting can move the Figures as filed card without changing the code: a zone membership, a well link, an account's status and the site settings are read when a page opens, and a meter link and a point of diversion's use areas reach the ledger at the next recalculation. Check for changes runs inside OpenH2O: it cannot catch a change to the software,
 and it does not catch someone who rewrites the records and the stored code together; the downloaded page compared by hand does.
 The screen and the page print the first 20 characters; the page also prints all 64, because matching a code already on file takes about 2^80 tries, and preparing two versions of the records with the same 20 before finalizing takes about 2^40.
 
 Check for changes prints a count of the corrections recorded since and, after "Look at:", only the parts those corrections do not explain (`accounting/fingerprints.py`). A correction explains its own kind's part and Change history. One that starts a recalculation (a meter reading, a ledger entry, a fallow period, a use area, a diversion record) also explains what a recalculation writes (`RECALCULATION_PARTS`, read from `engine_run.run_month`, `run_calculations` and `allocate_district_delivery`, canal seepage moving carry-over and account credits among them), and a recharge event's correction explains the credit and pool deposit it rewrites. Unless a use area's own correction or void is on record, use areas are explained only when a recalculation ran and the part's row count grew, because a recalculation adds a use area to the part by giving it its first row and never edits one. An unrecorded change in a part a correction explains reads as the correction alone, and the kept file says so.
 
-**Reading the records as of a date.** `core/as_of.py` is the only code that rebuilds rows for a date. `reading_as_of(day)` opens one transaction, creates a temporary table of the same name for each table in `AS_OF_TABLES` (the tables that move a printed figure), sets the transaction read-only and always rolls back. Postgres searches temporary tables first, so every existing query reads the past with no change to any calculation and no second path for the arithmetic: no balance function takes a date. A use area's own number, owner, acres and status are in the set; account, zone, well and canal names, a water year's finalized status, settings and shapes are not, and read as they are today. The page's totals are added up by today's code. A row's first Change history event after the moment decides it: a `before_update` or `delete` carries the row as it was, an `insert` means it did not exist yet, and a row with no later event is the live row. `created_at`, on the seven of the thirteen tables that have one, must be at or before the moment either way. Reading the latest event at or before the moment instead looks equivalent and is wrong: it drops a row whose only event is a delete (the demonstration's load forgets its history) and revives a row whose only event is an old insert. Read-only refuses a write to a table outside the set; a write to one of the temporary copies is thrown away by the rollback.
+### Reading the records as of a date
 
-`core/as_of_views.py` `reads_as_of` wraps the Ledger, account, use area and ledger export views: it renders inside the block so no lazy query escapes it, makes `user_can_write` False, and builds the line (the export has none; its first row carries the date, and the import refuses such a file, because its rows are compared with today's and a row since corrected would come back as a new entry). `Reading.changed_count` compares the rows as they were with the rows now by what a person calls the same record (a ledger row by use area, date, source and water type; a calculation by use area and month), on current rows (a ledger row's amount and description, and every column of a calculation but its id, creation time and breakdown). The count compares rows, not history events. A record changed and then changed back also leaves events. These events change no figure. It is scoped to the page's use areas and water year, and a page adds the other tables that move a figure it prints: an account its links, credits and its zones' allocations, a use area its own row and fallow periods. Generated reports are not read this way: a report is already kept as a file. Filling the temporary tables takes about 0.1 s on the demonstration. The time grows with the history on file, and it grows for a recent date too.
+`core/as_of.py` is the only code that rebuilds rows for a date. `reading_as_of(day)` opens one transaction, creates a temporary table of the same name for each table in `AS_OF_TABLES` (the tables that move a printed figure), sets the transaction read-only and always rolls back. Postgres searches temporary tables first, so every existing query reads the past with no change to any calculation and no second path for the arithmetic: no balance function takes a date. A use area's own number, owner, acres and status are in the set; account, zone, well and canal names, a water year's finalized status, settings and shapes are not, and read as they are today. The page's totals are added up by today's code.
+
+A row's first Change history event after the moment decides it: a `before_update` or `delete` carries the row as it was, an `insert` means it did not exist yet, and a row with no later event is the live row. `created_at`, on the seven of the thirteen tables that have one, must be at or before the moment either way. Read-only refuses a write to a table outside the set; a write to one of the temporary copies is thrown away by the rollback.
+
+`core/as_of_views.py` `reads_as_of` wraps the Ledger, account, use area and ledger export views: it renders inside the block so no lazy query escapes it, makes `user_can_write` False, and builds the line (the export has none; its first row carries the date, and the import refuses such a file, because its rows are compared with today's and a row since corrected would come back as a new entry). `Reading.changed_count` compares the rows as they were with the rows now by what a person calls the same record (a ledger row by use area, date, source and water type; a calculation by use area and month), on current rows (a ledger row's amount and description, and every column of a calculation but its id, creation time and breakdown). The count compares rows, not history events. A record changed and then changed back also leaves events. These events change no figure. It is scoped to the page's use areas and water year, and a page adds the other tables that move a figure it prints: an account its links, credits and its zones' allocations, a use area its own row and fallow periods. Generated reports are not read this way: a report is already kept as a file. The time to fill the temporary tables grows with the history on file, and it grows for a recent date too.
+
+### Labels in Change history
 
 A tracked field with no `verbose_name` prints the name Django makes from the field's name in Change history
 ("Gross et af"). Give such a field a `verbose_name` in the words a page uses for the same figure;
@@ -428,11 +471,3 @@ For a new page in the accounting app, as an example:
 
 In the product code, the reason for a piece of code is in the comment beside it. CONTRIBUTING.md
 names three of the tests that guard the wording on screens and says what each one's failure means.
-Where the maintainer approved wording word for word, the record is in the test that checks it:
-"Default wording, approved by the maintainer on <date>. To change the wording, update this test in
-the same commit." The design rules and the reasons for them are in `DESIGN.md`; the user-facing
-guides are in `docs/` and the help pages in `templates/help/`. `CLAUDE.md` is the file AI coding
-tools read: the stack, the design tokens, the module composition rule and the commands. The
-maintainer keeps a private planning record outside the repository, and nothing in the code reads it.
-Comments under `tests/` still carry issue, plan and phase numbers from that record. A contributor
-can ignore those numbers.

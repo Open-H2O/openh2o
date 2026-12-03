@@ -454,6 +454,94 @@ checked_at = "6419a322"
 
 [[section]]
 document = "ARCHITECTURE.md"
+heading = "The event tables"
+files = [
+  "core/history.py",
+  "core/models.py",
+  "core/demonstration.py",
+  "core/management/commands/clear_change_history.py",
+]
+labels = []
+checked_at = "bf68f9a2"
+
+[[section]]
+document = "ARCHITECTURE.md"
+heading = "Voided records"
+files = [
+  "core/corrections.py",
+  "core/corrections_views.py",
+  "templates/partials/_record_marks.html",
+]
+labels = []
+checked_at = "bf68f9a2"
+
+[[section]]
+document = "ARCHITECTURE.md"
+heading = "Corrected records"
+files = [
+  "core/corrections.py",
+  "core/record_attachments.py",
+]
+labels = []
+checked_at = "bf68f9a2"
+
+[[section]]
+document = "ARCHITECTURE.md"
+heading = "A finalized year"
+files = [
+  "accounting/locks.py",
+  "core/corrections_views.py",
+  "core/apps.py",
+]
+labels = []
+checked_at = "bf68f9a2"
+
+[[section]]
+document = "ARCHITECTURE.md"
+heading = "Figures as filed"
+files = [
+  "accounting/statements.py",
+  "accounting/finalize.py",
+  "accounting/views/periods.py",
+  "core/pending_imports.py",
+  "core/corrections.py",
+]
+labels = []
+checked_at = "bf68f9a2"
+
+[[section]]
+document = "ARCHITECTURE.md"
+heading = "The year's code (fingerprint)"
+files = [
+  "core/fingerprint.py",
+  "accounting/fingerprints.py",
+  "accounting/finalize.py",
+  "core/demonstration.py",
+]
+labels = []
+checked_at = "bf68f9a2"
+
+[[section]]
+document = "ARCHITECTURE.md"
+heading = "Reading the records as of a date"
+files = [
+  "core/as_of.py",
+  "core/as_of_views.py",
+]
+labels = []
+checked_at = "bf68f9a2"
+
+[[section]]
+document = "ARCHITECTURE.md"
+heading = "Labels in Change history"
+files = [
+  "core/changes.py",
+]
+labels = []
+checked_at = "bf68f9a2"
+
+[[section]]
+document = "ARCHITECTURE.md"
 heading = "Data sources"
 files = [
   "datasync/adapters/__init__.py",
@@ -511,7 +599,7 @@ checked_at = "8a99d70d"
 document = "ARCHITECTURE.md"
 heading = "Where decisions are written"
 files = []
-why_none = "Names where reasons and guides are written (DESIGN.md, docs/, templates/help/, CLAUDE.md); no claim about how the code behaves."
+why_none = "Says where the reason for a piece of code is written and points at CONTRIBUTING.md; no claim about how the code behaves."
 labels = []
 checked_at = "3a340c75"
 

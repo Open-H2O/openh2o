@@ -6,7 +6,7 @@ each script's own header comment for what it does and why.
 ## Walking a deployment shape
 
 `scripts/walk.py` and `scripts/shape_stack.sh` are the pair of tools that let
-anyone stand up one of the six deployment shapes and walk it through its real screens, on a fresh instance, without
+anyone stand up one of the six deployment shapes (the module lists in `scripts/shape_stack.sh`) and walk it through its real screens, on a fresh instance, without
 hand-deriving the compose override each time.
 
 Three commands cover the whole cycle:
@@ -28,7 +28,7 @@ Log in as `shape1@local.test` / `password123` (shape `<n>` gets
 
 `walk.py` walks a deployment shape through its screens. Its report
 always prints a `PAGE ACTIONS` line: the controls in the page header, above
-the main content, which is where a person actually sees them first. Before
+the main content, which is where a person sees them first. Before
 believing a walk log that says a control is missing, check it against that
 line rather than against the page body text.
 
@@ -60,7 +60,15 @@ git and the standard library, so it runs on the host.
 
 ## Listing the printed figures a change moved
 
-`scripts/figures_moved.py [--before FILE | --base-commit COMMIT [--repo DIR]] NOW [--tsv OUT]` compares `NOW`, the figures file the demonstration release test wrote, with one of three files: `FILE`, `tests/data/demonstration_figures_before.json` at `COMMIT`, or by default that file in the working tree. It prints one tab-separated line per moved value: path (water year, section, then keys), before, now and change (now minus before for two decimals, else empty). A summary then gives how many moved, per water year and section, and the ten largest moves by absolute change, or says "No printed figure moved." `--tsv` writes the per-value lines to `OUT` under a header, and the summary still prints. It exits 0 whether or not figures moved, so it is not a gate; the release test is. Whether a move is intended is for the person who made the change to say. It runs on the host with `python3`, standard library only; `--base-commit` needs git. `make figures-moved` runs it, taking `BASE=<commit>` and `TSV=<file>`.
+`scripts/figures_moved.py [--before FILE | --base-commit COMMIT [--repo DIR]] NOW [--tsv OUT]` compares `NOW`, the figures file the demonstration release test wrote, with one of three files:
+
+- `--before FILE`: `FILE`.
+- `--base-commit COMMIT`: `tests/data/demonstration_figures_before.json` at `COMMIT`.
+- Neither: that file in the working tree.
+
+It prints one tab-separated line per moved value: path (water year, section, then keys), before, now and change (now minus before for two decimals, else empty). A summary then gives how many moved, per water year and section, and the ten largest moves by absolute change, or says "No printed figure moved." `--tsv` writes the per-value lines to `OUT` under a header, and the summary still prints.
+
+It exits 0 whether or not figures moved, so it is not a gate; the release test is. Whether a move is intended is for the person who made the change to say. It runs on the host with `python3`, standard library only; `--base-commit` needs git. `make figures-moved` runs it, taking `BASE=<commit>` and `TSV=<file>`.
 
 ## Checking table balance
 

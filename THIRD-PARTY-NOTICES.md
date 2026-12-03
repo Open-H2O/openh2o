@@ -1,12 +1,12 @@
 # Third-Party Notices
 
-OpenH2O (the Open Water Accounting Platform) is licensed under AGPL-3.0-or-later.
+OpenH2O is licensed under AGPL-3.0-or-later.
 It is built with open-source components that carry their own licenses. This file
 acknowledges those components and points to their license texts, as several of
 them require.
 
-It is **not** a statement that any of this code is part of OpenH2O's own source —
-these are independent libraries OpenH2O depends on. OpenH2O's first-party source
+It is **not** a statement that any of this code is part of OpenH2O's own source.
+These are independent libraries OpenH2O depends on. OpenH2O's first-party source
 is licensed under AGPL-3.0-or-later; see `LICENSE` and `NOTICE`.
 
 Licenses change between releases. The authoritative license for any component is
@@ -15,7 +15,7 @@ omission here, please open an issue.
 
 ---
 
-## Components with copyleft (LGPL) terms — attribution required
+## Components with copyleft (LGPL) terms: attribution required
 
 These libraries are distributed inside the OpenH2O Docker image and ask, at
 minimum, that they be named with a pointer to their license. LGPL nests cleanly
@@ -56,6 +56,7 @@ copyleft obligation on OpenH2O. Listed here for completeness.
 | earthengine-api | Apache-2.0 |
 | django-pghistory | BSD-3-Clause |
 | django-pgtrigger | BSD-3-Clause |
+| sentry-sdk | MIT |
 | pytest, factory-boy | MIT |
 | pytest-django | BSD-3-Clause |
 
@@ -77,11 +78,3 @@ OpenH2O does not distribute them. Credited as a courtesy.
 | HTMX | BSD-2-Clause |
 | MapLibre GL JS | BSD-3-Clause |
 
----
-
-## A note on the native app
-
-The OpenH2O native (Apple) application currently bundles **no third-party
-packages** — its dependency list is empty. If that changes, this notice (or an
-in-app "Licenses" / acknowledgments screen) must be updated to credit whatever
-it ships, the same way this file credits the web platform's dependencies.
