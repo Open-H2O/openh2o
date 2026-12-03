@@ -1,31 +1,25 @@
 # Merced Parcel Picker
 
-A human-in-the-loop replacement for guessing parcel locations. A person selects
-the real fields each diversion serves, on satellite imagery, in QGIS. The
-selection is authoritative (real DWR-surveyed field boundaries + that person's
-served-by judgment), so the demo's place-of-use stops landing on towns.
-
-## Why this exists
-
-The platform's geometry has no land-use layer, so coordinate-guessing kept
-placing parcels on towns/bare ground. This pulls California's real surveyed
-crop fields (DWR i15 Statewide Crop Mapping, 2023 final) and lets a person pick.
+A person selects the real fields each diversion serves, on satellite imagery, in
+QGIS. The selection is authoritative (real DWR-surveyed field boundaries + that
+person's served-by judgment). The picker pulls California's real surveyed crop
+fields (DWR i15 Statewide Crop Mapping, 2023 final).
 
 ## Workflow
 
-1. **Build the picker** (already done; re-run only to refresh the crop data):
+1. **Build the picker** (re-run only to refresh the crop data):
    ```sh
    python fetch_crop_fields.py   # -> .gpkg
-   sh build_picker_project.sh                                # -> .qgz
+   sh build_picker_project.sh    # -> .qgz
    ```
-2. **Pick fields** — open `merced_parcel_picker.qgz` in QGIS:
+2. **Pick fields**: open `merced_parcel_picker.qgz` in QGIS:
    - The **Crop fields** layer is on top, colored by crop class, semi-transparent
      over satellite. Canals (cyan) and diversion headgates (gold stars) are
      labelled for reference.
    - Toggle editing on the Crop fields layer (pencil icon), click a field, and
      in the form set:
-     - **served_by** — which diversion headgate feeds this field
-     - **water_source** — surface (canal only) / groundwater (well only) /
+     - **served_by**: which diversion headgate feeds this field
+     - **water_source**: surface (canal only) / groundwater (well only) /
        conjunctive (both)
    - Tag every field a diversion serves. Leave the rest blank.
    - **Save** (toggle editing off → Save).
