@@ -138,6 +138,6 @@ if printf '%s\n' "$installed" | grep -q '^# BEGIN OpenH2O schedule'; then
     echo "The upgrade finished, but the installed schedule was not refreshed. Run \`make install-cron\` to refresh it." >&2
   fi
 else
-  echo "The installed schedule was not written by \`make install-cron\`, so the upgrade did not refresh it. Run \`make install-cron\` to install the jobs in crontab.txt (DEPLOY.md, Scheduled Jobs)."
+  echo "The installed schedule was not written by \`make install-cron\`, so the upgrade did not refresh it. Run \`make install-cron\` to install the jobs in crontab.txt (DEPLOY.md, Scheduled jobs)."
 fi
 exit 0

@@ -623,7 +623,7 @@ every other line already installed. Running the command again replaces the block
 the jobs never run twice; run it again after changing the log folder. Do not edit
 inside the block, because the next run replaces it. When the installed schedule holds
 OpenH2O jobs without those two lines, `make install-cron` changes nothing and says so;
-Scheduled Jobs in DEPLOY.md gives the fix. The schedule runs these jobs:
+Scheduled jobs in DEPLOY.md gives the fix. The schedule runs these jobs:
 
 - Every hour, it syncs CDEC and USGS.
 - Every day at 1:25, it backs up the database and the uploaded files into the
@@ -864,7 +864,7 @@ The schedule backs up the database and the uploaded files every night at 1:25 in
 `backups` folder in the checkout, and checks that each backup can be read back. That
 folder is on the same disk as the database. Ask the organization where a second copy
 should live, such as another disk or another computer, and set up the copy. Database
-Backup, Database Restore and Upgrades in section 11 of DEPLOY.md give the commands to
+backup, Database restore and Upgrades in section 11 of DEPLOY.md give the commands to
 back up by hand, to restore a backup and to upgrade. Those commands need Docker. Without
 Docker, follow section 11 of the no-Docker install guide.
 

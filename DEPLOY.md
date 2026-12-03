@@ -11,21 +11,21 @@ in what order to do the work. This guide is the reference for each step.
 
 ---
 
-## 1. Server Requirements
+## 1. Server requirements
 
 <!-- defines: docker_compose --><!-- defines: sudo --><!-- defines: reverse_proxy --><!-- defines: cron -->
-OpenH2O runs as three *containers*. A container is a package that holds one part
-of a program and everything that part needs, so it runs the same way on any
-computer, and Docker is the software that runs containers. The three containers are
-the website, the database and Caddy. Caddy receives web traffic and handles the
-encryption (section 4). Docker Compose comes with Docker. It starts, stops and
-rebuilds the three containers together from one file, `docker-compose.yml`, and
-every command in this guide that begins `docker compose` runs it. A command that
-begins `sudo` runs with administrator rights. Installing software on the server
-needs those rights.
+OpenH2O runs as three *containers*: the website, the database and Caddy.
 
-<!-- defines: apt_get -->
-`apt-get` is the program that installs software on Ubuntu.
+- A container is a package that holds one part of a program and everything that
+  part needs, so it runs the same way on any computer, and Docker is the software
+  that runs containers.
+- Caddy receives web traffic and handles the encryption (section 4).
+- Docker Compose comes with Docker. It starts, stops and rebuilds the three
+  containers together from one file, `docker-compose.yml`, and every command in this
+  guide that begins `docker compose` runs it.
+- A command that begins `sudo` runs with administrator rights. Installing software
+  on the server needs those rights.
+- <!-- defines: apt_get -->`apt-get` is the program that installs software on Ubuntu.
 
 | Requirement | Minimum |
 |-------------|---------|
@@ -80,7 +80,7 @@ too when the organization prefers not to install Docker.
 ---
 
 <!-- defines: repository -->
-## 2. Clone the Repository
+## 2. Clone the repository
 
 OpenH2O's code is kept in a *repository* on GitHub. A repository is a folder of the
 program's files together with the history of every change to them. *Cloning* the
@@ -98,7 +98,7 @@ because the upgrade steps in section 11 start with `cd` into this folder.
 
 ---
 
-## 3. Environment Configuration
+## 3. Environment configuration
 
 <!-- defines: env_file -->
 OpenH2O reads its settings from a `.env` file, a plain text file with one
@@ -173,23 +173,21 @@ CSRF_TRUSTED_ORIGINS=
 The production settings always add `127.0.0.1` and `localhost` to `ALLOWED_HOSTS`,
 so commands run on the server itself can reach the site.
 
-Section 12 lists each setting the website reads and its default. Scheduled Jobs
+Section 12 lists each setting the website reads and its default. Scheduled jobs
 (section 11) covers the settings only the scheduled jobs read, such as `OPENH2O_NTFY_URL`.
 
 ---
 
 <!-- defines: tls_https -->
-## 4. Caddy / HTTPS Configuration
+## 4. Caddy and HTTPS
 
-This section sets up two things: Caddy, and the encryption of the connection.
-
-The first is Caddy, a *reverse proxy*: a program that receives the traffic arriving
+Caddy is a *reverse proxy*: a program that receives the traffic arriving
 from outside and passes it to the website behind it. Its settings are in the file
 named `Caddyfile`. Some organizations already run a proxy of their own in front of
 their servers. In that case the organization's proxy passes traffic to Caddy, and
 Caddy passes it to OpenH2O. OpenH2O supports this setup.
 
-The second is the encryption. *HTTPS* is the encrypted connection a browser marks with a
+*HTTPS* is the encrypted connection a browser marks with a
 padlock. It depends on a *certificate*, a file that proves the address belongs to this
 site. Leave the `Caddyfile` as shipped: Caddy takes its address from the setting
 `OPENH2O_SITE_ADDRESS` in `.env`. What to set depends on who needs to reach the site:
@@ -204,7 +202,7 @@ Phase 2 of the [AI operator guide](docs/AI-OPERATOR-GUIDE.md) asks the same ques
 Take `OPENH2O_SITE_ADDRESS` from this section and the other `.env` settings from
 Phase 2.
 
-⚠ The `Caddyfile` examples below are shortened to what Caddy serves once the address is
+Note: the `Caddyfile` examples below are shortened to what Caddy serves once the address is
 set. The shipped file also holds two access logs (section 11 reads them), a security
 header, a caching rule for the styling and scripts, the header that tells OpenH2O a
 request arrived over HTTPS, retry timings for the first moments after a restart, and a
@@ -237,7 +235,7 @@ settings. Keep `DEBUG` off, keep `ALLOWED_HOSTS` set to the site's own address a
 the strong database password.
 
 <!-- defines: port -->
-⚠ These settings do not narrow who can reach the computer. A *port* is a numbered
+Note: these settings do not narrow who can reach the computer. A *port* is a numbered
 entry point on a computer for one kind of network traffic. Port 80 carries plain web
 traffic, which a browser uses for an `http://` address with no port number. Port 443
 carries encrypted web traffic. As shipped, `docker-compose.yml` opens both ports
@@ -335,19 +333,16 @@ this branch.
 
 ---
 
-## 5. Build and Start
+## 5. Build and start
 
 ```bash
 docker compose up -d --build
 ```
 
 The three containers start one after another. The database has to report healthy before
-the website container starts. The website container then does its own start-up work in
-this order. It gathers the styling and images and runs the
+the website container starts. The website container then runs the
 <!-- defines: migrations -->migrations that create or update the database tables
-(section 6). For each finalized water year, it records the figures if none are on file,
-and issues the code for its Changes to this year's records card if it has none. It
-creates a cache table, and the administrator account if `.env` asks for one (section 7).
+(section 6), and creates the administrator account if `.env` asks for one (section 7).
 It then reports healthy, and Caddy starts. A first build takes a few minutes. Check
 with:
 
@@ -368,7 +363,7 @@ run `docker compose up -d` again to start Caddy.
 
 ---
 
-## 6. Run Migrations
+## 6. Run migrations
 
 <!-- defines: migrations -->
 The *migrations* create or update the database tables to match this version of
@@ -385,7 +380,7 @@ apply.
 ---
 
 <!-- defines: superuser -->
-## 7. Create Superuser
+## 7. Create superuser
 
 The first account is a *superuser*. A superuser can do everything in OpenH2O,
 including adding the other staff accounts. It is an OpenH2O account and is separate
@@ -428,7 +423,7 @@ on the sign-in page sends its reset link to that address. If the address is an
 invented one, such as an `admin@` address nobody reads, the link reaches no one. To
 change the address later, another host administrator clicks **Change email** beside
 the account on the Users page (`/users/`). The button changes the person's sign-in
-address in every place OpenH2O keeps it. Then read *Email / Password Reset* in
+address in every place OpenH2O keeps it. Then read *Email and password reset* in
 section 11. The site sends reset links only after its email settings are in place.
 
 On a site with only one host administrator, change the address on the server:
@@ -455,7 +450,7 @@ was given a different one.
 ---
 
 <!-- defines: seed_data -->
-## 8. Seed Reference Data
+## 8. Seed reference data
 
 *Seeding* a database means loading a starting set of records into it. This section
 loads the reference lists every site needs. Section 9 loads the demonstration data.
@@ -490,7 +485,7 @@ Running `seed_data` again adds nothing twice. It does reset three things to thei
 
 ---
 
-## 9. Load the Demonstration Dataset (Optional)
+## 9. Load the demonstration dataset (optional)
 
 The demonstration covers a real groundwater basin. It combines the basin's
 published records with invented sample data, and it gives the organization a
@@ -529,16 +524,33 @@ turns Demonstration mode off. `make demo` runs the load and `make remove-demo` t
 removal. Each writes a Site health record of what it did and deletes its own changes
 from Change history.
 
-The demonstration's water rights, deliveries, parcels and ledger activity are all
+The demonstration's water rights, deliveries, use areas and ledger activity are all
 seeded. Its consumptive use figures come from satellite evapotranspiration (ET) data:
-`load_demonstration` loads the stored ET data and the default calculation method, then
+`load_demonstration` loads the stored ET data and the default calculation plan, then
 calculates both water years, so the figures are ready when the load ends. For the site's
 own records, set an OpenET key (section 11) and run `sync_openet_parcels` as Phase 4 of
 the AI operator guide shows.
 
+The demonstration uses the monitoring stations in OpenH2O's own list,
+`data/merced/stations.json`, and [data/merced/README.md](data/merced/README.md) gives
+their counts. The ones switched on carry the date each last published a reading. For
+the organization's own area, turn on that area's stations as Phase 4 of the AI operator
+guide describes.
+
+### Loading it again
+
+<!-- defines: idempotent -->
+`load_demonstration` runs `seed_merced` as one of its steps, and `seed_merced` is
+*idempotent*: running it again gives the same result as running it once. On a site with
+the production settings, a second run stops at its operations step, because that step
+rebuilds the demonstration's use area and well shapes. The message names
+`--allow-prod-clobber`. To rebuild the demonstration, remove it and load it again.
+
+### The calculation plan
+
 The nightly calculation, `run_accounting`, runs `run_calculations` month by month. Both
-need an active calculation method, and `seed_data` does not create one. On a site
-without the demonstration, create the method with the command below, or sign in as an
+need an active calculation plan, and `seed_data` does not create one. On a site
+without the demonstration, create the plan with the command below, or sign in as an
 administrator and press Load the default calculation plan on the Methodology Settings
 page (`/accounting/methodology/`):
 
@@ -546,20 +558,11 @@ page (`/accounting/methodology/`):
 docker compose exec web python manage.py seed_calculation_plan
 ```
 
-If a method is in place but there is no ET
-data yet, `run_calculations` skips every parcel and reports that it has no ET
-data. Removing the demonstration also removes its calculation method.
+If a plan is in place but there is no ET
+data yet, `run_calculations` skips every use area and reports that it has no ET
+data. Removing the demonstration also removes its calculation plan.
 
-<!-- defines: idempotent -->
-`load_demonstration` runs `seed_merced` as one of its steps, and `seed_merced` is
-*idempotent*: running it again gives the same result as running it once. On a site with
-the production settings, a second run stops at its operations step, because that step
-rebuilds the demonstration's parcel and well shapes. The message names
-`--allow-prod-clobber`. To rebuild the demonstration, remove it and load it again.
-
-The demonstration uses the 335 monitoring stations in OpenH2O's own list. Of those, 42
-are switched on, each with the date it last published a reading. For the organization's
-own area, turn on that area's stations as Phase 4 of the AI operator guide describes.
+### Checking the organization's own records
 
 The organization's own records come in through the Setup Wizard (section 11) and
 the imports in [docs/DATA-IMPORT.md](docs/DATA-IMPORT.md). Once they are loaded,
@@ -577,7 +580,7 @@ covers both.
 
 ---
 
-## 10. Verify Deployment
+## 10. Verify deployment
 
 Run the checks at the address the organization will use: `http://localhost` or the
 computer's office-network address on Branch A, and `https://your-domain.com` on
@@ -669,7 +672,7 @@ whichever the server has. With `ufw`:
 sudo ufw status verbose
 ```
 
-⚠ Docker writes its own firewall rules for the ports in `docker-compose.yml`, and
+Note: Docker writes its own firewall rules for the ports in `docker-compose.yml`, and
 those rules take effect ahead of `ufw`. A `ufw` rule that blocks port 80 therefore
 does not block the site. To keep the site on this computer only, change the port
 lines in `docker-compose.yml` as Branch A describes, and test from a second
@@ -691,22 +694,27 @@ service in front.
 
 ---
 
-## 11. Ongoing Operations
+## 11. Setting up and running the site
 
-### The Setup Wizard (`/setup/`)
+### First-time setup
 
-<!-- defines: geojson --><!-- defines: shapefile --><!-- defines: kml --> The Setup
-Wizard asks for the boundary of the area the site covers and shows that boundary on a
-map for you to confirm. The boundary can be a zipped shapefile, a KML file or a
-GeoJSON file. A *shapefile* is a map saved as several files that share one name and
-differ only in their endings, such as `.shp` and `.dbf`. Zip all of the files
-together for the upload. *KML* is the map format Google Earth saves. GeoJSON is a
-plain-text format for map shapes and the facts attached to them, such as a name and
-an area. You can also type the area's bounding coordinates in decimal degrees or
-start without a boundary. With a boundary, the wizard downloads public records for
-the area: basins, parcels, streams and monitoring stations. You choose every parcel
-that overlaps the boundary or only those on the organization's list. The basin and
-parcel downloads cover California only.
+#### The Setup Wizard (`/setup/`)
+
+The Setup Wizard asks for the boundary of the area the site covers and shows that
+boundary on a map for you to confirm. The boundary can be:
+
+- <!-- defines: shapefile -->a zipped shapefile. A *shapefile* is a map saved as several
+  files that share one name and differ only in their endings, such as `.shp` and
+  `.dbf`. Zip all of the files together for the upload.
+- <!-- defines: kml -->a KML file. *KML* is the map format Google Earth saves.
+- <!-- defines: geojson -->a GeoJSON file. GeoJSON is a plain-text format for map shapes
+  and the facts attached to them, such as a name and an area.
+- the area's bounding coordinates in decimal degrees, typed in.
+
+You can also start without a boundary. With a boundary, the wizard downloads public
+records for the area: basins, parcels, streams and monitoring stations. You choose every
+parcel that overlaps the boundary or only those on the organization's list. The basin
+and parcel downloads cover California only.
 
 - **Where it is.** Click **Settings** in the top bar, beside your sign-in name, then
   **Setup Wizard**. An administrator sees the Settings button. On a site with `ACCESS_CONTROL_ENFORCED=False`, every signed-in person sees it.
@@ -718,107 +726,107 @@ parcel downloads cover California only.
   data only for stations that are on. Over SSH, `activate_stations` does the same:
   `docker compose exec web python manage.py activate_stations --boundary-name "<the boundary's name>"`.
 
-### Upgrades
+<!-- defines: api_key -->
+#### External data API keys
 
-To upgrade a site that holds the organization's records, run one command in the
-checkout:
+An *API key* is a long password that lets OpenH2O fetch data from another
+organization's service without a person signing in. Keep each key secret.
 
-```bash
-cd /path/to/openh2o
-make upgrade
-```
+CDEC (the California Data Exchange Center), USGS and the Department of Water
+Resources' Water Data Library and SGMA Portal do not need a key. Three sources need a key.
+Set each key in `.env`, then run `docker compose up -d`:
 
-`make upgrade` updates the code and the database tables and leaves the records as they
-are. It runs these steps in order and stops at the first one that fails:
+| Source | `.env` setting | Get a key from |
+|--------|----------------|----------------|
+| CIMIS (the California Irrigation Management Information System) | `CIMIS_API_KEY` | https://cimis.water.ca.gov (register, then App Key) |
+| NOAA's Climate Data Online | `NOAA_CDO_TOKEN` | https://www.ncdc.noaa.gov/cdo-web/token |
+| OpenET (satellite evapotranspiration) | `OPENET_API_KEY` | https://etdata.org (account, then API key) |
 
-1. It fetches the new version and compares it with the files edited on this server. If
-   the new version changes a file edited here, `make upgrade` stops before changing
-   anything and names the file.
-2. It backs up the database and the uploaded files, as the nightly backup does
-   (Database Backup, below). If the backup fails, it stops and changes nothing.
-3. It moves the code to the new version. If this checkout has commits of its own, it
-   stops here.
-4. It rebuilds and restarts the containers. The website applies the database updates as
-   it starts.
-5. It waits for the website to answer, runs the health checks, and prints the old
-   version, the new version and the name of the backup.
-6. If the upgrade succeeded and `make install-cron` wrote the installed schedule, it
-   refreshes the schedule, keeping its log folder, so a job the new version added to
-   `crontab.txt` starts running. If the schedule came from anywhere else, it prints one
-   sentence saying to run `make install-cron` (Scheduled Jobs).
+Until its key is set, CIMIS or NOAA shows as needing a key on the monitoring page,
+and a sync skips it. OpenET is not a station source. `sync_all` never syncs it, and
+its figures arrive through `sync_openet_parcels` (OpenET and rain, below).
 
-The footer of every page then shows the version the site runs. `make upgrade` runs on a
-site that carries `.production-lock` (below).
+USGS also offers an optional key, free from https://api.waterdata.usgs.gov/signup/. USGS
+accepts more requests an hour from a site that sends a key, and asks any site making
+more than a few requests an hour to use one. Set it as `USGS_API_KEY` in `.env`; OpenH2O
+then sends it with every request to the USGS Water Data APIs.
 
-When `make upgrade` stops at the first step and names a file, that file has local edits on
-this server. Save a copy of your edits, run `git checkout -- <file>` with that file's name
-and run `make upgrade` again. Then make your edits again in the updated file. Do not copy
-the saved file over the new one, because that would undo the update's own changes.
+#### Map backgrounds
 
-When the website does not answer after the rebuild, `make upgrade` prints the website's
-last 50 log lines, the version the site ran before and the names of the backup files it
-took before it changed anything. Read those lines for the error, correct it, and run
-`docker compose up -d`.
+The maps draw their background from two outside services on every page load:
 
-Never use `make deploy` to upgrade. It is the target for the project's own
-demonstration site, and it replaces that site's database with demonstration data.
-It refuses to run in a checkout without a file named `.demo-host`. Never create that
-file on a site that holds records.
+| Basemap | Streams from | Needs a key? |
+|---------|--------------|--------------|
+| Aerial (the default) | Esri World Imagery and labels, `server.arcgisonline.com` | No |
+| Dark | OpenFreeMap vector tiles, `tiles.openfreemap.org`, over a Natural Earth layer | No |
 
-### Protecting a Live Installation (`.production-lock`)
+There is nothing to set up or back up for the background. When Esri or OpenFreeMap
+cannot be reached, the background fails to load, and OpenH2O's own layers (use areas,
+wells, diversions and boundaries) still draw on top. The map program itself and the
+page scripting library load from `unpkg.com`, so on a network with no internet
+access, no map appears at all.
 
-`make up`, `make down`, `make build` and `make fresh` stop, rebuild or reset the
-containers, and `make fresh` deletes the database. Once the site holds the
-organization's records, protect the site from these commands. Create an empty file named
-`.production-lock` in the checkout:
+<!-- defines: smtp -->
+#### Email and password reset (SMTP)
 
-```bash
-touch .production-lock
-```
+*SMTP* is the standard way a program hands outgoing email to a mail provider. With
+an SMTP account, the site can send email. The most important email it sends is the
+password-reset link.
 
-With the file in place, those four commands refuse to run and say why. Git ignores
-the file, so a new clone comes without one. Create it on each site as soon as real
-records arrive. To run one of the four commands anyway, remove the file, run the
-command and create the file again:
+A signed-in person can change their own password without any email setup. They
+click their email address at the top of the page to open their profile page, then
+click **Change password**. The **Forgot password?** link on the sign-in page emails a reset link,
+so it needs a mail provider. Until the site has SMTP settings, the reset page says
+the site does not send email. If someone forgets their password, an administrator can set
+a temporary password for them on the Users page.
+
+Set these in `.env`, then run `docker compose up -d`:
 
 ```bash
-rm .production-lock
-make down
-touch .production-lock
+EMAIL_HOST=smtp.your-provider.com
+EMAIL_PORT=587
+EMAIL_USE_TLS=True
+EMAIL_HOST_USER=<smtp-username>
+EMAIL_HOST_PASSWORD=<smtp-password-or-app-password>
+DEFAULT_FROM_EMAIL=noreply@your-domain.com
 ```
 
-`make upgrade` still runs with the file in place, because upgrading the site is its
-purpose. The file also stops the demonstration commands (`make demo`,
-`make remove-demo`, `make reset-demo`, `make snapshot-demo` and `make calc-rebuild`) and
-the scripts behind them (`scripts/reset-demo.sh` and `scripts/snapshot-demo.sh`), except
-in a checkout that also holds `.demo-host`, as the public demonstration site's does. The
-file cannot stop `docker compose down -v`, which deletes the database, so never run that
-command on a site that holds records.
+Any SMTP provider works. Two common choices:
 
-### Handing a site over
+- **Gmail:** host `smtp.gmail.com`, port `587`, the full Gmail address as the user,
+  and a 16-character App Password as the password (Google Account, Security, 2-Step
+  Verification, App passwords). Gmail limits how much it sends in a day.
+- **A transactional email provider, a service built to send a website's email, such
+  as Resend, Postmark or Amazon SES:** these services send from an address at your
+  own domain.
 
-A consultant who sets up a site for an organization starts with their own host
-administrator account. Before handing the site over:
+Send a test email:
 
-1. Add the organization's administrator with **+ Add user** on the Users page. Then
-   choose **Host administrator** as their role. If two people at the organization
-   will share the job, add both.
-2. In `.env`, change the two lines from section 7 to the new host administrator's email
-   address and a new password. OpenH2O uses these lines only when the site has no host
-   administrator, such as after the database is wiped. It then creates the host
-   administrator from them, so a wiped site comes back with the organization's account.
-3. The organization's host administrator signs in and chooses a new password. Then
-   they click **Deactivate** beside the consultant's account.
+```bash
+docker compose exec web python manage.py sendtestemail you@example.com
+```
 
-The change history keeps the consultant's work under the consultant's name. The database
-refuses to change or delete a recorded change, and refuses to delete the record of who
-made it. Someone who can write to the database directly can still change that record
-(Data Pruning, below). Anyone who can sign in to the server can still change any
-account's password or email address with the commands in section 7. The organization
-should know who holds the server's logins after the handover.
+#### Signup email verification
+
+`ACCOUNT_EMAIL_VERIFICATION` decides whether a person who signs up must confirm
+their email address before they can sign in. It takes `none`, `optional` or
+`mandatory`.
+
+Leave it unset. When it is unset, the site chooses a value from `EMAIL_HOST`. With a
+mail server, a person who signs up must confirm (`mandatory`). Without one, they sign
+in at once (`none`), so a site with no mail server never holds an account that is
+waiting for an email it cannot send.
+Accounts an administrator adds on the Users page and the account `ensure_superuser`
+creates are confirmed when they are made. If the setting is `mandatory` on a site
+with no mail server, each person who signs up waits for an email the site cannot
+send. A value other than the three stops the container at start with an
+error that names the value.
+
+This matters only where sign-up is open. `ACCESS_CONTROL_ENFORCED` is `True` by
+default. With that value, sign-up is closed and an administrator adds each account.
 
 <!-- defines: cron -->
-### Scheduled Jobs
+### Scheduled jobs
 
 OpenH2O uses cron to fetch new readings, run its calculations and check its own
 health. The jobs are in `crontab.txt`:
@@ -826,42 +834,18 @@ health. The jobs are in `crontab.txt`:
 | Job | Schedule | Purpose |
 |-----|----------|---------|
 | `run-sync.sh cdec usgs` | Every hour | Stream and reservoir readings, and USGS well readings |
-| `backup.sh` | Every day at 1:25 | Backs up the database and the uploaded files into the `backups` folder (Database Backup, below) |
+| `backup.sh` | Every day at 1:25 | Backs up the database and the uploaded files into the `backups` folder (Database backup, below) |
 | `run-sync.sh dwr_wdl dwr_sgma noaa cimis` | Every day at 2:00 | Groundwater levels, and NOAA climate data and CIMIS weather once their keys are set |
-| `run_accounting --open-periods --trigger schedule` | Every day at 3:30 | Calculates every reporting period that is not finalized, after the 2:00 sync. It never changes a finalized period. Only an administrator's correction or void does, in the months each covers. Each run's record shows on the period's page and on Site health |
+| `run_accounting --open-periods --trigger schedule` | Every day at 3:30 | Calculates every reporting period that is not finalized, after the 2:00 sync (The nightly calculation, below) |
 | `run_health_checks` | Every 6 hours | Checks the database, the disk, the certificate, the migrations and the data sources |
-| `sync_openet_parcels` | The 8th of each month at 4:15 | Asks OpenET for the monthly crop ET and rain of every OpenET field that overlaps a use area. It asks for every month from the first day of the earliest water year not finalized to the end of last month |
-| `prune_old_data --confirm` | The 1st of each month at 3:00 | Deletes sync logs and health-check results older than a year, published readings OpenH2O received more than a year ago whatever date they describe, and every record more than a day old that OpenH2O keeps while work waits for a person or runs in the background: an import upload nobody finished, a finalize run, and a Setup Wizard step, finished or not. It keeps readings at Entered by hand stations, and deletes a revised reading with its earlier values once OpenH2O received the newest of them more than a year ago |
+| `sync_openet_parcels` | The 8th of each month at 4:15 | Asks OpenET for the monthly crop ET and rain of every OpenET field that overlaps a use area (OpenET and rain, below) |
+| `prune_old_data --confirm` | The 1st of each month at 3:00 | Deletes old records (Data pruning, below) |
 
 The times are in the server's own time zone. A station's page shows when OpenH2O next
 reads that station's data. The page gives that time in the site's time zone. Set the
 site's time zone with `set_organization --time-zone`. A site whose organization's name
 was never set uses the `TIME_ZONE` setting in `.env`. Set the server's clock to the same
 zone. Until its key is set, the schedule skips CIMIS or NOAA with one line in the log.
-<!-- defines: google_earth_engine -->Google Earth Engine is Google's service for
-analysing satellite imagery. The OpenET job runs each month on all three settings in
-section 12: `fields`, `api` and `gee`. The job does not pass dates, so it asks for every
-month from the first day of the earliest water year not finalized to the end of last
-month. On `fields` and `api`, the job skips with one line in its log and does not send a
-request until `OPENET_API_KEY` is set. The OpenET job does not run
-`sync_precip_parcels`, and `sync_precip_parcels` is not on the schedule. Run
-`sync_precip_parcels` by hand for each new period on `api` and `gee`, with
-`--start-date` and `--end-date` (Phase 4 of the AI operator guide). The OpenET job
-writes its errors to `openet.log` and does not send an alert. On those two settings
-OpenET does not send rain. A use area not matched to OpenET's fields gets a month's
-rainfall only from `sync_precip_parcels`. `sync_precip_parcels` reads gridMET rainfall
-through Earth Engine. It stops with an error when Earth Engine is not set up in
-`GEE_PROJECT`, `GEE_SERVICE_ACCOUNT_EMAIL` and `GEE_SERVICE_ACCOUNT_KEY_FILE`.
-`docs/earth-engine-tier-setup.md` explains that setup. OpenH2O still calculates a month
-without rain on record. That month's effective precipitation is 0. Its ETAW equals its
-crop ET. On a use area with a well and no meter reading, the month's calculation page
-says that rain was not counted. The water year's page lists these months for every use
-area. It also lists months with rain for only some fields.
-
-You can also run the calculation by hand, for one water year or one month:
-`docker compose exec web python manage.py run_accounting --period "WY 2025-2026"` or
-`--month 2026-03`. Only one calculation runs at a time. A second command queues its
-request and exits, and the running calculation takes up that request once it finishes.
 
 `check_conformance` is not on the schedule, because its answer changes only when
 someone loads data or turns on a new source. Run it after the organization's own
@@ -871,6 +855,19 @@ with an error code when it finds a gap, so a script can stop on it.
 ```bash
 docker compose exec web python manage.py check_conformance
 ```
+
+#### The nightly calculation
+
+`run_accounting` never changes a finalized period. Only an administrator's correction or
+void does, in the months each covers. Each run's record shows on the period's page and on
+Site health.
+
+You can also run the calculation by hand, for one water year or one month:
+`docker compose exec web python manage.py run_accounting --period "WY 2025-2026"` or
+`--month 2026-03`. Only one calculation runs at a time. A second command queues its
+request and exits, and the running calculation takes up that request once it finishes.
+
+#### Installing the schedule
 
 `scripts/run-sync.sh` first runs `docker compose up -d`, which restarts the containers
 if a server restart left them stopped. It then runs each sync and writes to `sync.log`
@@ -908,132 +905,152 @@ OpenH2O lines (`OPENH2O_DIR`, `OPENH2O_LOG_DIR` and every job), and run
 `make install-cron` again. If `crontab -l` does not show a `backup.sh` line, run
 `make install-cron` again.
 
-<!-- defines: api_key -->
-### External Data API Keys
+### OpenET and rain
 
-An *API key* is a long password that lets OpenH2O fetch data from another
-organization's service without a person signing in. Keep each key secret.
+<!-- defines: google_earth_engine -->Google Earth Engine is Google's service for
+analyzing satellite imagery.
 
-CDEC (the California Data Exchange Center), USGS and the Department of Water
-Resources' Water Data Library and SGMA Portal do not need a key. Three sources need a key.
-Set each key in `.env`, then run `docker compose up -d`:
+The OpenET job runs each month on all three settings in section 12: `fields`, `api` and
+`gee`. The job does not pass dates, so it asks for every month from the first day of the
+earliest water year not finalized to the end of last month. On `fields` and `api`, the
+job skips with one line in its log and does not send a request until `OPENET_API_KEY` is
+set. The OpenET job writes its errors to `openet.log` and does not send an alert.
 
-| Source | `.env` setting | Get a key from |
-|--------|----------------|----------------|
-| CIMIS (the California Irrigation Management Information System) | `CIMIS_API_KEY` | https://cimis.water.ca.gov (register, then App Key) |
-| NOAA's Climate Data Online | `NOAA_CDO_TOKEN` | https://www.ncdc.noaa.gov/cdo-web/token |
-| OpenET (satellite evapotranspiration) | `OPENET_API_KEY` | https://etdata.org (account, then API key) |
+The OpenET job does not run `sync_precip_parcels`, and `sync_precip_parcels` is not on
+the schedule. Run `sync_precip_parcels` by hand for each new period on `api` and `gee`,
+with `--start-date` and `--end-date` (Phase 4 of the AI operator guide). On those two
+settings OpenET does not send rain. A use area not matched to OpenET's fields gets a
+month's rainfall only from `sync_precip_parcels`. `sync_precip_parcels` reads gridMET
+rainfall through Earth Engine. It stops with an error when Earth Engine is not set up in
+`GEE_PROJECT`, `GEE_SERVICE_ACCOUNT_EMAIL` and `GEE_SERVICE_ACCOUNT_KEY_FILE`.
+`docs/earth-engine-tier-setup.md` explains that setup.
 
-Until its key is set, CIMIS or NOAA shows as needing a key on the monitoring page,
-and a sync skips it. OpenET is not a station source. `sync_all` never syncs it, and
-its figures arrive through `sync_openet_parcels`.
+OpenH2O still calculates a month without rain on record. That month's effective
+precipitation is 0. Its ETAW equals its crop ET. On a use area with a well and no meter
+reading, the month's calculation page says that rain was not counted. The water year's
+page lists these months for every use area. It also lists months with rain for only some
+fields.
 
 `sync_openet_parcels --whole-area` fills the Map page's crop ET layer, which shades every OpenET
 field inside or crossing the site's boundary. The monthly job in `crontab.txt` runs
 `sync_openet_parcels` without this option, so you run it by hand. First, in `.env`, set
 `OPENET_FIELDS_PER_REQUEST` to the "Max Field IDS" figure in your account's status, and set
 <!-- defines: openet_budget -->`OPENET_MONTHLY_BUDGET` to the account's allowance. Both default
-to 100, the free plan's figures. The site reads the area a lookup may cover from that status,
+to 100, the free account's figures. The site reads the area a lookup may cover from that status,
 and reading it does not cost a request.
 
 A run sends lookups, which give OpenET an area and return the numbers of its fields. It also
-sends requests for a batch of fields' outlines or monthly crop ET and rain. For the Merced
-Subbasin, an account at 400 fields a request and 200,000 acres spends about 54 requests on the
-first run: 6 lookups, 24 outline requests and 24 figures requests. In later months a run spends
-about 24, all figures. On the free plan a run takes about 200. So the first fill, run after each
-month's monthly job, stops at 100 twice and finishes in the third month, about 290 in all. Later
-months take about 90. These counts are estimates: DWR's 2023 crop map stands in for OpenET's own
-fields, which have not been counted, and the counts assume the use areas are set up.
+sends requests for a batch of fields' outlines or monthly crop ET and rain.
+<!-- defines: dry_run -->A dry run shows what a command would send and does not send a lookup,
+outline or figures request. `--dry-run` with `--whole-area` lists your site's requests and a total,
+which ends "or more" until the lookups are answered.
 
 The site counts a request when it sends it and takes it off the count if OpenET refuses it or
 cannot be reached. Its month starts at 00:00 UTC on the 1st, as OpenET's does. When the count
 reaches `OPENET_MONTHLY_BUDGET`, the run stops. Only another `--whole-area` run continues the
 boundary lookups and those fields' outlines and figures. Any run, the monthly job included,
 continues the use areas' own requests.
-<!-- defines: dry_run -->A dry run shows what a command would send and does not send a lookup,
-outline or figures request. `--dry-run` with `--whole-area` lists your site's requests and a total,
-which ends "or more" until the lookups are answered.
 
-USGS also offers an optional key, free from https://api.waterdata.usgs.gov/signup/. USGS
-accepts more requests an hour from a site that sends a key, and asks any site making
-more than a few requests an hour to use one. Set it as `USGS_API_KEY` in `.env`; OpenH2O
-then sends it with every request to the USGS Water Data APIs.
+### Handing a site over
 
-### Map Basemaps (streamed, no tile server to host)
+A consultant who sets up a site for an organization starts with their own host
+administrator account. Before handing the site over:
 
-The maps draw their background from two outside services on every page load:
+1. Add the organization's administrator with **+ Add user** on the Users page. Then
+   choose **Host administrator** as their role. If two people at the organization
+   will share the job, add both.
+2. In `.env`, change the two lines from section 7 to the new host administrator's email
+   address and a new password. OpenH2O uses these lines only when the site has no host
+   administrator, such as after the database is wiped. It then creates the host
+   administrator from them, so a wiped site comes back with the organization's account.
+3. The organization's host administrator signs in and chooses a new password. Then
+   they click **Deactivate** beside the consultant's account.
 
-| Basemap | Streams from | Needs a key? |
-|---------|--------------|--------------|
-| Aerial (the default) | Esri World Imagery and labels, `server.arcgisonline.com` | No |
-| Dark | OpenFreeMap vector tiles, `tiles.openfreemap.org`, over a Natural Earth layer | No |
+The change history keeps the consultant's work under the consultant's name. The database
+refuses to change or delete a recorded change, and refuses to delete the record of who
+made it. Someone who can write to the database directly can still change that record
+(Data pruning, below). Anyone who can sign in to the server can still change any
+account's password or email address with the commands in section 7. The organization
+should know who holds the server's logins after the handover.
 
-There is nothing to set up or back up for the background. When Esri or OpenFreeMap
-cannot be reached, the background fails to load, and OpenH2O's own layers (parcels,
-wells, diversions and boundaries) still draw on top. The map program itself and the
-page scripting library load from `unpkg.com`, so on a network with no internet
-access, no map appears at all.
+### Upgrades
 
-<!-- defines: smtp -->
-### Email / Password Reset (SMTP)
-
-*SMTP* is the standard way a program hands outgoing email to a mail provider. With
-an SMTP account, the site can send email. The most important email it sends is the
-password-reset link.
-
-A signed-in person can change their own password without any email setup. They
-click their email address at the top of the page to open their profile page, then
-click **Change password**. The **Forgot password?** link on the sign-in page emails a reset link,
-so it needs a mail provider. Until the site has SMTP settings, the reset page says
-the site does not send email. If someone forgets their password, an administrator can set
-a temporary password for them on the Users page.
-
-Set these in `.env`, then run `docker compose up -d`:
+To upgrade a site that holds the organization's records, run one command in the
+checkout:
 
 ```bash
-EMAIL_HOST=smtp.your-provider.com
-EMAIL_PORT=587
-EMAIL_USE_TLS=True
-EMAIL_HOST_USER=<smtp-username>
-EMAIL_HOST_PASSWORD=<smtp-password-or-app-password>
-DEFAULT_FROM_EMAIL=noreply@your-domain.com
+cd /path/to/openh2o
+make upgrade
 ```
 
-Any SMTP provider works. Two common choices:
+`make upgrade` updates the code and the database tables and leaves the records as they
+are. It runs these steps in order and stops at the first one that fails:
 
-- **Gmail:** host `smtp.gmail.com`, port `587`, the full Gmail address as the user,
-  and a 16-character App Password as the password (Google Account, Security, 2-Step
-  Verification, App passwords). Gmail limits how much it sends in a day.
-- **A transactional email provider, a service built to send a website's email, such
-  as Resend, Postmark or Amazon SES:** these services send from an address at your
-  own domain and allow more email per day than Gmail.
+1. It fetches the new version and compares it with the files edited on this server. If
+   the new version changes a file edited here, `make upgrade` stops before changing
+   anything and names the file.
+2. It backs up the database and the uploaded files, as the nightly backup does
+   (Database backup, below). If the backup fails, it stops and changes nothing.
+3. It moves the code to the new version. If this checkout has commits of its own, it
+   stops here.
+4. It rebuilds and restarts the containers. The website applies the database updates as
+   it starts.
+5. It waits for the website to answer, runs the health checks, and prints the old
+   version, the new version and the name of the backup.
+6. If the upgrade succeeded and `make install-cron` wrote the installed schedule, it
+   refreshes the schedule, keeping its log folder, so a job the new version added to
+   `crontab.txt` starts running. If the schedule came from anywhere else, it prints one
+   sentence saying to run `make install-cron` (Scheduled jobs, above).
 
-Send a test email:
+The footer of every page then shows the version the site runs. `make upgrade` runs on a
+site that carries `.production-lock` (below).
+
+When `make upgrade` stops at the first step and names a file, that file has local edits on
+this server. Save a copy of your edits, run `git checkout -- <file>` with that file's name
+and run `make upgrade` again. Then make your edits again in the updated file. Do not copy
+the saved file over the new one, because that would undo the update's own changes.
+
+When the website does not answer after the rebuild, `make upgrade` prints the website's
+last 50 log lines, the version the site ran before and the names of the backup files it
+took before it changed anything. Read those lines for the error, correct it, and run
+`docker compose up -d`.
+
+Never use `make deploy` to upgrade. It is the target for the project's own
+demonstration site, and it replaces that site's database with demonstration data.
+It refuses to run in a checkout without a file named `.demo-host`. Never create that
+file on a site that holds records.
+
+#### Protecting a live installation (`.production-lock`)
+
+`make up`, `make down`, `make build` and `make fresh` stop, rebuild or reset the
+containers, and `make fresh` deletes the database. Once the site holds the
+organization's records, protect the site from these commands. Create an empty file named
+`.production-lock` in the checkout:
 
 ```bash
-docker compose exec web python manage.py sendtestemail you@example.com
+touch .production-lock
 ```
 
-#### Signup email verification
+With the file in place, those four commands refuse to run and say why. Git ignores
+the file, so a new clone comes without one. Create it on each site as soon as real
+records arrive. To run one of the four commands anyway, remove the file, run the
+command and create the file again:
 
-`ACCOUNT_EMAIL_VERIFICATION` decides whether a person who signs up must confirm
-their email address before they can sign in. It takes `none`, `optional` or
-`mandatory`.
+```bash
+rm .production-lock
+make down
+touch .production-lock
+```
 
-Leave it unset. When it is unset, the site chooses a value from `EMAIL_HOST`. With a
-mail server, a person who signs up must confirm (`mandatory`). Without one, they sign
-in at once (`none`), so a site with no mail server never holds an account that is
-waiting for an email it cannot send.
-Accounts an administrator adds on the Users page and the account `ensure_superuser`
-creates are confirmed when they are made. If the setting is `mandatory` on a site
-with no mail server, each person who signs up waits for an email the site cannot
-send. A value other than the three stops the container at start with an
-error that names the value.
+`make upgrade` still runs with the file in place, because upgrading the site is its
+purpose. The file also stops the demonstration commands (`make demo`,
+`make remove-demo`, `make reset-demo`, `make snapshot-demo` and `make calc-rebuild`) and
+the scripts behind them (`scripts/reset-demo.sh` and `scripts/snapshot-demo.sh`), except
+in a checkout that also holds `.demo-host`, as the public demonstration site's does. The
+file cannot stop `docker compose down -v`, which deletes the database, so never run that
+command on a site that holds records.
 
-This matters only where sign-up is open. `ACCESS_CONTROL_ENFORCED` is `True` by
-default. With that value, sign-up is closed and an administrator adds each account.
-
-### Health Checks
+### Health checks
 
 Run them at any time:
 
@@ -1048,35 +1065,7 @@ For output a monitoring tool can read:
 docker compose exec web python manage.py run_health_checks --json
 ```
 
-### Data Pruning
-
-See what would be deleted, without deleting anything:
-
-```bash
-docker compose exec web python manage.py prune_old_data
-# or: make prune
-```
-
-To delete those records:
-
-```bash
-docker compose exec web python manage.py prune_old_data --confirm
-```
-
-Pruning leaves the change history alone: the database refuses any command that would
-change or delete a recorded change. Three things still remove changes. Loading the
-demonstration data deletes the changes the load made, except those that finalized its
-water year WY 2024-2025. Removing the demonstration data deletes the changes the load
-and the removal made, and no others.
-`clear_change_history --golden-build`, used only to build the demonstration, empties the
-whole change history.
-
-OpenH2O keeps the record of who made each change, the signed-in person or the command,
-apart from the change itself. The database refuses to delete an entry of that record but
-allows changing one, because OpenH2O adds a reason to an entry as it records a change.
-Anyone who can write to the database directly can still change an entry.
-
-### Data Sync
+### Data sync
 
 Sync every data source that is turned on, or one source:
 
@@ -1111,18 +1100,60 @@ docker compose exec web python manage.py sync_source usgs --start 2025-01-01
 That sync covers readings dated on or after the start date at stations with syncing on,
 and adds any of them OpenH2O does not hold.
 
-### Running Tests
+### Data pruning
+
+`prune_old_data` deletes:
+
+- sync logs and health-check results older than a year
+- published readings OpenH2O received more than a year ago, whatever date they describe
+- every record more than a day old that OpenH2O keeps while work waits for a person or
+  runs in the background: an import upload nobody finished, a finalize run, and a Setup
+  Wizard step, finished or not
+- a revised reading with its earlier values, once OpenH2O received the newest of them
+  more than a year ago
+
+It keeps readings at Entered by hand stations.
+
+See what would be deleted, without deleting anything:
+
+```bash
+docker compose exec web python manage.py prune_old_data
+# or: make prune
+```
+
+To delete those records:
+
+```bash
+docker compose exec web python manage.py prune_old_data --confirm
+```
+
+Pruning leaves the change history alone: the database refuses any command that would
+change or delete a recorded change. Three things still remove changes. Loading the
+demonstration data deletes the changes the load made, except those that finalized its
+water year WY 2024-2025. Removing the demonstration data deletes the changes the load
+and the removal made, and no others.
+`clear_change_history --golden-build`, used only to build the demonstration, empties the
+whole change history.
+
+OpenH2O keeps the record of who made each change, the signed-in person or the command,
+apart from the change itself. The database refuses to delete an entry of that record but
+allows changing one, because OpenH2O adds a reason to an entry as it records a change.
+Anyone who can write to the database directly can still change an entry.
+
+### Running tests
 
 ```bash
 make test
 ```
 
 `make test` checks that the image matches the code, then runs the test suite with
-every section of OpenH2O switched on, under the development settings the tests are
+every module of OpenH2O switched on, under the development settings the tests are
 written for. `make test T=tests/test_example.py` runs one file. CONTRIBUTING.md says how a
 programmer runs a test against edited code without rebuilding the image.
 
-### Database Backup
+### Backups and restore
+
+#### Database backup
 
 The schedule backs up the site every night at 1:25 with `scripts/backup.sh`, and
 `make upgrade` runs the same script before it changes anything. To back up by hand, run
@@ -1159,7 +1190,7 @@ disk at `backups`. Keep a copy of `.env` too, apart from the backups. It holds
 `SECRET_KEY` and the database password, so store it as carefully as a password. Caddy's
 certificates are not backed up, because Caddy obtains them again.
 
-### Database Restore
+#### Database restore
 
 `scripts/restore.sh` replaces every record on the site with a backup's. Give it the
 dump and, to restore the uploaded files as well, the media file with the same date and
@@ -1178,7 +1209,7 @@ The scheduled syncs and backups skip their turn while it runs. As the website st
 brings a backup taken on an older version up to the version the site runs. At the end,
 the script prints the number of rows in each table and runs the health checks.
 
-### View Logs
+### View logs
 
 ```bash
 docker compose logs web          # the website
@@ -1233,7 +1264,7 @@ checks never pass through Caddy and stay out of the visit record. They do appear
 ---
 
 <!-- defines: environment_variable --><!-- defines: wsgi_gunicorn --><!-- defines: oauth -->
-## 12. Environment Variables Reference
+## 12. Environment variables reference
 
 An *environment variable* is a named value a program receives when it starts. Each
 line of `.env` sets one environment variable, and every name in the tables below is
@@ -1304,9 +1335,9 @@ Two terms in the tables need explaining:
 | `OPENET_API_KEY` | For OpenET | empty | OpenET's key (section 11) |
 | `USGS_API_KEY` | No | empty | USGS's free key. USGS accepts more requests an hour from a site that sends it (section 11) |
 | `OPENET_MONTHLY_BUDGET` <!-- defines: openet_budget --> | No | `100` | OpenH2O stops sending OpenET requests when the month's count reaches this number. Raise it to the account's allowance |
-| `OPENET_FIELDS_PER_REQUEST` | No | `100` | How many OpenET field IDs one request for outlines or monthly figures can carry. Set `OPENET_FIELDS_PER_REQUEST` to the "Max Field IDS" figure in OpenET's account status. |
-| `OPENET_CACHE_DAYS` | No | `30` | OpenH2O reads `OPENET_CACHE_DAYS` only when `OPENET_MODE` is `api`. OpenH2O then reuses a stored OpenET answer that covers the same use area and dates until the answer is older than `OPENET_CACHE_DAYS` days. |
-| `OPENET_MODE` | No | `fields` | With `fields`, OpenH2O asks OpenET for the crop ET and rain of OpenET's own fields. With `api`, OpenH2O asks OpenET for each use area's crop ET in a request of its own. With `gee`, OpenH2O reads the same crop ET from Google Earth Engine ([docs/earth-engine-tier-setup.md](docs/earth-engine-tier-setup.md)). <!-- defines: google_earth_engine -->Google Earth Engine is Google's service for analysing satellite imagery. |
+| `OPENET_FIELDS_PER_REQUEST` | No | `100` | The "Max Field IDS" figure in OpenET's account status. Each request for outlines or monthly figures carries one fewer field number than this figure. |
+| `OPENET_CACHE_DAYS` | No | `30` | How many days OpenH2O reuses a stored OpenET answer that covers the same use area and dates. OpenH2O reads it only when `OPENET_MODE` is `api`. |
+| `OPENET_MODE` | No | `fields` | With `fields`, OpenH2O asks OpenET for the crop ET and rain of OpenET's own fields. With `api`, OpenH2O asks OpenET for each use area's crop ET in a request of its own. With `gee`, OpenH2O reads the same crop ET from Google Earth Engine ([docs/earth-engine-tier-setup.md](docs/earth-engine-tier-setup.md)). <!-- defines: google_earth_engine -->Google Earth Engine is Google's service for analyzing satellite imagery. |
 | `GEE_PROJECT`, `GEE_SERVICE_ACCOUNT_EMAIL`, `GEE_SERVICE_ACCOUNT_KEY_FILE` | For `OPENET_MODE=gee`, and for rain through `sync_precip_parcels` | empty | The Google Earth Engine project, its service account and the path to the account's key file. The compose file makes the `secrets/` folder readable inside the container at `/run/secrets` |
 | `DATASYNC_MOCK_MODE` | No | `False` | Use sample data in place of the live public services |
 | `HEALTH_DEMO_MODE` | No | `False` | Reports the data freshness check as passing, for a demonstration site restored from a stored copy every night. Keep it `False` on a site that keeps real records |
@@ -1337,8 +1368,7 @@ address among the addresses allowed to use the two values. That account usually
 belongs to whoever runs the organization's email, so find out who that is before you
 start. If the site's address is missing there, the **Continue with Google** button
 still appears once the other two are in place, and it looks normal. When someone
-clicks it, Google refuses, with an error about a "redirect" that means little to
-anyone but a web developer. If you cannot finish the Google side, leave the feature
+clicks it, Google refuses with a redirect-URI error. If you cannot finish the Google side, leave the feature
 off.
 
 The switch is the setting `allow_google_oauth`, and it is off in a new installation.

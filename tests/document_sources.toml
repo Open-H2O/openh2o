@@ -644,7 +644,7 @@ checked_at = "d09cd007"
 
 [[section]]
 document = "DEPLOY.md"
-heading = "1. Server Requirements"
+heading = "1. Server requirements"
 files = [
   "docker-compose.yml",
   "Caddyfile",
@@ -656,14 +656,14 @@ checked_at = "6419a322"
 
 [[section]]
 document = "DEPLOY.md"
-heading = "2. Clone the Repository"
+heading = "2. Clone the repository"
 files = ["crontab.txt"]
 labels = []
 checked_at = "6419a322"
 
 [[section]]
 document = "DEPLOY.md"
-heading = "3. Environment Configuration"
+heading = "3. Environment configuration"
 files = [
   ".env.example",
   ".gitignore",
@@ -676,7 +676,7 @@ checked_at = "6419a322"
 
 [[section]]
 document = "DEPLOY.md"
-heading = "4. Caddy / HTTPS Configuration"
+heading = "4. Caddy and HTTPS"
 files = ["Caddyfile", "docker-compose.yml", "error-pages/503.html"]
 labels = []
 checked_at = "59b5fce9"
@@ -704,7 +704,7 @@ checked_at = "59b5fce9"
 
 [[section]]
 document = "DEPLOY.md"
-heading = "5. Build and Start"
+heading = "5. Build and start"
 files = [
   "docker-compose.yml",
   "Dockerfile",
@@ -716,7 +716,7 @@ checked_at = "59b5fce9"
 
 [[section]]
 document = "DEPLOY.md"
-heading = "6. Run Migrations"
+heading = "6. Run migrations"
 files = [
   "entrypoint.sh",
   "Dockerfile",
@@ -726,7 +726,7 @@ checked_at = "d09cd007"
 
 [[section]]
 document = "DEPLOY.md"
-heading = "7. Create Superuser"
+heading = "7. Create superuser"
 files = [
   "core/management/commands/ensure_superuser.py",
   "entrypoint.sh",
@@ -748,7 +748,7 @@ checked_at = "6419a322"
 
 [[section]]
 document = "DEPLOY.md"
-heading = "8. Seed Reference Data"
+heading = "8. Seed reference data"
 files = [
   "core/management/commands/seed_data.py",
   "core/modules.py",
@@ -766,7 +766,7 @@ checked_at = "59b5fce9"
 
 [[section]]
 document = "DEPLOY.md"
-heading = "9. Load the Demonstration Dataset (Optional)"
+heading = "9. Load the demonstration dataset (optional)"
 files = [
   "core/management/commands/seed_merced.py",
   "core/management/commands/seed_merced_operations.py",
@@ -794,7 +794,45 @@ checked_at = "e720eb19"
 
 [[section]]
 document = "DEPLOY.md"
-heading = "10. Verify Deployment"
+heading = "Loading it again"
+files = [
+  "core/management/commands/seed_merced.py",
+  "core/management/commands/seed_merced_operations.py",
+  "core/demonstration.py",
+]
+labels = []
+checked_at = "69160d9e"
+
+[[section]]
+document = "DEPLOY.md"
+heading = "The calculation plan"
+files = [
+  "accounting/management/commands/seed_calculation_plan.py",
+  "accounting/management/commands/run_accounting.py",
+  "accounting/management/commands/run_calculations.py",
+  "accounting/views/settings_pages.py",
+  "templates/accounting/methodology_settings.html",
+  "core/demonstration.py",
+]
+labels = [
+  { text = "Load the default calculation plan", where = "templates/accounting/methodology_settings.html" },
+]
+checked_at = "69160d9e"
+
+[[section]]
+document = "DEPLOY.md"
+heading = "Checking the organization's own records"
+files = [
+  "standards/management/commands/check_conformance.py",
+  "health/management/commands/run_health_checks.py",
+  "health/checks.py",
+]
+labels = []
+checked_at = "69160d9e"
+
+[[section]]
+document = "DEPLOY.md"
+heading = "10. Verify deployment"
 files = [
   "Caddyfile",
   "docker-compose.yml",
@@ -817,11 +855,19 @@ checked_at = "59b5fce9"
 
 [[section]]
 document = "DEPLOY.md"
-heading = "11. Ongoing Operations"
+heading = "11. Setting up and running the site"
 files = []
-why_none = "Heading only (lines 646-647). The claims sit in the subsections that follow."
+why_none = "Heading only. The claims sit in the subsections that follow."
 labels = []
 checked_at = "d09cd007"
+
+[[section]]
+document = "DEPLOY.md"
+heading = "First-time setup"
+files = []
+why_none = "Heading only. The claims sit in the subsections that follow."
+labels = []
+checked_at = "69160d9e"
 
 [[section]]
 document = "DEPLOY.md"
@@ -849,68 +895,7 @@ checked_at = "953a3149"
 
 [[section]]
 document = "DEPLOY.md"
-heading = "Upgrades"
-files = [
-  "Makefile",
-  "scripts/upgrade.sh",
-  "scripts/backup.sh",
-  "entrypoint.sh",
-  "docker-compose.yml",
-  "templates/base.html",
-  "crontab.txt",
-]
-labels = []
-checked_at = "6419a322"
-
-[[section]]
-document = "DEPLOY.md"
-heading = "Protecting a Live Installation (`.production-lock`)"
-files = [
-  "Makefile",
-  ".gitignore",
-]
-labels = []
-checked_at = "59b5fce9"
-
-[[section]]
-document = "DEPLOY.md"
-heading = "Handing a site over"
-files = [
-  "core/management/commands/ensure_superuser.py",
-  "core/management/commands/change_email.py",
-  "core/views.py",
-  "core/forms.py",
-  "templates/core/users_list.html",
-]
-labels = []
-checked_at = "59b5fce9"
-
-[[section]]
-document = "DEPLOY.md"
-heading = "Scheduled Jobs"
-files = [
-  "scripts/backup.sh",
-  "crontab.txt",
-  "scripts/run-sync.sh",
-  "Makefile",
-  "accounting/management/commands/run_accounting.py",
-  "accounting/engine_run.py",
-  "accounting/views/periods.py",
-  "health/checks.py",
-  "health/management/commands/run_health_checks.py",
-  "health/management/commands/prune_old_data.py",
-  "standards/management/commands/check_conformance.py",
-  "datasync/management/commands/seed_data_sources.py",
-  "datasync/management/commands/sync_openet_parcels.py",
-]
-labels = [
-  { text = "Site health", where = "templates/health/dashboard.html" },
-]
-checked_at = "e720eb19"
-
-[[section]]
-document = "DEPLOY.md"
-heading = "External Data API Keys"
+heading = "External data API keys"
 files = [
   "datasync/adapters/base.py",
   "datasync/adapters/cimis.py",
@@ -928,7 +913,7 @@ checked_at = "e720eb19"
 
 [[section]]
 document = "DEPLOY.md"
-heading = "Map Basemaps (streamed, no tile server to host)"
+heading = "Map backgrounds"
 files = [
   "static/js/map-core.js",
   "templates/base.html",
@@ -944,7 +929,7 @@ checked_at = "6419a322"
 
 [[section]]
 document = "DEPLOY.md"
-heading = "Email / Password Reset (SMTP)"
+heading = "Email and password reset (SMTP)"
 files = [
   "config/settings/base.py",
   "config/settings/production.py",
@@ -976,21 +961,116 @@ checked_at = "6419a322"
 
 [[section]]
 document = "DEPLOY.md"
-heading = "Health Checks"
+heading = "Scheduled jobs"
+files = [
+  "scripts/backup.sh",
+  "crontab.txt",
+  "scripts/run-sync.sh",
+  "Makefile",
+  "accounting/management/commands/run_accounting.py",
+  "accounting/engine_run.py",
+  "accounting/views/periods.py",
+  "health/checks.py",
+  "health/management/commands/run_health_checks.py",
+  "health/management/commands/prune_old_data.py",
+  "standards/management/commands/check_conformance.py",
+  "datasync/management/commands/seed_data_sources.py",
+  "datasync/management/commands/sync_openet_parcels.py",
+]
+labels = [
+  { text = "Site health", where = "templates/health/dashboard.html" },
+]
+checked_at = "e720eb19"
+
+[[section]]
+document = "DEPLOY.md"
+heading = "The nightly calculation"
+files = [
+  "accounting/management/commands/run_accounting.py",
+  "accounting/engine_run.py",
+  "accounting/views/periods.py",
+]
+labels = [
+  { text = "Site health", where = "templates/health/dashboard.html" },
+]
+checked_at = "69160d9e"
+
+[[section]]
+document = "DEPLOY.md"
+heading = "Installing the schedule"
+files = [
+  "scripts/run-sync.sh",
+  "scripts/install-cron.sh",
+  "Makefile",
+  "crontab.txt",
+]
+labels = []
+checked_at = "69160d9e"
+
+[[section]]
+document = "DEPLOY.md"
+heading = "OpenET and rain"
+files = [
+  "crontab.txt",
+  "datasync/management/commands/sync_openet_parcels.py",
+  "datasync/management/commands/sync_precip_parcels.py",
+  "datasync/field_list.py",
+  "datasync/models.py",
+  "datasync/adapters/gee.py",
+  "config/settings/base.py",
+  "accounting/engine_run.py",
+]
+labels = []
+checked_at = "69160d9e"
+
+[[section]]
+document = "DEPLOY.md"
+heading = "Handing a site over"
+files = [
+  "core/management/commands/ensure_superuser.py",
+  "core/management/commands/change_email.py",
+  "core/views.py",
+  "core/forms.py",
+  "templates/core/users_list.html",
+]
+labels = []
+checked_at = "59b5fce9"
+
+[[section]]
+document = "DEPLOY.md"
+heading = "Upgrades"
+files = [
+  "Makefile",
+  "scripts/upgrade.sh",
+  "scripts/backup.sh",
+  "entrypoint.sh",
+  "docker-compose.yml",
+  "templates/base.html",
+  "crontab.txt",
+]
+labels = []
+checked_at = "6419a322"
+
+[[section]]
+document = "DEPLOY.md"
+heading = "Protecting a live installation (`.production-lock`)"
+files = [
+  "Makefile",
+  ".gitignore",
+]
+labels = []
+checked_at = "59b5fce9"
+
+[[section]]
+document = "DEPLOY.md"
+heading = "Health checks"
 files = ["health/management/commands/run_health_checks.py", "Makefile"]
 labels = []
 checked_at = "d09cd007"
 
 [[section]]
 document = "DEPLOY.md"
-heading = "Data Pruning"
-files = ["health/management/commands/prune_old_data.py", "Makefile"]
-labels = []
-checked_at = "59b5fce9"
-
-[[section]]
-document = "DEPLOY.md"
-heading = "Data Sync"
+heading = "Data sync"
 files = [
   "datasync/revisions.py",
   "datasync/adapters/usgs.py",
@@ -1007,7 +1087,14 @@ checked_at = "6419a322"
 
 [[section]]
 document = "DEPLOY.md"
-heading = "Running Tests"
+heading = "Data pruning"
+files = ["health/management/commands/prune_old_data.py", "Makefile"]
+labels = []
+checked_at = "59b5fce9"
+
+[[section]]
+document = "DEPLOY.md"
+heading = "Running tests"
 files = [
   "Makefile",
   "scripts/assert-image-fresh.sh",
@@ -1020,7 +1107,15 @@ checked_at = "8a99d70d"
 
 [[section]]
 document = "DEPLOY.md"
-heading = "Database Backup"
+heading = "Backups and restore"
+files = []
+why_none = "Heading only. The claims sit in the subsections that follow."
+labels = []
+checked_at = "69160d9e"
+
+[[section]]
+document = "DEPLOY.md"
+heading = "Database backup"
 files = [
   "scripts/backup.sh",
   "crontab.txt",
@@ -1035,7 +1130,7 @@ checked_at = "6419a322"
 
 [[section]]
 document = "DEPLOY.md"
-heading = "Database Restore"
+heading = "Database restore"
 files = [
   "scripts/restore.sh",
   "scripts/backup.sh",
@@ -1048,7 +1143,7 @@ checked_at = "59b5fce9"
 
 [[section]]
 document = "DEPLOY.md"
-heading = "View Logs"
+heading = "View logs"
 files = [
   "docker-compose.yml",
   "Caddyfile",
@@ -1060,7 +1155,7 @@ checked_at = "59b5fce9"
 
 [[section]]
 document = "DEPLOY.md"
-heading = "12. Environment Variables Reference"
+heading = "12. Environment variables reference"
 files = ["config/wsgi.py", "entrypoint.sh", "config/settings/base.py"]
 labels = []
 checked_at = "6419a322"
@@ -1742,7 +1837,7 @@ checked_at = "3a340c75"
 
 [[section]]
 document = "docs/earth-engine-tier-setup.md"
-heading = "Earth Engine Tier Setup"
+heading = "Earth Engine tier setup"
 files = [
   "config/settings/base.py",
   "datasync/adapters/__init__.py",
@@ -1806,7 +1901,7 @@ checked_at = "e720eb19"
 
 [[section]]
 document = "docs/earth-engine-tier-setup.md"
-heading = "5. Get ET for every parcel"
+heading = "5. Get ET for every use area"
 files = ["datasync/management/commands/sync_openet_parcels.py", "datasync/adapters/__init__.py"]
 labels = []
 checked_at = "e720eb19"

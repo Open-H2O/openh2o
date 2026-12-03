@@ -114,7 +114,7 @@ guard-demo-host:
 		echo "  updates the code and the database structure and leaves your data alone:"; \
 		echo "      make upgrade"; \
 		echo "  The steps it takes are written out in DEPLOY.md, section 11"; \
-		echo "  ('Ongoing Operations' -> 'Upgrades')."; \
+		echo "  ('Setting up and running the site' -> 'Upgrades')."; \
 		echo ""; \
 		echo "  If this genuinely IS the public demonstration host, create the marker file"; \
 		echo "  once: touch .demo-host"; \

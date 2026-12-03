@@ -348,7 +348,7 @@ every command runs on the same settings.
 `DJANGO_SUPERUSER_PASSWORD` settings in `.env`. When those settings are missing, it
 does nothing. Add both to `.env` now. Use an email address that someone reads,
 because password-reset emails go to it once the site has email settings (section 11
-of DEPLOY.md, under Email / Password Reset). Generate the password with the same
+of DEPLOY.md, under Email and password reset). Generate the password with the same
 `secrets.token_urlsafe` command, and store it in a password manager. Give the
 password to the organization through a channel the organization already trusts.
 
