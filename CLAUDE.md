@@ -136,8 +136,8 @@ below mirrors it and `DESIGN.md` explains the reasoning:
 - Typography: Public Sans sitewide (one typeface; numeric columns use `tabular-nums`)
 
 **Never hardcode a colour.** `scripts/check_colour_literals.py` and
-`tests/test_template_hygiene.py` fail the build when the colors used before this
-palette spread; no check catches any other literal. The one documented exception is
+`tests/test_template_hygiene.py` fail the build when the old palette's colors
+spread. The one documented exception is
 `--color-entity-*` in tokens.css, the map layer palette by role (frame, water, the site's records, outside data, crop ET; DESIGN.md "Map symbols").
 
 Tailwind config extends the default theme with these tokens. CSS is compiled by the Tailwind standalone binary during Docker build (no Node.js required).

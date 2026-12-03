@@ -15,7 +15,7 @@ below. Three things follow from it:
    well beside a table leaves a quadrant of dead space beside a short one. Every page a change touches is judged as a page.
 2. **Pages are reviewed at 1,730 CSS pixels.**
 3. **The judge is not the author.** Before a page ships, a reader who did not
-   build it looks at every touched page at 1,730 and answers *would you put this
+   build it and knows nothing of the plan looks at every touched page at 1,730 and answers *would you put this
    in front of a client?* A "no" is a design task. Probes, measurements and tests stay as regression
    checks; none of them shows that a page looks right.
 
@@ -196,7 +196,8 @@ hardcoded value.
 - Responsive: tablet 1023px, mobile 767px breakpoints
 - Empty states: SVG inline icons with secondary text
 - Toasts: HTMX-driven notifications
-- Breadcrumbs: "/" separated, the current page in primary text
+- Breadcrumbs: "/" separated links in secondary text; the page title names the
+  current page, so the strip does not print it
 
 ### House "concept" components
 
@@ -248,13 +249,15 @@ figure card or a gold left-rule inset, so none of them is defined.
 
 ### The layout rules
 
-Each rule is in `static/css/app.css` under "The layout rules":
+Most of these rules are in `static/css/app.css` under "The layout rules"; the map
+rules are in `static/js/map-core.js` and `static/css/map-engine.css`.
 
 - **A form is a grid, not a column of bars.** `.form-grid` lays field groups in two tracks; a field
   whose value is a sentence or a name spans both (`.form-span-2`); a one-line form (a step with no
   options) is `.form-grid--row`. Form pages sit at `.page-medium` with `page-head--medium`; the 640 px
-  measure is for a page of one or two fields. One-control cards stay in a single column,
-  because cards two or three across end at unequal heights.
+  measure is for a page of one or two fields. One-control cards stay in a single column
+  (the settings page, the wizard's two boundary cards): set two or three across, each at its
+  content's height, the cards come out unequal. That layout is not defined.
 - **A record's fields across a wide card** sit on `.field-grid-auto` (as many 280 px tracks as
   fit), never two columns 700 px apart (the facility page).
 - **A footer's figures wrap.** `.tfoot-figures` on a footer cell that holds several figures; a
@@ -305,7 +308,9 @@ Each rule is in `static/css/app.css` under "The layout rules":
   and every badge colour is a token.
 - **A class a template names is defined** (`.font-semibold`, `.text-primary`, `.row-clickable`), and a hygiene test keeps the list from growing back.
 
-**A short page's void has no layout fix:** the shell and the matched row stay. The field page is
+**A short page's void has no layout fix:** the footer pinned to the frame and the footer riding the
+content both failed review, so the shell and the matched row stay. Two readers contradicting each
+other on one element is the stop rule. The field page is
 two columns (`.page-grid-field`): the Water use card and the ledger; the map at its own 380px height,
 the Use area card, zones and wells.
 
@@ -660,7 +665,7 @@ follow the map-card rule (table rule 19, `core.map_labels.map_label`): the headg
 **The rule, in one sentence: a page description, a card intro, a help line, an instruction or an
 empty-state line is one or more complete sentences, each with a subject and a finite verb.**
 
-A heading is held to this rule too, and so is older wording.
+A heading is held to this rule too, and so is wording already approved.
 
 Seven shapes are faults, in any heading or sentence a reader sees:
 
