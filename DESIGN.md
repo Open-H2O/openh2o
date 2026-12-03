@@ -2,7 +2,7 @@
 
 # OpenH2O Design System
 
-Inherits the VanderDev design token system. Dark mode only, OKLCH color ramps.
+Dark mode only, OKLCH color ramps.
 
 ## What a finished page is (read this before any visual change)
 
@@ -11,19 +11,12 @@ a 1,730-pixel viewport to a reader who knows nothing of the plan behind it. This
 is the acceptance test for every visual change, and it comes before every rule
 below. Three things follow from it:
 
-1. **The unit of acceptance is the page, not the component.** A shared panel
-   redesigned correctly on three pages was right on one page and wrong on two,
-   because a card that sits well beside a table leaves a quadrant of dead space
-   beside a short one. Every page a change touches is judged as a page.
-2. **The width is 1,730 CSS pixels**, the maintainer's working window, measured
-   from screenshots (an effective device pixel ratio of 2.2; a panel that is
-   886 px in a capture renders at 882 px in a 1,730 viewport). It is not 2,560,
-   the physical display, at which the account page shows a layout no one works
-   in. If the window changes, re-measure it from a screenshot.
-3. **The judge is not the author.** Before a page goes to staging, a reader who
-   did not build it and knows nothing of the plan looks at every touched page at
-   1,730 and answers *would you put this in front of a client?* A "no" (DO NOT
-   SHIP) is a design task. Probes, measurements and tests stay as regression
+1. **The unit of acceptance is the page, not the component.** A card that sits
+   well beside a table leaves a quadrant of dead space beside a short one. Every page a change touches is judged as a page.
+2. **Pages are reviewed at 1,730 CSS pixels.**
+3. **The judge is not the author.** Before a page ships, a reader who did not
+   build it looks at every touched page at 1,730 and answers *would you put this
+   in front of a client?* A "no" is a design task. Probes, measurements and tests stay as regression
    checks; none of them shows that a page looks right.
 
 ### A screen explains itself
@@ -76,8 +69,7 @@ Bucket 1, 2 and 3.
 ## Colors
 
 ### Surfaces
-The Deep Water elevation ladder — values match vadosehq.com's brand tokens
-exactly, with inset/hover steps derived for app use. Authoritative values live
+Authoritative values live
 in `static/css/tokens.css`; this list mirrors them:
 - Base: #090E14 (page ground)
 - Nav: #0B121B (sidebar ground, one step below base)
@@ -89,33 +81,31 @@ in `static/css/tokens.css`; this list mirrors them:
 
 ### Accent
 
-OpenH2O is on the Vadose **Deep Water** colorway. Three accents, each with a
-distinct job — authoritative values live in `static/css/tokens.css`:
+There are three accents, each with a distinct job; authoritative values live in
+`static/css/tokens.css`:
 
-- **Water Teal — the PRIMARY accent.** `--color-accent: #46B3C4` (hover
+- **Water Teal: the primary accent.** `--color-accent: #46B3C4` (hover
   `#5FC2D2`, muted `rgba(70,179,196,0.10)`, soft `rgba(70,179,196,0.18)`). This
-  is the family's free/public-benefit line color and OpenH2O's identity: logo,
+  is OpenH2O's identity: logo,
   page title, links, active states, and the everyday emphasis accent. When in
   doubt, the accent is teal.
-- **California Gold — CTAs ONLY, used sparingly.** `--color-gold: #E0A446`
-  (hover `#EAB25E`, muted `rgba(224,164,70,0.10)`). Reserved for "gold acts" —
-  primary call-to-action buttons and the single figure a page produces. Do **not** use gold as a general-purpose emphasis or callout
-  color; that is the mistake that makes a page look off-brand. (The pre-Deep-Water
-  gold `#E4A317` that older rules hardcoded was migrated to `var(--color-gold)`
-  color-mixes in 2026-08; if you see a raw gold hex in a diff, it is a regression.)
-- **Pacific Blue — data affordances.** `--color-blue: #1B7FAF` (bright
+- **Gold: CTAs only, used sparingly.** `--color-gold: #E0A446`
+  (hover `#EAB25E`, muted `rgba(224,164,70,0.10)`). Reserved for primary
+  call-to-action buttons and the single figure a page produces. Do **not** use gold as a general-purpose emphasis or callout
+  color; that is the mistake that makes a page look off-brand. A raw gold hex in a diff
+  is a regression.
+- **Pacific Blue: data affordances.** `--color-blue: #1B7FAF` (bright
   `#3DB4E0`). Parcels, map elements, and links that point out to water data.
 
 **Emphasizing prose:** do not reach for a color at all. Body and intro text is
 plain left-aligned prose; when a passage needs lifting, wrap it in the same
-`.card-raised` panel the Help "short version" blocks use — no
-colored left-stripe. A colored stripe or filled accent box around a lone
-paragraph reads as a generic AI callout, not this design system.
+`.card-raised` panel the Help "short version" blocks use, with no
+colored left-stripe.
 
 ### Text
 - Primary: #E7EEF2 (body text, headings)
 - Secondary: #8FA3AE (labels, descriptions, metadata)
-- Tertiary: #7E93A4 (subtle text, placeholders — dimmest ink that still clears WCAG AA on the worst surface)
+- Tertiary: #7E93A4 (subtle text, placeholders: the dimmest ink that still clears WCAG AA on the worst surface)
 
 ### Borders
 - Default: rgba(255, 255, 255, 0.07) (hairline)
@@ -161,8 +151,8 @@ input from a modal by editing one line in `tokens.css` rather than re-pointing
 **Two exemptions, and a sweep must not touch either.**
 
 1. **`border-radius: 50%` is a circle, not a radius.** Avatars, status dots,
-   the data-freshness pips, the map legend's swatch dot. Squaring a circle is
-   the blind-sweep failure that squaring every radius invites. Leave every `50%` alone.
+   the data-freshness pips, the map legend's swatch dot. Leave every `50%`
+   alone.
 2. **Pills stay pills.** A status chip and a switch read as a different kind of
    thing from a panel, and a squared pill reads as a different control. They
    read `--radius-pill`, not a literal.
@@ -183,9 +173,9 @@ hardcoded value.
   Add `.card-inset` for a quieter, recessed variant (references, secondary aids).
 - Form inputs: .form-input, .form-select, .form-textarea utility classes
 - Tables: .table-scroll wrapper for horizontal overflow
-- Toolbar: `.toolbar-row` for the filter bar above a table — bottom-aligns its
+- Toolbar: `.toolbar-row` for the filter bar above a table: it bottom-aligns its
   controls with a 16px gap. `.row-end` is the other one: it right-aligns a row of
-  action buttons with an 8px gap. Same flex row, opposite jobs — filters pack to
+  action buttons with an 8px gap. Same flex row, opposite jobs: filters pack to
   the start and line up on their baselines, actions pack to the end.
 - Layout, the standard width: every page stops at one content width, 1,296 px on
   screen, centred with even margins on a wider window. In CSS it is
@@ -206,16 +196,15 @@ hardcoded value.
 - Responsive: tablet 1023px, mobile 767px breakpoints
 - Empty states: SVG inline icons with secondary text
 - Toasts: HTMX-driven notifications
-- Breadcrumbs: "/" separated, gold active state
+- Breadcrumbs: "/" separated, the current page in primary text
 
 ### House "concept" components
 
 These are the shared visual vocabulary the data/accounting/help pages reuse so
 the same idea always looks the same. All live in `static/css/app.css`.
 
-- `.budget-panel` — a supply-vs-use summary: one gradient panel that reads as
+- `.budget-panel`: a supply-vs-use summary, one gradient panel that reads as
   the balance equation (supplies − use = balance) with a supply breakdown foot.
-  It is one summary view among many data surfaces, not the product's centerpiece.
   Used on the dashboard, period detail and account detail.
 - `.receipt-panel`: the month's calculation page, three equation rows in one `.budget-panel`.
   The first track is narrower and holds the figure carried down from the row above
@@ -243,13 +232,13 @@ the same idea always looks the same. All live in `static/css/app.css`.
   the year exactly; the year is the exact sum rounded half up. Under the months,
   one Water balance line (`.statement-balance`): Supplies minus Uses equals Balance,
   the account page's figures, the balance coloured by its sign and never named.
-- `.step-card` / `.step-number` / `.step-eyebrow` — the ordered-sequence idiom
+- `.step-card` / `.step-number` / `.step-eyebrow`: the ordered-sequence idiom
   (Help steps; the methodology editor uses `.methodology-step` + a numbered
   badge, with a muted dashed variant for disabled steps).
-- `.card-grid` + `.card-link` — a responsive grid of linked cards (page footers);
+- `.card-grid` + `.card-link`: a responsive grid of linked cards (page footers);
   `.concept-panel-title` is the bold title line inside such a card.
-- `.prose-link` — an underlined inline link inside prose (visibly a link).
-- `.radio-option` / `.input-suffix` — on-brand radio tiles and an input with an
+- `.prose-link`: an underlined inline link inside prose (visibly a link).
+- `.radio-option` / `.input-suffix`: on-brand radio tiles and an input with an
   attached unit (e.g. an efficiency percent + "%").
 
 To lift a passage or a single figure, use a plain `.card-raised` (or a
@@ -259,22 +248,17 @@ figure card or a gold left-rule inset, so none of them is defined.
 
 ### The layout rules
 
-Every fault a fresh reader named in the wording review and on the small-dataset instance
-was measured live and fixed at its shared cause where one existed. The rules, each in
-`static/css/app.css` under "The layout rules":
+Each rule is in `static/css/app.css` under "The layout rules":
 
 - **A form is a grid, not a column of bars.** `.form-grid` lays field groups in two tracks; a field
   whose value is a sentence or a name spans both (`.form-span-2`); a one-line form (a step with no
   options) is `.form-grid--row`. Form pages sit at `.page-medium` with `page-head--medium`; the 640 px
-  measure is for a page of one or two fields. One-control cards two or three
-  across, each ending at its content, were tried on the settings page and the wizard's
-  two boundary cards; both read DO NOT SHIP on the cards' unequal heights, worse than the single
-  column, so both keep the single column and the layout is not defined.
+  measure is for a page of one or two fields. One-control cards stay in a single column,
+  because cards two or three across end at unequal heights.
 - **A record's fields across a wide card** sit on `.field-grid-auto` (as many 280 px tracks as
   fit), never two columns 700 px apart (the facility page).
 - **A footer's figures wrap.** `.tfoot-figures` on a footer cell that holds several figures; a
-  `nowrap` sentence in a `colspan` cell sets a floor under every column it spans (the ledger at
-  1,024 was 830 px wide in a 722 px card for that reason alone).
+  `nowrap` sentence in a `colspan` cell sets a floor under every column it spans.
 - **The header of a table pins to the document, and a table wider than its card scrolls inside the
   card, never the page.** `.app-content` is not a scroll container (`overflow-x: clip; overflow-y:
   visible`); `static/js/table-scroll.js` marks each `.table-scroll` wrapper `data-overflow`: a
@@ -296,7 +280,7 @@ was measured live and fixed at its shared cause where one existed. The rules, ea
   The frame is lines, never fills: the boundary a light line over a dark casing with one label,
   management areas a sand dashed line with their names on the map, other zones a dotted teal line.
   Water is one blue: rivers by stream order, canals thinner and greyer, from zoom 11. The site's own
-  records each take their own hue AND their own shape (`OH2O.marks`, drawn by `OH2O.registerMarks`):
+  records each take their own hue and their own shape (`OH2O.marks`, drawn by `OH2O.registerMarks`):
   wells gold circles (gold is a well and nothing else on the map), points of diversion teal squares,
   recharge sites purple (a diamond for a point), drinking-water facilities a light-blue ring around
   the well they share a place with, use areas a blue fill and line. Outside data is a neutral grey:
@@ -315,59 +299,44 @@ was measured live and fixed at its shared cause where one existed. The rules, ea
   with a clear fill to click); every popup is `OH2O.popupHtml` (title, lines, links), styled by
   `map-engine.css` and never inline. The card head's key takes the mark's shape
   (`.swatch-mark-<kind>`, `partials/_map_card_key.html`). A form map draws what is being drawn in
-  the frame colour, never gold, and a placed pin takes the colour of the kind being added. The
-  palette names from before the role palette are gone from both files.
+  the frame colour, never gold, and a placed pin takes the colour of the kind being added.
 - **A sidebar label wraps** rather than clipping at the rail (`.sidebar-link-text`); **a code string
   wraps** (`.text-mono { overflow-wrap: anywhere }`); **the health cards' badges are the pill size**
-  and every badge colour is a token (`--color-muted` joined `tokens.css`; the last hard-coded badge
-  colour went).
+  and every badge colour is a token.
 - **A class a template names is defined** (`.font-semibold`, `.text-primary`, `.row-clickable`), and a hygiene test keeps the list from growing back.
 
-What was tried and withdrawn, so it is not tried again: **a short page's void has no layout fix.**
-With the footer pinned to the frame (the shell), a four-row list, the home page on a
-small instance and the signed-out front page read DO NOT SHIP for "the dead void between the cards
-and the footer"; with the footer riding the content, the same pages read DO NOT SHIP for "the footer
-floating mid-page" (one read SHIP 4 with that as its worst fault). The same reader faulted a panel
-beside a taller card both stretched ("mostly an empty dark box") and at its content's height ("a
-large dead gap under the stats panel"). Two readers contradicting each other on one element is the
-stop rule: the shell and the matched row stay. The field page's card-beside-map grid, which
-stretched the map to the card's height, was withdrawn on 2026-10-31: once the card held a month
-table, the stretched map was a narrow strip. The page is now two columns (`.page-grid-field`): the
-Water use card and the ledger; the map at its own 380px height, the Use area card, zones and wells.
+**A short page's void has no layout fix:** the shell and the matched row stay. The field page is
+two columns (`.page-grid-field`): the Water use card and the ledger; the map at its own 380px height,
+the Use area card, zones and wells.
 
 ### Casing convention
 
 UI labels, eyebrows, section headers, and disclosure triggers are **sentence
-case**, not uppercase — "Account balance", not "ACCOUNT BALANCE".
+case**, not uppercase: "Account balance", not "ACCOUNT BALANCE".
 
 **This governs the text you write, not how a component chooses to set it.** Two
-components uppercase their own label in CSS — `.data-table th` and
-`.content-section-label`, the teal tracked-out eyebrow above a section — and the
+components uppercase their own label in CSS (`.data-table th` and
+`.content-section-label`, the teal tracked-out eyebrow above a section), and the
 markup underneath still reads `Station freshness`. Write sentence case and let
 the component decide; do not hand-type `STATION FRESHNESS`, and do not "fix" the
 `text-transform` to match the rule. Cartographic map and legend labels follow
 map convention and are exempt outright.
 
-Two further exceptions, both measured across the whole template tree rather than
-chosen: a **breadcrumb crumb** and a **`← Back to …` link** name a destination
+Two further exceptions: a **breadcrumb crumb** and a **`← Back to …` link** name a destination
 page in Title Case ("Back to Sample Results"), and a **filter `<select>`'s
-default option** is Title Case ("All Statuses"). Those are what 19 of 19
-Water Data breadcrumbs, 20-plus back-links and 18 of 20 default options already
-do.
+default option** is Title Case ("All Statuses").
 
 ### Tables that explain their numbers
 
-The dashboard's tables were the worked example (`templates/accounting/partials/_dashboard_content.html`,
-`.data-table--grouped` in `app.css`). Four consistency passes never reached these faults because none is a
-design-system violation; the test is *can a reader say from the layout what the numbers mean*. Every rule
+The dashboard's tables are the worked example (`templates/accounting/partials/_dashboard_content.html`,
+`.data-table--grouped` in `app.css`). The test is *can a reader say from the layout what the numbers mean*. Every rule
 below was judged on the whole page, not a table in isolation, and they apply to every other table.
 
 1. **Columns run in the order of the equation the page states.** Supplies (Surface, Groundwater, Rain,
    Total) → Consumptive use → Balance, then the groundwater budget. A reader must be able to say why the
    columns are in that order.
 2. **Where columns sum, a group header names the sum** and its underline brackets exactly its own columns
-   (`.th-group-label`). Structure, not a caption sentence: the "How this summary works" inset that used to
-   say it in prose is gone.
+   (`.th-group-label`). Structure, not a caption sentence.
 3. **One vertical rule where the kind of number changes** (`.col-sep`), and only there. The groundwater
    budget is paper from a different framework; the rule keeps a reader from reading across it as one row of
    like quantities. No rule before Balance; the Supplies bracket already marks where measured water ends.
@@ -377,7 +346,7 @@ below was judged on the whole page, not a table in isolation, and they apply to 
 5. **A footer only where rows are addable**, and its label says what makes them addable ("All 11 active
    accounts": one quantity, one period, every active account). The Zones table has none, because a parcel
    can lie in more than one zone, and its subtitle says so. A footer sits on a tinted band with the header's
-   accent rule and a header-styled label (`.tfoot-total`); bold alone did not call it out.
+   accent rule and a header-styled label (`.tfoot-total`).
 6. **One name per thing, matching the panel above:** Balance, not Net; Rain, not Precip; Total under the
    Supplies group. The word *groundwater* stays beside the budget columns, in the group header.
 7. **Two kinds of row are said once**, with a divider row (`tr.row-group`) left-aligned over the names,
@@ -391,46 +360,41 @@ below was judged on the whole page, not a table in isolation, and they apply to 
    word has the same shape on every table. **A header cell that spans both rows is bottom-aligned**, so
    every leaf-level word sits on one line; a spanning cell otherwise centres over the two-row height and
    floats half a line above its neighbours.
-10. *Retired 2026-10-17.*
+10. Retired.
 
-Rules 11 to 18 come from reading the pages on staging at 1,730. Each is pinned by a guard so it is not
-re-learned, and each holds on every page that copies these shapes:
+Rules 11 to 21 hold on every page that copies these shapes:
 
-11. **A lead panel never holds one lone figure.** A single segment in the panel's five-track row read as
-    "a giant blank box to the right of the recharged value". Where the page's figure is a sum with nothing
+11. **A lead panel never holds one lone figure.** Where the page's figure is a sum with nothing
     to set it against, the row carries its peers: the figure, what it is made of (the same rows the table
     below prints), and the period before it (a peer, never added). `templates/recharge/partials/_detail_pane.html`;
     guard `tests/test_recharge_site_page.py`.
-12. **A breakdown whose labels are names goes UNDER the equation row**, full width, ruled off
-    (`.budget-breakdown-group--under`). Inside a segment a point of diversion's id and name ran across the
-    divider into the next cell, and shrunk to the cell it wrapped seven lines deep. Word labels ("Allocation",
+12. **A breakdown whose labels are names goes under the equation row**, full width, ruled off
+    (`.budget-breakdown-group--under`). Word labels ("Allocation",
     "Carried forward") stay in the segment. `templates/surface/partials/_water_right_detail_pane.html`.
 13. **Two grouped tables side by side keep step by structure.** The same rows per water year on both
     (group header, the rows, a closing row), their head lines in one subgrid row (`.history-grid`), and the
-    closing label on one line. A closing row on a LEVELS table prints the year's net change, never a sum of
+    closing label on one line. A closing row on a levels table prints the year's net change, never a sum of
     closes; the Close cell stays empty. `templates/wells/partials/_detail_pane.html`; guard
     `tests/test_wells_measurement_history.py::test_each_water_year_of_the_depth_digest_closes_on_its_net_change`.
-14. **A column header is the thing, in a word a reader would use.** "Delta" asked whether it meant
-    difference; the meter's column is **Pumped** (the read less the previous read, said once in the head
+14. **A column header is the thing, in a word a reader would use.** The meter's column is **Pumped** (the read less the previous read, said once in the head
     line); the level column is **Change**. Never a Greek letter, an abbreviation, or an engine's own word.
 15. **A map on a form page is a landscape band above the form**, the record pages' 380px, the form's cards
     two across under it. A map beside a form at the form's height is portrait and mostly out of view.
     `templates/infrastructure/add.html`; guard `tests/test_views.py::test_add_page_map_is_a_landscape_band_above_the_form`.
 16. **Water-year group headers stand out**: primary text at 700 on a fuller band, ruled above and below
-    (`tr.row-group td`, platform-wide). The secondary-text version blended into the rows.
+    (`tr.row-group td`, platform-wide).
 17. **A card's subtitle is a noun phrase, not a sentence with a story in it.** "What came through the meter,
     and what the water table did beneath it" became "Meter reads and depth to water, by water year."
-    18. **A grouped table's bracket header sits centred over its bracket.** Left alignment was tried and
-    read worse: the bracket is the group's extent and the word balances it from the middle. `.data-table--grouped
+18. **A grouped table's bracket header sits centred over its bracket.** The bracket is the group's extent and the word balances it from the middle. `.data-table--grouped
     th.th-group-label`, platform-wide; guard
     `tests/test_template_hygiene.py::TestGroupedTableBracketHeaderIsCentred`.
 19. **A map's marks are named on the map and keyed above it; the map follows its list.** Every overview
     map sits under a card head that counts what the list counts with the key on the same line
     (`partials/_map_card_head.html`, `.map-card-head`), carries an always-on label per mark that
-    YIELDS when it collides (never `text-allow-overlap`: seven names painted over one another read as
+    yields when it collides (never `text-allow-overlap`: seven names painted over one another read as
     none), and filters to the list's pks on every swap (`OH2O.followResults`, which keeps each layer's
-    own geometry filter). A typed coordinate is never rewritten under the cursor. Ruled 2026-09-13
-    14:10 (A, the card) and 18:24 (the round on staging); guards `tests/test_overview_map_card.py`.
+    own geometry filter). A typed coordinate is never rewritten under the cursor. Guards
+    `tests/test_overview_map_card.py`.
 20. **A line listed under a row is `tr.row-listed`**: its first cell is indented one `--space-xl` and its name is secondary text, and it takes its month's stripe (the stripe counts month rows only). The production year table lists a facility's record under a month whose source holds several.
 21. **A table with a column rule is one even grid, and the rule stands in the middle of its gap.** Every column
     hugs its content; the width left over becomes equal gaps between neighbouring columns; the nearest figure on
@@ -440,24 +404,22 @@ re-learned, and each holds on every page that copies these shapes:
     header overhangs its figures, where a bracket's figures start and end) and writes each cell's padding. A pinned
     header draws its lines inside its cells (an inset shadow, and the rule as a `::before` that straddles the column
     edge like the collapsed border below it), because a collapsed border stays put while a sticky cell moves.
-    Approved on three drawn tables 2026-11-24. Measured by `scripts/table_balance.js`; `make table-check` runs it on
+    Measured by `scripts/table_balance.js`; `make table-check` runs it on
     every page at 1,024, 1,440 and 1,730 px, and `tests/test_table_balance_check.py` keeps it wired.
 
 ## Copy rules
 
-House rules for the words on screen. Written 2026-07-30 during the drinking
-module's copy pass; each one exists because a defect was **counted** on the
-screens.
-A rule with no measured instance behind it does not belong here.
+House rules for the words on screen. A rule with no measured instance behind it
+does not belong here.
 
-They are stated for the platform, not for one module. The drinking module is
-where they were first enforced, and `tests/test_drinking_readability.py` pins
-the mechanical ones there.
+They are stated for the platform, not for one module.
+`tests/test_drinking_readability.py` pins the mechanical ones in the drinking
+module.
 
 ### 1. Casing
 
 The section above. It governs labels *we* author. It does not govern a name
-somebody else owns — see rule 2.
+somebody else owns: see rule 2.
 
 ### 2. A published identifier keeps the publisher's own casing
 
@@ -467,20 +429,14 @@ label of ours.
 
 The authority is the source file, not preference. California's own SDWIS4 export
 (`data/merced/drinking/merced_lab_results_3yr.tab.gz`) heads its column
-**`PS Code`**, so that is the spelling — in prose, in a field label and in a
+**`PS Code`**, so that is the spelling, in prose, in a field label and in a
 placeholder alike. Same for `PWSID`, `ELAP`, `MCL`.
 
-`ID` is capitalised in prose as well as in labels. The platform writes
-"Facility ID" seven times; four prose sentences wrote "id" and were the
-outliers, not the rule.
+`ID` is capitalised in prose as well as in labels.
 
 ### 3. American spelling in anything a reader sees
 
-A California program's proper name spelled the British way is the one thing on
-these screens that must look authoritative and does not. `GAMA programme`
-once shipped to staging and was caught by eye rather than by a gate.
-
-This binds **rendered text only** — page copy, labels, `help_text`, and the
+This binds **rendered text only**: page copy, labels, `help_text`, and the
 strings in `drinking/provenance.py` and `drinking/glossary.py`. Template and
 code comments are not copy and are left alone.
 
@@ -497,37 +453,27 @@ Monitoring and Assessment Program (GAMA)". Later uses on the same page are the
 acronym alone.
 
 **Not** in a `{% source_label %}` citation, **not** in a field label, and
-**not** in a `<th>`. Those three are short by design — `drinking/provenance.py`
+**not** in a `<th>`. Those three are short by design: `drinking/provenance.py`
 says in its own docstring that a publisher label "renders inline beside a
-section header, not as body copy" — and a six-word expansion in a two-column
+section header, not as body copy", and a six-word expansion in a two-column
 field grid breaks the grid the reader is scanning.
 
-Chosen over a glossary-link layer because the module already does this and it
-already survived review: `result_detail.html` expands ELAP in prose at its only
-prose use, and that page passed review. Copying an accepted
-precedent beats building a second explanation mechanism.
-
-A name that is a *file layout* rather than a system is not expandable —
+A name that is a *file layout* rather than a system is not expandable:
 `SDWIS.CSV` is the literal name of the state's export format and stays as it is.
 
 ### 6. Prose measure
 
-Body prose caps at **75ch**, inside the 65–75ch band CLAUDE.md states. Every
-`max-width: <n>ch` in the repository is currently in the drinking templates;
-75ch is that set's own dominant value.
+Body prose caps at **75ch**, inside the 65–75ch band CLAUDE.md states.
 
 ### 7. No emphatic filler
 
 "…arrives with no coordinates **at all**" says nothing "…arrives with no
-coordinates" does not. Cut the intensifier and keep the fact. Same family as the
-sentence once deleted from the map caption for restating the label beneath it.
+coordinates" does not. Cut the intensifier and keep the fact.
 
 ### 8. An empty state states the fact and stops
 
 It may say what the thing is and what to do next. It may **not** assert a cause
-it has not counted: a draft once explained an unlocated facility by its type,
-and measured, 10 of the 40 unlocated were neither of the types named. Count how
-many rows a cause holds for before writing it.
+it has not counted. Count how many rows a cause holds for before writing it.
 
 ### 9. A message an operator reads may not name a database column
 
@@ -535,33 +481,19 @@ An error or status string that reaches a screen is copy, and it is bound by ever
 rule above. Field names, model attributes and payload keys are developer
 vocabulary: they belong in a log line, an exception attribute, or a docstring.
 
-The measured instance is `drinking/envirofacts_mapping.py`'s
-`UnmappableFacility`, which told an operator a facility *"has no
-**state_facility_id**"* on the onboarding review screen — two lines above that
-same screen's own English for the same fact, *"missing the state-assigned ID that
-sample codes are built from"*. The page stated one thing twice, once in English
-and once in Python.
+Such a string can be raised outside a template: rule 3's list of code files
+that hold copy is a list to keep extending, not a boundary. A test that checks
+the message requires the readable wording **and** forbids the field name.
 
-Two properties made it durable, and both are worth recognising elsewhere:
-
-* **It was not in a template.** The whole copy pass swept 22 templates
-  and `drinking/glossary.py` and never saw it, because the string is raised in a
-  mapping module. Rule 3's list of code files that hold copy is a list to keep
-  extending, not a boundary.
-* **A test was holding it in place.** `tests/test_drinking_onboard.py` asserted
-  the literal `state_facility_id` appeared in the response body. The assertion
-  was right that the reason must be on screen and wrong about what the reason
-  should say, so the suite went green on the defect. Both assertions now require
-  the readable wording **and** forbid the field name.
-
-Splitting the two audiences is the fix: `str(exc)` is the operator's sentence,
-`UnmappableFacility.field` and the `logger.info` on the skip path carry the key.
+Split the two audiences: `str(exc)` is the operator's sentence, and an
+attribute and the log line carry the key, as `UnmappableFacility` in
+`drinking/envirofacts_mapping.py` does.
 A message written to serve both ends up serving the one who is not reading it.
 
 ### 10. Multi-line template comments use `{% comment %}`
 
 Not `<!-- -->`, which ships to the browser, and not `{# #}`, which closes at end
-of line and renders its second line onward as page text — the defect
+of line and renders its second line onward as page text: the defect
 `test_no_template_syntax_leaks_into_the_page` was written to catch.
 
 ### 11. Explain the software and the data conventions, never the water
@@ -575,60 +507,52 @@ canal does or what evapotranspiration means. A sentence telling that reader what
 tells them the product does not know who they are.
 
 **The axis is ownership, not difficulty.** This rule is not "no jargon" and not
-"keep it short" — both of those readings are what produced the defect it
-corrects. A hard software word gets explained. An easy water word does not. The
+"keep it short". A hard software word gets explained. An easy water word does not. The
 only question is *whose domain the word belongs to*.
 
 **Three things are explainable, and stay explainable:**
 
-1. **This platform's own coined concepts** — an Allocation Ceiling, a Use Area,
+1. **This platform's own coined concepts**: an Allocation Ceiling, a Use Area,
    a Water Account, a Zone, a Ledger Entry, a Closing Balance, a Recovery
    Horizon, a Methodology / Calculation Plan, a Health Check, a Monitoring
    Station, an ET-Demand Allocation. The operator cannot possibly know these:
    they are software, invented here, and the platform owes a definition.
-2. **Agency and program names** — GEARS, CalWATRS, SGMA, GSA, GSP, CDEC, CIMIS,
+2. **Agency and program names**: GEARS, CalWATRS, SGMA, GSA, GSP, CDEC, CIMIS,
    USGS, OpenET, EPA, DDW. These are filing conventions, not hydrology.
-3. **Codes and abbreviations inside data the platform did not author** — EPA's
+3. **Codes and abbreviations inside data the platform did not author**: EPA's
    `STBY`, `DST`, `RAW`, `GAC`, `IX`, `NO3`, and DDW's analyte codes. A federal
    record is shown verbatim, so the reader needs the key to it.
 
 **The operational form of the rule for codes: expand the code, never describe
 the thing.** `GAC` → "granular activated carbon" is the platform doing its job.
-"— a filter that removes organic chemicals" is the platform explaining
+"A filter that removes organic chemicals" is the platform explaining
 treatment to the person who runs the treatment.
 
-**No exception for a clause about the filing.** This was decided on 2026-08-06,
-against a measured list of every such clause. The strongest case was `LCR`,
-whose clause — "Lead and Copper Rule — samples taken
-at customer taps to check for lead" — describes what the regulation makes a
-district collect rather than describing water, and so had a real claim to stay.
-The ruling is **decode only, with no exceptions**: one rule anyone can follow
-and a test can hold beats a per-entry judgment a later contributor re-derives
-differently. Do not reopen this as though it were an oversight.
+**No exception for a clause about the filing.** The strongest case was `LCR`,
+whose clause ("Lead and Copper Rule: samples taken at customer taps to check
+for lead") describes what the regulation makes a district collect rather than
+describing water. The rule is **decode only, with no exceptions**: one rule
+anyone can follow and a test can hold beats a per-entry judgment a later
+contributor re-derives differently.
 
-**The worked example, because it is the clearest statement of the rule that
-exists.** `FACILITY_TYPE_CHOICES` in `drinking/models.py` already carries EPA's
+**The worked example.** `FACILITY_TYPE_CHOICES` in `drinking/models.py` already carries EPA's
 own label for all 22 codes, and the facility panel already renders "Well" from
 it. Stacked beneath that heading, a second line read:
 
 > **Well**
 > A drilled well. Water comes up out of the ground here.
 
-The first line is the data convention and is correct. The second is the defect —
+The first line is the data convention and is correct. The second is the defect,
 and the fix is a deletion, not a rewrite, because the professional-reader
 version already ships two lines above it.
 
-**A test may never mandate a domain description.** The failure this rule ends
-was not 41 bad strings; it was that three tests asserted the strings had to be
-there, so every correction made by hand was reverted by the suite on the next
-run. The guard for this rule is `tests/test_domain_vocabulary.py`, and the term
+**A test may never mandate a domain description.** The guard for this rule is `tests/test_domain_vocabulary.py`, and the term
 list it scans against is `core/domain_vocabulary.py`.
 
 **Its mirror image is `tests/test_operator_vocabulary.py`, and the two must not
 be confused.** That gate says *you must define an infrastructure term before you
 use it*; this one says *you must not define a water term at all*. Both are true
-at once, and holding only one of them is how the platform ended up lecturing
-hydrologists about hydrology while assuming they knew what DNS was.
+at once.
 
 **The help-page exception.** Two help pages, How water balances work and Methods
 behind the numbers, carry four sentences that explain the water: the acre-foot
@@ -645,22 +569,10 @@ anywhere without a ruling.
 **The rule, in one sentence: name each quantity once, and the same way on
 every screen.**
 
-**What was counted.** An audit traced all 106 figures the platform renders and
-recomputed every one of them a second way, in SQL that cannot call the
-platform's own code. Not one figure computed a wrong number. Every defect it
-could confirm was a correct number under a label naming something else, or two
-screens describing the same rows differently: a diversion table headed
-"Consumptive Use" over water spread into a recharge basin; a use
-ledger footer and a dashboard stating the same year with opposite signs, because
-one file called a canal delivery a debit and the other a supply; a
-budget that subtracted gross crop water use, a quantity that falls in a drought; and a parcel badge reading "Surplus" to an audience for whom surplus
-is good news. Three different quantities were all called "consumptive
-use". The product had two live definitions of "supply" and had never chosen.
-This rule chooses, and the table below is where the choice is written down.
+The table below is where each quantity's name is written down.
 
 **The operating form, for every test that touches a figure.** Three review
-questions, from the 2026-09-06 write-up on how those defects survived fifteen
-months of green builds. (1) A numeric test asserts a value, never a direction:
+questions. (1) A numeric test asserts a value, never a direction:
 `> 0`, `!= None` and `status == 200` all survive the defect they were written
 to prevent. (2) A test may not re-derive the formula it tests: compute the
 expected number by hand from the fixture, once, and paste the literal;
@@ -702,8 +614,8 @@ the number; nothing in this table asks for a new calculation.
 | **ETAW met by groundwater** | The part of a field's ETAW that surface water does not meet, on a field with a well and no meter reading. The engine's estimate, not a reading. It is the `calculated` ledger row's magnitude. Never "pumped" or "pumping" (those mean groundwater extraction), never "measured", never "groundwater consumed" (no engineer uses it). | `CalculationRun.final_af`; the `calculated` row `run_calculations.py` writes with `PUMPING_ESTIMATE_WORDS` (or `NO_PUMPING_DERIVED_WORDS` at zero) | `Groundwater consumed` in `templates/help/`, `Groundwater consumed` in `templates/accounting/`, `Groundwater consumed` in `templates/parcels/`, `Groundwater consumed` in `templates/surface/`, `Groundwater consumed` in `templates/geography/`, `Groundwater consumed` in `templates/reporting/`, `groundwater consumed` in `templates/help/`, `groundwater consumed` in `templates/accounting/`, `groundwater consumed` in `templates/parcels/`, `groundwater consumed` in `templates/surface/`, `groundwater consumed` in `templates/geography/`, `groundwater consumed` in `templates/reporting/`, `well water the crop used` in `templates/help/`, `well water the crop used` in `templates/accounting/`, `well water the crop used` in `templates/parcels/`, `well water the crop used` in `templates/surface/`, `well water the crop used` in `templates/geography/`, `well water the crop used` in `templates/reporting/`, `billable groundwater` in `templates/help/`, `billable groundwater` in `templates/accounting/`, `billable groundwater` in `templates/parcels/`, `billable groundwater` in `templates/surface/`, `billable groundwater` in `templates/geography/`, `billable groundwater` in `templates/reporting/`, `Billable groundwater` in `templates/help/`, `Billable groundwater` in `templates/accounting/`, `Billable groundwater` in `templates/parcels/`, `Billable groundwater` in `templates/surface/`, `Billable groundwater` in `templates/geography/`, `Billable groundwater` in `templates/reporting/` |
 | **Groundwater extraction** | What the well pumped: SGMA's term. On a metered field the meter reading. On a field with a well and no meter reading, ETAW met by groundwater divided by the field's irrigation efficiency (its irrigation method's, else the default on Delivery Settings, 75% unless changed; the same figure its surface water is multiplied by), stamped on the run so a later change to the setting moves no month already run, and called groundwater extraction (estimated) where it is shown. This is the figure the groundwater allocation is charged with, and the groundwater figure every Supplies column adds. Extraction minus ETAW met by groundwater is Pumped water not consumed on the dashboard and account pages and part of Applied water not consumed on the field's water balance. On a metered field the dashboard and account pages take it as the reading less the part of ETAW that surface water does not meet, never below 0, and the field's water balance does not count it. | `CalculationRun.gw_extracted_af`, from `run_calculations._groundwater_extraction()` = `final_af` / `parcels.services.field_efficiency()` at compute time, stamped as `groundwater_application_efficiency` with its source; null on a metered or no-well run; a metered field's `meter_reading` row is the figure | `Groundwater extracted` in `templates/help/`, `Groundwater extracted` in `templates/accounting/`, `Groundwater extracted` in `templates/parcels/`, `Groundwater extracted` in `templates/surface/`, `Groundwater extracted` in `templates/geography/`, `Groundwater extracted` in `templates/reporting/`, `groundwater extracted` in `templates/help/`, `groundwater extracted` in `templates/accounting/`, `groundwater extracted` in `templates/parcels/`, `groundwater extracted` in `templates/surface/`, `groundwater extracted` in `templates/geography/`, `groundwater extracted` in `templates/reporting/`, `share of pumped` in `templates/help/`, `share of pumped` in `templates/accounting/`, `share of pumped` in `templates/parcels/`, `share of pumped` in `templates/surface/`, `share of pumped` in `templates/geography/`, `share of pumped` in `templates/reporting/`, `Share of pumped` in `templates/help/`, `Share of pumped` in `templates/accounting/`, `Share of pumped` in `templates/parcels/`, `Share of pumped` in `templates/surface/`, `Share of pumped` in `templates/geography/`, `Share of pumped` in `templates/reporting/` |
 | **Surface water in excess of ETAW** | The part of a month's delivery times the field's irrigation efficiency that exceeds the field's ETAW. Effective precipitation that on its own exceeded crop ET is not in it; the calculation keeps that apart. Recorded on every run. What else happens to it is a Delivery Settings choice: not credited to anyone (the default), or shown on the field's page as its own line, not a credit and not charged. Under every choice, the field's mass balance (`parcel_mass_balance()`) counts it under Uses, as part of Applied water not consumed. Every run records the choice it ran under. | `CalculationRun.over_delivery_af` (the floor step's `incidental_recharge_af`, `accounting/steps.py::clamp_floor`); the choice stamped as `CalculationRun.over_delivery_treatment`; the field page's own line `parcel_over_delivery_shown()` | `Canal water beyond` in `templates/help/`, `Canal water beyond` in `templates/accounting/`, `Canal water beyond` in `templates/parcels/`, `Canal water beyond` in `templates/surface/`, `Canal water beyond` in `templates/geography/`, `Canal water beyond` in `templates/reporting/`, `canal water beyond` in `templates/help/`, `canal water beyond` in `templates/accounting/`, `canal water beyond` in `templates/parcels/`, `canal water beyond` in `templates/surface/`, `canal water beyond` in `templates/geography/`, `canal water beyond` in `templates/reporting/`, `beyond crop use` in `templates/help/`, `beyond crop use` in `templates/accounting/`, `beyond crop use` in `templates/parcels/`, `beyond crop use` in `templates/surface/`, `beyond crop use` in `templates/geography/`, `beyond crop use` in `templates/reporting/`, `beyond what the crop could use` in `templates/help/`, `beyond what the crop could use` in `templates/accounting/`, `beyond what the crop could use` in `templates/parcels/`, `beyond what the crop could use` in `templates/surface/`, `beyond what the crop could use` in `templates/geography/`, `beyond what the crop could use` in `templates/reporting/` |
-| **Residual** | The field's mass balance leftover: supplies minus uses (crop ET, applied water not consumed, managed recharge, storage change). Positive or negative. Since 2026-10-31 no page prints it: the use area page states the field's water use instead (its Water use card), and the closure checks read `parcel_mass_balance()`. The words below are kept for any page that prints it again. Badge words: Estimated / Residual / Deficit, and no word on a metered field (the three cases of the field page's badge, 2026-09-28; the earlier trio was Balanced / Residual / Deficit, and Balanced retired because on a field with a well and no meter the balance closes on the engine's own remainder, so the badge must say what closed it, not that the records agree). Estimated, grey, where the balance closes on the engine's estimate; Residual for a positive leftover and Deficit for a negative one on a field with no meter; no word on a metered field, where the figure is a difference between records and there is nothing to name it but the number. Never "Surplus", never "Balanced". | `parcel_mass_balance()["residual_af"]`; the band from `residual_band_status()` (`closes` within 0.01 AF, `realistic` within a quarter of crop ET, else `large`); whether the groundwater row is the engine's estimate from `parcel_mass_balance()["gw_is_estimated"]` | `Surplus` in `templates/parcels/`; `Balanced` in `templates/parcels/` |
-| **Diverted / Returned to stream / Net diversion** | A diversion record's volume; the part returned to the stream; the difference. Net diversion is delivered (direct use) or taken to storage (recharge) according to the record's `diversion_type`, and only delivered water can be consumed. The method keeps its name because 173 records and the CalWATRS generator read it; the column does not. | `volume_acre_feet`; `returned_af`; `consumed_acre_feet()` | `Retained` in `templates/surface/`, `Consumptive Use` in `templates/surface/` |
+| **Residual** | The field's mass balance leftover: supplies minus uses (crop ET, applied water not consumed, managed recharge, storage change). Positive or negative. No page prints it: the use area page states the field's water use instead (its Water use card), and the closure checks read `parcel_mass_balance()`. The words below are kept for any page that prints it again. Badge words: Estimated / Residual / Deficit, and no word on a metered field. Estimated, grey, where the balance closes on the engine's estimate; Residual for a positive leftover and Deficit for a negative one on a field with no meter; no word on a metered field, where the figure is a difference between records and there is nothing to name it but the number. Never "Surplus", never "Balanced". | `parcel_mass_balance()["residual_af"]`; the band from `residual_band_status()` (`closes` within 0.01 AF, `realistic` within a quarter of crop ET, else `large`); whether the groundwater row is the engine's estimate from `parcel_mass_balance()["gw_is_estimated"]` | `Surplus` in `templates/parcels/`; `Balanced` in `templates/parcels/` |
+| **Diverted / Returned to stream / Net diversion** | A diversion record's volume; the part returned to the stream; the difference. Net diversion is delivered (direct use) or taken to storage (recharge) according to the record's `diversion_type`, and only delivered water can be consumed. The method keeps its name because stored records and the CalWATRS generator read it; the column does not. | `volume_acre_feet`; `returned_af`; `consumed_acre_feet()` | `Retained` in `templates/surface/`, `Consumptive Use` in `templates/surface/` |
 | **Water use recorded, no supply reported** | The part of a field's ETAW in the period that no surface water on record meets, on a field with no well. The platform's stored unmet demand (`residual_disposition = "unmet_demand"`). It states what the rows show and stops: it is never a finding about the grower, and it is never invented pumping (the help pages already say so). Zero renders nothing. | sum of `CalculationRun.unmet_demand_af` over the runs `runs_in_period()` selects for the parcel and period, where `residual_disposition == "unmet_demand"` | `unauthorized` in `templates/parcels/`, `unauthorized` in `templates/accounting/`, `unauthorized` in `templates/geography/`, `Unauthorized` in `templates/parcels/`, `Unauthorized` in `templates/accounting/`, `Unauthorized` in `templates/geography/`, `unpermitted` anywhere, `Unpermitted` anywhere, `unlawful` anywhere, `Unlawful` anywhere, `illegal` anywhere, `Illegal` anywhere, `stolen` anywhere, `Stolen` anywhere |
 | **Uses** | The dashboard's and account page's uses: crop ET plus pumped water not consumed. | `consumptive_use_balance()` `consumptive_use_gross` + `water_not_consumed` | no gated phrase |
 | **Pumped water not consumed** | Groundwater extraction minus ETAW met by groundwater on an estimated field; on a metered field the reading less the part of ETAW that surface water does not meet, never below 0. | `consumptive_use_balance()["water_not_consumed"]` | no gated phrase |
@@ -712,24 +624,18 @@ the number; nothing in this table asks for a new calculation.
 
 ### 13. A label under a heading says the remainder, never the heading again
 
-The fields table's column header once repeated its card title word for word ("Water use recorded, no
-supply reported" under "Fields with water use recorded and no supply reported"), and the panel's breakdown
-was titled "Supplies, of which", an idiom a reader had to ask about.
 A label is read under the heading above it. If the heading already says the thing, the label says what is
 left to say: the arithmetic ("Not met by supplies"), the unit, the scope ("by source"). The settled phrase
-stays the quantity's NAME where it stands alone (the use area page's popout is titled "Water use recorded,
+stays the quantity's name where it stands alone (the use area page's popout is titled "Water use recorded,
 no supply reported"); only the repeat under its own title goes. Rule 4 still holds: this stops a restating,
 it never renames a quantity.
 
 ### 14. Text an engine writes onto a record is a sentence a reader can use
 
-Once the ledger's Description column could be read in full, its descriptions proved accurate and hard
-to understand ("demand-weighted ET allocated"). The strings were engine output stored on 1,880 of the demonstration's 2,313
-rows, not template text, so no template edit could fix them. Rule 9 is the nearest rule and forbids a
-column name in a message; this rule requires more: a description an engine stores is copy, and it must
+Rule 9 forbids a column name in a message; this rule requires more: a description an engine stores is copy, and it must
 say what the row is in words the reader would use.
 
-The four sentences are kept in ONE module,
+The four sentences are kept in one module,
 `accounting/ledger_words.py`, beside the Water column's words, so every word the ledger shows lives in one
 file: a share of a headgate's delivery split by estimated use ("Share of 214.58 AF delivered from Stevinson
 Diversion Canal Headgate, divided up from the canal total in proportion to each use area's ETAW" (every
@@ -737,31 +643,24 @@ description of a demand-weighted split says it in those words, and the weight is
 consumptive use));
 the same split by each use area's share of the canal on file ("…, divided up from the canal total by this use
 area's share of the canal on file, 20%, because no use area the canal serves has an estimated use for the
-month" (worded this way because "fixed share" was not a phrase a reader knew)); the pumping estimate ("Estimated pumping: the month's estimated use, less
+month"); the pumping estimate ("Estimated pumping: the month's estimated use, less
 rainfall and canal water delivered"); and the month with none ("No groundwater extraction was derived for
 this month; rainfall and delivered surface water covered the estimated use."). The guards:
 `tests/test_ledger_words.py` scans every constant through `tests/test_domain_vocabulary.py::scan` and the
 rule-12 table, and `tests/test_template_hygiene.py` fails a template that carries an engine sentence or the
 phrase "calculation engine" (the template prints the stored description; it composes nothing).
 
-The figure in the sentence is the one the shares actually sum to
+The figure in the sentence is the one the shares sum to
 (`consumed_acre_feet()`, not the diverted volume), at the Amount column's precision (two decimals, a
 thousands separator), never the four decimals the model stores. Identifiers
 follow the map-card rule (table rule 19, `core.map_labels.map_label`): the headgate's name, never its `MER-POD-…` code.
 
 ### 15. Explanatory prose is short, complete sentences
 
-The facility page once described itself as "One facility of CITY OF MERCED, and the sampling points on
-it." Nobody writes like this. A noun-phrase fragment
-presented as a statement is the shape this platform's prose fell into most often: a reviewer with no
-project history flagged 43 of the 77 page descriptions for it the same hour, and none of the rules above
-names it, so none of the checks caught it.
-
 **The rule, in one sentence: a page description, a card intro, a help line, an instruction or an
 empty-state line is one or more complete sentences, each with a subject and a finite verb.**
 
-The About page once shipped the heading "What it owes to the Groundwater Accounting Platform, and what is
-its own". A heading is held to this rule too, and so is wording approved before 2026-10-09.
+A heading is held to this rule too, and so is older wording.
 
 Seven shapes are faults, in any heading or sentence a reader sees:
 
@@ -801,5 +700,4 @@ in the Python that writes onto a screen and in the public guides: an em dash or 
 words, the four filler words, a heading of two clauses joined by ", and what" (or who, how, where, why,
 when, which), and a heading ending in ", by what". Each file's count may only fall. The other shapes (a
 noun phrase posing as a statement, a thing acting like a person, a slogan, and pairs the pattern misses)
-need a reader with no project history, reading against this rule's text. A prose instruction to the writer
-measured as no help (the writing-layer trial, 2026-09-10 to 09-21); the check at write time is what works.
+need a reader with no project history, reading against this rule's text.
