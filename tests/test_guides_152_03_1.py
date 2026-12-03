@@ -50,14 +50,13 @@ FIXED = [
     (62, GUIDE, '`import_infrastructure` with `--type storage` or `--type recharge_site`. On the Import screen, use `?type=storage` or `?type=recharge_site` at the end of the address.'),
     (63, GUIDE, 'Each entry counts in the water year its date falls in. Create the water years first with `create_water_year` or under Water accounting > Water Years.'),
     (64, GUIDE, "Before the first allocation, set the water year's first month on the Delivery Settings page. Then create each water year with `create_water_year` or on the Water Years page. A water year starts on the first day of a month and ends on the last day of a month."),
-    (65, GUIDE, "A station's page shows when OpenH2O next reads that station's data. The page gives that time in the site's time zone. Set the site's time zone with `set_organization --time-zone`. A site whose organization's name was never set uses the `TIME_ZONE` setting in `.env`."),
     (66, GUIDE, "The command `set_organization` sets the organization's name. The site's emails use that name. The site's address comes from `ALLOWED_HOSTS`. The migrations save that address in place of the placeholder `example.com`."),
     (67, GUIDE, "If the name still reads `example.com`, run `set_organization` with the organization's name. If the address still reads `example.com`, put the address in `ALLOWED_HOSTS` in `.env`."),
     (68, GUIDE, "A site reached only at `localhost` takes `localhost` as its address. `manage.py check` stops reporting `openh2o.W002` once `set_organization` has set the organization's name."),
     (69, DEPLOY, "The site's emails use the organization's name. The command `set_organization` sets the organization's name. The site's address comes from `ALLOWED_HOSTS`."),
     (70, DEPLOY, "OpenH2O saves the address when the migrations run. The migrations replace a saved address only when it is the placeholder `example.com`. ... Set the organization's name after the superuser exists."),
     (71, DEPLOY, "If the name is missing, run `set_organization` with the organization's name. A site reached only at `localhost` takes `localhost` as its address. `manage.py check` stops reporting `openh2o.W002` once `set_organization` has set the organization's name."),
-    (72, DEPLOY, "A station's page shows when OpenH2O next reads that station's data. The page gives that time in the site's time zone. Set the site's time zone with `set_organization --time-zone`. A site whose organization's name was never set uses the `TIME_ZONE` setting in `.env`."),  # row 72 is row 65's text
+    (72, DEPLOY, "A station's page shows when OpenH2O next reads that station's data. The page gives that time in the site's time zone. Set the site's time zone with `set_organization --time-zone`. A site whose organization's name was never set uses the `TIME_ZONE` setting in `.env`."),  # row 72 is row 65's text; the operator guide links to it
 ]
 
 

@@ -8,31 +8,35 @@ organization's staff can sign in to and use. [DEPLOY.md](../DEPLOY.md) is the
 reference for each command. This guide says what to ask the organization, what to
 choose and in what order to work.
 
-Work through the five phases in order. At each ✋ checkpoint, stop and confirm with
+Work through the five phases in order. At each checkpoint, stop and confirm with
 the person you are working for before you go on.
 
 ---
 
 ## What you need before you start
 
-OpenH2O runs the same way on an office computer, on a rented server costing about
-$15 a month and in an organization's own data center. OpenH2O supports all three,
+OpenH2O runs the same way on an office computer, on a rented server and in an
+organization's own data center. OpenH2O supports all three,
 and this guide covers each of them. The security settings depend only on who needs
 to reach the site, and Phase 2 sets them from the answer.
 
 Ask the person for three things.
 
 <!-- defines: docker -->
-1. **A computer to run it on, with Docker installed.** Docker is software that runs
-   programs in *containers*. A container holds one part of a program together with
-   everything that part needs, so it runs the same way on any computer. OpenH2O
-   runs as three containers: the website, the database, and the program that
-   receives web traffic and handles the encryption. <!-- defines: postgis --> The
-   database is the open-source PostgreSQL with PostGIS, its extension for map data.
-   The computer can be a rented virtual server, a server the organization manages,
-   or the person's own Windows, macOS or Linux machine running Docker Desktop or
-   OrbStack. A computer with 2 to 4 GB of memory is enough. Check that Docker works
-   before anything else:
+1. **A computer to run it on, with Docker installed.** The computer can be a rented
+   virtual server, a server the organization manages, or the person's own Windows,
+   macOS or Linux machine running Docker Desktop or OrbStack. A computer with 2 to 4
+   GB of memory is enough.
+
+   - Docker is software that runs programs in *containers*. A container holds one
+     part of a program together with everything that part needs, so it runs the
+     same way on any computer.
+   - OpenH2O runs as three containers: the website, the database, and the program
+     that receives web traffic and handles the encryption.
+   - <!-- defines: postgis -->The database is the open-source PostgreSQL with
+     PostGIS, its extension for map data.
+
+   Check that Docker works before anything else:
 
    ```bash
    docker run hello-world
@@ -97,8 +101,7 @@ normal as long as the step finishes and reports that it finished. These steps ta
 the longest:
 
 - The first build, which downloads and installs the software OpenH2O runs on.
-- Loading the demonstration, which builds some 66,000 records and saves them in one
-  transaction at the end.
+- Loading the demonstration, which saves its records in one transaction at the end.
 - The first sync of past readings from the slower public sources in Phase 4, which
   runs only as fast as those services answer. Start it and do other work while it
   runs.
@@ -116,9 +119,9 @@ cp .env.example .env
 ```
 
 <!-- defines: repository -->
-The first command copies OpenH2O's *repository* onto the computer. The repository is
-every file of the program, with the history of every change, and it is published on
-GitHub, a website that hosts such projects.
+OpenH2O's code is kept in a *repository* on GitHub. A repository is a folder of the
+program's files together with the history of every change to them. The first command
+copies the repository onto the computer.
 
 <!-- defines: env_file --><!-- defines: secret_key -->
 The `.env` file holds this site's settings and passwords, one `NAME=value` line
@@ -137,21 +140,21 @@ values in it:
 
 Phase 2 sets the rest of the file.
 
-`OPENH2O_MODULES` chooses which sections of OpenH2O the site runs. When `.env` does
-not set it, the site runs every section except reporting. The reporting section is
+`OPENH2O_MODULES` chooses which modules of OpenH2O the site runs. When `.env` does
+not set it, the site runs every module except reporting. The reporting module is
 under development and off by default. It writes figures in California's reporting
-format. OpenH2O does not submit reports to the state. To run fewer sections, list
-the ones the organization uses, separated by commas. The sections are `core`,
+format. OpenH2O does not submit reports to the state. To run fewer modules, list
+the ones the organization uses, separated by commas. The modules are `core`,
 `geography`, `parcels`, `wells`, `measurements`, `standards`, `accounting`,
 `surface`, `recharge`, `datasync`, `reporting`, `health`, `setup`,
 `infrastructure`, `feedback` and `drinking`, and the project layout in
 [README.md](../README.md) says what each one holds. The list must include `core`,
-`geography`, `measurements` and `standards`. If the list leaves out a section that
-another section needs, the site does not start, and its error message names the
-missing section.
+`geography`, `measurements` and `standards`. If the list leaves out a module that
+another module needs, the site does not start, and its error message names the
+missing module.
 
 An organization that runs only a drinking-water system can switch water accounting
-off. The sections `parcels` and `accounting` go on or off together. The sections
+off. The modules `parcels` and `accounting` go on or off together. The modules
 `wells`, `datasync`, `surface`, `recharge` and `reporting` need `parcels` and
 `accounting`. Leave all seven out. The site keeps the sign-in, the map and Drinking
 water. Use this line in `.env` for a drinking-water system without water accounting:
@@ -192,7 +195,7 @@ To *seed* a database is to load a starting set of records into it. `seed_data`
 loads the reference lists every site needs, such as units and categories. Phase 3
 seeds the demonstration data.
 
-✋ **Checkpoint:** `docker compose ps` shows `db` and `web` as `Up (healthy)` and
+**Checkpoint:** `docker compose ps` shows `db` and `web` as `Up (healthy)` and
 `caddy` as `Up`. Caddy's row shows only `Up` because the compose file does not give
 Caddy a health check. Wait until all three rows show these states before you go on.
 
@@ -290,7 +293,7 @@ warns about them. If it does, switch the site to the production settings.
      Keep both lines in `.env`, so a wiped site gets the account back at its next
      start.
 
-✋ **Checkpoint:** the site loads at the address the organization will use. For a
+**Checkpoint:** the site loads at the address the organization will use. For a
 public site the address is `https://` and the domain. For one computer it is
 `http://localhost`, and for the office network it is `http://` and the computer's
 address on that network. You can sign in as the administrator. Run
@@ -348,9 +351,10 @@ own, so load the demonstration before setting a boundary, not after.
 ### The Setup Wizard
 
 The Setup Wizard at `/setup/` sets the area the site covers and fills that area in
-from public sources. Use it when you have a browser. Only an administrator can open
+from public sources. [The Setup Wizard](../DEPLOY.md#the-setup-wizard-setup) in
+DEPLOY.md describes it. Use it when you have a browser. Only an administrator can open
 it, so sign in as the administrator first. Click **Settings** in the top bar, beside
-your sign-in name, then **Setup Wizard**. You can also go straight to `/setup/`.
+your sign-in name, then **Setup Wizard**.
 
 <!-- defines: geojson --><!-- defines: shapefile --><!-- defines: kml -->
 The wizard's first step offers four choices:
@@ -423,8 +427,7 @@ again.
 ### Look at the organization's records first
 
 Before you load anything, read the organization's existing files and ask how it
-keeps its records. OpenH2O is built to import records in the form the organization
-already keeps them.
+keeps its records.
 
 <!-- defines: csv -->
 As you go, fill in the worksheet `docs/crosswalk-worksheet.csv`. A *CSV file* holds a
@@ -454,7 +457,7 @@ place the table gives:
 | Which unit the delivery records use, such as a miner's inch | OpenH2O has no field for a miner's inch. Convert the figures to acre-feet, or to cfs and hours, before you import them. |
 | Which headgate is which point of diversion | The point of diversion's local name, on its edit page. The point's page then shows it as "known locally as" that name. |
 | How to count the `USE` rows in California's Water Use Reported export: left out, as water returned, or as direct diversions | The diversion import screen asks on its preview when a file has `USE` rows, and it keeps the answer for the next file. |
-| Which parcels each point of diversion serves, each field's share of that point's water, and whether to divide the water by share or by crop ET | `import_parcels` links each use area to its point when the file of use areas has a headgate column. The share on the link between the point and the parcel, set on the point's own page. Without a share, OpenH2O divides the water by acreage. To divide by crop ET, set **How the water is divided among the use areas** on the point's edit page. |
+| Which parcels each point of diversion serves, each field's share of that point's water, and whether to divide the water by share or by crop ET | The point of diversion's pages. See **Linking use areas to points of diversion** below the table. |
 | Each measuring device's nickname, calibration date and accuracy | The device record, from **Add device** on the point's own page. |
 | Which year a season belongs to | The Delivery Settings page (`/accounting/delivery-settings/`), under Reporting year. It is set once for the whole site. |
 | Which month your water year starts in | The water year setting on the Delivery Settings page (`/accounting/delivery-settings/`). The default is 10, October. Before the first allocation, set the month. |
@@ -463,6 +466,15 @@ place the table gives:
 | Whether any laboratory results exist only on paper | Type the results into a CSV file with the lab import's columns. Import the file with `import_lab_results` or at `/drinking/import/`. |
 | Which meter feeds which water source | A production file gives figures for the whole system by type of water. The file does not name a meter. Before the import, add the meters for one type of water together into one figure a month. |
 | Whether the organization wants OpenH2O to hold its sampling schedule | The Schedule page under Drinking water. Import the state's Last and Next Sample Report with **Import the state's schedule** or `import_schedule`. Add any other row with **+ Add to schedule**. |
+
+**Linking use areas to points of diversion**
+
+- `import_parcels` links each use area to its point when the file of use areas has a
+  headgate column.
+- Set the share on the link between the point and the use area, on the point's own
+  page. Without a share, OpenH2O divides the water by acreage.
+- To divide by crop ET, set **How the water is divided among the use areas** on the
+  point's edit page.
 
 ### Option B: The organization's own records
 
@@ -486,19 +498,12 @@ saves the file at once unless you tick Dry run.
 | A list of water rights | `import_water_rights` or the import screen at `/surface/rights/import/` | From the state's CSV list, the command creates the same water rights as the screen. Import the water rights before the points of diversion. |
 | Points of diversion, as a CSV, GeoJSON, KML or shapefile | `import_infrastructure --type diversion` or the Import screen at `/infrastructure/import/?type=diversion` | The command reads the same files as the screen. It creates the same points of diversion. To link each use area to its point, run `import_parcels` again with a headgate column after the points are on the site. |
 | Storage ponds or recharge sites | `import_infrastructure` with `--type storage` or `--type recharge_site`. On the Import screen, use `?type=storage` or `?type=recharge_site` at the end of the address. | Each of these import pages links to the others under "Importing something else?". |
-| A public water system, by its PWSID | `add_water_system` or `/drinking/onboard/` | A PWSID is the identification number of a public water system in EPA's records. The command and the page add the system and its facilities from EPA's Envirofacts records. A site keeps the records of one water system. Once a system is on the site, OpenH2O refuses a different PWSID. To update the system from EPA's record, run the command again or look up the same PWSID and press Refresh. Add the sampling points with `add_sampling_point` or on the page that follows. |
+| A public water system, by its PWSID | `add_water_system` or `/drinking/onboard/` | A PWSID is the identification number of a public water system in EPA's records. See **A public water system** below the table. |
 | Laboratory results | `import_lab_results` or `/drinking/import/` | The command and the screen read the column headings of California's Division of Drinking Water and several headings that commercial labs use. |
 | The state's sampling schedule | `import_schedule` or `/drinking/schedule/import/` | The command and the screen read the Last and Next Sample Report from California's Division of Drinking Water. A newer file changes the frequency and dates of rows already on the schedule. |
 | A year of production by month and source | `/drinking/production/import/`, or `import_production` | It reads an eAR export or a monthly log. The screen and the command both save to the site's water system. The command needs `--pwsid` only when someone has added a second system another way, such as on the administration site. |
-| Past ledger entries, as a CSV file | `import_ledger_csv`, or the Upload CSV page of the Use Ledger (`/accounting/ledger/upload/`) | The Upload CSV page imports the file at once unless you tick Dry run. Each entry counts in the water year its date falls in. Create the water years first with `create_water_year` or under Water accounting > Water Years. An entry dated outside every water year belongs to none until someone creates a water year that covers its date. With `--reporting-period` and a water year's name, the command imports only the rows dated inside that water year. |
-| A year of diversion volumes, in California's Water Use Reported export or the organization's own book of deliveries | `/surface/diversion/import/`, or `import_diversion_records` | OpenH2O recognizes either layout by its column headings, and the preview lists the conversions OpenH2O made. Set the report year first, as the next paragraph describes. Then create each water year the file covers with `create_water_year` or under Water accounting > Water Years. When you create a water year, OpenH2O attaches each record dated inside it that is not yet in a water year. |
-
-Before you import diversion records, ask how the organization counts a reporting year:
-as an October-to-September water year, a calendar year, or an irrigation season that
-starts in a month it chooses. Record the answer on the Delivery Settings page
-(`/accounting/delivery-settings/`), under Reporting year. That part of the page appears
-only when the site runs the `surface` section. The reporting year applies only to
-diversion files, and is separate from the month the site's water year starts in.
+| Past ledger entries, as a CSV file | `import_ledger_csv`, or the Upload CSV page of the Use Ledger (`/accounting/ledger/upload/`) | Create the water years first. See **Past ledger entries** below the table. |
+| A year of diversion volumes, in California's Water Use Reported export or the organization's own book of deliveries | `/surface/diversion/import/`, or `import_diversion_records` | Set the reporting year and create the water years. See **Diversion volumes** below the table. |
 
 Import water accounts from a spreadsheet with Import accounts on the Accounts page or the
 `import_accounts` command. Allocations have no import, so create them on the Allocations
@@ -512,7 +517,42 @@ Administrator first adds the station on Add monitoring station
 on the station's page under Add a reading. The Data import guide lists every record that
 is entered by hand and the page for each.
 
-✋ **Checkpoint:** confirm with the person that the boundary, use areas and zones on
+**A public water system**
+
+The command and the page add the system and its facilities from EPA's Envirofacts
+records.
+
+- A site keeps the records of one water system. Once a system is on the site, OpenH2O
+  refuses a different PWSID.
+- To update the system from EPA's record, run the command again or look up the same
+  PWSID and press Refresh.
+- Add the sampling points with `add_sampling_point` or on the page that follows.
+
+**Past ledger entries**
+
+Each entry counts in the water year its date falls in. Create the water years first
+with `create_water_year` or under Water accounting > Water Years. An entry dated
+outside every water year belongs to none until someone creates a water year that
+covers its date. With `--reporting-period` and a water year's name, the command
+imports only the rows dated inside that water year.
+
+**Diversion volumes**
+
+OpenH2O recognizes either layout by its column headings, and the preview lists the
+conversions OpenH2O made.
+
+1. Before you import diversion records, ask how the organization counts a reporting
+   year: as an October-to-September water year, a calendar year, or an irrigation
+   season that starts in a month it chooses. Record the answer on the Delivery Settings
+   page (`/accounting/delivery-settings/`), under Reporting year. That part of the page
+   appears only when the site runs the `surface` module. The reporting year applies
+   only to diversion files, and is separate from the month the site's water year
+   starts in.
+2. Then create each water year the file covers with `create_water_year` or under Water
+   accounting > Water Years. When you create a water year, OpenH2O attaches each record
+   dated inside it that is not yet in a water year.
+
+**Checkpoint:** confirm with the person that the boundary, use areas and zones on
 the map are right. Then confirm that the Accounts page lists the organization's
 accounts.
 
@@ -534,7 +574,8 @@ docker compose exec web python manage.py seed_calculation_plan
 
 An administrator can also create the plan with **Load the default calculation plan** on
 the Methodology Settings page (`/accounting/methodology/`). The page then lists the
-plan's steps. Until a plan exists the Dashboard shows "This site has no calculation
+plan's steps. [The calculation plan](../DEPLOY.md#the-calculation-plan) in DEPLOY.md
+gives both ways. Until a plan exists the Dashboard shows "This site has no calculation
 plan yet." and each use area's page shows "OpenH2O has not calculated crop ET for this
 use area in this water year."
 
@@ -604,68 +645,36 @@ in `.env.example` say where to get each key. Add each key to `.env` and run
 
 <!-- defines: cron -->
 The schedule runs on cron, the scheduler built into Linux and macOS. Leave
-`crontab.txt` as shipped. `make install-cron` writes this checkout's folder into the
-schedule as `OPENH2O_DIR`, and a log folder as `OPENH2O_LOG_DIR`: by default
-`openh2o-logs` in the home folder of the account that runs the command. To put the logs
-elsewhere, add the folder to the command, as in
-`make install-cron OPENH2O_LOG_DIR=/var/log/openh2o`. If the account cannot write to
-that folder's parent, create the folder first and give the account ownership of it.
-Install the schedule:
+`crontab.txt` as shipped. Install the schedule:
 
 ```bash
 make install-cron
 make show-cron     # shows what is installed
 ```
 
-`make install-cron` writes the jobs between a line that begins
-`# BEGIN OpenH2O schedule` and a line that begins `# END OpenH2O schedule`, and keeps
-every other line already installed. Running the command again replaces the block, so
-the jobs never run twice; run it again after changing the log folder. Do not edit
-inside the block, because the next run replaces it. When the installed schedule holds
-OpenH2O jobs without those two lines, `make install-cron` changes nothing and says so;
-Scheduled jobs in DEPLOY.md gives the fix. The schedule runs these jobs:
+[Scheduled jobs](../DEPLOY.md#scheduled-jobs) in DEPLOY.md lists the jobs, their times
+and the log folder. When the installed schedule holds OpenH2O jobs without its BEGIN and
+END lines, `make install-cron` changes nothing and says so;
+[Installing the schedule](../DEPLOY.md#installing-the-schedule) in DEPLOY.md gives the
+fix.
 
-- Every hour, it syncs CDEC and USGS.
-- Every day at 1:25, it backs up the database and the uploaded files into the
-  `backups` folder in the checkout (Keeping it running, below).
-- Every day at 2:00, it syncs the Water Data Library, the SGMA Portal, NOAA and CIMIS.
-- Every day at 3:30, it calculates every reporting period that is not finalized.
-- Every 6 hours, it runs the health checks.
-- On the 8th of each month at 4:15, it asks OpenET for crop ET and rain with
-  `sync_openet_parcels`.
-- On the 1st of each month at 3:00, `prune_old_data` deletes published readings, sync
-  logs and health-check results once they pass their retention period, counted from the
-  day OpenH2O wrote them. It keeps every reading at an Entered by hand station,
-  whatever its age. It deletes a revised reading with its earlier values once the
-  newest of them passes the retention period.
+The times are in the computer's own time zone. Set the site's time zone with
+`set_organization --time-zone`. Set the computer's clock to the same zone.
 
-The times are in the computer's own time zone. A station's page shows when OpenH2O next
-reads that station's data. The page gives that time in the site's time zone. Set the
-site's time zone with `set_organization --time-zone`. A site whose organization's name
-was never set uses the `TIME_ZONE` setting in `.env`. Set the computer's clock to the
-same zone. Until its key is set, the schedule skips CIMIS or NOAA with one line in the
-log. <!-- defines: google_earth_engine -->Google Earth Engine is Google's service for
-analysing satellite imagery. The OpenET job runs each month on the default setting,
-`OPENET_MODE=fields`, and on the other two settings in section 12 of DEPLOY.md, `api`
-and `gee`. The job does not pass dates, so it asks for every month from the first day of
-the earliest water year not finalized to the end of last month. On `fields` and `api`,
-the job skips with one line in its log and does not send a request until
-`OPENET_API_KEY` is set. The OpenET job does not run `sync_precip_parcels`, and
-`sync_precip_parcels` is not on the schedule. Run `sync_precip_parcels` by hand for each
-new period on `api` and `gee`, with `--start-date` and `--end-date` (Phase 4 of this
-guide). On those two settings OpenET does not send rain. A use area not matched to
-OpenET's fields gets a month's rainfall only from `sync_precip_parcels`.
-`sync_precip_parcels` reads gridMET rainfall through Earth Engine. It stops with an
-error when Earth Engine is not set up in `GEE_PROJECT`, `GEE_SERVICE_ACCOUNT_EMAIL` and
-`GEE_SERVICE_ACCOUNT_KEY_FILE`. `docs/earth-engine-tier-setup.md` explains that setup.
-OpenH2O still calculates a month without rain on record. That month's effective
-precipitation is 0. Its ETAW equals its crop ET. On a use area with a well and no meter
-reading, the month's calculation page says that rain was not counted. The water year's
-page lists these months for every use area. It also lists months with rain for only some
-fields. The OpenET job writes its errors to `openet.log` and does not send an alert. The
-ntfy service sends notifications to a phone or a browser. For an alert when a sync
-fails, put `OPENH2O_NTFY_URL=` in `.env`, followed by the address of an ntfy topic, then
-run `make install-cron` again to copy the address into the schedule.
+<!-- defines: google_earth_engine -->Google Earth Engine is Google's service for
+analyzing satellite imagery. [OpenET and rain](../DEPLOY.md#openet-and-rain) in
+DEPLOY.md says what the monthly OpenET job asks for on each setting, and how OpenH2O
+calculates a month without rain on record. Run `sync_precip_parcels` by hand for each
+new period on `api` and `gee`, with `--start-date` and `--end-date`. On those two
+settings OpenET does not send rain. `sync_precip_parcels` reads gridMET rainfall
+through Earth Engine. It stops with an error when Earth Engine is not set up in
+`GEE_PROJECT`, `GEE_SERVICE_ACCOUNT_EMAIL` and `GEE_SERVICE_ACCOUNT_KEY_FILE`.
+`docs/earth-engine-tier-setup.md` explains that setup.
+
+The OpenET job writes its errors to `openet.log` and does not send an alert. The ntfy
+service sends notifications to a phone or a browser. For an alert when a sync fails,
+put `OPENH2O_NTFY_URL=` in `.env`, followed by the address of an ntfy topic, then run
+`make install-cron` again to copy the address into the schedule.
 
 On Windows, Task Scheduler runs the schedule. The jobs run in Git
 Bash, which comes with Git for Windows (https://git-scm.com/download/win), so install
@@ -676,9 +685,9 @@ powershell -ExecutionPolicy Bypass -File scripts\windows\install-schedule.ps1
 Get-ScheduledTask -TaskPath '\OpenH2O\' | Get-ScheduledTaskInfo     # shows what is installed
 ```
 
-The script writes one task for each job above into Task Scheduler's OpenH2O folder, to
-run at the same times. It writes the logs to `openh2o-logs` in the home folder; to put
-the logs elsewhere, add `-LogDir` and the folder. Running the script again replaces the
+The script writes one task for each job in `crontab.txt` into Task Scheduler's OpenH2O
+folder, to run at the same times. It writes the logs to `openh2o-logs` in the home
+folder; to put the logs elsewhere, add `-LogDir` and the folder. Running the script again replaces the
 tasks, so the jobs never run twice. The tasks run as the account that installed them,
 and only while that account is signed in to Windows; Docker Desktop also runs only
 then. Each run adds a line to `schedule.log` in the log folder with the time, the job
@@ -693,7 +702,8 @@ The populate step finds every gauge and well that public services report near th
 boundary. Many of them never return data: a stream gauge that has been taken out of
 service, a CDEC sensor that posts only event readings, a well last measured a decade
 ago. Stations like these fill the monitoring view with grey Dormant markers. Find out
-which stations report, keep those, and remove the rest before you hand the site over.
+which stations report, keep those, and remove the stations with no usable data before
+you hand the site over.
 
 1. **Turn on the stations in the boundary.** The populate step creates every station
    switched off, and the schedule fetches data only for stations that are on. For a
@@ -750,7 +760,7 @@ which stations report, keep those, and remove the rest before you hand the site 
    docker compose exec web python manage.py prune_dataless_stations --delete --purge-inactive
    ```
 
-   ⚠ `--purge-inactive` cannot tell a dead gauge from one you have not turned on yet,
+   **Warning:** `--purge-inactive` cannot tell a dead gauge from one you have not turned on yet,
    and it deletes every station that is off. Run it only after step 1, once the
    stations you want to keep are on. On an area whose stations were just found, it
    deletes them all.
@@ -760,7 +770,7 @@ which stations report, keep those, and remove the rest before you hand the site 
    smaller map. Running the populate step again brings back the same wide set of
    stations, so turn the stations in the boundary back on before you remove the rest.
 
-✋ **Checkpoint:** the monitoring map shows mostly green and amber markers, the colors
+**Checkpoint:** the monitoring map shows mostly green and amber markers, the colors
 of stations with recent readings. Every marker for a station OpenH2O syncs has a real
 reading behind it.
 
@@ -827,7 +837,7 @@ If a consultant set up the site, finish with *Handing a site over* in section 11
 DEPLOY.md. The organization's host administrator then deactivates the consultant's
 account.
 
-✋ **Done when:** a member of the organization's staff can sign in and see and manage
+**Done when:** a member of the organization's staff can sign in and see and manage
 the organization's records without you.
 
 ---
@@ -844,8 +854,8 @@ that needs work is marked Attention needed or Action required.
 The table gives the fix for the ten cards about the server, the schedule and
 OpenH2O's stored data. The other six cards are Ledger Integrity, Use areas without
 an account, Point of diversion shares, Unallocated Delivery, Period Alignment and
-ET / Meter Agreement. They concern the organization's records, and each links to the
-page where someone at the organization corrects them.
+ET / Meter Agreement. They concern the organization's records. When one of them needs
+work, it links to the page that shows the records it concerns.
 
 | Site health card | What it means, and the fix |
 |---|---|
@@ -854,11 +864,44 @@ page where someone at the organization corrects them.
 | Database name | OpenH2O is connected to a database other than the one its settings name. With Docker, the database's name comes from `POSTGRES_DB` in `.env`, and the compose file builds the connection from it. Check `POSTGRES_DB`, then run `docker compose up -d`. Without Docker, the name comes from `DATABASE_URL` in `.env`. |
 | SSL | The certificate expires in under 30 days, or OpenH2O cannot read it. Where `OPENH2O_SITE_ADDRESS` names the domain, Caddy renews the certificate on its own, so a warning here means the renewal is failing. Check that the domain's A record still points at this computer and that ports 80 and 443 are open, then read `docker compose logs caddy`. Where a tunnel or the organization's own proxy handles the encryption, renew the certificate there. On a site with no public domain, the card says there is no certificate to check, and nothing needs fixing. |
 | Migrations | The database is missing updates this version of OpenH2O needs. Run `docker compose exec web python manage.py migrate`. |
-| Sync Freshness | A data source with a station turned on has not synced for more than 48 hours. After 7 days, or when it has never synced, the card changes to Action required. Run `crontab -l` to check that the schedule is installed. Then run `docker compose exec web python manage.py sync_source` with the source's code, such as `usgs`, and read what it prints. The scheduled syncs write to `sync.log` in the log folder: `openh2o-logs` in the home folder, unless `make install-cron` named another. The card leaves out a source whose key is missing, and the monitoring dashboard shows that source as "Needs API key". The card also leaves out the Entered by hand source, whose readings a person types. Update readings now on a station's page does not count as a sync of its source. |
-| Calculation | A calculation has waited more than 15 minutes to start, or it stopped before it finished. Run it with `docker compose exec web python manage.py run_accounting --request` and the request number from the card's JSON details, or ask the organization to run it again from the water year's page. In a finalized water year the page refuses the run; an administrator instead corrects again the record the last correction created, and that correction starts the calculation. The card also shows Attention needed when a water year is open and no calculation has finished in 48 hours. In that case, run `crontab -l` to check that the schedule is installed, and read `calculation.log` in the log folder. |
-| Backup | The card shows Attention needed or Action required when OpenH2O cannot find the backups folder or read the record of the last backup, or when the last backup failed, ran 36 hours ago or more, or is missing tables. Read a failed backup's reason in the card's JSON details first. When OpenH2O cannot find the folder, check that `docker-compose.yml` mounts the checkout's `backups` folder at `/backups`, then run `docker compose up -d`. Otherwise run `crontab -l` to check that the schedule is installed, read `backup.log` in the log folder, then run `scripts/backup.sh` and read what it prints. |
+| Sync Freshness | A data source with a station turned on has not synced for more than 48 hours. After 7 days, or when it has never synced, the card changes to Action required. See **Sync Freshness** below the table. |
+| Calculation | A calculation has waited more than 15 minutes to start, or it stopped before it finished. The card also shows Attention needed when a water year is open and no calculation has finished in 48 hours. See **Calculation** below the table. |
+| Backup | The card shows Attention needed or Action required when OpenH2O cannot find the backups folder or read the record of the last backup, or when the last backup failed, ran 36 hours ago or more, or is missing tables. See **Backup** below the table. |
 | Waiting for OpenET | A use area's month still has no crop ET from OpenET more than two months after it ended. Read `openet.log` in the log folder for the last monthly request, on the 8th at 4:15: it may have stopped on the month's OpenET allowance, been refused, or not run. Run `crontab -l` to check that the schedule is installed, then run `docker compose exec web python manage.py sync_openet_parcels` once and read what it prints. |
-| Cache Duplication | OpenH2O holds two OpenET estimates for the same months at some use areas. No figure changes, because OpenH2O uses the newer estimate. Report it as a bug at github.com/Open-H2O/openh2o/issues and attach the card's JSON details. |
+| Cache Duplication | OpenH2O holds two OpenET estimates for the same months at some use areas. No figure changes, because each month uses its recorded figure. Report it as a bug at github.com/Open-H2O/openh2o/issues and attach the card's JSON details. |
+
+**Sync Freshness**
+
+1. Run `crontab -l` to check that the schedule is installed.
+2. Run `docker compose exec web python manage.py sync_source` with the source's code,
+   such as `usgs`, and read what it prints. The scheduled syncs write to `sync.log` in
+   the log folder: `openh2o-logs` in the home folder, unless `make install-cron` named
+   another.
+
+The card leaves out a source whose key is missing, and the monitoring dashboard shows
+that source as "Needs API key". The card also leaves out the Entered by hand source,
+whose readings a person types. Update readings now on a station's page does not count
+as a sync of its source.
+
+**Calculation**
+
+- For a calculation that waited or stopped, run it with
+  `docker compose exec web python manage.py run_accounting --request` and the request
+  number from the card's JSON details, or ask the organization to run it again from the
+  water year's page. In a finalized water year the page refuses the run; an
+  administrator instead corrects again the record the last correction created, and that
+  correction starts the calculation.
+- When no calculation has finished in 48 hours, run `crontab -l` to check that the
+  schedule is installed, and read `calculation.log` in the log folder.
+
+**Backup**
+
+1. Read a failed backup's reason in the card's JSON details first.
+2. When OpenH2O cannot find the folder, check that `docker-compose.yml` mounts the
+   checkout's `backups` folder at `/backups`, then run `docker compose up -d`.
+3. Otherwise run `crontab -l` to check that the schedule is installed, read
+   `backup.log` in the log folder, then run `scripts/backup.sh` and read what it
+   prints.
 
 The schedule backs up the database and the uploaded files every night at 1:25 into the
 `backups` folder in the checkout, and checks that each backup can be read back. That
@@ -900,13 +943,13 @@ restart OpenH2O's background service with the command that guide gives.
 
 <!-- defines: geospatial_libraries -->
 One row below names GDAL, GEOS and PROJ. These are open-source libraries that do
-OpenH2O's map calculations, such as parcel outlines, well locations and distances
-on the curved earth. OpenH2O cannot start without them. The Docker build installs
+OpenH2O's map calculations, such as parcel outlines, well locations and distances.
+OpenH2O cannot start without them. The Docker build installs
 them, so an error that names one of them means the build went wrong.
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
-| The `web` container will not start, and its log mentions `ImproperlyConfigured` | The production checks refused a setting. The database password is empty or a common default, `ALLOWED_HOSTS` is empty or `SECRET_KEY` is missing. Or `ACCOUNT_EMAIL_VERIFICATION` holds a value other than `none`, `optional` or `mandatory`. Or `OPENH2O_MODULES` names an unknown section, lists a section twice, leaves out `core`, `geography`, `measurements` or `standards`, or leaves out a section another section needs. | Read `docker compose logs web`, where the message names the setting. Correct it in `.env` and run `docker compose up -d`. |
+| The `web` container will not start, and its log mentions `ImproperlyConfigured` | The production checks refused a setting. The database password is empty or a common default, `ALLOWED_HOSTS` is empty or `SECRET_KEY` is missing. Or `ACCOUNT_EMAIL_VERIFICATION` holds a value other than `none`, `optional` or `mandatory`. Or `OPENH2O_MODULES` names an unknown module, lists a module twice, leaves out `core`, `geography`, `measurements` or `standards`, or leaves out a module another module needs. | Read `docker compose logs web`, where the message names the setting. Correct it in `.env` and run `docker compose up -d`. |
 | The Docker build fails on GDAL, GEOS or PROJ | The build could not install the map libraries. | Read the first error in the build output, then see the troubleshooting section of DEPLOY.md. |
 | The site loads at its public domain, but without HTTPS | With `OPENH2O_SITE_ADDRESS` unset, Caddy serves plain web traffic on port 80 at any address, so pointing DNS at the computer does not produce a certificate. | Set `OPENH2O_SITE_ADDRESS` in `.env` to the bare domain as section 4 of DEPLOY.md describes, then run `docker compose up -d`. |
 | A source on the monitoring dashboard shows "Needs API key", "No stations", "Slightly behind" or "Dormant" | "Needs API key": the source's key is missing from `.env`. "No stations": it has no station turned on. "Slightly behind" or "Dormant": every station of the source is behind or dormant, because the source publishes rarely, as the groundwater sources do, or its sync is failing. | Add the key to `.env` and run `docker compose up -d`. Turn the stations on as Phase 4 describes. Run `sync_source` for the source with an earlier `--start` and read what it prints. |
@@ -922,14 +965,13 @@ them, so an error that names one of them means the build went wrong.
   them, so they stay out of the published code.
 - **Never** run `make fresh` on a site that holds records, because it deletes the
   database. For a routine rebuild, run `docker compose up -d --build`. To upgrade, run
-  `make upgrade` (Upgrades in section 11 of DEPLOY.md). On a live site, create the
-  `.production-lock` file that section 11 describes. With that file in place,
-  `make up`, `make down`, `make build` and `make fresh` refuse to run, and
-  `make upgrade` still runs. The file also stops the demonstration targets
-  (`make demo`, `make remove-demo`, `make reset-demo`, `make snapshot-demo` and
-  `make calc-rebuild`), unless the checkout also holds `.demo-host`. Never run
-  `make deploy`, which serves only the project's own demonstration site and will not
-  run anywhere else.
+  `make upgrade` (Upgrades in section 11 of DEPLOY.md).
+- **On a live site, create** the `.production-lock` file that section 11 of DEPLOY.md
+  describes. With that file in place, `make up`, `make down`, `make build` and
+  `make fresh` refuse to run, and `make upgrade` still runs. The file also stops the
+  demonstration targets (`make demo`, `make remove-demo`, `make reset-demo`,
+  `make snapshot-demo` and `make calc-rebuild`), unless the checkout also holds
+  `.demo-host`.
 - **Leave** `ACCOUNT_EMAIL_VERIFICATION` unset. When it is unset, it follows
   `EMAIL_HOST`. A person who signs up must confirm their email address when the site
   has a mail server, and need not when it has none. If it is set to `mandatory` on a

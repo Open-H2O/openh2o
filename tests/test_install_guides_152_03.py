@@ -34,7 +34,7 @@ SENTENCES = [
     (GUIDE, "The line `OPENH2O_FORWARDED_PROTO=http` makes Caddy pass each request to OpenH2O as plain HTTP."),
     (DEPLOY, "Set the office router to give this computer the same address every time."),
     (DEPLOY, "Every request fails if the address changes and `ALLOWED_HOSTS` still holds the old address."),
-    (GUIDE, "The sections `parcels` and `accounting` go on or off together."),
+    (GUIDE, "The modules `parcels` and `accounting` go on or off together."),
     (GUIDE, UNHEALTHY),
     (DEPLOY, UNHEALTHY),
 ]
