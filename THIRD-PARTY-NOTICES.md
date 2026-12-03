@@ -57,7 +57,7 @@ copyleft obligation on OpenH2O. Listed here for completeness.
 | django-pghistory | BSD-3-Clause |
 | django-pgtrigger | BSD-3-Clause |
 | sentry-sdk | MIT |
-| pytest, factory-boy | MIT |
+| pytest, factory-boy, pytest-xdist | MIT |
 | pytest-django | BSD-3-Clause |
 
 ### System libraries and build tools (in the Docker image)

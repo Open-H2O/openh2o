@@ -74,7 +74,9 @@ Re-importing a file must not double it, so the importer identifies a result by
 the whole measurement (`drinking.importer._IDENTITY_FIELDS`: the value, the
 reporting level, the unit, the method, the laboratory, the analysis date). Two
 rows are one result only when they say the same thing in every respect. Loading
-this file twice is a no-op; loading it once keeps all 22,367 rows.
+this file twice is a no-op; loading it once keeps all 22,367 rows. Where the
+file carries two analyses of one sample, the platform shows both and picks
+neither.
 
 Because the file is the state's native layout, it also feeds the import screen
 directly: `drinking.importer` parses it with no transformation, which is what
@@ -103,4 +105,5 @@ EPA's `WATER_SYSTEM` record carries a named individual's name, email, phone and
 fax. `drinking/models.py` maps the mailing address only. The committed files
 leave out the contact fields: `admin_name`, `org_name`, `email_addr`,
 `phone_number`, `phone_ext_number`, `alt_phone_number` and `fax_number`.
+Leave them out of any new fetch too.
 Everything else is byte-for-byte what EPA returned.

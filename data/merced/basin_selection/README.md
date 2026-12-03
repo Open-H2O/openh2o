@@ -26,7 +26,7 @@ pick basins from those. The basin seed links each basin to a point of diversion.
    / `merced_diversions.geojson`. Re-run it only if the DB hydrography changes.
 2. **Pick basins**: open `merced_basin_picker.qgz` in QGIS:
    - The **Open non-ag parcels** layer (teal) is on top: the
-     candidate basin land. **Agriculture** (faint red) is cropland; basins do
+     candidate basin land. **Ag parcels** (orange) is cropland; basins do
      not go there. Canals (cyan) and named rivers (blue) are labelled;
      **Diversion headgates** (gold stars) mark where surface water is pulled;
      the existing basins (magenta dashes) are reference only.
@@ -67,5 +67,6 @@ pick basins from those. The basin seed links each basin to a point of diversion.
 | `merced_basin_picker.gpkg` / `.qgz` | the picker (regenerable) | ignored |
 | `../selected_basins.geojson` | The saved selection (the source of truth) | committed when made |
 
-Canals, the subbasin outline, and the crop "avoid" overlay are reused in place
-from `../parcel_selection/`, not duplicated.
+Canals and the subbasin outline are reused in place from `../parcel_selection/`,
+not duplicated. The cropland layer is `merced_ag_parcels.geojson`, which
+`fetch_parcels.py` writes and git ignores.

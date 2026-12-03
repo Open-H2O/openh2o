@@ -53,7 +53,7 @@ require a district data request (out of scope for the base layer).
 `auto_populate` is the only networked step in the `seed_merced` sequence; every
 other step reads committed files in this directory. With the flowlines frozen
 here, CI seeds the demonstration without calling USGS 3DHP and DWR ArcGIS on
-every push.
+every push. Do not delete it as stale cached data.
 
 | | |
 |---|---|

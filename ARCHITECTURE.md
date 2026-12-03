@@ -203,7 +203,7 @@ that exists so the trigger has a migration in `core`; its URI is `core.history.C
 (`change_note`), so a lock on it would refuse the note. Anyone who can write to the database can
 still change who a change is attributed to, but cannot remove the row.
 
-`forget_events` in `core/demonstration.py` is the only code that deletes history past the lock. It deletes
+`forget_events` in `core/demonstration.py` is the only code that deletes history rows past the lock, and nothing else may. It deletes
 the history entries the demonstration's load steps and its removal wrote, inside `pgtrigger.ignore(*history_lock_uris())` (the URIs
 are built from the registered event models, so none is typed by hand). The history context stays
 outside the ignore, as in `accounting/locks.py` `override` (django-pghistory issue #237), and the
@@ -249,7 +249,7 @@ signed-in person through `core:record_attachment`.
 
 ### A finalized year
 
-Inside a finalized water year an
+Inside a finalized water year only an
 administrator can correct or void a record; the view opens `accounting.locks.override(reason)` with the
 reason the administrator typed around the write and around the recalculation request, which carries it as
 `CalculationRequest.override_reason`, so `run_accounting --request` opens the same override for those months
@@ -302,7 +302,7 @@ The account and use area pages compare the figures they already computed with th
 
 ### The year's code (fingerprint)
 
-`core/fingerprint.py` computes one SHA-256 digest per part of a water year and one for the
+The water year page shows it on the "Changes to this year's records" card. `core/fingerprint.py` computes one SHA-256 digest per part of a water year and one for the
 whole year: every table in `LOCKED_MODELS` plus the use areas with a ledger row or calculation in the year, rows chosen
 by the same rule the lock reads, read through the default managers so voided and replaced rows are in, and then the
 Change history of those rows with each entry's context. A row is a JSON array of its columns in the stored order (keys sorted inside a JSON column, Decimal as normalized
