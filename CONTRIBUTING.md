@@ -11,7 +11,7 @@ OpenH2O is licensed under AGPL-3.0-or-later ([LICENSE](LICENSE)). By submitting 
 If you run a modified copy that users interact with over a network, section 13 of the AGPL ([NOTICE](NOTICE)) requires you to offer them its corresponding source. The site offers its source through links in the page footer and on the About page, so point both at your published source:
 
 - **Footer:** set `SOURCE_CODE_URL` in `.env` to an http:// or https:// address. Unset, it points at this repository.
-- **About page:** its links ignore the setting. Edit them in `templates/about.html`.
+- **About page:** its links follow the same setting.
 
 In the code you contribute, begin each new Python or shell file with `# SPDX-License-Identifier: AGPL-3.0-or-later`, after any `#!` line. New Markdown files carry it as `<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->`.
 
