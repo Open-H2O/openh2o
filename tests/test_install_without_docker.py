@@ -289,6 +289,82 @@ def test_the_database_versions_match_the_compose_image():
     )
 
 
+#: The Dockerfile's Tailwind pin: `ARG TAILWIND_VERSION=v4.3.5` and one
+#: `ARG TAILWIND_SHA256_<PROCESSOR>=<checksum>` for each processor it builds on.
+DOCKER_TAILWIND_VERSION = re.compile(r"^ARG\s+TAILWIND_VERSION=(\S+)", re.MULTILINE)
+DOCKER_TAILWIND_SHA256 = re.compile(
+    r"^ARG\s+TAILWIND_SHA256_(\w+)=([0-9a-f]{64})", re.MULTILINE
+)
+
+
+def tailwind_drift(dockerfile_text: str, document_text: str) -> list:
+    """Each way the document's Tailwind download differs from the Docker build's."""
+    version = DOCKER_TAILWIND_VERSION.search(dockerfile_text)
+    checksums = DOCKER_TAILWIND_SHA256.findall(dockerfile_text)
+    if not version or not checksums:
+        return ["the Dockerfile has no Tailwind version and checksums to compare against"]
+    drift = []
+    if "releases/latest" in document_text:
+        drift.append("the document downloads releases/latest, not a fixed version")
+    pinned_url = f"releases/download/{version.group(1)}/tailwindcss-linux-"
+    if pinned_url not in document_text:
+        drift.append(f"the document does not download {version.group(1)}")
+    for processor, checksum in checksums:
+        if checksum not in document_text:
+            drift.append(f"the document lacks the {processor.lower()} checksum")
+    if "sha256sum -c" not in document_text:
+        drift.append("the document never checks the download with sha256sum -c")
+    return drift
+
+
+def test_the_tailwind_download_is_the_docker_builds():
+    drift = tailwind_drift(
+        (REPO_ROOT / "Dockerfile").read_text(),
+        (REPO_ROOT / "docs" / "INSTALL-WITHOUT-DOCKER.md").read_text(),
+    )
+
+    assert not drift, (
+        "docs/INSTALL-WITHOUT-DOCKER.md must download the Tailwind version the "
+        "Dockerfile pins and check the same checksum for each processor: "
+        f"{drift}"
+    )
+
+
+_PINNED_DOCKERFILE = """\
+ARG TAILWIND_VERSION=v4.3.5
+ARG TAILWIND_SHA256_X64=""" + "a" * 64 + """
+ARG TAILWIND_SHA256_ARM64=""" + "b" * 64 + """
+"""
+
+_PINNED_DOCUMENT = (
+    "curl -sfLO https://github.com/tailwindlabs/tailwindcss/releases/download/"
+    "v4.3.5/tailwindcss-linux-$tw_arch\n"
+    "x64) tw_sum=" + "a" * 64 + "\n"
+    "arm64) tw_sum=" + "b" * 64 + "\n"
+    'echo "$tw_sum  tailwindcss-linux-$tw_arch" | sha256sum -c -\n'
+)
+
+
+def test_a_pinned_tailwind_download_is_clean():
+    assert tailwind_drift(_PINNED_DOCKERFILE, _PINNED_DOCUMENT) == []
+
+
+def test_an_unpinned_or_unchecked_tailwind_download_is_reported():
+    latest = _PINNED_DOCUMENT.replace("download/v4.3.5", "latest/download")
+    older = _PINNED_DOCUMENT.replace("v4.3.5", "v4.3.4")
+    one_checksum = _PINNED_DOCUMENT.replace("b" * 64, "c" * 64)
+    unchecked = _PINNED_DOCUMENT.replace("sha256sum -c", "cat")
+
+    assert any("releases/latest" in d for d in tailwind_drift(_PINNED_DOCKERFILE, latest))
+    assert any("v4.3.5" in d for d in tailwind_drift(_PINNED_DOCKERFILE, older))
+    assert tailwind_drift(_PINNED_DOCKERFILE, one_checksum) == [
+        "the document lacks the arm64 checksum"
+    ]
+    assert tailwind_drift(_PINNED_DOCKERFILE, unchecked) == [
+        "the document never checks the download with sha256sum -c"
+    ]
+
+
 def test_the_document_never_selects_the_development_settings():
     seam = _scan_the_real_files()
 
