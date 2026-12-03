@@ -221,13 +221,17 @@ The download has to match the computer's processor:
 
 ```bash
 tw_arch="$(uname -m | sed -e 's/x86_64/x64/' -e 's/aarch64/arm64/')"
-curl -sfLO "https://github.com/tailwindlabs/tailwindcss/releases/latest/download/tailwindcss-linux-$tw_arch"
-mv "tailwindcss-linux-$tw_arch" tailwindcss
-chmod +x tailwindcss
+case "$tw_arch" in
+  x64)   tw_sum=e47695cee3f0d90623a91f3939b08bdee610eb5ad99340adff9d4145b284d6cc ;;
+  arm64) tw_sum=ffcd0d21dbd7c605dc12743ff0c0b47debc963c86b399674084c1c8f2c96ecad ;;
+esac
+curl -sfLO "https://github.com/tailwindlabs/tailwindcss/releases/download/v4.3.5/tailwindcss-linux-$tw_arch"
+echo "$tw_sum  tailwindcss-linux-$tw_arch" | sha256sum -c - \
+  && mv "tailwindcss-linux-$tw_arch" tailwindcss && chmod +x tailwindcss
 ./tailwindcss -i static/css/input.css -o static/css/output.css --minify
 ```
 
-Two parts of these commands need explaining:
+Three parts of these commands need explaining:
 
 - `uname -m` chooses the download for the computer's processor. The version built
   for Intel and AMD processors fails on an ARM computer with an error such as
@@ -236,6 +240,9 @@ Two parts of these commands need explaining:
 - The `-f` in `curl -sfLO` makes curl stop with an error when the download fails.
   Without it, curl saves the server's error page under the program's name and
   reports success.
+- `sha256sum -c` checks the download against the fingerprint the Docker build
+  checks, for Tailwind v4.3.5. The file becomes `tailwindcss` only when the check
+  prints `OK`.
 
 ---
 
