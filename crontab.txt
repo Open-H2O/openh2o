@@ -55,7 +55,7 @@
 # Monthly on the 8th at 4:15 AM: OpenET's figures for a month usually appear in the first week of the
 # next month. Each run asks for every OpenET field that overlaps a use area. It asks for every month
 # from the first day of the earliest water year not finalized to the end of last month, so a month OpenET
-# had not sent is asked again. Each request carries up to OPENET_FIELDS_PER_REQUEST field numbers. It
+# had not sent is asked again. Each request carries one fewer field number than OPENET_FIELDS_PER_REQUEST. It
 # runs on every OPENET_MODE; with no OPENET_API_KEY (fields and api) it writes one line and stops.
 15 4 8 * * cd $OPENH2O_DIR && docker compose exec -T web python manage.py sync_openet_parcels >> $OPENH2O_LOG_DIR/openet.log 2>&1
 

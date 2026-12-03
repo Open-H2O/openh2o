@@ -1,14 +1,15 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
-# Earth Engine Tier Setup
+# Earth Engine tier setup
 
 OpenH2O reads crop ET in one of three ways. `OPENET_MODE` in `.env` names the one in
 use.
 
 1. **OpenET's field list** (`OPENET_MODE=fields`, the default). OpenH2O asks OpenET for
    the monthly crop ET and rain of OpenET's own fields, with a free key from
-   [etdata.org](https://etdata.org). In November 2026, OpenET's first tier allowed 100
-   requests a month and 100 fields in each request.
+   [etdata.org](https://etdata.org). In November 2026, OpenET's free account allowed 100
+   requests a month and 100 fields in each request. The account's status shows its
+   current figures.
 2. **One request for each use area** (`OPENET_MODE=api`). OpenH2O asks OpenET for each
    use area's crop ET with the same key. On this setting `sync_precip_parcels` reads the
    rain from Earth Engine.
@@ -26,11 +27,11 @@ millimeters from the dataset's `et_ensemble_mad` band.
 
 ## What Earth Engine costs
 
-Google gives Earth Engine away for research, teaching, journalism and some nonprofit work. A government agency can use it free only if it is in one of the United Nations' Least Developed Countries, is part of a recognized Indigenous government, or is using it for scholarly research. Google requires a paid license for any other government use, including testing and prototyping, and for any business, such as a farm. A water agency or district running OpenH2O therefore needs the paid version. A nonprofit ditch company or mutual water company should ask Google whether it qualifies before relying on the free version.
+As of December 2026, Google gives Earth Engine away for research, teaching, journalism and some nonprofit work. A government agency can use it free only if it is in one of the United Nations' Least Developed Countries, is part of a recognized Indigenous government, or is using it for scholarly research. Google requires a paid license for any other government use, including testing and prototyping, and for any business, such as a farm. A water agency or district running OpenH2O therefore needs the paid version. A nonprofit ditch company or mutual water company should ask Google whether it qualifies before relying on the free version.
 
-The paid version has two charges: a monthly plan fee and a charge for computing time. Computing time costs almost nothing. Google measures it in EECU-hours and charges $0.40 an hour. (EECU stands for Earth Engine Compute Unit.) We measured the computing time on real crop parcels: a year of monthly ET for 50,000 parcels of about 70 acres uses about 0.65 EECU-hours, which costs about 26 cents. Allow a few dollars a year for recalculating past months when new data arrives.
+The paid version has two charges: a monthly plan fee and a charge for computing time. Google measures it in EECU-hours and, as of December 2026, charges $0.40 an hour. (EECU stands for Earth Engine Compute Unit.) `scripts/benchmarks/gee_eecu_bench.py` measured the computing time on 76 to 7,600 real crop parcels. Extended from those runs, a year of monthly ET for 50,000 parcels of about 70 acres uses about 0.65 EECU-hours, which costs about 26 cents. Allow a few dollars a year for recalculating past months when new data arrives.
 
-The plan fee is most of the bill. Google's Limited plan has no plan fee: you pay only for computing time. Google offers it to self-serve customers whose work is occasional and not business-critical, and says it is not meant for enterprise customers. The other plans start at $500 a month. A small organization that matches the Limited plan's description can choose it. A public agency should ask Google which plan applies before it registers.
+The plan fee is most of the bill. As of December 2026, Google's Limited plan has no plan fee: you pay only for computing time. Google offers it to self-serve customers whose work is occasional and not business-critical, and says it is not meant for enterprise customers. The other plans start at $500 a month. A small organization that matches the Limited plan's description can choose it. A public agency should ask Google which plan applies before it registers.
 
 To estimate your own computing time, use the measured rate. Each parcel uses
 0.022 EECU-seconds a year, plus 0.00035 EECU-seconds for each acre it covers:
@@ -43,8 +44,9 @@ To estimate your own computing time, use the measured rate. Each parcel uses
 | 5,000      | 0.065           | about $0.03       |
 | 50,000     | 0.65            | about $0.26       |
 
-The measurements come from `scripts/benchmarks/gee_eecu_bench.py`. If Google changes
-its price, multiply the EECU-hours by the new price.
+If Google changes its price, multiply the EECU-hours by the new price. Only
+`scripts/benchmarks/gee_eecu_bench.py` needs the Drive API. To run that script,
+also run `gcloud services enable drive.googleapis.com`.
 
 ---
 
@@ -82,9 +84,6 @@ gcloud billing projects link my-openh2o --billing-account=XXXXXX-XXXXXX-XXXXXX
 gcloud services enable earthengine.googleapis.com
 ```
 
-Only `scripts/benchmarks/gee_eecu_bench.py` needs the Drive API. To run that script,
-also run `gcloud services enable drive.googleapis.com`.
-
 ### 2. Register the project for Earth Engine in the browser
 
 Earth Engine will not run in a project until you register the project. You choose
@@ -111,13 +110,13 @@ gcloud iam service-accounts create openh2o-gee \
   --project=my-openh2o \
   --display-name="OpenH2O Earth Engine"
 
-# Grant it TWO roles. Both are required:
-#   1. earthengine.viewer            — read EE data and run computations
-#   2. serviceusage.serviceUsageConsumer — permission to CALL the project's
-#                                           APIs (without this, auth succeeds
-#                                           but every Earth Engine call is
-#                                           rejected with a "does not have
-#                                           permission to use project" error)
+# Grant it two roles. Both are required:
+#   1. earthengine.viewer: read EE data and run computations
+#   2. serviceusage.serviceUsageConsumer: permission to call the project's
+#                                         APIs (without this, auth succeeds
+#                                         but every Earth Engine call is
+#                                         rejected with a "does not have
+#                                         permission to use project" error)
 gcloud projects add-iam-policy-binding my-openh2o \
   --member="serviceAccount:openh2o-gee@my-openh2o.iam.gserviceaccount.com" \
   --role="roles/earthengine.viewer"
@@ -140,7 +139,9 @@ a permission error, wait and run it again.
 Copy `gee-key.json` to the server, into the `secrets/` folder of the OpenH2O
 installation (create the folder if it is not there). Inside the web container,
 OpenH2O reads the file as `/run/secrets/gee-key.json`. **The key file works like a
-password. Never commit it to git.** Git already ignores the `secrets/` folder.
+password. Never commit it to git.** Git already ignores the `secrets/` folder. On an
+installation without Docker, set `GEE_SERVICE_ACCOUNT_KEY_FILE` to the key file's full
+path on the server.
 
 In the `.env` file in the same installation folder, set these four values:
 
@@ -157,8 +158,8 @@ Restart the web container to load the new values:
 docker compose up -d --build web
 ```
 
-Then run the test command below. It needs parcels already loaded in OpenH2O. It
-signs in to Google without a browser and prints ET for five parcels:
+Then run the test command below. It needs use areas already loaded in OpenH2O. It
+signs in to Google without a browser and prints ET for five use areas:
 
 ```bash
 docker compose exec web python manage.py prove_gee_auth --limit 5
@@ -169,7 +170,7 @@ The command does not read `OPENET_MODE`. Once the tier is on, `sync_openet_parce
 prints `OPENET_MODE=gee -> GEEOpenETAdapter` at the start of its first line. To go back
 to the default field list, set `OPENET_MODE=fields` and restart the web container.
 
-### 5. Get ET for every parcel
+### 5. Get ET for every use area
 
 On the Earth Engine tier, `--start-date` and `--end-date` are optional for
 `sync_openet_parcels`. Without them, the command asks for every month from the first day
