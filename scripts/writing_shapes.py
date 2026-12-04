@@ -170,7 +170,7 @@ CALIFORNIA_NAMES: tuple = (
     (r"California.s SDWIS4 file", "the lab file layout is California's Division of Drinking Water's (2026-10-14)"),
     (r"California.s Groundwater Ambient Monitoring and Assessment Program", "GAMA spelled out, a State Water Board program"),
     (r"California Well Completion Report", "the WCR is the California Department of Water Resources' well log"),
-    (r"California diverters register with the State Water Board", "23 CCR 934(b)(3) binds diverters under California's water rights"),
+    (r"California's measurement rule", "23 CCR 934(b)(3), the State Water Board's rule for diverters under California's water rights"),
     (r"licensed appropriative right in California", "Licensed is a status of a California post-1914 right"),
     (r"California's rights list", "the State Water Board's eWRIMS list, whose column names the form quotes"),
     (r"California's eWRIMS", "eWRIMS is the State Water Board's database"),

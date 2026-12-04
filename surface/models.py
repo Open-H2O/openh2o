@@ -613,7 +613,7 @@ class MeasuringDevice(models.Model):
     """A measuring or recording device under 23 CCR 934(b)(3).
 
     Current section 934(b)(3) governs Water Year 2027 onward (October 1,
-    2026); the Water Year 2026 rules (23 CCR 939.1 to 939.6) are not modelled on this table. Never
+    2026); the 2016 rule (now 23 CCR 939.2 to 939.6) is not modelled on this table. Never
     a subclass of ``measurements.Meter``: that table is the well's meter
     registry, and a diversion device is a different regulatory object with
     different fields; merging them would put 934(b) columns on every well
@@ -891,7 +891,8 @@ class DiversionRecord(CorrectableRecord):
 
     #: The first month the 2026 rewrite (23 CCR 931 to 939) governs -- Water Year
     #: 2027 opens October 1, 2026. Every earlier month is still Water Year
-    #: 2026 or before, governed by the Water Year 2026 sections (23 CCR 939.1 to 939.6).
+    #: 2026 or before, governed by the 2016 rule (now 23 CCR 939.2 to 939.6; in Water Year
+    #: 2026 a diverter may follow 931 to 939 instead, 939.1(b)).
     _REWRITE_STARTS = date(2026, 10, 1)
 
     @property
@@ -902,14 +903,14 @@ class DiversionRecord(CorrectableRecord):
         carrying multi-year history needs the rule version attached to the
         record so an old compliance state is never re-evaluated under the
         wrong test (research file 05, section on accuracy semantics). The
-        2016 rule (now 23 CCR 939.1 to 939.6) governs Water Year 2026 and earlier; the 2026
+        2016 rule (now 23 CCR 939.2 to 939.6) governs Water Year 2026 and earlier; the 2026
         rewrite (23 CCR 931 to 939) governs from Water Year 2027, October 1, 2026.
         """
         if self.month is None:
             return ""
         if self.month >= self._REWRITE_STARTS:
             return "2026 rewrite (23 CCR 931 to 939)"
-        return "2016 rule (23 CCR 939.1 to 939.6)"
+        return "2016 rule (now 23 CCR 939.2 to 939.6)"
 
     def consumed_acre_feet(self):
         """The consumed magnitude of this diversion: abs(volume) − returned.

@@ -2,8 +2,8 @@
 """
 146-03 Task 1: the measuring device registry on the point of diversion.
 
-23 CCR 934(b)(3) governs Water Year 2027 onward (October 1, 2026); the Water
-Year 2026 rules (23 CCR 939.1 to 939.6) are not modelled here. Three doors proven here, each RED
+23 CCR 934(b)(3) governs Water Year 2027 onward (October 1, 2026); the 2016
+rule (now 23 CCR 939.2 to 939.6) is not modelled here. Three doors proven here, each RED
 against the unfixed tree (the exact quotes live in 146-03-EVIDENCE.md):
 
   1. `/surface/diversion/<pk>/device/add/` creates a MeasuringDevice with two

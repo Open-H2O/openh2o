@@ -4,7 +4,7 @@
 the rule version derived from the month.
 
 23 CCR 934(b)(3) is the device vocabulary; 931(s) and 931(j)(3) are the three
-data states (raw, provisional, non-provisional); the 2016 rule (now 23 CCR 939.1 to 939.6)
+data states (raw, provisional, non-provisional); the 2016 rule (now 23 CCR 939.2 to 939.6)
 governs Water Year 2026 and earlier, the 2026 rewrite (23 CCR 931 to 939) governs
 from Water Year 2027, October 1, 2026. Four doors proven here, each RED
 against the unfixed tree (the exact quotes live in 146-03-EVIDENCE.md):
@@ -56,7 +56,7 @@ def auth_client(db):
 
 def test_rule_version_2016_rule_before_water_year_2027():
     record = DiversionRecordFactory(month=date(2026, 9, 1))
-    assert record.rule_version == "2016 rule (23 CCR 939.1 to 939.6)"
+    assert record.rule_version == "2016 rule (now 23 CCR 939.2 to 939.6)"
 
 
 def test_rule_version_2026_rewrite_from_water_year_2027():

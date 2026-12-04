@@ -224,7 +224,7 @@ class TestThePanelRefreshes:
 # -- one name for capacity, and the values of well type -----------------------
 
 
-CAPACITY_DEFINITION = "The volume the site holds per fill. OpenH2O does not use it in any calculation."
+CAPACITY_DEFINITION = "The volume the site holds per fill, as entered. No calculation in OpenH2O uses it."
 
 
 class TestCapacityHasOneNameAndADefinition:

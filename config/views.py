@@ -151,8 +151,9 @@ SETTINGS_SENTENCES = {
         "the rain method and the lowest remainder."
     ),
     "core:users_list": (
-        "Users adds the people who can sign in and changes a person's role, "
-        "email address or status, or sets a temporary password."
+        "Users lists who can sign in and each person's role. It adds people, "
+        "changes a person's role, email address or status, and sets a "
+        "temporary password."
     ),
     "health:dashboard": (
         "Site Health shows the latest result of each of OpenH2O's checks on "
@@ -175,11 +176,11 @@ def _delivery_settings_sentence():
         return (
             "Delivery Settings determine how OpenH2O counts surface deliveries "
             "and canal seepage, and what happens to a zone's unused allocation "
-            "at year-end."
+            "at the end of the water year."
         )
     return (
         "Delivery Settings determine what happens to a zone's unused allocation "
-        "at year-end."
+        "at the end of the water year."
     )
 
 
@@ -715,7 +716,7 @@ def glossary(request):
         "Analyte": "OpenH2O's record of one substance a lab result measures, with its name and, when known, its four-digit analyte code from the State Water Board's Division of Drinking Water (DDW). OpenH2O adds a record for each new analyte it finds in an imported lab file.",
         "As of": "A date chosen in the As of box on account pages, use area pages or the Use Ledger. The page shows the records and figures as they were at the end of that day. Account, zone, well and canal names, settings and map shapes stay as they are today.",
         "CalWATRS": "California Water Accounting, Tracking, and Reporting System, the State Water Board's system for reporting surface water diversions. OpenH2O does not submit reports to the state.",
-        "Capacity per fill": "The volume the site holds per fill. OpenH2O does not use it in any calculation. OpenH2O stores it in acre-feet on the recharge site's record and shows it as Capacity per fill (AF).",
+        "Capacity per fill": "The volume the site holds per fill, as entered. No calculation in OpenH2O uses it. OpenH2O stores it in acre-feet on the recharge site's record and shows it as Capacity per fill (AF).",
         "CDEC": "California Data Exchange Center, where the California Department of Water Resources publishes real-time station readings.",
         "CFS": "The unit OpenH2O uses for rates: the maximum rate on a point of diversion and on a water right, and the maximum flow rate on a monthly diversion record.",
         "CIMIS": "California Irrigation Management Information System, the California Department of Water Resources' network of agricultural weather stations.",

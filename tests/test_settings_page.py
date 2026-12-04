@@ -38,14 +38,15 @@ ROWS = [
         "Delivery Settings",
         "/accounting/delivery-settings/",
         "Delivery Settings determine how OpenH2O counts surface deliveries and "
-        "canal seepage, and what happens to a zone's unused allocation at "
-        "year-end.",
+        "canal seepage, and what happens to a zone's unused allocation at the "
+        "end of the water year.",
     ),
     (
         "Users",
         "/users/",
-        "Users adds the people who can sign in and changes a person's role, "
-        "email address or status, or sets a temporary password.",
+        "Users lists who can sign in and each person's role. It adds people, "
+        "changes a person's role, email address or status, and sets a "
+        "temporary password.",
     ),
     (
         "Site Health",
