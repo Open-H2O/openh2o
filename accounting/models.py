@@ -998,7 +998,7 @@ class PeriodStatementRow(models.Model):
     value = models.DecimalField(
         "amount (AF)", max_digits=12, decimal_places=4, null=True, blank=True
     )
-    method = models.CharField("calculation method used", max_length=260, blank=True)
+    method = models.CharField("calculation plan used", max_length=260, blank=True)
     detail = models.CharField("description", max_length=300, blank=True)
 
     class Meta:
