@@ -2,13 +2,13 @@
 
 # Data Standards & Interoperability
 
-This guide is for anyone who exchanges water data between OpenH2O and another
-system. OpenH2O keeps one list of the kinds of measurement it handles, such as
-stream discharge or depth to groundwater. The list has eighteen kinds of measurement,
-and each has a UCUM unit. Of the eighteen, eleven also have an EPA WQX characteristic name and nine
-a USGS parameter code. Each outside data source's own parameter codes are mapped
-onto the same list, so a stream flow from USGS and a stream flow from CDEC are
-recorded as the same kind of measurement.
+This guide is for anyone who exchanges water data between OpenH2O and another system.
+OpenH2O keeps one list of the kinds of measurement it handles, such as stream discharge
+or depth to groundwater. The list has eighteen kinds of measurement, and each has a UCUM
+unit. Of the eighteen, eleven also have an EPA WQX characteristic name and nine a USGS
+parameter code. Each outside data source's own parameter codes are mapped onto the same
+list, so a stream flow from USGS and a stream flow from CDEC are recorded as the same
+kind of measurement.
 
 The mapping is also published in this folder as [crosswalk.csv](crosswalk.csv). To
 write the same file from a running site, run
@@ -82,11 +82,11 @@ A USGS reading is also marked as a daily high, low or average. The mapping goes 
 code alone, so the daily high, low and average of water temperature all map to
 `water_temperature`.
 
-OpenET's evapotranspiration (ET)
-and GRIDMET's precipitation are not in this table. OpenH2O stores ET and precipitation
-as inputs to the monthly water balance and does not map them to the list. With the
-default `OPENET_MODE`, OpenH2O stores ET and precipitation for each OpenET field and
-records each use area's monthly crop ET from those fields.
+OpenET's evapotranspiration (ET) and GRIDMET's precipitation are not in this table.
+OpenH2O stores ET and precipitation as inputs to the monthly water balance and does not
+map them to the list. With the default `OPENET_MODE`, OpenH2O stores ET and
+precipitation for each OpenET field and records each use area's monthly crop ET from
+those fields.
 
 ### For developers
 
@@ -113,6 +113,8 @@ characteristic name and UCUM unit.
 
 The quality flags are defined in `measurements/models.py` (`QUALITY_CHOICES`), and
 the vertical datum in `wells/models.py`.
+
+---
 
 ## 4. Drinking-water lab limits
 

@@ -22,9 +22,9 @@ Commands run inside the `web` container, which cannot see the files on your comp
 Copy the file into the container with `docker compose cp` first, then give the command
 the `/tmp/` path that the copy created. Every command example in this guide that reads a
 file copies it to `/tmp/` first. For a shapefile, copy all of its files and give the
-command the path of the `.shp` file. Before you give a shapefile
-to `import_boundary` or `import_infrastructure`, zip its files together. An import
-screen uploads the file from your browser, so you do not need to copy it.
+command the path of the `.shp` file. Before you give a shapefile to `import_boundary` or
+`import_infrastructure`, zip its files together. An import screen uploads the file from
+your browser, so you do not need to copy it.
 
 A zipped shapefile must hold only one shapefile. When a zip holds several, OpenH2O
 rejects it and names the first ten and how many more there are; zip the one you want on
@@ -104,21 +104,20 @@ its number, so the import skips it.
 
 ### Use areas: the Import use areas screen, or `import_parcels`
 
-Load the use areas before the accounts, wells and ledger entries. The Setup Wizard
-can also download use areas from the California Department of Water Resources' (DWR)
-parcel map (section 4). The Import
-use areas button on the Use Areas page opens the screen (`/parcels/import/`). The
-screen reads a zipped shapefile, a KML file or a GeoJSON file of up to 25 MB, such as
-a county parcel file or a Google Earth file of field outlines. OpenH2O proposes a
-column for the parcel number, you can choose one for the owner, and the screen shows
-the first five values beside each. The preview counts the new use areas and their
-acres, and the ones Import skips: parcel numbers already on file, which it never
-changes, and outlines outside the site's boundary. It also counts the features it
-leaves out: those without a readable outline or a parcel number, or with a parcel
-number over 50 characters. A parcel counts as inside the boundary when a point within
-its outline lies inside it. Outlines that share a parcel number become one use area.
-For a Google Earth file whose outlines carry only names, choose the Name column: each
-name becomes the use area's number.
+Load the use areas before the accounts, wells and ledger entries. The Setup Wizard can
+also download use areas from the California Department of Water Resources' (DWR) parcel
+map (section 4). The Import use areas button on the Use Areas page opens the screen
+(`/parcels/import/`). The screen reads a zipped shapefile, a KML file or a GeoJSON file
+of up to 25 MB, such as a county parcel file or a Google Earth file of field outlines.
+OpenH2O proposes a column for the parcel number, you can choose one for the owner, and
+the screen shows the first five values beside each. The preview counts the new use areas
+and their acres, and the ones Import skips: parcel numbers already on file, which it
+never changes, and outlines outside the site's boundary. It also counts the features it
+leaves out: those without a readable outline or a parcel number, or with a parcel number
+over 50 characters. A parcel counts as inside the boundary when a point within its
+outline lies inside it. Outlines that share a parcel number become one use area. For a
+Google Earth file whose outlines carry only names, choose the Name column: each name
+becomes the use area's number.
 
 The `import_parcels` command reads the same zip, KML, GeoJSON and JSON files. It also
 reads an unzipped shapefile. `import_parcels` differs from the Import use areas screen
