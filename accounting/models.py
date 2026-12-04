@@ -311,7 +311,7 @@ class CalculationPlan(models.Model):
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        help_text="OpenH2O does not use this field.",
+        help_text="OpenH2O does not use it.",
     )
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
