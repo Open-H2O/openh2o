@@ -10,7 +10,7 @@
   <nav class="breadcrumb" aria-label="Breadcrumb">
     <a href="{% url 'getting_started' %}">Help</a>
     <span class="breadcrumb-separator">/</span>
-    <span class="breadcrumb-current">Allocations &amp; Ceilings</span>
+    <span class="breadcrumb-current">Allocations &amp; ceilings</span>
   </nav>
   <p class="page-description">This page explains how OpenH2O divides a zone&rsquo;s groundwater ceiling among its accounts and what counts against each account&rsquo;s allocation.</p>
 </div>
@@ -129,7 +129,11 @@
           </tr>{% endif %}
           <tr>
             <td class="col-name">Carry-over</td>
-            <td>OpenH2O carries each zone&rsquo;s and each account&rsquo;s remaining groundwater allocation into the next year when someone runs the rollover_allocations command for a closed water year. The amount carried may be a surplus or a debt. A zone set to let a surplus expire carries only a debt. Surface water is not carried forward. OpenH2O does not write the carry-over while a month of the water year is waiting for OpenET. The --anyway option writes it anyway. The waiting month is then left out of the figures.</td>
+            <td>OpenH2O carries each zone&rsquo;s and each account&rsquo;s remaining groundwater allocation into the next year when someone runs the rollover_allocations command for a closed water year. The amount carried may be a surplus or a debt. A zone set to let a surplus expire carries only a debt. Surface water is not carried forward.</td>
+          </tr>
+          <tr>
+            <td class="col-name">Carry-over with a month waiting for OpenET</td>
+            <td>OpenH2O does not write the carry-over while a month of the water year is waiting for OpenET. The --anyway option writes it anyway. The waiting month is then left out of the figures.</td>
           </tr>
           <tr>
             <td class="col-name">A zone with no ceiling</td>
@@ -152,7 +156,7 @@
         <p class="text-secondary text-sm">This page explains each setting that changes a figure.</p>
       </a>{% endif %}
       {% explainer_available 'methods' as show_methods %}{% if show_methods %}<a href="{% url 'methods' %}" class="card-raised card-link">
-        <div class="concept-panel-title" style="justify-content: space-between;"><span>Methods Behind the Numbers</span><span class="text-accent">&rarr;</span></div>
+        <div class="concept-panel-title" style="justify-content: space-between;"><span>Methods behind the numbers</span><span class="text-accent">&rarr;</span></div>
         <p class="text-secondary text-sm">This page explains how OpenH2O calculates each month&rsquo;s figures for a use area.</p>
       </a>{% endif %}
     </div>

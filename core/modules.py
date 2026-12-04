@@ -1384,7 +1384,7 @@ FIXED_NAV_ENTRIES: tuple = (
         section=SECTION_SETTINGS, order=0, active_match="/settings/",
     ),
     NavEntry(
-        url_name="getting_started", label="Getting Started", icon="",
+        url_name="getting_started", label="Getting started", icon="",
         section=SECTION_HELP, order=10, active_match="/help/getting-started/",
     ),
     NavEntry(

@@ -313,7 +313,7 @@ class TestSubtractionPartialWordsOnlyVariant:
         html = render_to_string(
             "help/partials/_the_subtraction.html", {"example": None}
         )
-        assert "arithmetic in words" in html
+        assert '<ol class="concept-list' in html
         assert "<table" not in html
         assert "Groundwater extracted" not in html
 

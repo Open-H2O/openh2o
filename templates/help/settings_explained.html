@@ -103,7 +103,13 @@
           </tr>
           <tr>
             <td class="col-name">Canal seepage</td>
-            <td>Whether a water account is credited with a canal&rsquo;s seepage. Not credited to anyone; shared by acre among the use areas the canal serves, less the share left in the basin; or credited to the canal&rsquo;s owner only, less the share left in the basin. OpenH2O records the seepage in the basin&rsquo;s water budget under every choice. The owner is the water account named on the canal&rsquo;s point of diversion page.</td>
+            <td>Whether a water account is credited with a canal&rsquo;s seepage:
+              <ul class="concept-list">
+                <li>Not credited to anyone</li>
+                <li>Shared by acre among the use areas the canal serves, less the share left in the basin</li>
+                <li>Credited to the canal&rsquo;s owner only, less the share left in the basin. The owner is the water account named on the canal&rsquo;s point of diversion page.</li>
+              </ul>
+              OpenH2O records the seepage in the basin&rsquo;s water budget under every choice.</td>
             <td>Not credited to anyone</td>
           </tr>
           <tr>
@@ -150,7 +156,16 @@
         <tbody>
           <tr>
             <td class="col-name">Access control</td>
-            <td>Whether only an administrator can change Methodology Settings and Delivery Settings, open the Setup Wizard, finalize a water year, correct or void a record in a finalized water year, choose a zone&rsquo;s year-end handling and manage users. People also cannot create their own accounts while access control is on. Anyone who is signed in except a viewer can do those things while it is off.</td>
+            <td>Whether only an administrator can:
+              <ul class="concept-list">
+                <li>change Methodology Settings and Delivery Settings</li>
+                <li>open the Setup Wizard</li>
+                <li>finalize a water year</li>
+                <li>correct or void a record in a finalized water year</li>
+                <li>choose a zone&rsquo;s year-end handling</li>
+                <li>manage users</li>
+              </ul>
+              People also cannot create their own accounts while access control is on. Anyone who is signed in except a viewer can do those things while it is off.</td>
             <td>On</td>
           </tr>
         </tbody>
@@ -194,7 +209,7 @@
     <h2 class="section-header">Where to go next</h2>
     <div class="card-grid card-grid--fit mt-md">
       {% if show_methods %}<a href="{% url 'methods' %}" class="card-raised card-link">
-        <div class="concept-panel-title" style="justify-content: space-between;"><span>Methods Behind the Numbers</span><span class="text-accent">&rarr;</span></div>
+        <div class="concept-panel-title" style="justify-content: space-between;"><span>Methods behind the numbers</span><span class="text-accent">&rarr;</span></div>
         <p class="text-secondary text-sm">This page explains how OpenH2O calculates each month&rsquo;s figures for a use area.</p>
       </a>{% endif %}
       {% if 'accounting' in enabled_modules %}<a href="{{ methodology_url }}" class="card-raised card-link">
@@ -203,7 +218,7 @@
       </a>
       <a href="{{ delivery_url }}" class="card-raised card-link">
         <div class="concept-panel-title" style="justify-content: space-between;"><span>Delivery Settings</span><span class="text-accent">&rarr;</span></div>
-        <p class="text-secondary text-sm">This page holds the default irrigation efficiency, the treatment of surface water in excess of ETAW, the treatment of canal seepage, the share left in the basin, the year-end choice, the month the water year starts in, the reporting year and record addresses.</p>
+        <p class="text-secondary text-sm">This page holds the settings in the table above.</p>
       </a>{% endif %}
     </div>
   </div>

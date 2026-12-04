@@ -230,7 +230,7 @@ class TestRenderedPages:
         assert reverse("drinking:onboard") in body
         assert STEP_CARD.findall(body) == [
             ("1", "Add your water system"),
-            ("2", "Create management zones"),
+            ("2", "Create zones"),
         ]
 
     def test_the_pwsid_card_is_gone_when_drinking_is_off(
@@ -252,7 +252,7 @@ class TestRenderedPages:
 
         numbered = STEP_CARD.findall(body)
         assert [int(n) for n, _ in numbered] == list(range(1, len(numbered) + 1))
-        assert numbered[0] == ("1", "Create management zones")
+        assert numbered[0] == ("1", "Create zones")
 
     def test_the_drinking_wizard_row_names_only_what_it_brings_in(
         self, admin_client, settings

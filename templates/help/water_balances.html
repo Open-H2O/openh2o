@@ -10,7 +10,7 @@
   <nav class="breadcrumb" aria-label="Breadcrumb">
     <a href="{% url 'getting_started' %}">Help</a>
     <span class="breadcrumb-separator">/</span>
-    <span class="breadcrumb-current">How Water Balances Work</span>
+    <span class="breadcrumb-current">How water balances work</span>
   </nav>
   <p class="page-description">This page explains how OpenH2O calculates each use area&rsquo;s water balance for a month.</p>
 </div>
@@ -96,7 +96,7 @@
         </tbody>
       </table>
     </div>
-    <p class="text-secondary text-sm">A use area with a well and no meter reading balances to zero when it did not receive surface water. Its balance is the part of the delivery that OpenH2O does not count toward ETAW when it did receive surface water. A negative balance means the uses were more than the supplies on record.</p>
+    <p class="text-secondary text-sm">A use area with a well and no meter reading balances to zero in a month without surface water. In a month with surface water, its balance is the part of the delivery that OpenH2O does not count toward ETAW. A negative balance means the uses were more than the supplies on record.</p>
   </div>
 
   <div class="card-raised">
@@ -112,7 +112,15 @@
         <tbody>
           <tr>
             <td class="col-name">A headgate total</td>
-            <td>OpenH2O records each headgate&rsquo;s delivery as one monthly total: the water taken less any water returned to the stream. It subtracts the canal&rsquo;s losses and any delivery recorded for an individual use area, then divides the remainder among the other use areas by the share entered for each use area, or by acreage where none is entered. A use area marked fallow that month does not receive a share. The remainder is not divided when a point of diversion does not serve a use area. OpenH2O shows it on the point of diversion&rsquo;s page as delivered to the named site the point feeds or as Not delivered to a use area. OpenH2O does not credit it to anyone. A headgate set to divide by crop ET divides the remainder in proportion to each use area&rsquo;s ETAW, up to what each use area can use.</td>
+            <td>OpenH2O records each headgate&rsquo;s delivery as one monthly total: the water taken less any water returned to the stream. It subtracts the canal&rsquo;s losses and any delivery recorded for an individual use area, then divides the remainder among the other use areas by the share entered for each use area, or by acreage where none is entered. A use area marked fallow that month does not receive a share.</td>
+          </tr>
+          <tr>
+            <td class="col-name">A headgate set to divide by crop ET</td>
+            <td>The remainder is divided in proportion to each use area&rsquo;s ETAW, up to what each use area can use.</td>
+          </tr>
+          <tr>
+            <td class="col-name">A point that does not serve a use area</td>
+            <td>The remainder is not divided. OpenH2O shows it on the point of diversion&rsquo;s page as delivered to the named site the point feeds or as Not delivered to a use area. OpenH2O does not credit it to anyone.</td>
           </tr>
           <tr>
             <td class="col-name">A use area's own record</td>
@@ -126,6 +134,7 @@
       </table>
     </div>
     <div class="help-table-notes mt-md">
+      <p class="text-secondary text-sm">The supply lines on the dashboard and on account, use area and zone pages are labeled Metered, Estimated or Unknown.</p>
       <p class="text-secondary text-sm">Metered is a meter reading, or water from a diversion record whose method is a measuring device or methodology. Estimated is groundwater OpenH2O calculated from crop ET, or water from a record whose method is an estimate. Unknown is everything else, such as a delivery entered on the Use Ledger, or a record whose method is not stated.</p>
       <p class="text-secondary text-sm">A downloaded ledger file names each calculated row's calculation plan and settings in its last column.</p>
     </div>
@@ -146,10 +155,9 @@
       </a>{% endif %}
       <a href="{% url 'glossary' %}" class="card-raised card-link">
         <div class="concept-panel-title" style="justify-content: space-between;"><span>Glossary</span><span class="text-accent">&rarr;</span></div>
-        <p class="text-secondary text-sm">This page explains the words used on these screens.</p>
       </a>
       {% explainer_available "methods" as show_methods %}{% if show_methods %}<a href="{% url 'methods' %}" class="card-raised card-link">
-        <div class="concept-panel-title" style="justify-content: space-between;"><span>Methods Behind the Numbers</span><span class="text-accent">&rarr;</span></div>
+        <div class="concept-panel-title" style="justify-content: space-between;"><span>Methods behind the numbers</span><span class="text-accent">&rarr;</span></div>
         <p class="text-secondary text-sm">This page shows each step of the calculation and the setting that changes it.</p>
       </a>{% endif %}
       {% explainer_available "settings_explained" as show_settings %}{% if show_settings %}<a href="{% url 'settings_explained' %}" class="card-raised card-link">

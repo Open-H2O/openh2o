@@ -10,7 +10,7 @@
   <nav class="breadcrumb" aria-label="Breadcrumb">
     <a href="{% url 'getting_started' %}">Help</a>
     <span class="breadcrumb-separator">/</span>
-    <span class="breadcrumb-current">Methods Behind the Numbers</span>
+    <span class="breadcrumb-current">Methods behind the numbers</span>
   </nav>
   <p class="page-description">This page explains how OpenH2O calculates each month&rsquo;s figures for a use area.</p>
 </div>
@@ -63,7 +63,7 @@
           </tr>
           <tr>
             <td class="col-name">The effective precipitation formula</td>
-            <td>The USDA-SCS method works in millimeters. P is the month&rsquo;s precipitation. ET is the month&rsquo;s OpenET crop ET, even in a fallow month. D is the soil storage in inches, 3.0 unless the setting is changed. OpenH2O first computes a storage factor, SF = 0.531747 + 0.295164 &times; D &minus; 0.057697 &times; D&sup2; + 0.003804 &times; D&sup3;. Effective precipitation is SF &times; (1.25 &times; P<sup>0.824</sup> &minus; 2.93) &times; 10<sup>(0.000955 &times; ET)</sup>, with P<sup>0.824</sup> taken as 0 when P is 0. OpenH2O keeps the result between 0 and the smaller of P and ET. The formula is evaluated in ordinary binary floating point.</td>
+            <td>The USDA-SCS method works in millimeters. P is the month&rsquo;s precipitation. ET is the month&rsquo;s OpenET crop ET, even in a fallow month. D is the soil storage in inches, 3.0 unless the setting is changed. OpenH2O first computes a storage factor, SF = 0.531747 + 0.295164 &times; D &minus; 0.057697 &times; D&sup2; + 0.003804 &times; D&sup3;. Effective precipitation is SF &times; (1.25 &times; P<sup>0.824</sup> &minus; 2.93) &times; 10<sup>(0.000955 &times; ET)</sup>, with P<sup>0.824</sup> taken as 0 when P is 0. OpenH2O keeps the result between 0 and the smaller of P and ET.</td>
           </tr>
           <tr>
             <td class="col-name">Precipitation on OpenET fields</td>
@@ -91,11 +91,15 @@
           </tr>
           <tr>
             <td class="col-name">Rounding</td>
-            <td>OpenH2O stores acre-feet to four decimal places and rounds half to even: a figure exactly halfway between two values goes to the one whose last digit is even, so 2.50285 is stored as 2.5028. Pages that print two decimal places round half up, which changes only what is printed. The By month table on a use area&rsquo;s page rounds each column so its months add to the water year&rsquo;s figure. Each month is rounded down. The months closest to rounding up take the remaining hundredths.</td>
+            <td>OpenH2O stores acre-feet to four decimal places and rounds half to even: a figure exactly halfway between two values goes to the one whose last digit is even, so 2.50285 is stored as 2.5028. Pages that print two decimal places round half up, which changes only what is printed.</td>
           </tr>
           <tr>
-            <td class="col-name">The order of rounding on a run</td>
-            <td>Gross crop ET and effective precipitation are carried unrounded through the calculation. The canal water counted is rounded once, as the delivery times the use area&rsquo;s irrigation efficiency. OpenH2O sets the running figure after that step to 0 when canal water was counted and the figure is less than 0.0001 acre-feet from 0 on either side but not exactly 0. The figures stored for the month are then each rounded on their own: gross ET, effective precipitation, ETAW (the stored gross ET minus the stored effective precipitation), the final figure after the Lowest remainder step, the groundwater extraction (the stored final figure divided by irrigation efficiency), the pumped water not consumed (the extraction minus the stored final figure), surface water in excess of ETAW, and the unmet demand. The surface water stored for the month is the delivery times irrigation efficiency in full, even where it exceeds ETAW.</td>
+            <td class="col-name">The By month table</td>
+            <td>The By month table on a use area&rsquo;s page rounds each column so its months add to the water year&rsquo;s figure. Each month is rounded down. The months closest to rounding up take the remaining hundredths.</td>
+          </tr>
+          <tr>
+            <td class="col-name">The figures stored for a month</td>
+            <td>Each figure stored for the month is rounded on its own. ETAW is the stored crop ET minus the stored effective precipitation. The groundwater extraction is the stored ETAW met by groundwater divided by irrigation efficiency. The surface water stored for the month is the delivery times irrigation efficiency in full, even where it exceeds ETAW.</td>
           </tr>
           <tr>
             <td class="col-name">A month with no delivery</td>
@@ -123,7 +127,7 @@
           </tr>
           <tr>
             <td class="col-name">Why OpenET revises a month</td>
-            <td>OpenET may revise a month&rsquo;s figure for about 120 days after the month ends. It may also release a new version that changes older months. It releases at most one new version a year.</td>
+            <td>OpenET may revise a month&rsquo;s figure for about 120 days after the month ends (OpenET&rsquo;s API FAQ, checked December 2026).</td>
           </tr>
           <tr>
             <td class="col-name">Provisional and Final</td>
@@ -135,7 +139,7 @@
           </tr>
           <tr>
             <td class="col-name">Accepting a newer figure</td>
-            <td>A person who can correct records may accept the newer figure on the month&rsquo;s calculation page. Acceptance takes a reason of 10 to 500 characters. OpenH2O replaces the recorded figure as a correction. The page keeps the earlier figure struck through with the day, the person and the reason. OpenH2O recalculates the month at once.</td>
+            <td>A person who can correct records may accept the newer figure on the month&rsquo;s calculation page. Acceptance takes a reason. OpenH2O replaces the recorded figure as a correction. The page keeps the earlier figure struck through with the day, the person and the reason. OpenH2O recalculates the month at once.</td>
           </tr>
           <tr>
             <td class="col-name">A finalized water year</td>
@@ -171,7 +175,19 @@
           </tr>
           <tr>
             <td class="col-name">Use areas&rsquo; own records</td>
-            <td>Next, OpenH2O subtracts the use areas&rsquo; own delivery records for the month from what is left after the canal&rsquo;s losses. A use area&rsquo;s own delivery record is a Use Ledger entry for that use area and month whose source type is Surface Diversion, entered on the Use Ledger or imported. An entry with any other source type is not an own delivery record whatever its water type. A use area does not take a share of the remainder in a month it has its own delivery record. The use area&rsquo;s delivery that month is the amount on its own records. OpenH2O splits a use area&rsquo;s record among the headgates that serve it in proportion to each headgate&rsquo;s total for the month when more than one headgate serves the use area. OpenH2O splits the record evenly among those headgates when their totals for the month add up to zero. A total entered as 0 counts toward that sum. OpenH2O does not divide any water at a headgate in a month when that headgate&rsquo;s parts of its use areas&rsquo; own records add up to more than what is left there after the canal&rsquo;s losses. The calculation&rsquo;s notes then name the difference.</td>
+            <td>Next, OpenH2O subtracts the use areas&rsquo; own delivery records for the month from what is left after the canal&rsquo;s losses. A use area does not take a share of the remainder in a month it has its own delivery record. The use area&rsquo;s delivery that month is the amount on its own records.</td>
+          </tr>
+          <tr>
+            <td class="col-name">A use area&rsquo;s own delivery record</td>
+            <td>A Use Ledger entry for that use area and month whose source type is Surface Diversion, entered on the Use Ledger or imported. An entry with any other source type is not an own delivery record whatever its water type.</td>
+          </tr>
+          <tr>
+            <td class="col-name">An own record and more than one headgate</td>
+            <td>A use area&rsquo;s record is split among the headgates that serve it in proportion to each headgate&rsquo;s total for the month. It is split evenly when their totals for the month add up to zero. A total entered as 0 counts toward that sum.</td>
+          </tr>
+          <tr>
+            <td class="col-name">Own records larger than a headgate&rsquo;s water</td>
+            <td>OpenH2O does not divide any water at a headgate in a month when that headgate&rsquo;s parts of its use areas&rsquo; own records add up to more than what is left there after the canal&rsquo;s losses. The calculation&rsquo;s notes then name the difference.</td>
           </tr>
           <tr>
             <td class="col-name">The division</td>
@@ -179,7 +195,11 @@
           </tr>
           <tr>
             <td class="col-name">The shares entered</td>
-            <td>OpenH2O divides by the shares entered when any use area&rsquo;s entered share differs from the default of 1.0. It divides by acreage when no use area&rsquo;s entered share differs from 1.0 and at least one use area has an acreage on record. A use area without an acreage on record is given 0 acre-feet when OpenH2O divides by acreage. OpenH2O divides evenly among the use areas when no entered share differs from 1.0 and no use area has an acreage on record. Each use area&rsquo;s weight is its share divided by the total of the shares, or its acreage divided by the total of the acreages. The weight is rounded to four decimal places. The rounding difference in the weights goes to the use area whose ID sorts last as text. Each use area&rsquo;s amount is the water times its rounded weight. The amount is rounded to four decimal places. The use area whose ID sorts last takes what is left so that the amounts add to the total exactly.</td>
+            <td>OpenH2O divides by the shares entered when any use area&rsquo;s entered share differs from the default of 1.0. It divides by acreage when no use area&rsquo;s entered share differs from 1.0 and at least one use area has an acreage on record. A use area without an acreage on record is given 0 acre-feet when OpenH2O divides by acreage. OpenH2O divides evenly among the use areas when no entered share differs from 1.0 and no use area has an acreage on record.</td>
+          </tr>
+          <tr>
+            <td class="col-name">The weights and their rounding</td>
+            <td>Each use area&rsquo;s weight is its share divided by the total of the shares, or its acreage divided by the total of the acreages. Each use area&rsquo;s amount is the water times its weight. Weights and amounts are rounded to four decimal places, and one use area takes the rounding difference so that the amounts add to the total exactly.</td>
           </tr>
           <tr>
             <td class="col-name">A use area marked fallow</td>
@@ -187,7 +207,15 @@
           </tr>
           <tr>
             <td class="col-name">Dividing by crop ET, in detail</td>
-            <td>Each use area&rsquo;s ceiling is its ETAW divided by its irrigation efficiency, rounded to four decimal places. Each use area receives its ceiling when the water covers every ceiling. OpenH2O divides all of the water in proportion to ETAW when the water does not cover every ceiling. It holds a use area at its ceiling when the use area&rsquo;s share would pass that ceiling. It divides what is left among the other use areas in proportion to ETAW. It repeats this holding and dividing until every use area is at or under its ceiling. Each share is then rounded to four decimal places and held at its ceiling. The rounding difference goes to the use area with the most room below its ceiling. It goes to the use area whose APN sorts last as text when two have equal room. It goes on to the next use area when the first cannot take all of it.</td>
+            <td>Each use area&rsquo;s ceiling is its ETAW divided by its irrigation efficiency, rounded to four decimal places. Each use area receives its ceiling when the water covers every ceiling.</td>
+          </tr>
+          <tr>
+            <td class="col-name">Water that does not cover every ceiling</td>
+            <td>OpenH2O divides all of the water in proportion to ETAW. It holds a use area at its ceiling when the use area&rsquo;s share would pass that ceiling, and divides what is left among the other use areas in proportion to ETAW. It repeats this until every use area is at or under its ceiling.</td>
+          </tr>
+          <tr>
+            <td class="col-name">Rounding a division by crop ET</td>
+            <td>Each share is rounded to four decimal places and held at its ceiling. The use area with the most room below its ceiling takes the rounding difference, and the next one takes what it cannot.</td>
           </tr>
           <tr>
             <td class="col-name">Water left over</td>
@@ -246,8 +274,8 @@
     <h2 class="section-header">Where to go next</h2>
     <div class="card-grid card-grid--fit mt-md">
       {% if show_water_balances %}<a href="{% url 'water_balances' %}" class="card-raised card-link">
-        <div class="concept-panel-title" style="justify-content: space-between;"><span>How Water Balances Work</span><span class="text-accent">&rarr;</span></div>
-        <p class="text-secondary text-sm">This page works through one use area&rsquo;s month with real figures.</p>
+        <div class="concept-panel-title" style="justify-content: space-between;"><span>How water balances work</span><span class="text-accent">&rarr;</span></div>
+        <p class="text-secondary text-sm">This page works through one use area&rsquo;s month with figures from this site.</p>
       </a>{% endif %}
       {% if show_settings %}<a href="{% url 'settings_explained' %}" class="card-raised card-link">
         <div class="concept-panel-title" style="justify-content: space-between;"><span>Settings explained</span><span class="text-accent">&rarr;</span></div>
@@ -255,7 +283,6 @@
       </a>{% endif %}
       <a href="{% url 'glossary' %}" class="card-raised card-link">
         <div class="concept-panel-title" style="justify-content: space-between;"><span>Glossary</span><span class="text-accent">&rarr;</span></div>
-        <p class="text-secondary text-sm">This page explains the words used on these screens.</p>
       </a>
     </div>
   </div>
