@@ -1388,7 +1388,7 @@ checked_at = "59b5fce9"
 
 [[section]]
 document = "docs/DATA-IMPORT.md"
-heading = "Zones and water accounts"
+heading = "5. Zones and water accounts"
 files = ["geography/zone_import.py", "geography/zone_assign.py", "geography/views_bulk.py", "geography/urls.py", "geography/management/commands/import_zones.py", "geography/management/commands/assign_zones.py", "accounting/account_import.py", "accounting/views/account_import.py", "accounting/urls.py", "accounting/management/commands/import_accounts.py"]
 labels = [
   { text = "Import zones", where = "templates/geography/zone_list.html" },

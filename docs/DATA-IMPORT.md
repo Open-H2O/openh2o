@@ -7,8 +7,7 @@ demonstration data gives you a complete sample site to explore. In the Setup Wiz
 you set the area your site covers. The wizard's Populate step downloads four kinds of
 record from public sources: basins, parcels, streams and monitoring stations. The
 file imports load the records you already have. Records are often kept as *CSV
-files*. A CSV file holds a table as plain text. Each row is one line of text with
-commas between its columns. Any spreadsheet program opens and saves this format.
+files*. A CSV file holds a table as plain text.
 
 Some imports are screens in the browser, and some are commands that you run on the
 server. Several are both. On an import screen you upload the file and check a
@@ -19,16 +18,11 @@ Every import command takes `--dry-run`. With it, the command checks the file and
 reports what it would do, and your records stay as they were. Run each command with
 `--dry-run` first.
 
-An import that skips rows already on the site does not skip a voided record: importing
-it again adds it as a new, active record. A voided use area is the exception: it keeps
-its number, so the import skips it.
-
 Commands run inside the `web` container, which cannot see the files on your computer.
 Copy the file into the container with `docker compose cp` first, then give the command
 the `/tmp/` path that the copy created. Every command example in this guide that reads a
-file copies it to `/tmp/` first. A *shapefile* is a map saved as several files that
-share one name and differ only in their endings, such as `.shp` and `.dbf`. Copy all of
-the files and give the command the path of the `.shp` file. Before you give a shapefile
+file copies it to `/tmp/` first. For a shapefile, copy all of its files and give the
+command the path of the `.shp` file. Before you give a shapefile
 to `import_boundary` or `import_infrastructure`, zip its files together. An import
 screen uploads the file from your browser, so you do not need to copy it.
 
@@ -76,8 +70,7 @@ demonstration data, or start with your own records. Choosing to start with your 
 records opens the wizard's first step, which offers four choices:
 
 1. Select a boundary already on the site.
-2. Upload a boundary file: a zipped shapefile, a KML file or a GeoJSON file. KML is the
-   map format Google Earth saves.
+2. Upload a boundary file: a zipped shapefile, a KML file or a GeoJSON file.
 3. Type an extent by hand.
 4. Start without a boundary.
 
@@ -98,17 +91,22 @@ docker compose exec web python manage.py import_boundary --file /tmp/boundary.ge
 
 ## 3. File imports
 
-Ten import screens take a file in two steps: the preview, then Import. OpenH2O keeps
+The import screens take a file in two steps: the preview, then Import. OpenH2O keeps
 the uploaded file on the server between the preview and Import, so a file can be up
 to 25 MB with any number of rows. Import runs in a background process, and the screen
 shows the result when it finishes. OpenH2O keeps an upload for a day; after that,
 upload the file again. OpenH2O deletes the stored file once Import finishes, whether
 or not it succeeds.
 
+An import that skips rows already on the site does not skip a voided record: importing
+it again adds it as a new, active record. A voided use area is the exception: it keeps
+its number, so the import skips it.
+
 ### Use areas: the Import use areas screen, or `import_parcels`
 
 Load the use areas before the accounts, wells and ledger entries. The Setup Wizard
-can also download use areas from DWR's California parcel map (section 4). The Import
+can also download use areas from the California Department of Water Resources' (DWR)
+parcel map (section 4). The Import
 use areas button on the Use Areas page opens the screen (`/parcels/import/`). The
 screen reads a zipped shapefile, a KML file or a GeoJSON file of up to 25 MB, such as
 a county parcel file or a Google Earth file of field outlines. OpenH2O proposes a
@@ -124,9 +122,12 @@ name becomes the use area's number.
 
 The `import_parcels` command reads the same zip, KML, GeoJSON and JSON files. It also
 reads an unzipped shapefile. `import_parcels` differs from the Import use areas screen
-in four ways: it imports parcels outside the boundary, it reads the parcel number from
-the `APN` column unless you name another column, it stops at an outline it cannot read,
-and it links each use area to its headgate from a headgate column:
+in four ways:
+
+- it imports parcels outside the boundary;
+- it reads the parcel number from the `APN` column unless you name another column;
+- it stops at an outline it cannot read;
+- it links each use area to its headgate from a headgate column.
 
 ```bash
 docker compose cp parcels.geojson web:/tmp/
@@ -172,15 +173,13 @@ docker compose exec web python manage.py import_wells /tmp/wells.csv --dry-run
 docker compose exec web python manage.py import_wells /tmp/wells.csv
 ```
 
-`import_wells` reads exactly these columns: `WELL_NAME`, `LATITUDE`, `LONGITUDE`, `WELL_REG_ID`, `wcr_number`, `owner_name`, `depth_ft`, `casing_diameter_in`, `capacity_gpm`, `year_pumping_began`, `well_type`.
-
 | Field | Column read | Flag for a different name | Notes |
 |---|---|---|---|
-| Well name | WELL_NAME | `--name-field` | |
+| Well name | `WELL_NAME` | `--name-field` | |
 | Latitude | `LATITUDE` | `--lat-field` | |
 | Longitude | `LONGITUDE` | `--lon-field` | |
 | Well registration ID | `WELL_REG_ID` | `--reg-id-field` | The organization's own number for the well. A row whose registration ID is already on the site is skipped. |
-| WCR number | `wcr_number` | none | The number of the well's Well Completion Report from the California Department of Water Resources. It is a separate field from the registration ID, even when a file carries the same value in both. |
+| WCR number | `wcr_number` | none | The number of the well's Well Completion Report (WCR) from DWR. It is a separate field from the registration ID, even when a file carries the same value in both. |
 | Owner name | `owner_name` | none | |
 | Depth (ft) | `depth_ft` | none | |
 | Casing diameter (in) | `casing_diameter_in` | none | |
@@ -240,8 +239,8 @@ docker compose exec web python manage.py import_infrastructure /tmp/points.csv -
 
 The Import water levels button on the Wells page and in each well's Measurement history
 opens the import screen (`/wells/water-levels/import/`). The screen reads a CSV file of
-up to 25 MB, such as the groundwater level data the Department of Water Resources (DWR)
-publishes from its SGMA Portal, or the organization's own spreadsheet. Each row is one
+up to 25 MB, such as the groundwater level data DWR publishes
+from its SGMA Portal, or the organization's own spreadsheet. Each row is one
 visit to a well: a depth to water in feet below land surface, or the reason the depth
 was not read.
 
@@ -306,10 +305,29 @@ the Surface Diversions page (`/surface/diversion/import/`) or with the
 `import_diversion_records` command. The file is a CSV file, and the screen takes up to
 25 MB. OpenH2O reads two layouts and tells them apart by their column headings:
 
-| Layout | Recognized by | How OpenH2O reads it |
-|---|---|---|
-| California's Water Use Reported export | The columns `APPL_ID`, `YEAR`, `MONTH`, `DIVERSION_TYPE` and `AMOUNT` | `AMOUNT` is in acre-feet. `YEAR` is the report year, and `MONTH` is the month number (1 is January, 10 is October). When the file has a `calendar_month` column (`YYYY-MM`), OpenH2O uses it. Otherwise the report-year setting described below decides the calendar year of each month. An `APPL_POD` column names the point of diversion. |
-| Your own book of deliveries | A point column (`point`, `local_name`, `headgate` or `name`) or a date column (`date` or `month`), and either a volume column (`volume`, `acre_feet` or `af`) or both `flow_cfs` and `hours` | `date` (the first of the month) or `month` gives the month. `acre_feet` and `af` are in acre-feet. A `volume` column needs a `unit` column that holds `af`, `gallons`, `ccf`, `mg` or `cfs_hours`. Without a volume column, OpenH2O converts `flow_cfs` and `hours` at 1.9835 acre-feet per cfs-day. The optional columns are `type` (direct, storage or use) and `returned`. |
+| Layout | Recognized by |
+|---|---|
+| California's Water Use Reported export | The columns `APPL_ID`, `YEAR`, `MONTH`, `DIVERSION_TYPE` and `AMOUNT` |
+| Your own book of deliveries | A point column (`point`, `local_name`, `headgate` or `name`) or a date column (`date` or `month`), and either a volume column (`volume`, `acre_feet` or `af`) or both `flow_cfs` and `hours` |
+
+**How OpenH2O reads a Water Use Reported export**
+
+- `AMOUNT` is in acre-feet.
+- `YEAR` is the report year, and `MONTH` is the month number (1 is January, 10 is
+  October).
+- When the file has a `calendar_month` column (`YYYY-MM`), OpenH2O uses it. Otherwise
+  the report-year setting decides the calendar year of each month.
+- An `APPL_POD` column names the point of diversion.
+
+**How OpenH2O reads a book of deliveries**
+
+- `date` (the first of the month) or `month` gives the month.
+- `acre_feet` and `af` are in acre-feet.
+- A `volume` column needs a `unit` column that holds `af`, `gallons`, `ccf`, `mg` or
+  `cfs_hours`.
+- Without a volume column, OpenH2O converts `flow_cfs` and `hours` at 1.9835 acre-feet
+  per cfs-day.
+- The optional columns are `type` (direct, storage or use) and `returned`.
 
 OpenH2O looks for each row's point of diversion in this order:
 
@@ -343,6 +361,7 @@ and the mapping step shows how many there are. The choices are:
 - import them as direct diversions.
 
 OpenH2O keeps your answer and offers it again the next time a file has `USE` rows.
+
 Files from before 2015 can hold `COMBINED` rows. OpenH2O refuses them, because
 direct diversion and storage need separate rows.
 
@@ -428,7 +447,16 @@ already on the site or of an earlier row in the file. OpenH2O rejects entries in
 finalized water year. To change an entry in a finalized year, an administrator corrects
 it on the ledger page.
 
-You create each water year on the Water Years page or with `create_water_year`. A water year starts on the first day of a month and ends on the last day of a month. Give each water year a name. OpenH2O files each imported entry under the water year that contains its date. An entry dated outside every water year on the site stays unfiled until someone creates a water year that covers its date. With the command, `--reporting-period` limits the import to one water year: give its name exactly as the Water Years page shows it. OpenH2O lists each row dated outside that year as an error and does not import it. The command reads a comma-separated file unless you pass another character with `--delimiter`.
+You create each water year on the Water Years page or with `create_water_year`. A water year starts on the first day of a month and ends on the last day of a month. Give each water year a name.
+
+OpenH2O files each imported entry under the water year that contains its date. An entry
+dated outside every water year on the site stays unfiled until someone creates a water
+year that covers its date.
+
+With the command, `--reporting-period` limits the import to one water year: give its
+name exactly as the Water Years page shows it. OpenH2O lists each row dated outside that
+year as an error and does not import it. The command reads a comma-separated file unless
+you pass another character with `--delimiter`.
 
 ```bash
 docker compose exec web python manage.py create_water_year --name "2024 Water Year" --start 2023-10-01 --end 2024-09-30
@@ -448,6 +476,7 @@ To import a lab results file, use the `import_lab_results` command or the import
 screen at `/drinking/import/`. The Import lab results button on the Sample Results page
 opens that screen. The file can be a .csv, .tab or .txt file. The screen takes a file of
 up to 25 MB. OpenH2O detects the separator in a .txt file.
+
 California's Division of Drinking Water publishes lab results in its Safe Drinking
 Water Information System (SDWIS) files. They are tab-separated files in zip archives,
 with one file for each span of years, so unzip the archive before you upload. The
@@ -462,14 +491,19 @@ docker compose exec web python manage.py import_lab_results /tmp/lab-results.tab
 
 OpenH2O recognizes the Division of Drinking Water's column headings, such as `PS Code`,
 `Sample Date`, `Analyte Code` and `Result`, and several headings that commercial labs
-use instead. OpenH2O imports a row when it has a PS Code, a sample date, an Analyte
-Name and a result. OpenH2O lists a row with an Analyte Code and no Analyte Name as an
-error. OpenH2O skips a row whose result is already on file and a row that repeats an
-earlier row of the same file. The preview counts the first as already on file and the
-second as repeated in this file. It lists any other row whose sample date falls
-in a finalized water year as an error. A row with a blank result is imported as a
-non-detect when its "Less than reporting level" column is marked and it gives a
-reporting level.
+use instead. A lab file from another state imports once its columns carry these
+headings. When a required column is missing, the preview names it. OpenH2O imports a row
+when it has a PS Code, a sample date, an Analyte Name and a result. OpenH2O lists a row
+with an Analyte Code and no Analyte Name as an error. OpenH2O skips a row whose result
+is already on file and a row that repeats an earlier row of the same file. The preview
+counts the first as already on file and the second as repeated in this file. It lists
+any other row whose sample date falls in a finalized water year as an error. A row
+counts as already on file or repeated only when the sample, the analyte, the result, the
+reporting level, the analysis date, the method and the laboratory all match. A second
+analysis of the same sample, such as a re-run at another reporting level or on another
+day, is a second result: OpenH2O keeps both and does not choose between them. A row with
+a blank result is imported as a non-detect when its "Less than reporting level" column
+is marked and it gives a reporting level.
 
 A PS Code is the code of a sampling point. For a California water system, OpenH2O
 builds each point's PS Code from the PWSID, the facility ID and the point number. For a
@@ -480,10 +514,11 @@ mistyped code would then add a monitoring location that does not exist. Add the
 sampling point first with `add_sampling_point` or with Add sampling points on the Water
 Systems page (Drinking water > Water Systems). Then import the file again.
 
-An analyte the site does not have yet is added from the file's Analyte Code and
-Analyte Name, and the preview says so. When the file carries MCL and DLR columns,
-OpenH2O stores those limits as the file reports them and does not compare a result
-with them.
+An analyte the site does not have yet is added from the file's Analyte Code and Analyte
+Name, and the preview says so. When the file carries MCL and DLR columns, OpenH2O stores
+those limits as the file reports them, in that row's units, with the file's name and the
+date of the import. The screens show the MCL from the lab's file beside each result and
+do not compare a result with either limit.
 
 ### Drinking water: production by month
 
@@ -493,11 +528,48 @@ Production page links to that screen. The file is a CSV file, and the screen tak
 25 MB. OpenH2O tells the first two kinds of file below apart by their column headings.
 For any other headings, you choose on the preview what each column holds.
 
-| Layout | Recognized by | How OpenH2O reads it |
-|---|---|---|
-| California's Electronic Annual Report (eAR) production export | The columns `PWSID`, `Year`, `Month`, `TypeCode` and `Quantity as in Units Reported` | Each row is one month of one type of water. `TypeCode` is one of `GW`, `SW`, `Purchased`, `Sold`, `Recycled`, `NonPotable` and `NonPotableSold`, and any other code is a row error. `Units of Measure As Reported` is `G`, `MG`, `AF`, `CCF` or blank. A blank unit is a row error until you choose a unit for blank rows in the mapping step. When the export repeats a month and type of water, OpenH2O keeps the first row and reports how many it skipped. A month and type of water already on file for named facilities is not saved from a file, because a file's figure is for the whole system; the preview lists it with the row errors. `PWSID` must match the water system on the site. |
-| A monthly log kept on Section 5 of the eAR template | A `Date/Month` column and at least one of the six source columns | `Date/Month` holds the twelve month names. OpenH2O skips any row whose `Date/Month` is not a full month name. The template's `Maximum Day`, `Annual Total` and `Percent Treated` rows are three such rows. Once you enter the report year, the preview names each skipped row. Each source has its own column: "Water Produced from Groundwater (Wells)", "...Surface Water", "Finished Water Purchased...", "Water Sold to Another PWS", "Non-potable..." and "Recycled". The "Total Amount of Potable Water" column is a total on the printed form, and OpenH2O does not read it. The log does not name the system, year or unit, so on the preview you enter the report year and choose one unit for the whole file. Gallons is the default. |
-| A monthly log with its own column headings | Any other column headings | On the preview you choose the column that holds the month. For each other column you choose the type of water it holds. The month can be written `2024-01`, `1/2024` or `January 2024`. A column of month names with no year also works. In that case you enter the report year. You choose one unit for the whole file. This kind of log has no default unit. The import takes one column for each type of water. When the log has a column for each well, add the wells together into one column first. |
+| Layout | Recognized by |
+|---|---|
+| California's Electronic Annual Report (eAR) production export | The columns `PWSID`, `Year`, `Month`, `TypeCode` and `Quantity as in Units Reported` |
+| A monthly log kept on Section 5 of the eAR template | A `Date/Month` column and at least one of the six source columns |
+| A monthly log with its own column headings | Any other column headings |
+
+**How OpenH2O reads an eAR production export**
+
+- Each row is one month of one type of water.
+- `TypeCode` is one of `GW`, `SW`, `Purchased`, `Sold`, `Recycled`, `NonPotable` and
+  `NonPotableSold`, and any other code is a row error.
+- `Units of Measure As Reported` is `G`, `MG`, `AF`, `CCF` or blank. A blank unit is a
+  row error until you choose a unit for blank rows in the mapping step.
+- When the export repeats a month and type of water, OpenH2O keeps the first row and
+  reports how many it skipped.
+- A month and type of water already on file for named facilities is not saved from a
+  file, because a file's figure is for the whole system; the preview lists it with the
+  row errors.
+- `PWSID` must match the water system on the site.
+
+**How OpenH2O reads a log on the eAR template**
+
+- `Date/Month` holds the twelve month names. OpenH2O skips any row whose `Date/Month` is
+  not a full month name. The template's `Maximum Day`, `Annual Total` and `Percent
+  Treated` rows are three such rows. Once you enter the report year, the preview names
+  each skipped row.
+- Each source has its own column: "Water Produced from Groundwater (Wells)", "...Surface
+  Water", "Finished Water Purchased...", "Water Sold to Another PWS", "Non-potable..."
+  and "Recycled".
+- The "Total Amount of Potable Water" column is a total on the printed form, and OpenH2O
+  does not read it.
+- The log does not name the system, year or unit, so on the preview you enter the report
+  year and choose one unit for the whole file. Gallons is the default.
+
+**How OpenH2O reads a log with its own column headings**
+
+On the preview you choose the column that holds the month. For each other column you
+choose the type of water it holds. The month can be written `2024-01`, `1/2024` or
+`January 2024`. A column of month names with no year also works. In that case you enter
+the report year. You choose one unit for the whole file. This kind of log has no default
+unit. The import takes one column for each type of water. When the log has a column for
+each well, add the wells together into one column first.
 
 When a file has a January figure and no other month of that type of water, OpenH2O
 marks the January figure as one figure for the whole year. This applies to the eAR
@@ -513,14 +585,13 @@ file's figure for that month and type of water. OpenH2O lists a month in a final
 water year as an error. To enter one month by hand, use Enter water produced, purchased
 or sold on the Production page.
 
-The import screen saves the figures to the site's water system. A site keeps the records
-of one water system. The command needs `--pwsid` only when someone has added a second
-system some other way, such as through the administration site. For a file in the eAR
-layout, `--unit-for-blank` sets the unit for rows with a blank unit. For a monthly log,
-`--operator-year` sets the report year and `--operator-unit` sets the unit. For a log
-with its own column headings, `--column` names what each column holds. `--operator-unit`
-sets the unit for the whole file. In these commands, replace `XX1234567` with your
-system's PWSID.
+The import screen saves the figures to the site's water system. The command needs
+`--pwsid` only on a site that holds a second system, which the administration site can
+add. For a file in the eAR layout, `--unit-for-blank` sets the unit for rows with a
+blank unit. For a monthly log, `--operator-year` sets the report year and
+`--operator-unit` sets the unit. For a log with its own column headings, `--column`
+names what each column holds. `--operator-unit` sets the unit for the whole file. In
+these commands, replace `XX1234567` with your system's PWSID.
 
 ```bash
 docker compose cp ear-2024-production.csv web:/tmp/
@@ -572,15 +643,15 @@ docker compose exec web python manage.py import_schedule /tmp/sample-schedule.cs
 
 ### From a boundary
 
-When a site has a boundary, `auto_populate` downloads four kinds of record for that
-area from public services: basins, parcels, streams and monitoring stations. The
-Setup Wizard's Populate page runs the same downloads.
+The basin and parcel downloads cover California only. When a site has a boundary,
+`auto_populate` downloads four kinds of record for that area from public services:
+basins, parcels, streams and monitoring stations. The Setup Wizard's Populate page runs
+the same downloads.
 
-The `parcels` step saves every parcel that overlaps the boundary and has a parcel
-number and an outline. `--parcel-list` limits the step to the parcels in your CSV
-file. OpenH2O reads the numbers from the column headed APN or Parcel number. Write
-each number as the whole APN, with or without its dashes. The basin and parcel
-downloads cover California only. In place of `My Basin`, give the boundary's name.
+The `parcels` step saves every parcel that overlaps the boundary and has a parcel number
+and an outline. `--parcel-list` limits the step to the parcels in your CSV file. OpenH2O
+reads the numbers from the column headed APN or Parcel number. Write each number as the
+whole APN, with or without its dashes. In place of `My Basin`, give the boundary's name.
 
 ```bash
 # Every parcel that overlaps the boundary
@@ -597,7 +668,15 @@ docker compose exec web python manage.py auto_populate --boundary "My Basin" --p
 | `basins` | The California Department of Water Resources' Bulletin 118 groundwater basins | One zone per subbasin |
 | `parcels` | The California Department of Water Resources' parcel map | A use area and its acreage for each Assessor Parcel Number (APN) |
 | `flowlines` | USGS 3DHP | Streams and canals |
-| `stations` | USGS; the California Data Exchange Center (CDEC); the Department of Water Resources' Water Data Library and SGMA Portal; and the California Irrigation Management Information System (CIMIS) and NOAA when their keys are set | Monitoring stations |
+| `stations` | USGS, CDEC, DWR, CIMIS and NOAA | Monitoring stations |
+
+The `stations` step reads from:
+
+- USGS;
+- the California Data Exchange Center (CDEC);
+- DWR's Water Data Library and SGMA Portal;
+- the California Irrigation Management Information System (CIMIS), when its key is set;
+- NOAA, when its key is set.
 
 To run some of the steps, list them with commas: `--steps basins,parcels`. If DWR's
 parcel map stops responding partway, run the same command again. If the stream
@@ -637,7 +716,7 @@ docker compose exec web python manage.py add_sampling_point --facility 010 --poi
 
 ---
 
-## Zones and water accounts
+## 5. Zones and water accounts
 
 To make zones from a map file, use Import zones on the Zones page (`/map/zones/import/`)
 or the `import_zones` command. To assign each use area to the zone of a chosen type that
@@ -649,9 +728,9 @@ with the name of each new account. Each new account takes the account type chose
 preview or given with `--account-type`.
 
 ```bash
-docker compose cp gsa-boundaries.geojson web:/tmp/
-docker compose exec web python manage.py import_zones /tmp/gsa-boundaries.geojson \
-  --name-column GSA_Name --zone-type management_area --dry-run
+docker compose cp management-areas.geojson web:/tmp/
+docker compose exec web python manage.py import_zones /tmp/management-areas.geojson \
+  --name-column NAME --zone-type management_area --dry-run
 docker compose exec web python manage.py assign_zones --zone-type management_area --dry-run
 docker compose cp accounts.csv web:/tmp/
 docker compose exec web python manage.py import_accounts /tmp/accounts.csv --account-type farm_unit --dry-run
@@ -659,7 +738,7 @@ docker compose exec web python manage.py import_accounts /tmp/accounts.csv --acc
 
 ---
 
-## What is entered by hand
+## 6. What is entered by hand
 
 These records have no file import and no public source. Each has its own page:
 
@@ -680,42 +759,31 @@ form.
 
 ---
 
-## A sensible order
+## 7. Order of imports
 
-1. Load the reference lists with `seed_data`. To explore the demonstration first, run
-   `load_demonstration`, and run `remove_demonstration` before the next step. Set the
-   organization's name with `set_organization` or at `/admin/` under Core > Site
-   configs.
-2. Open the Setup Wizard (`/setup/`), choose Start with your own records and set a
-   boundary. On Populate, keep the downloads you need and choose every parcel or only
-   those on your list. Then switch on the stations you want. Without a browser, load
-   the boundary with `import_boundary` and run `auto_populate`. Then run
+1. Load the reference lists with `seed_data`, and set the organization's name with
+   `set_organization` or at `/admin/` under Core > Site configs. To explore first, load
+   and remove [the demonstration data](#1-the-demonstration-data).
+2. Set a boundary and fill the site in from public sources in
+   [the Setup Wizard](#2-the-setup-wizard), or with `import_boundary` and
+   [`auto_populate`](#from-a-boundary). Then switch on the stations you want, or run
    `activate_stations`.
-3. If the Setup Wizard did not save your use areas, import them on the Import use
-   areas screen or with `import_parcels`. Then import your zones with Import zones or
-   `import_zones`. Assign the use areas to them with Assign use areas to zones or
-   `assign_zones`. If the file of use areas has a headgate column, run
-   `import_parcels` on that file after you import the points of diversion in step 5.
-4. Import your wells with `import_wells` or the Wells page's Import screen.
-   Then import the wells' water levels on the Import water levels screen.
-5. Import your water rights with `import_water_rights` or the Water Rights Import
-   screen. You can also add a right by hand on the Water Rights page. Next, import
-   points of diversion, storage ponds and recharge sites with `import_infrastructure` or
-   the Import screen. A point that names a water right needs that right on the site
-   first. Then run `import_parcels` again with the headgate column to link each use area
-   to its point.
-6. For a drinking-water system, add the system from its PWSID with `add_water_system` or
-   on the Add a water system page. Then add its sampling points with
-   `add_sampling_point` or with Add sampling points on the Water Systems page. Then
-   import lab results with `import_lab_results` or the import screen. Import production
-   with the `import_production` command or the import screen at
-   `/drinking/production/import/`.
-7. Import your water accounts with Import accounts on the Accounts page or
-   `import_accounts`.
-8. Set the water year's first month on the Delivery Settings page. Then create the
-   water years with `create_water_year` or on the Water Years page, and create
-   allocations on the Allocations page. Import ledger history with
-   `import_ledger_csv` or the Upload CSV page. Import diversion records with
-   `import_diversion_records` or the diversion import screen.
+3. Import [the use areas](#use-areas-the-import-use-areas-screen-or-import_parcels) the
+   wizard did not save, then [the zones](#5-zones-and-water-accounts), and assign the use
+   areas to them.
+4. Import [the wells](#wells-import_wells) and
+   [their water levels](#water-levels-the-import-water-levels-screen).
+5. Import [the water rights](#water-rights-the-water-rights-import-screen), then
+   [the points of diversion, storage ponds and recharge sites](#wells-points-of-diversion-storage-ponds-and-recharge-sites-the-import-screen).
+   Then run `import_parcels` again with the headgate column.
+6. For a drinking-water system, add
+   [the system and its sampling points](#from-a-pwsid-for-a-drinking-water-system), then
+   import [lab results](#drinking-water-lab-sample-results) and
+   [production](#drinking-water-production-by-month).
+7. Import [the water accounts](#5-zones-and-water-accounts).
+8. Set the water year's first month on the Delivery Settings page, and create the water
+   years and the allocations. Then import
+   [ledger history](#ledger-entries-import_ledger_csv-or-the-upload-csv-page) and
+   [diversion records](#diversion-records-the-diversion-import-screen-and-import_diversion_records).
 9. Connect the live data sources and set up the update schedule, as
    [DEPLOY.md](../DEPLOY.md) describes.

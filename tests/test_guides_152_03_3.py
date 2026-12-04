@@ -216,10 +216,11 @@ def test_row_90_the_old_two_layouts_sentence_is_gone_from_production():
 
 
 def test_rows_91_to_93_are_one_table_row_of_the_layouts_table():
-    row = _table_row_with(DATA_IMPORT, ROW_91, ROW_92, ROW_93)
-    assert row is not None, "no table row has the three cells of rows 91, 92 and 93"
+    # The layouts table keeps the layout and its headings; how each is read is below it.
+    row = _table_row_with(DATA_IMPORT, ROW_91, ROW_92)
+    assert row is not None, "no table row has the two cells of rows 91 and 92"
     assert row.index(ROW_92) == row.index(ROW_91) + 1
-    assert row.index(ROW_93) == row.index(ROW_92) + 1
+    assert ROW_93 in _production_section()
 
 
 def test_row_94_the_command_paragraph_ends_with_the_column_option():

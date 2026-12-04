@@ -36,10 +36,10 @@ FIXED = [
     (48, DATA, 'The `import_water_rights` command reads the same file as the Water Rights Import screen. The command creates the same water rights as the screen. To read a value from a column the screen would not recognize, give `--column`, such as `--column net_acreage=ACRES`.'),
     (49, DATA, 'In the state\'s list, "NA" and "NaN" stand for a blank. OpenH2O imports "NA" and "NaN" as blanks.'),
     (50, DATA, 'You create each water year on the Water Years page or with `create_water_year`. A water year starts on the first day of a month and ends on the last day of a month. Give each water year a name.'),
-    (51, DATA, "Set the organization's name with `set_organization` or at `/admin/` under Core > Site configs."),
-    (52, DATA, 'Without a browser, load the boundary with `import_boundary` and run `auto_populate`.'),
-    (53, DATA, 'Import your water rights with `import_water_rights` or the Water Rights Import screen. You can also add a right by hand on the Water Rights page. Next, import points of diversion, storage ponds and recharge sites with `import_infrastructure` or the Import screen. A point that names a water right needs that right on the site first. Then run `import_parcels` again with the headgate column to link each use area to its point.'),
-    (54, DATA, 'Set the water year\'s first month on the Delivery Settings page. Then create the water years with `create_water_year` or on the Water Years page, and create allocations on the Allocations page. Import ledger history with `import_ledger_csv` or the Upload CSV page. Import diversion records with `import_diversion_records` or the diversion import screen.'),
+    (51, DATA, "set the organization's name with `set_organization` or at `/admin/` under Core > Site configs."),
+    (52, DATA, 'Then switch on the stations you want, or run `activate_stations`.'),
+    (53, DATA, 'Then run `import_parcels` again with the headgate column.'),
+    (54, DATA, "Set the water year's first month on the Delivery Settings page, and create the water years and the allocations."),
     (55, GUIDE, "`import_boundary` reads the same GeoJSON, zipped shapefile and KML files as the wizard's upload."),
     (56, GUIDE, "Before you load any records, set the organization's name with `set_organization`. Every email the site sends starts its subject line with that name."),
     (57, GUIDE, '`import_parcels` links each use area to its point when the file of use areas has a headgate column.'),
@@ -101,8 +101,7 @@ def test_the_headgate_row_is_in_the_use_areas_table():
 
 # Rows 76 to 80, the follow-up sentences the post-build re-read called for.
 _FOLLOW_UP = [
-    ("docs/DATA-IMPORT.md", "`import_parcels` differs from the Import use areas screen in four ways: it imports parcels outside the boundary, it reads the parcel number from the `APN` column unless you name another column, it stops at an outline it cannot read, and it links each use area to its headgate from a headgate column:"),
-    ("docs/DATA-IMPORT.md", "If the file of use areas has a headgate column, run `import_parcels` on that file after you import the points of diversion in step 5."),
+    ("docs/DATA-IMPORT.md", "`import_parcels` differs from the Import use areas screen in four ways: - it imports parcels outside the boundary; - it reads the parcel number from the `APN` column unless you name another column; - it stops at an outline it cannot read; - it links each use area to its headgate from a headgate column."),
     ("docs/AI-OPERATOR-GUIDE.md", "`import_boundary` loads a boundary from a GeoJSON file, a zipped shapefile or a KML file."),
     ("docs/DATA-IMPORT.md", "Before you give a shapefile to `import_boundary` or `import_infrastructure`, zip its files together."),
 ]

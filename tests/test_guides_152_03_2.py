@@ -126,12 +126,8 @@ ROW_80 = (
     "> Water Systems) or `add_sampling_point`"
 )
 ROW_81 = (
-    "For a drinking-water system, add the system from its PWSID with "
-    "`add_water_system` or on the Add a water system page. Then add its sampling "
-    "points with `add_sampling_point` or with Add sampling points on the Water "
-    "Systems page. Then import lab results with `import_lab_results` or the import "
-    "screen. Import production with the `import_production` command or the import "
-    "screen at `/drinking/production/import/`."  # row 91
+    "For a drinking-water system, add ... the system and its sampling points ... then "
+    "import ... lab results ... production"  # row 91; the order of imports links to each section
 )
 ROW_81_NOW = (
     "For a drinking-water system, add the system from its PWSID, then add its "

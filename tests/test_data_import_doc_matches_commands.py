@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """ISS-190: docs/DATA-IMPORT.md and `import_wells` describe the same door.
 
-The document names an exact column list for `import_wells`; this test parses
-that sentence back out of the document and compares it, both directions,
+The document names an exact column list for `import_wells`, in the wells
+table's Column read column; this test parses that column back out of the document and compares it, both directions,
 against the command's own alias table -- so neither can drift from the other
 the way they did before this fix (145-02's walk of shape 4 found the document
 naming four columns while the command silently read only two of them).
@@ -13,7 +13,6 @@ instruction to extend rather than duplicate, this file does not re-implement
 that test -- it only re-asserts the same one-line invariant as a guard that
 this task did not disturb it.
 """
-import re
 from pathlib import Path
 
 from accounting.ledger_words import SOURCE_TYPE_SIGNS
@@ -24,17 +23,21 @@ DOCS_PATH = Path(__file__).resolve().parent.parent / "docs" / "DATA-IMPORT.md"
 
 
 def _documented_wells_columns():
+    """The "Column read" cells of the wells table under "Wells: `import_wells`"."""
     text = DOCS_PATH.read_text(encoding="utf-8")
-    match = re.search(
-        r"`import_wells` reads exactly these columns[^:]*:\s*(.+?)\.\n",
-        text,
-        re.DOTALL,
+    start = text.index("### Wells: `import_wells`")
+    section = text[start:text.index("\n### ", start + 1)]
+    header = next(
+        line for line in section.splitlines() if line.startswith("| Field | Column read")
     )
-    assert match, (
-        "docs/DATA-IMPORT.md does not carry the 'import_wells reads exactly "
-        "these columns' sentence this test parses"
-    )
-    return set(re.findall(r"`([A-Za-z_]+)`", match.group(1)))
+    column = [c.strip() for c in header.strip("|").split("|")].index("Column read")
+    columns = set()
+    for line in section.splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if line.startswith("|") and len(cells) > column and cells[column].startswith("`"):
+            columns.add(cells[column].strip("`"))
+    assert columns, "docs/DATA-IMPORT.md has no wells table with a Column read column"
+    return columns
 
 
 def _command_columns():
