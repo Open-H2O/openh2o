@@ -225,16 +225,15 @@ def test_openet_and_share_sentences():
     assert "lost or invented" not in r["message"]
 
 
-# --- the hand-off to whoever runs the server -----------------------------------
+# --- the server fault line points to the operator guide ----------------------
 
 
 # Default wording, approved by the maintainer on 2026-12-03. To change the wording, update this test in the same commit.
-def test_server_fault_line_hands_the_fix_to_whoever_runs_the_server():
+def test_server_fault_line_points_to_the_operator_guide():
     _persist(lambda c: "red" if c == "disk" else "green")
     html = _signed_in().get(reverse("health:dashboard")).content.decode().replace("&#x27;", "'")
     assert (
-        "This fault is on the server, outside OpenH2O. Tell whoever runs the server "
-        "what this card says; the fix is in OpenH2O's operator guide."
+        "This fault is on the server, outside OpenH2O. The fix is in OpenH2O's operator guide."
     ) in html
 
 

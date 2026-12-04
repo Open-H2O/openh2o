@@ -113,8 +113,7 @@ class TestStates:
         r = check_calculation()
         assert r["status"] == "yellow"
         assert r["message"] == (
-            f"The calculation requested on {when} has not started. Tell "
-            "whoever runs the server what this card says; the fix is in "
+            f"The calculation requested on {when} has not started. The fix is in "
             "OpenH2O's operator guide."
         )
 

@@ -1305,8 +1305,7 @@ def _waiting_calculation_card(now: datetime) -> dict | None:
         # Row 9: the cause is in the guide's Calculation row.
         "message": (
             f"The calculation requested on {_when(waiting.requested_at)} "
-            "has not started. Tell whoever runs the server what this "
-            "card says; the fix is in OpenH2O's operator guide."
+            "has not started. The fix is in OpenH2O's operator guide."
         ),
         "details": _with_where(_request_details(waiting), waiting),
     }
@@ -1376,11 +1375,10 @@ def _latest_calculation_card(last) -> dict:
 
 BACKUP_STALE_AFTER = timedelta(hours=36)
 
-# The line every card the organization cannot fix itself ends with.
-_HAND_OFF = (
-    "Tell whoever runs the server what this card says; the fix is in "
-    "OpenH2O's operator guide."
-)
+# The line a calculation card the organization cannot fix itself ends with. A backup card
+# does not carry it: Site Health prints "This fault is on the server, outside OpenH2O. The
+# fix is in OpenH2O's operator guide." under every server card.
+_HAND_OFF = "The fix is in OpenH2O's operator guide."
 
 # scripts/backup.sh's step names, as the red card says them.
 _BACKUP_STEPS = {
@@ -1435,7 +1433,7 @@ def check_backup():
             "status": "yellow",
             "message": (
                 "OpenH2O cannot find the backups folder, so it cannot tell "
-                f"whether this site has a backup. {_HAND_OFF}"
+                "whether this site has a backup."
             ),
             "details": {"folder": str(folder)},
         }
@@ -1443,7 +1441,7 @@ def check_backup():
     unreadable = {
         "category": "backup",
         "status": "yellow",
-        "message": f"OpenH2O cannot read the record of the last backup. {_HAND_OFF}",
+        "message": "OpenH2O cannot read the record of the last backup.",
         "details": {"folder": str(folder)},
     }
     try:
@@ -1471,7 +1469,7 @@ def check_backup():
             "category": "backup",
             "status": "yellow",
             "message": (
-                f"OpenH2O has no record of a backup on this site yet. {_HAND_OFF}"
+                "OpenH2O has no record of a backup on this site yet."
             ),
             "details": {"folder": str(folder)},
         }
@@ -1486,7 +1484,7 @@ def _failed_backup_card(failed: datetime, finished: datetime | None, step: str, 
         "status": "red",
         "message": (
             f"The backup on {_when(failed)} failed "
-            f"{_BACKUP_STEPS.get(step, f'at its {step} step')}. {_HAND_OFF}"
+            f"{_BACKUP_STEPS.get(step, f'at its {step} step')}."
         ),
         "details": {
             "failed_at": failed.isoformat(),
@@ -1519,7 +1517,7 @@ def _successful_backup_card(finished: datetime, dump_bytes: int, entries: int, b
             "message": (
                 f"The backup on {_when(finished)} is missing "
                 f"{base_tables - entries} of the database's {base_tables} "
-                f"tables. {_HAND_OFF}"
+                "tables."
             ),
             "details": details,
         }
@@ -1528,8 +1526,7 @@ def _successful_backup_card(finished: datetime, dump_bytes: int, entries: int, b
             "category": "backup",
             "status": "yellow",
             "message": (
-                f"OpenH2O has not backed up this site since {_when(finished)}. "
-                f"{_HAND_OFF}"
+                f"OpenH2O has not backed up this site since {_when(finished)}."
             ),
             "details": details,
         }

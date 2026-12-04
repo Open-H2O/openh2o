@@ -377,7 +377,6 @@ class TestCheckBackup:
         assert r["category"] == "backup"
         assert r["status"] == "yellow"
         assert "backups folder" in r["message"]
-        assert "operator guide" in r["message"]
 
     def test_empty_folder_is_yellow_no_backup_yet(self, tmp_path):
         with override_settings(OPENH2O_BACKUP_STATUS_DIR=str(tmp_path)):
