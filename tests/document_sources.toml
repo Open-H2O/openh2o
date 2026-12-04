@@ -1631,7 +1631,7 @@ checked_at = "59b5fce9"
 
 [[section]]
 document = "docs/DATA-IMPORT.md"
-heading = "What is entered by hand"
+heading = "6. What is entered by hand"
 files = [
   "drinking/management/commands/add_sampling_point.py",
   "surface/urls.py",
@@ -1651,7 +1651,7 @@ checked_at = "59b5fce9"
 
 [[section]]
 document = "docs/DATA-IMPORT.md"
-heading = "A sensible order"
+heading = "7. Order of imports"
 files = [
   "drinking/management/commands/add_water_system.py",
   "drinking/management/commands/add_sampling_point.py",
@@ -1712,6 +1712,17 @@ checked_at = "e720eb19"
 
 [[section]]
 document = "docs/DATA-STANDARDS.md"
+heading = "For developers"
+files = [
+  "standards/management/commands/seed_observed_properties.py",
+  "standards/management/commands/export_crosswalk.py",
+  "datasync/adapters/registry.py",
+]
+labels = []
+checked_at = "5a3a165b"
+
+[[section]]
+document = "docs/DATA-STANDARDS.md"
 heading = "3. Quality flags and vertical datum"
 files = ["measurements/models.py", "measurements/admin.py", "wells/models.py"]
 labels = []
@@ -1754,6 +1765,55 @@ files = [
 ]
 labels = []
 checked_at = "2a71b7c5"
+
+[[section]]
+document = "docs/DATA-STANDARDS.md"
+heading = "GEARS files"
+files = ["reporting/generators.py", "accounting/engine_run.py", "wells/models.py", "wells/forms.py"]
+labels = []
+checked_at = "5a3a165b"
+
+[[section]]
+document = "docs/DATA-STANDARDS.md"
+heading = "The by-well file"
+files = ["reporting/generators.py", "wells/models.py", "wells/admin.py"]
+labels = []
+checked_at = "5a3a165b"
+
+[[section]]
+document = "docs/DATA-STANDARDS.md"
+heading = "The groundwater extraction estimate"
+files = ["reporting/generators.py", "accounting/steps.py", "accounting/models.py", "templates/accounting/partials/_account_balances.html"]
+labels = []
+checked_at = "5a3a165b"
+
+[[section]]
+document = "docs/DATA-STANDARDS.md"
+heading = "The by-ET file"
+files = ["reporting/generators.py"]
+labels = []
+checked_at = "5a3a165b"
+
+[[section]]
+document = "docs/DATA-STANDARDS.md"
+heading = "The checks on a report"
+files = ["reporting/validators.py", "reporting/models.py"]
+labels = []
+checked_at = "5a3a165b"
+
+[[section]]
+document = "docs/DATA-STANDARDS.md"
+heading = "The methodology record"
+files = ["reporting/models.py", "reporting/generators.py", "accounting/models.py"]
+labels = []
+checked_at = "5a3a165b"
+
+[[section]]
+document = "docs/DATA-STANDARDS.md"
+heading = "CalWATRS files"
+files = ["reporting/generators.py", "reporting/validators.py"]
+labels = []
+checked_at = "5a3a165b"
 
 [[section]]
 document = "docs/DATA-STANDARDS.md"
@@ -1826,6 +1886,26 @@ labels = [
   { text = "Delivery settings", where = "templates/accounting/delivery_settings.html" },
 ]
 checked_at = "e720eb19"
+
+[[section]]
+document = "docs/water-budget-terms.md"
+heading = "How OpenH2O calculates each figure"
+files = [
+  "accounting/models.py",
+  "accounting/steps.py",
+  "accounting/precip_math.py",
+  "accounting/services.py",
+  "surface/models.py",
+  "surface/services.py",
+  "parcels/services.py",
+  "core/models.py",
+  "core/forms.py",
+]
+labels = [
+  { text = "Methodology Settings", where = "templates/accounting/methodology_settings.html" },
+  { text = "Delivery settings", where = "templates/accounting/delivery_settings.html" },
+]
+checked_at = "5a3a165b"
 
 [[section]]
 document = "docs/water-budget-terms.md"

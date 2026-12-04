@@ -4,8 +4,8 @@
 
 This guide is for anyone who exchanges water data between OpenH2O and another
 system. OpenH2O keeps one list of the kinds of measurement it handles, such as
-stream discharge or depth to groundwater. Each kind of measurement on the list has a
-UCUM unit. Of the eighteen, eleven also have an EPA WQX characteristic name and nine
+stream discharge or depth to groundwater. The list has eighteen kinds of measurement,
+and each has a UCUM unit. Of the eighteen, eleven also have an EPA WQX characteristic name and nine
 a USGS parameter code. Each outside data source's own parameter codes are mapped
 onto the same list, so a stream flow from USGS and a stream flow from CDEC are
 recorded as the same kind of measurement.
@@ -15,6 +15,9 @@ write the same file from a running site, run
 `python manage.py export_crosswalk --output docs/crosswalk.csv`. Run the commands in
 this guide inside the `web` container, as
 `docker compose exec web python manage.py ...`.
+
+OpenH2O keeps its figures by use area. A use area is an OpenH2O record that holds an
+Assessor Parcel Number (APN), an owner, an area in acres and an outline on the map.
 
 ---
 
@@ -26,8 +29,7 @@ three identifiers from outside vocabularies:
 - the **USGS parameter code**, the federal code for a kind of water measurement;
 - the **EPA WQX characteristic name**, from EPA's Water Quality Exchange;
 - the **UCUM unit**, from the Unified Code for Units of Measure
-  (`unitsofmeasure.org`). A program can parse a UCUM unit such as `[cft_i]/s`, but
-  it cannot parse a written abbreviation such as "cfs".
+  (`unitsofmeasure.org`).
 
 | Key | Name | USGS code | WQX characteristic | UCUM unit |
 |---|---|---|---|---|
@@ -51,8 +53,7 @@ three identifiers from outside vocabularies:
 | `extracted_volume` | Extracted Volume | none | none | `[acr_us].[ft_i]` |
 
 Where the WQX column reads none, EPA's WQX list does not name that kind of
-measurement. The UCUM units were looked up in the published UCUM tables and entered
-by hand.
+measurement.
 
 The list is defined in `standards/management/commands/seed_observed_properties.py`,
 and the model is `ObservedProperty` in `standards/models.py`.
@@ -70,7 +71,7 @@ to `discharge`, so their figures can be compared and published together.
 |---|---|---|
 | USGS National Water Information System (NWIS) | `00060`, `00065`, `00010`, `72019`, `72020`, `62610` | Stream gages and groundwater wells |
 | California Data Exchange Center (CDEC) | `15`, `6`, `76`, `23`, `1`, `20`, `2` | Reservoirs, streams and rain. Code `1` (River Stage) maps to `gage_height` and code `20` (Flow) to `discharge`. |
-| DWR Water Data Library | `gw_level` | The Periodic Groundwater Level Measurements dataset |
+| California Department of Water Resources (DWR) Water Data Library | `gw_level` | The Periodic Groundwater Level Measurements dataset |
 | DWR SGMA Portal | `gw_level` | The same dataset, limited to wells in the SGMA monitoring program |
 | California Irrigation Management Information System (CIMIS) | `day-asce-eto`, `day-precip`, `day-sol-rad-avg`, `day-wind-spd-avg`, `day-air-tmp-avg` | Daily reference ET and weather |
 | NOAA Global Historical Climatology Network Daily (GHCND) | `PRCP`, `TMAX`, `TMIN`, `SNOW` | Daily climate. `TMAX` and `TMIN` both map to `air_temperature`. |
@@ -81,11 +82,13 @@ A USGS reading is also marked as a daily high, low or average. The mapping goes 
 code alone, so the daily high, low and average of water temperature all map to
 `water_temperature`.
 
-DWR is the California Department of Water Resources. OpenET's evapotranspiration (ET)
+OpenET's evapotranspiration (ET)
 and GRIDMET's precipitation are not in this table. OpenH2O stores ET and precipitation
 as inputs to the monthly water balance and does not map them to the list. With the
 default `OPENET_MODE`, OpenH2O stores ET and precipitation for each OpenET field and
 records each use area's monthly crop ET from those fields.
+
+### For developers
 
 The mapping of codes to keys is `CODE_TO_KEY`, a table written by hand in
 `seed_observed_properties.py`. When `python manage.py seed_observed_properties`
@@ -113,10 +116,8 @@ the vertical datum in `wells/models.py`.
 
 ## 4. Drinking-water lab limits
 
-When a drinking-water lab results file has `MCL` and `DLR` columns, OpenH2O stores
-each row's limits in that row's units. It also stores the file's name and the date
-of the import. The screens show the MCL from the lab's file beside each result, and
-they do not compare the result with the MCL.
+[The lab results section of DATA-IMPORT.md](DATA-IMPORT.md#drinking-water-lab-sample-results)
+describes how OpenH2O stores and shows the `MCL` and `DLR` columns of a lab results file.
 
 ---
 
@@ -150,126 +151,144 @@ layouts of GEARS (Groundwater Extraction Annual Reporting System) and CalWATRS
 systems run by the State Water Board. OpenH2O does not submit reports to the
 state, and neither system can currently accept a file that OpenH2O produces.
 
-- **GEARS.** OpenH2O writes two GEARS files: a by-well file of meter readings, and a
-  by-ET file of groundwater extraction estimated from crop ET. The two files have
-  the same columns: Well Registration ID, Well Name, Latitude, Longitude, Month,
-  Extraction Volume (AF) and Measurement Method. Figures are in acre-feet.
+### GEARS files
 
-  OpenH2O keeps its figures by use area. A use area is an OpenH2O record that holds
-  an Assessor Parcel Number (APN), an owner, an area in acres and an outline on the
-  map. Once OpenET has sent a month's crop ET, OpenH2O calculates that month's
-  figures for every use area that is not voided. A well's page lists each use area
-  linked to the well, each with a share. A share is a number above 0 and up to 1,
-  such as 0.2500, and the page's help describes it as "The share of this well's
-  water that this use area receives."
+OpenH2O writes two GEARS files: a by-well file of meter readings, and a by-ET file of
+groundwater extraction estimated from crop ET. The two files have the same columns: Well
+Registration ID, Well Name, Latitude, Longitude, Month, Extraction Volume (AF) and
+Measurement Method. Figures are in acre-feet.
 
-  The by-well file has one line for each well and month, with Measurement Method
-  "Metered". A well's own meters are the meters linked to it, and each link carries
-  an Installed date and a Removed date. A reading counts under a well from the link's
-  Installed date up to the day before its Removed date. A blank Installed date counts
-  every earlier day, and a blank Removed date counts every later day. To record a
-  meter moved from one well to another, set the Removed date on its link to the old
-  well and the Installed date on a new link to the new well, both to the day of the
-  move. Readings taken before that day count under the old well, and readings from
-  that day on count under the new one. Unchecking Is current does not move any
-  readings; only the two dates do. OpenH2O keeps readings per meter and adds
-  them up per well, and a well's line holds what its own meters read. A meter linked
-  to two wells over the same days, as when neither link has dates, has its full
-  reading on each well's line. A reading can also be typed on a use area. A reading
-  typed on a use area is written once, on the line of the use area's well with the
-  largest share. In that month, a well linked to that use area does not write a line
-  from its own meters. A reading typed on a use area that is not linked to a well
-  goes on a line of its own, whose Well Name begins "[INCOMPLETE] [No well link]".
+Once OpenET has sent a month's crop ET, OpenH2O calculates that month's figures for every
+use area that is not voided. A well's page lists each use area linked to the well, each
+with a share. A share is a number above 0 and up to 1, such as 0.2500, and the page's
+help describes it as "The share of this well's water that this use area receives."
 
-  Two kinds of reading cover a use area's month: a reading typed on the use area
-  that month, and a meter reading that states a volume that month on a well linked
-  to the use area. A well's meter reading does not cover the use area when any use
-  area linked to that well has a typed reading that month.
+### The by-well file
 
-  For a use area linked to a well, in a month that a reading does not cover, OpenH2O
-  makes a groundwater extraction estimate: the month's ETAW met by groundwater
-  divided by the use area's irrigation efficiency. A month calculated before OpenH2O
-  began keeping the estimate has been calculated but does not have an estimate. The
-  by-ET file counts that month at its ETAW met by groundwater, without dividing by
-  irrigation efficiency. An account page's Groundwater budget card counts each month
-  by the same rule (the estimate, or the ETAW met by groundwater for an older
-  month). The card puts these figures inside one yearly Used figure per account that
-  also holds the account's meter readings, so the card cannot be matched to the
-  by-ET file line by line.
+The by-well file has one line for each well and month, with Measurement Method
+"Metered". A well's own meters are the meters linked to it, and each link carries an
+Installed date and a Removed date. A reading counts under a well from the link's
+Installed date up to the day before its Removed date. A blank Installed date counts
+every earlier day, and a blank Removed date counts every later day.
 
-  OpenH2O keeps these estimates by use area. The by-ET file puts them on wells, as
-  the State Water Board's GEARS User Guide (October 2026) requires: "Extraction
-  volumes must be reported on a per well basis and can no longer be reported by
-  parcel." The by-ET file has one line for each well and month, with Measurement
-  Method "Unmetered/Estimated". A use area linked to one well puts its whole
-  estimate on that well. A use area linked to more than one well has its estimate
-  for the month divided among those wells. The division uses the share numbers from
-  the wells' pages as weights among the use area's wells:
+To record a meter moved from one well to another, set the Removed date on its link to
+the old well and the Installed date on a new link to the new well, both to the day of
+the move. Readings taken before that day count under the old well, and readings from
+that day on count under the new one. Unchecking **Is current** does not move any
+readings; only the two dates do.
 
-  - OpenH2O takes the wells in the order their links to the use area were made.
-  - Each well's part is the estimate times that well's share, divided by the sum of
-    the use area's shares on all its wells. Because each share is divided by that
-    sum, the parts add up to the whole estimate even when the shares do not add up
-    to 1.
-  - Each well but the last has its part rounded to four decimal places of an
-    acre-foot. The last well takes what is left after that rounding.
+OpenH2O keeps readings per meter and adds them up per well, and a well's line holds what
+its own meters read. A meter linked to two wells over the same days, as when neither
+link has dates, has its full reading on each well's line.
 
-  A well's figure for a month adds up its parts of the estimates of the use areas
-  linked to it. For example, take a use area with an estimate of 10 acre-feet that
-  was linked to well A at a share of 0.5 and then to well B at a share of 0.3. Well
-  A gets 10 times 0.5 divided by 0.8, which is 6.25 acre-feet. Well B gets the
-  remaining 3.75 acre-feet.
+A reading can also be typed on a use area. A reading typed on a use area is written
+once, on the line of the use area's well with the largest share. In that month, a well
+linked to that use area does not write a line from its own meters. A reading typed on a
+use area that is not linked to a well goes on a line of its own, whose Well Name begins
+"[INCOMPLETE] [No well link]".
 
-  The by-ET file leaves out:
+### The groundwater extraction estimate
 
-  - a use area that is not linked to any well;
-  - a use area's month that a reading covers, because the by-well file reports that
-    reading. The use area's water for the month is therefore in one file at most. A
-    covered use area linked to one well with a meter reading that month and one well
-    without does not put any part of that month on the second well's line;
-  - a month not yet calculated: a month OpenET has not yet sent crop ET for, and a
-    month whose crop ET OpenH2O has recorded but not yet calculated. A calculated
-    month whose estimate is 0 has a figure, 0, and gets a line.
+Two kinds of reading cover a use area's month: a reading typed on the use area that
+month, and a meter reading that states a volume that month on a well linked to the use
+area. A well's meter reading does not cover the use area when any use area linked to
+that well has a typed reading that month.
 
-  OpenH2O makes a report for one water year and one file, GEARS or CalWATRS. Before
-  it makes the report's file, OpenH2O runs checks, and the report's page lists them.
-  Every report's checks include a warning when the water year is not finalized.
-  Every GEARS report's checks include a warning when the GEARS Correspondence ID is
-  missing. For the by-ET file, the checks also give:
+For a use area linked to a well, in a month that a reading does not cover, OpenH2O makes
+a groundwater extraction estimate: the month's [ETAW met by
+groundwater](water-budget-terms.md#how-openh2o-calculates-each-figure) divided by the
+use area's irrigation efficiency. A month calculated before OpenH2O began keeping the
+estimate has been calculated but does not have an estimate. The by-ET file counts that
+month at its ETAW met by groundwater, without dividing by irrigation efficiency.
 
-  - the number of lines and the total acre-feet, or an error in their place when the
-    by-ET file would not have any lines;
-  - the number of use areas not linked to a well that have crop ET in acre-feet for
-    a month neither file reports;
-  - the months left out because OpenET has not sent them or OpenH2O has not
-    calculated them, each with its number of use areas;
-  - a warning naming each use area whose area in acres is not recorded and that has
-    a calculated month or recorded crop ET in the water year.
+An account page's Groundwater budget card counts each month by the same rule (the
+estimate, or the ETAW met by groundwater for an older month). The card puts these
+figures inside one yearly Used figure per account that also holds the account's meter
+readings, so the card cannot be matched to the by-ET file line by line.
 
-  The methodology is the set of calculation steps and choices on Methodology
-  Settings. Each month's calculation records the methodology's name and a
-  12-character settings code. Neither GEARS file has a column or line that names the
-  methodology. When OpenH2O makes a report's file, the report records the
-  methodology behind the water year's calculated months. The record covers the
-  calculations of every use area in the water year, including use areas the file
-  leaves out. When the calculated months used one methodology, the report records
-  its name and settings code, and the report's page shows them. When the calculated
-  months used more than one methodology, the page says there were more than one.
-  When the water year does not have a calculated month, the report records none and
-  the page says so. A report made before OpenH2O began recording the methodology
-  shows "Not recorded". OpenH2O does not submit reports to the state, so marking a
-  report filed does not send anything. The methodology record stays as it was when
-  the file was made.
+### The by-ET file
 
-- **CalWATRS.** OpenH2O writes the Direct Use and To Storage layouts for each point
-  of diversion, in acre-feet and cubic feet per second. A parcel with both
-  groundwater and surface water is marked as combined use. A diversion with no water
-  right ID is left out of the file, and the check OpenH2O runs on each report lists
-  it as a warning. The Measurement Method column shows the method recorded for the
-  diversion. For a diversion measured by a device, the column adds the device's type
-  after the method. A record with no method shows "Not stated". For a point of
-  diversion that re-diverts another point's water, the file gives the volume in the
-  last column, Re-diverted Volume (AF), and 0 in Volume (AF).
+OpenH2O keeps these estimates by use area. The by-ET file puts them on wells, as the
+State Water Board's GEARS User Guide (October 2026) requires: "Extraction volumes must
+be reported on a per well basis and can no longer be reported by parcel." The by-ET
+file has one line for each well and month, with Measurement Method
+"Unmetered/Estimated".
+
+A use area linked to one well puts its whole estimate on that well. A use area linked
+to more than one well has its estimate for the month divided among those wells. The
+division uses the share numbers from the wells' pages as weights among the use area's
+wells:
+
+- OpenH2O takes the wells in the order their links to the use area were made.
+- Each well's part is the estimate times that well's share, divided by the sum of the
+  use area's shares on all its wells. Because each share is divided by that sum, the
+  parts add up to the whole estimate even when the shares do not add up to 1.
+- Each well but the last has its part rounded to four decimal places of an acre-foot.
+  The last well takes what is left after that rounding.
+
+A well's figure for a month adds up its parts of the estimates of the use areas linked
+to it. For example, take a use area with an estimate of 10 acre-feet that was linked
+to well A at a share of 0.5 and then to well B at a share of 0.3. Well A gets 10 times
+0.5 divided by 0.8, which is 6.25 acre-feet. Well B gets the remaining 3.75 acre-feet.
+
+The by-ET file leaves out:
+
+- a use area that is not linked to any well;
+- a use area's month that a reading covers, because the by-well file reports that
+  reading. The use area's water for the month is therefore in one file at most. A
+  covered use area linked to one well with a meter reading that month and one well
+  without does not put any part of that month on the second well's line;
+- a month not yet calculated: a month OpenET has not yet sent crop ET for, and a month
+  whose crop ET OpenH2O has recorded but not yet calculated. A calculated month whose
+  estimate is 0 has a figure, 0, and gets a line.
+
+### The checks on a report
+
+OpenH2O makes a report for one water year and one file, GEARS or CalWATRS. Before it
+makes the report's file, OpenH2O runs checks, and the report's page lists them. Every
+report's checks include a warning when the water year is not finalized. Every GEARS
+report's checks include a warning when the GEARS Correspondence ID is missing. For the
+by-ET file, the checks also give:
+
+- the number of lines and the total acre-feet, or an error in their place when the
+  by-ET file would not have any lines;
+- the number of use areas not linked to a well that have crop ET in acre-feet for a
+  month neither file reports;
+- the months left out because OpenET has not sent them or OpenH2O has not calculated
+  them, each with its number of use areas;
+- a warning naming each use area whose area in acres is not recorded and that has a
+  calculated month or recorded crop ET in the water year.
+
+### The methodology record
+
+The methodology is the set of calculation steps and choices on Methodology Settings.
+Each month's calculation records the methodology's name and a 12-character settings
+code. Neither GEARS file has a column or line that names the methodology. When OpenH2O
+makes a report's file, the report records the methodology behind the water year's
+calculated months. The record covers the calculations of every use area in the water
+year, including use areas the file leaves out.
+
+- When the calculated months used one methodology, the report records its name and
+  settings code, and the report's page shows them.
+- When the calculated months used more than one methodology, the page says there were
+  more than one.
+- When the water year does not have a calculated month, the report records none and the
+  page says so.
+- A report made before OpenH2O began recording the methodology shows "Not recorded".
+
+OpenH2O does not submit reports to the state, so marking a report filed does not send
+anything. The methodology record stays as it was when the file was made.
+
+### CalWATRS files
+
+OpenH2O writes the Direct Use and To Storage layouts for each point of diversion, in
+acre-feet and cubic feet per second. A parcel with both groundwater and surface water is
+marked as combined use. A diversion with no water right ID is left out of the file, and
+the check OpenH2O runs on each report lists it as a warning. The Measurement Method
+column shows the method recorded for the diversion. For a diversion measured by a
+device, the column adds the device's type after the method. A record with no method
+shows "Not stated". For a point of diversion that re-diverts another point's water, the
+file gives the volume in the last column, Re-diverted Volume (AF), and 0 in Volume (AF).
 
 The files are written by `reporting/generators.py`, and the models are in
 `reporting/models.py`.
@@ -299,11 +318,12 @@ which OpenH2O calculates, and precipitation, which OpenH2O reads from GRIDMET.
 
 ## 8. Publishing the data
 
-Geoconnex addresses are built. The other three standards in the table are planned.
+Geoconnex addresses are built. The other three standards in the table are planned, as
+[ROADMAP.md](ROADMAP.md#planned-publishing-open-data) describes.
 
 | Standard | What it is | Where OpenH2O stands |
 |---|---|---|
-| OGC SensorThings API v1.1 | The Open Geospatial Consortium's standard web interface for sensor data | Planned. A `Datastream` model exists, and OpenH2O stores each well's screen depths and vertical datum. There is no SensorThings interface yet. |
+| OGC SensorThings API v1.1 | The Open Geospatial Consortium's standard web interface for sensor data | Planned. OpenH2O stores each well's screen depths and vertical datum. There is no SensorThings interface yet. |
 | Frictionless Data Package | A set of data files with a `datapackage.json` file that describes them | Planned |
 | WaDE 2.0 | The Western States Water Council's Water Data Exchange format | Planned |
 | Geoconnex | Permanent web addresses for water features, listed in a national index | Built, as the next paragraphs describe |
@@ -341,8 +361,7 @@ form at register.geoconnex.us, which files the same pull request.
    addresses go live about 15 minutes after they merge it.
 
 Geoconnex lists only records with a location. Leave water systems, water rights and
-any other record with no location out of your redirect file. No site running
-OpenH2O is registered yet.
+any other record with no location out of your redirect file.
 
 ---
 
@@ -352,4 +371,6 @@ If you run another water-data platform, you can copy the design: one list of the
 kinds of measurement, a mapping from every source's codes onto that list, and a check
 that every kind has a unit and every code has a key. You can start from
 [crosswalk.csv](crosswalk.csv) as a vocabulary. The `standards/` folder is a working
-example, and you can reuse its code under the AGPL.
+example, and you can reuse its code under the AGPL. A platform that runs reused code
+for users over a network must offer those users its source code, as
+[NOTICE](../NOTICE) explains.
