@@ -136,8 +136,8 @@ NOT_READ: tuple = (
      "plants struck habits on purpose, and a golden page copies a template that is read. The "
      "Markdown notes beside them are read."),
     (r"(?:^|/)conftest\.py$", "pytest's shared fixtures, used by the tests only."),
-    (r"^[a-z_]+/fixtures/", "pages saved from an outside site (CDEC's station pages) for a "
-     "parser's tests; their words are that site's."),
+    (r"^[a-z_]+/fixtures/(?!.*\.md$)", "pages saved from an outside site (CDEC's station pages) "
+     "for a parser's tests; their words are that site's. A Markdown note beside them is read."),
     (r"^scripts/writing_shapes\.py$", "this script, which lists the struck words in order to "
      "find them."),
     (r"\.css$", "stylesheets: their only sentences are comments for the programmer."),
