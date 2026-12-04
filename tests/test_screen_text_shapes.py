@@ -134,9 +134,7 @@ def measured() -> dict:
 #: plain-language revision of the two help pages removed it, along with the four
 #: em dashes on help/water_balances.html, so both entries came off the list.
 BASELINE: dict = {
-    "em dash": {
-        "templates/reporting/report_list.html": 1,
-    },
+    "em dash": {},
     "narrative verb": {},
     "contrast": {},
 }

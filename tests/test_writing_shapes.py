@@ -170,8 +170,6 @@ EXCEPTIONS: tuple = (
      ("district reader",), _REPORTS),
     ("templates/reporting/partials/_status_section.html", "your agency's sign-off",
      ("district reader",), _REPORTS),
-    ("templates/reporting/report_list.html", "Nothing here is submitted to the state",
-     ("em dash",), _REPORTS),
     ("reporting/validators.py", "GEARS by-well requires metered", ("em dash",), _REPORTS),
     ("reporting/validators.py", "duplicate parcel-month reading", ("em dash",), _REPORTS),
     ("reporting/validators.py", "well(s) have a hand-set parcel split", ("em dash",), _REPORTS),

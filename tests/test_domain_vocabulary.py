@@ -494,7 +494,10 @@ BASELINE: dict = {
     #   and cover California only.", in the words approved 2026-11-15. It says where two
     #   downloads come from and where they stop, not what a basin is: a false positive
     #   (opening "basin").
-    "templates/**/*.html": 17,
+    #   2026-12-03: 17 -> 18 for setup/wizard.html, whose Boundary page carries the same
+    #   sentence's first half under the step indicator, approved 2026-12-03 (the scope is
+    #   stated before a boundary is uploaded). The same false positive as run.html.
+    "templates/**/*.html": 18,
     #   2026-11-17: 4 -> 5 for accounting/models.py, the over_delivery_af help text,
     #   which now opens "The month's canal water the crop could use beyond its net
     #   use, read off the clamp_floor step's incidental_recharge_af.", in the words
