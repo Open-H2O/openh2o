@@ -286,7 +286,7 @@ SCREEN_NAMES = {
     "accounting.AllocationPlan": ("allocation", "allocations"),
     "accounting.AllocationCarryover": ("allocation carryover", "allocation carryovers"),
     "accounting.AccountCredit": ("account credit", "account credits"),
-    "accounting.CalculationPlan": ("calculation method", "calculation methods"),
+    "accounting.CalculationPlan": ("calculation plan", "calculation plans"),
     "accounting.CalculationStep": ("calculation step", "calculation steps"),
     "accounting.CalculationRun": ("calculation result", "calculation results"),
     "accounting.CalculationRequest": ("calculation request", "calculation requests"),
@@ -368,17 +368,17 @@ def switched_off_counts():
 
 
 def switched_off_refusal(found):
-    """The sentence for a removal refused because switched-off sections still hold records."""
+    """The sentence for a removal refused because switched-off modules still hold records."""
     sections = _join(list(found))
     switch_on = (
-        "Sections are switched on in the server\u2019s settings, with OPENH2O_MODULES, as section 12 of "
+        "Modules are switched on in the server\u2019s settings, with OPENH2O_MODULES, as section 12 of "
         "DEPLOY.md describes."
     )
     if len(found) == 1:
         (counts,) = found.values()
         held = describe(counts, limit=6)
         return (
-            f"The demonstration data was not removed, because the {sections} section is switched off on "
+            f"The demonstration data was not removed, because the {sections} module is switched off on "
             f"this site and still holds {held}, which the removal cannot delete while {sections} is off. "
             f"Nothing was removed. Once {sections} is switched on, remove the demonstration data again, "
             f"and the removal deletes the {held} along with the other records in the site's own tables. "
@@ -386,7 +386,7 @@ def switched_off_refusal(found):
         )
     each = _join([f"{describe(counts, limit=6)} in {section}" for section, counts in found.items()])
     return (
-        f"The demonstration data was not removed, because the {sections} sections are switched off on "
+        f"The demonstration data was not removed, because the {sections} modules are switched off on "
         f"this site and still hold {each}, which the removal cannot delete while {sections} are off. "
         f"Nothing was removed. {switch_on}"
     )
@@ -457,7 +457,7 @@ def load_refusal():
         which = _join(missing)
         return (
             f"The demonstration data needs the {which} "
-            f"section{'s' if len(missing) > 1 else ''} switched on, and this "
+            f"module{'s' if len(missing) > 1 else ''} switched on, and this "
             f"site has {'them' if len(missing) > 1 else 'it'} off, so nothing "
             "was loaded."
         )

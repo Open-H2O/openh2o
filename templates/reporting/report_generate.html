@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Generate report - Open Water Accounting Platform{% endblock %}
+{% block title %}Generate report · OpenH2O{% endblock %}
 {% block page_title %}Generate report{% endblock %}
 {% block page_head_class %}page-head--narrow{% endblock %}
 
@@ -38,7 +38,7 @@
     That is also why `{% templatetag openblock %} endcomment %}` closes on this
     line rather than its own: the newline after a lone closing tag is emitted too.
   {% endcomment %}{% if not family_unavailable %}<p class="text-secondary text-sm m-0">
-    Select a report type and period. The system validates data quality before generating.
+    Select a report type and period. OpenH2O validates data quality before generating.
   </p>{% endif %}
 
   {% if error %}

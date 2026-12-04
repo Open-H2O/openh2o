@@ -194,10 +194,10 @@ def _and(words):
 
 
 def switched_off_sentence(labels, parts):
-    """The answer's sentence for the parts the sections switched off on this site keep from being read."""
+    """The answer's sentence for the parts the modules switched off on this site keep from being read."""
     return (
         "Check for changes cannot compare these parts while this site has the "
-        f"{_and(labels)} section{'s' if len(labels) > 1 else ''} switched off: {', '.join(parts)}."
+        f"{_and(labels)} module{'s' if len(labels) > 1 else ''} switched off: {', '.join(parts)}."
     )
 
 
@@ -371,8 +371,8 @@ _STEPS = (
     "fallow period or a diversion record, or voiding a use area, also explains the parts a "
     "recalculation writes, because it recalculates the months it moves. \"Can no longer "
     "read\" means a later version removed what a part was computed from. When the answer "
-    "names a section that is switched off, Check for changes cannot compare that section's "
-    "parts, or the change history, while the section is switched off.",
+    "names a module that is switched off, Check for changes cannot compare that module's "
+    "parts, or the change history, while the module is switched off.",
 )
 
 _MEANING = (

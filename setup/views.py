@@ -91,7 +91,7 @@ UPLOAD_NOT_JSON = NOT_GEOJSON_MESSAGE
 PROVIDER_SKIP_NOTES = {
     "skipped_no_key": "Skipped: no API key configured. You can add one later.",
     "skipped_no_source": "Skipped: this data source is not configured.",
-    "skipped_no_adapter": "Skipped: no connector available for this provider.",
+    "skipped_no_adapter": "Skipped: no adapter for this data source.",
 }
 
 

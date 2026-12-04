@@ -566,7 +566,7 @@ def _explain_failure(exc, month):
 
 
 _NO_PLAN = (
-    "No calculation method is set up on this site yet. An administrator can "
+    "No calculation plan is set up on this site yet. An administrator can "
     "set one up."
 )
 

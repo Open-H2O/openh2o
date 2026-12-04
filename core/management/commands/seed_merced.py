@@ -319,7 +319,7 @@ class Command(BaseCommand):
             )
         if CalculationPlan.active() is None:
             missing.append(
-                "  • No active calculation method. Run `seed_calculation_plan` "
+                "  • No active calculation plan. Run `seed_calculation_plan` "
                 "— without it `run_calculations` fails with `ValueError: no "
                 "active CalculationPlan`."
             )

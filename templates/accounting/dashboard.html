@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Dashboard - Open Water Accounting Platform{% endblock %}
+{% block title %}Dashboard · OpenH2O{% endblock %}
 {% block page_title %}Dashboard{% endblock %}
 
 {% block breadcrumbs %}
@@ -16,19 +16,19 @@
 <div class="page-stack">
 
   {% if needs_setup %}
-  {% comment %} First run: no watershed configured yet. Point an admin straight at the
+  {% comment %} First run: no boundary set yet. Point an admin straight at the
        Setup Wizard (which auto-populates parcels, basins, flowlines, and
        stations) before the manual accounting onboarding below. Gated by the
        needs_setup context flag, which only fires for viewers who can run setup. {% endcomment %}
   <div class="card-raised empty-state">
-    <h2 class="section-header-flush mb-sm">Start here. Set up your watershed</h2>
+    <h2 class="section-header-flush mb-sm">Start here. Set up this site&rsquo;s boundary</h2>
     <p class="empty-state-text" style="max-width: 540px; margin-left: auto; margin-right: auto;">
-      This site has no watershed yet. Set one up to import use areas{% if 'wells' in enabled_modules %}, wells{% endif %},
+      This site has no boundary yet. Set one up to import use areas{% if 'wells' in enabled_modules %}, wells{% endif %},
       groundwater basins{% if 'datasync' in enabled_modules %} and the monitoring stations inside it{% endif %}.
     </p>
     {% if user_can_write %}
     <div class="form-footer" style="justify-content: center; margin-top: var(--space-lg);">
-      {% if 'setup' in enabled_modules %}<a href="{% url 'setup:wizard' %}" class="btn-primary">Set up your watershed →</a>{% endif %}
+      {% if 'setup' in enabled_modules %}<a href="{% url 'setup:wizard' %}" class="btn-primary">Set up this site&rsquo;s boundary →</a>{% endif %}
     </div>
     {% endif %}
   </div>

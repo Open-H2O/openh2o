@@ -552,9 +552,9 @@ How to check
    fallow period or a diversion record, or voiding a use area, also explains
    the parts a recalculation writes, because it recalculates the months it
    moves. "Can no longer read" means a later version removed what a part was
-   computed from. When the answer names a section that is switched off,
-   Check for changes cannot compare that section's parts, or the change
-   history, while the section is switched off.
+   computed from. When the answer names a module that is switched off, Check
+   for changes cannot compare that module's parts, or the change history,
+   while the module is switched off.
 
 "No changes found" means what the code covers is the same as when it was
 issued. It does not show that the records were right. Check for changes runs

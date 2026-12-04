@@ -66,7 +66,7 @@ def test_configured_empty_list_offers_add_and_import():
     assert reverse("infrastructure:add") + "?type=well" in body
     assert reverse("infrastructure:import") + "?type=well" in body
     assert "No wells yet." in body  # 149.1-06: one line, never the water
-    assert "Set up your watershed" not in body
+    assert "Set up this site&rsquo;s boundary" not in body
 
 
 @pytest.mark.django_db
@@ -90,7 +90,7 @@ def test_fresh_instance_defers_to_setup_wizard():
     """
     resp = _list_partial(_client(agency_admin=True))  # no boundary → needs_setup
     body = resp.content.decode()
-    assert "Set up your watershed" in body
+    assert "Set up this site&rsquo;s boundary" in body
     assert reverse("setup:wizard") in body
     assert "+ Add well" not in body
 
@@ -102,4 +102,4 @@ def test_search_miss_keeps_plain_no_match():
     body = resp.content.decode()
     assert "No well matches" in body  # 149.1-06: "No <singular> matches <filter>."
     assert "+ Add well" not in body
-    assert "Set up your watershed" not in body
+    assert "Set up this site&rsquo;s boundary" not in body

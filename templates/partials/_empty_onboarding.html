@@ -36,7 +36,7 @@
   </p>
   {% endif %}
   <div class="form-footer" style="justify-content: center; margin-top: var(--space-md);">
-    {% if 'setup' in enabled_modules %}<a href="{% url 'setup:wizard' %}" class="btn-primary">Set up your watershed →</a>{% endif %}
+    {% if 'setup' in enabled_modules %}<a href="{% url 'setup:wizard' %}" class="btn-primary">Set up this site&rsquo;s boundary →</a>{% endif %}
   </div>
 {% elif user_can_write %}
   <div class="form-footer" style="justify-content: center; flex-wrap: wrap; gap: var(--space-sm); margin-top: var(--space-md);">

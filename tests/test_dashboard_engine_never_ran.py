@@ -328,7 +328,7 @@ def test_seed_merced_reports_the_engine_gap():
     output = out.getvalue()
     assert "fully seeded" not in output
     assert "The calculation engine has never run" in output
-    assert "No active calculation method" in output
+    assert "No active calculation plan" in output
     assert "run_calculations" in output
 
 
