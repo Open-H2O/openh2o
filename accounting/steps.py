@@ -36,7 +36,7 @@ OpenETCache shape (verified against live deployment data, 2026-05-31):
   - a single cache row can span multiple months (e.g. Jun–Aug in one row)
   - the precip value key is "precip", NOT "et" or "value" (as build_precip_data writes it)
 _read_cache_mm honors all of this; the recorders in ``datasync/crop_et.py`` read the
-cache through it, so the record and the newer-figure check agree on which fetch is the
+cache through ``_cache_by_date``, as it does, so the record and the newer-figure check agree on which fetch is the
 newest. Getting any string wrong silently zeroes the parcel.
 """
 
@@ -91,13 +91,13 @@ def _record(step_type, input_af, output_af, detail):
 def _read_cache_mm(parcel, period, variable, model, key):
     """Total OpenETCache <key> values (mm) for one parcel-month.
 
-    Rain reads this today. Crop ET does not: the calculation reads the month's
-    recorded figure (``datasync/crop_et.py``), and the cache is read only to
+    The ensemble confidence (``accounting/confidence.py``) reads this today. Crop ET
+    and rain do not: the calculation reads the month's recorded figures
+    (``datasync/crop_et.py``), and the cache is read only to
     record a month's first figure and to show a newer one, both through
     :func:`_cache_by_date`, so "newest" means the same thing everywhere.
 
-    The single shared cache read behind BOTH et_gross and the precip step, so the
-    two can never drift on the variable/model/key strings (the silent-zero trap: a wrong string matches zero rows and quietly zeroes the parcel).
+    The single shared cache read, so its callers can never drift on the variable/model/key strings (the silent-zero trap: a wrong string matches zero rows and quietly zeroes the parcel).
     Matches rows whose [start_date, end_date] span covers the period, then totals the
     et_data list items whose "date" starts with the period and whose <key> is set.
 
@@ -195,9 +195,8 @@ def _cache_by_date(parcel, period, variable, model, key):
 def et_gross(running_af, parcel, period, ctx, config):
     """Seed the chain with the parcel's gross ET for the period (positive AF).
 
-    Reads OpenETCache rows matching the configured model/variable for this parcel
-    via the shared _read_cache_mm helper, summing the et_data items keyed "et" for
-    the period month. Converts the mm total to a POSITIVE acre-foot magnitude using
+    Reads the month's recorded figure for the configured model/variable for this
+    parcel (``datasync.crop_et.recorded_mm``), never the cache. Converts the mm total to a POSITIVE acre-foot magnitude using
     the same mm->AF math as et_mm_to_acre_feet (which returns a negative usage
     value; we take abs). Ignores the incoming running_af — this primitive starts
     the chain.

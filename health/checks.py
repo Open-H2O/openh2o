@@ -630,15 +630,16 @@ def check_cache_duplication():
     """Catch OpenETCache rows that cover the same parcel-month more than once.
 
     Two cache rows spanning one parcel-month
-    hold the SAME measurement fetched twice, so the engine reads the newer and
-    ignores the older — but duplicates still mean a writer bypassed the upsert,
+    hold the SAME measurement fetched twice. The calculation reads the month's
+    recorded figure (``datasync/crop_et.py``), not the cache, but duplicates still
+    mean a writer bypassed the upsert,
     and before that fix they were summed into a doubled gross ET. This is the
     check that would have caught the doubling, because the closure metric never
     will: the residual method absorbs multiplicative ET error almost invisibly
     (doubling ET moved closure by 0.07%).
 
     The uniqueness constraint blocks identical windows; this also catches the
-    case the constraint cannot see — DIFFERENT spans that overlap (a January-June
+    case the constraint cannot see: DIFFERENT spans that overlap (a January-June
     window plus a March-only window both covering March).
     """
     if not is_enabled("datasync"):
