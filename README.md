@@ -62,7 +62,7 @@ Sign in with the superuser account the last command creates. A new site keeps si
 docker compose exec web python manage.py remove_demonstration
 ```
 
-`run_accounting` calculates a site's monthly figures and needs a calculation method. `seed_calculation_plan` creates one for a site's own records, as `load_demonstration` did for the demonstration. Crop ET comes from OpenET with an OpenET key, or through Google Earth Engine ([docs/earth-engine-tier-setup.md](docs/earth-engine-tier-setup.md)).
+`run_accounting` calculates a site's monthly figures and needs a calculation plan. `seed_calculation_plan` creates one for a site's own records, as `load_demonstration` did for the demonstration. Crop ET comes from OpenET with an OpenET key, or through Google Earth Engine ([docs/earth-engine-tier-setup.md](docs/earth-engine-tier-setup.md)).
 
 ## Running the site with an AI agent
 

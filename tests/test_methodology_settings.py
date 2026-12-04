@@ -349,7 +349,7 @@ def test_settings_page_is_200_empty_state_when_no_active_plan():
 
     resp = c.get(reverse("accounting:methodology_settings"))
     assert resp.status_code == 200  # friendly empty state, never a 500
-    assert b"No active methodology" in resp.content
+    assert b"No active calculation plan" in resp.content
 
 
 # --------------------------------------------------------------------------

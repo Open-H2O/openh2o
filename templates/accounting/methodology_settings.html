@@ -28,7 +28,7 @@
        points off the platform and is left out. {% endcomment %}
   {% if plan is None %}
   <div class="card-raised">
-    <h2 class="section-header mb-md">No active methodology</h2>
+    <h2 class="section-header mb-md">No active calculation plan</h2>
     {% if user_can_write %}
     <p class="text-secondary text-sm mb-md">No calculation plan is active. Loading the default plan adds its steps here, where you can reorder them, switch them on or off and set their parameters.</p>
     <form method="post" action="{% url 'accounting:methodology_load_default' %}">
