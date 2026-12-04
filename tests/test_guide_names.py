@@ -129,3 +129,9 @@ def test_the_check_reads_the_real_registries():
     assert "test" in names.make_targets()
     assert ("Water accounting", "Zones") in names.sidebar()
     assert "SECRET_KEY" in names.settings_read_from_environment()
+
+
+def test_an_anchor_keeps_the_underscores_of_a_code_name():
+    """GitHub keeps `_` inside a word: "Wells: `import_wells`" is #wells-import_wells."""
+    assert names.github_slug("Wells: `import_wells`") == "wells-import_wells"
+    assert names.github_slug("A *bold* and _emphasised_ word") == "a-bold-and-emphasised-word"
