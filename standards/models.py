@@ -154,7 +154,7 @@ class Datastream(models.Model):
         null=True,
         blank=True,
         related_name="datastreams",
-        help_text="The well a groundwater series is measured at.",
+        help_text="Where a groundwater series is measured.",
     )
     # The SensorThings Thing for an external/surface telemetry series.
     monitored_station = models.ForeignKey(

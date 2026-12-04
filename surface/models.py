@@ -263,8 +263,7 @@ class PointOfDiversion(models.Model):
         null=True,
         blank=True,
         related_name="rediversions",
-        help_text="The upstream point of diversion whose return flow this point "
-        "re-diverts.",
+        help_text="The upstream point whose return flow this point re-diverts.",
     )
     stream_name = models.CharField(max_length=200, blank=True)
     # For provenance; stream_name stays a separate, human-readable label.

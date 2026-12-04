@@ -122,9 +122,8 @@ class MeterReading(CorrectableRecord):
         max_length=20,
         choices=QUALITY_CHOICES,
         default="provisional",
-        help_text="A reading entered on a well's page is provisional, or estimated "
-        "when it was not read from the meter. An administrator can mark it approved "
-        "here.",
+        help_text="Provisional when entered on a well's page as read from the meter, "
+        "or estimated when it was not. An administrator can mark it approved here.",
     )
     read_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True

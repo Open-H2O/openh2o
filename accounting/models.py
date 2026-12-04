@@ -417,15 +417,15 @@ class AllocationCarryover(models.Model):
     zone = models.ForeignKey("geography.Zone", on_delete=models.CASCADE)
     water_type = models.ForeignKey(WaterType, on_delete=models.CASCADE)
     water_year = models.PositiveIntegerField(
-        help_text="The water year this carry-over applies to (its opening balance), "
-        "named by the year it ends in.",
+        help_text="Year this carry-over applies to (its opening balance), named by "
+        "the year it ends in.",
     )
     # Provenance for the audit trail: normally water_year - 1.
     source_water_year = models.PositiveIntegerField(
         null=True,
         blank=True,
-        help_text="The closed water year this was carried forward from, normally the "
-        "year before.",
+        help_text="Closed water year this was carried forward from, normally the year "
+        "before.",
     )
     amount_af = models.DecimalField(
         verbose_name="Amount (AF)",
@@ -636,7 +636,7 @@ class CalculationRun(models.Model):
         max_digits=12,
         decimal_places=4,
         default=Decimal("0"),
-        help_text="Net consumptive use: gross ET minus effective precipitation, in "
+        help_text="Gross ET minus effective precipitation (net consumptive use), in "
         "acre-feet (positive). An ET-based estimate used where meters are absent, "
         "recorded for every use area with ET, whatever its supply and whether or not "
         "it has a well. It is not the calculation's residual, which also subtracts "
@@ -674,13 +674,13 @@ class CalculationRun(models.Model):
         decimal_places=4,
         null=True,
         blank=True,
-        help_text="The groundwater the estimated use area pumped: ETAW met by "
+        help_text="What the estimated use area pumped, worked out as ETAW met by "
         "groundwater divided by the use area's irrigation efficiency as it stood when "
         "the run was calculated, which is kept beside it. A later change to the "
         "setting does not move it until the month is recalculated, so a finalized "
-        "year's billable groundwater stays the same. Blank on "
-        "a metered run (the meter is the number) or a run with no well (unmet "
-        "demand). 0 on an estimated month with no residual.",
+        "year's billable groundwater stays the same. Blank on a metered run (the "
+        "meter is the number) or a run with no well (unmet demand). 0 on an estimated "
+        "month with no residual.",
     )
     groundwater_application_efficiency = models.DecimalField(
         max_digits=4,
