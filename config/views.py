@@ -150,7 +150,10 @@ SETTINGS_SENTENCES = {
         "Methodology sets the steps of the monthly calculation, their order, "
         "the rain method and the lowest remainder."
     ),
-    "core:users_list": "Users lists who can sign in and each person's role.",
+    "core:users_list": (
+        "Users adds the people who can sign in and changes a person's role, "
+        "email address or status, or sets a temporary password."
+    ),
     "health:dashboard": (
         "Site Health shows the latest result of each of OpenH2O's checks on "
         "this site's records and server."
@@ -170,13 +173,13 @@ def _delivery_settings_sentence():
     description does."""
     if is_enabled("surface"):
         return (
-            "Delivery Settings determine how OpenH2O divides surface deliveries "
-            "among use areas and what happens to a zone's unused allocation at "
-            "the end of the water year."
+            "Delivery Settings determine how OpenH2O counts surface deliveries "
+            "and canal seepage, and what happens to a zone's unused allocation "
+            "at year-end."
         )
     return (
         "Delivery Settings determine what happens to a zone's unused allocation "
-        "at the end of the water year."
+        "at year-end."
     )
 
 

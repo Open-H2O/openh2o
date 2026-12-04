@@ -75,7 +75,7 @@ class TestTheImportPage:
 
     def test_the_page_says_what_it_imports_and_when_it_saves(self, auth_client):
         body = auth_client.get(reverse("drinking:import")).content.decode()
-        assert "This page imports sample results from a lab results file." in body
+        assert "imports each result to a sampling point already on file." in body
         assert "OpenH2O saves nothing until you press Import on the preview." in body
         assert (
             "OpenH2O imports a .csv, .tab or .txt file of up to 25 MB, any number of "
