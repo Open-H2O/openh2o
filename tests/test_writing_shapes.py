@@ -651,3 +651,139 @@ def test_a_filter_inside_an_attribute_no_reader_sees_is_not_words():
     assert shapes.template_text(source)[0] == []
     seen = """<td>{{ x|default:"Not stated" }}</td><abbr title="{{ y|default:'Not stated yet' }}">GW</abbr>"""
     assert shapes.template_text(seen)[0] == ["X", "GW", "X", "Not stated", "Not stated yet"]
+
+
+# -- GitHub's forms, the outage page and the map's scripts (165) ---------------
+
+_FORM = """name: Bug report — planted
+description: Something is really broken.
+body:
+  # A comment for whoever edits the form — never shown, really.
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report — it helps.
+
+        This tracker is simply for the software.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened, and what you expected
+      description: "What you did — step by step."
+      placeholder: |
+        Steps to reproduce:
+        1. It really fails.
+      value: The site sends no email.
+  - type: dropdown
+    id: mode
+    attributes:
+      label: How are you running it?
+      options:
+        - A trial on my machine — for now
+        - A real server
+"""
+
+
+def test_an_issue_forms_shown_words_are_read_and_its_comments_are_not():
+    runs, headings = shapes.file_text(".github/ISSUE_TEMPLATE/planted.yml", _FORM)
+    assert not [run for run in runs if "never shown" in run or "what-happened" in run]
+    counts = shapes.count(runs, headings)
+    # name, value block, description and an option carry a dash; description, value
+    # block and placeholder carry "really" or "simply".
+    assert counts["em dash"] == 4
+    assert counts["filler"] == 3
+    assert counts["no for not"] == 1
+    assert counts["paired heading"] == 1
+
+
+def test_a_contact_links_name_and_about_are_read_and_its_url_is_not():
+    config = (
+        "blank_issues_enabled: false\n"
+        "contact_links:\n"
+        "  - name: A number looks wrong — here\n"
+        "    url: https://example.org/really\n"
+        "    about: That is simply runtime data.\n"
+    )
+    counts = shapes.count_file(".github/ISSUE_TEMPLATE/config.yml", config)
+    assert (counts["em dash"], counts["filler"]) == (1, 1)
+
+
+def test_a_workflows_job_and_step_names_are_read_and_its_commands_are_not():
+    workflow = (
+        "name: tests — planted\n"
+        "on: push\n"
+        "jobs:\n"
+        "  build:\n"
+        "    name: Build it really fast\n"
+        "    steps:\n"
+        "      # Simply a comment — not read.\n"
+        "      - name: Seed the demo, not the real records\n"
+        "        run: |\n"
+        "          echo \"really — a command\"\n"
+        "          name: not a key, a line of the script\n"
+        "        with:\n"
+        "          path: really/simply\n"
+    )
+    runs, _ = shapes.file_text(".github/workflows/planted.yml", workflow)
+    assert runs == ["tests — planted", "Build it really fast", "Seed the demo, not the real records"]
+    counts = shapes.count_file(".github/workflows/planted.yml", workflow)
+    assert (counts["em dash"], counts["filler"], counts["negation frame"]) == (1, 1, 1)
+
+
+def test_the_outage_page_is_read_as_a_page():
+    page = (
+        "<!DOCTYPE html><!-- Deliberately self-contained — a comment. -->"
+        "<html><head><title>OpenH2O is down</title><style>p { color: red; }</style></head>"
+        '<body><p class="note"><span class="brand">OpenH2O</span> — open water accounting</p></body></html>'
+    )
+    counts = shapes.count_file("error-pages/503.html", page)
+    assert (counts["em dash"], counts["reassurance"]) == (1, 0)
+
+
+def test_a_map_scripts_screen_words_are_read_and_its_comments_are_not():
+    script = (
+        "// Builds the layer panel — really.\n"
+        "function panel(h3, n) {\n"
+        "    /* simply a note */\n"
+        "    h3.textContent = 'Layers — all of them';\n"
+        "    var unused = 'really not on screen';\n"
+        "    return '<div class=\"popup\"><strong>' + n + '</strong> wells, simply counted</div>';\n"
+        "}\n"
+    )
+    runs, _ = shapes.file_text("static/js/planted.js", script)
+    assert not [run for run in runs if "Builds" in run or "note" in run or "not on screen" in run]
+    counts = shapes.count_file("static/js/planted.js", script)
+    assert (counts["em dash"], counts["filler"]) == (1, 1)
+
+
+def test_unread_lists_a_public_file_no_surface_reads(tmp_path):
+    """``--unread`` names every tracked text file that no surface reads and no not-read list names."""
+    files = {
+        "DESIGN.md": "A rule.\n",
+        "docs/new-guide.md": "A guide.\n",
+        "error-pages/503.html": "<p>Down.</p>\n",
+        "app/migrations/0001_initial.py": "x = 1\n",
+        "app/tests/test_x.py": "x = 1\n",
+        "tests/test_y.py": "x = 1\n",
+        "tests/golden/page.html": "<p>x</p>\n",
+        "tests/droppability/README.md": "Notes.\n",
+        "static/css/app.css": "/* x */\n",
+        "data/map.geojson": "{}\n",
+        "LICENSE": "GNU AFFERO GENERAL PUBLIC LICENSE\n",
+        "scripts/writing_shapes.py": "x = 1\n",
+        "templates/page.html": "<p>Read.</p>\n",
+    }
+    for rel, text in files.items():
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / rel).write_text(text)
+    (tmp_path / ".planning").mkdir()
+    (tmp_path / ".planning" / "PLAN.md").write_text("Private.\n")
+    assert shapes.unread(tmp_path) == [
+        "DESIGN.md", "docs/new-guide.md", "error-pages/503.html", "tests/droppability/README.md"]
+
+
+def test_every_not_read_entry_gives_a_reason_and_matches_a_tracked_file():
+    tracked = shapes.tracked_files()
+    for pattern, reason in shapes.NOT_READ:
+        assert len(reason) > 20, pattern
+        assert any(re.search(pattern, rel) for rel in tracked), f"NOT_READ matches no file: {pattern}"
