@@ -44,12 +44,23 @@ It reads three surfaces:
    not read. A new importer or model is read the day it is added.
 3. The public guides in ``GUIDES``, outside fenced code blocks.
 
+It can also read, by the path a file sits at: GitHub's issue forms and the
+chooser's ``config.yml`` under ``.github/ISSUE_TEMPLATE/`` (the keys in
+``FORM_KEYS``) and the workflow, job and step names under ``.github/workflows/``
+(``WORKFLOW_KEYS``), comments and commands left out; a script under
+``static/js/``, read as a page's ``<script>`` is; and a page under
+``error-pages/``, read as a template. Every tracked file that no surface reads
+is named with its reason in ``NOT_READ``, ``NOT_SCREEN_PYTHON`` or
+``DATA_KINDS``, or is listed by ``--unread``.
+
 It runs on the host with the standard library only, so it can be pointed at
 an old version of a file. Usage::
 
     python3 scripts/writing_shapes.py                 # every surface, per file
     python3 scripts/writing_shapes.py --totals        # one line per surface
+    python3 scripts/writing_shapes.py --unread        # tracked text files no surface reads
     python3 scripts/writing_shapes.py --as templates/about.html old_about.html
+                                                      # one file, and each line it flags
 """
 
 from __future__ import annotations
@@ -101,6 +112,40 @@ GUIDES: tuple = (
     "docs/earth-engine-tier-setup.md",
     "docs/water-budget-terms.md",
 )
+
+#: Tracked files no surface reads, each with its reason (decided 2026-12-04: every page and message
+#: a program shows a person, and every document written for a person, is read; a note written in
+#: the code for the programmer beside it is not). A regular expression over the path from the
+#: repository root. ``--unread`` lists every tracked text file that is neither read nor named here.
+NOT_READ: tuple = (
+    (r"(?:^|/)migrations/", "a migration copies a model's help_text word for word, and the model "
+     "is read."),
+    (r"(?:^|/)tests/(?!.*\.md$)", "the tests, their fixtures and the golden page copies: a test "
+     "plants struck habits on purpose, and a golden page copies a template that is read. The "
+     "Markdown notes beside them are read."),
+    (r"(?:^|/)conftest\.py$", "pytest's shared fixtures, used by the tests only."),
+    (r"^[a-z_]+/fixtures/", "pages saved from an outside site (CDEC's station pages) for a "
+     "parser's tests; their words are that site's."),
+    (r"^scripts/writing_shapes\.py$", "this script, which lists the struck words in order to "
+     "find them."),
+    (r"\.css$", "stylesheets: their only sentences are comments for the programmer."),
+    (r"(?:^|/)(?:Caddyfile|Dockerfile|crontab\.txt|\.env\.example|docker-compose[\w.-]*\.yml"
+     r"|tailwind\.config\.js|\.gitignore|\.gitattributes|\.dockerignore)$",
+     "settings for a tool (the web server, the container, the scheduler, git): their only "
+     "sentences are comments for whoever edits them."),
+    (r"^pyproject\.toml$", "settings for pip and setuptools: comments, and a one-line description "
+     "no page or index shows, because the package is not published."),
+    (r"^testing\.yml$", "a record the maintainer's weekly test report reads: its sentences are "
+     "comments and values for the maintainer."),
+    (r"^LICENSE$", "the GNU Affero General Public License word for word, whose text may not be "
+     "changed."),
+)
+
+#: Files that hold data, pictures or archives rather than sentences: a word in them belongs to the
+#: data (a station's name, a parcel's owner), not to OpenH2O's writing.
+DATA_KINDS: tuple = (
+    ".csv", ".geojson", ".gitkeep", ".gz", ".jpg", ".json", ".kml", ".lock", ".png", ".svg",
+    ".tab", ".tsv", ".xml", ".zip")
 
 #: Between two words of one run of text. A lone dash standing for "no value"
 #: is a glyph, not a sentence, and is not counted.
@@ -545,41 +590,52 @@ def script_words(source: str) -> tuple:
         source = pattern.sub(_blank, source)
     found, unreadable = [], []
     for block in _SCRIPT_BLOCK.finditer(source):
-        start = block.start(1)
         js = _VARIABLE.sub(lambda m: _HOLE * len(m.group(0)), block.group(1))
-        js = _mask_comments(js)
-        seen = set()
-        candidates = []
-        for pattern, kind in ((_JS_PROPERTY, None), (_JS_CALL, None), (_JS_ATTRIBUTE, "attribute"),
-                              (_JS_INSERT, "insertAdjacentHTML")):
-            for match in pattern.finditer(js):
-                name = kind or match.group(1)
-                if pattern is _JS_CALL and js[:match.start()].rstrip().endswith("function"):
-                    continue
-                is_call = pattern is not _JS_PROPERTY
-                candidates.append((match.end(), name, is_call, 2))
-        for pattern, name in ((_JS_RETURN, "return"), (_JS_ASSIGN, "assignment")):
-            for match in pattern.finditer(js):
-                target = re.match(r"[\w$]+", match.group(0))
-                mode = 1 if name == "assignment" and target.group(0) in _JS_WORD_NAMES else 0
-                candidates.append((match.end(), name, False, mode))
-        for at, kind, is_call, certain in sorted(candidates, key=lambda c: (c[0], -c[3])):
-            if at in seen:
-                continue
-            seen.add(at)
-            end = _expression_end(js, at, is_call)
-            expr = js[at:end]
-            runs, variable = _js_alternatives(expr)
-            literals = [m for m in _split_top(expr, ("+", "||", "&&", "?", ":")) if m.strip()[:1] in "'\"`"]
-            if certain == 0 and not any(_HTML_LITERAL.search(piece) for piece in literals):
-                continue
-            line = source.count("\n", 0, start + at) + 1
-            words = [run for text in runs for run in _script_runs(text)]
-            if words:
-                found.append((line, kind, words))
-            elif variable and certain == 2:
-                unreadable.append((line, kind, " ".join(expr.split())))
+        _js_words(js, source.count("\n", 0, block.start(1)), found, unreadable)
     return found, unreadable
+
+
+def static_script_words(source: str) -> tuple:
+    """``(found, unreadable)`` for a script file under ``static/js/``, read as a ``<script>`` block is."""
+    found, unreadable = [], []
+    _js_words(source, 0, found, unreadable)
+    return found, unreadable
+
+
+def _js_words(js: str, lines_before: int, found: list, unreadable: list) -> None:
+    """Add the words one script puts on screen to ``found`` and its unreadable sinks to ``unreadable``."""
+    js = _mask_comments(js)
+    seen = set()
+    candidates = []
+    for pattern, kind in ((_JS_PROPERTY, None), (_JS_CALL, None), (_JS_ATTRIBUTE, "attribute"),
+                          (_JS_INSERT, "insertAdjacentHTML")):
+        for match in pattern.finditer(js):
+            name = kind or match.group(1)
+            if pattern is _JS_CALL and js[:match.start()].rstrip().endswith("function"):
+                continue
+            is_call = pattern is not _JS_PROPERTY
+            candidates.append((match.end(), name, is_call, 2))
+    for pattern, name in ((_JS_RETURN, "return"), (_JS_ASSIGN, "assignment")):
+        for match in pattern.finditer(js):
+            target = re.match(r"[\w$]+", match.group(0))
+            mode = 1 if name == "assignment" and target.group(0) in _JS_WORD_NAMES else 0
+            candidates.append((match.end(), name, False, mode))
+    for at, kind, is_call, certain in sorted(candidates, key=lambda c: (c[0], -c[3])):
+        if at in seen:
+            continue
+        seen.add(at)
+        end = _expression_end(js, at, is_call)
+        expr = js[at:end]
+        runs, variable = _js_alternatives(expr)
+        literals = [m for m in _split_top(expr, ("+", "||", "&&", "?", ":")) if m.strip()[:1] in "'\"`"]
+        if certain == 0 and not any(_HTML_LITERAL.search(piece) for piece in literals):
+            continue
+        line = lines_before + js.count("\n", 0, at) + 1
+        words = [run for text in runs for run in _script_runs(text)]
+        if words:
+            found.append((line, kind, words))
+        elif variable and certain == 2:
+            unreadable.append((line, kind, " ".join(expr.split())))
 
 
 def script_arguments(source: str) -> list:
@@ -710,6 +766,108 @@ def guide_text(source: str) -> tuple:
     return [block for block in blocks if block], headings
 
 
+# -- GitHub's forms and workflow names ------------------------------------------
+
+#: The keys of an issue form, or of the chooser's ``config.yml``, whose values GitHub shows a
+#: person filing an issue: the form's name and description, a field's label, description,
+#: placeholder, starting value and dropdown options, a markdown block's text, and a contact
+#: link's name and description. ``id``, ``type``, ``url``, ``labels`` and ``render`` are not shown.
+FORM_KEYS = frozenset({"name", "description", "title", "label", "placeholder", "value", "about", "options"})
+#: In a workflow GitHub shows the workflow's, each job's and each step's ``name``.
+WORKFLOW_KEYS = frozenset({"name"})
+#: A ``key: value`` line, as a mapping entry or as the first entry of a list item.
+_YAML_KEY = re.compile(r"^(\s*)(-\s+)?([\w-]+):(?:\s+(.*?))?\s*$")
+_YAML_BLOCK = re.compile(r"^[|>][+-]?\d*$")
+_YAML_ITEM = re.compile(r"^(\s*)-\s+(.*?)\s*$")
+_YAML_EXPRESSION = re.compile(r"\$\{\{.*?\}\}")
+
+
+def _yaml_uncomment(line: str) -> str:
+    """``line`` without a ``#`` comment that starts outside quotes."""
+    quote = None
+    for i, char in enumerate(line):
+        if quote:
+            if char == quote:
+                quote = None
+        elif char in "'\"" and (i == 0 or line[i - 1] in " :-[{,"):
+            quote = char
+        elif char == "#" and (i == 0 or line[i - 1].isspace()):
+            return line[:i].rstrip()
+    return line.rstrip()
+
+
+def _yaml_scalar(value: str) -> str:
+    """A plain or quoted YAML scalar as the words it holds."""
+    value = value.strip()
+    if len(value) > 1 and value[0] == value[-1] == '"':
+        value = re.sub(r'\\(.)', r"\1", value[1:-1])
+    elif len(value) > 1 and value[0] == value[-1] == "'":
+        value = value[1:-1].replace("''", "'")
+    return " ".join(_YAML_EXPRESSION.sub(" X ", value).split())
+
+
+def _indent(line: str) -> int:
+    return len(line) - len(line.lstrip(" "))
+
+
+def yaml_words(source: str, keys: frozenset) -> tuple:
+    """``(runs, headings)``: the values of ``keys`` in a GitHub YAML file, comments left out.
+
+    A small line reader, so the script keeps to the standard library: a block scalar (``|`` or
+    ``>``) is joined and read as Markdown; a plain value carried onto more-indented lines is
+    joined; a list under ``options`` gives one run per item. A block under any other key (a
+    step's ``run``) is skipped whole, so a line inside it is never taken for a key. Names and
+    labels are the headings."""
+    lines = source.splitlines()
+    runs, headings = [], []
+    i = 0
+    while i < len(lines):
+        line = _yaml_uncomment(lines[i])
+        match = _YAML_KEY.match(line)
+        i += 1
+        if not match:
+            continue
+        indent = len(match.group(1))
+        key, value = match.group(3), (match.group(4) or "")
+        if _YAML_BLOCK.match(value):
+            block = []
+            while i < len(lines) and (not lines[i].strip() or _indent(lines[i]) > indent):
+                block.append(lines[i])
+                i += 1
+            if key in keys:
+                depth = min((_indent(b) for b in block if b.strip()), default=0)
+                text = "\n".join(b[depth:] for b in block)
+                runs.extend(" ".join(_YAML_EXPRESSION.sub(" X ", b).split()) for b in guide_text(text)[0])
+            continue
+        if not value:
+            if key == "options" and key in keys:
+                while i < len(lines):
+                    item = _YAML_ITEM.match(_yaml_uncomment(lines[i]))
+                    if not lines[i].strip() or lines[i].lstrip().startswith("#"):
+                        i += 1
+                    elif item and _indent(lines[i]) >= indent and not _YAML_KEY.match(_yaml_uncomment(lines[i])):
+                        runs.append(_yaml_scalar(item.group(2)))
+                        i += 1
+                    else:
+                        break
+            continue
+        while i < len(lines) and lines[i].strip() and _indent(lines[i]) > indent + len(match.group(2) or "") \
+                and not _YAML_KEY.match(_yaml_uncomment(lines[i])) and not _YAML_ITEM.match(lines[i]):
+            value += " " + _yaml_uncomment(lines[i]).strip()
+            i += 1
+        if key not in keys:
+            continue
+        if key == "options" and value.startswith("["):
+            words = [_yaml_scalar(part) for part in value.strip("[]").split(",")]
+        else:
+            words = [_yaml_scalar(value)]
+        words = [w for w in words if re.search(r"[A-Za-z]", w)]
+        runs.extend(words)
+        if key in {"name", "label"}:
+            headings.extend(words)
+    return runs, headings
+
+
 # -- Counting -----------------------------------------------------------------
 
 def count(runs: list, headings: list) -> dict:
@@ -742,6 +900,10 @@ def file_text(rel: str, source: str) -> tuple:
         return python_strings(source), []
     if rel.endswith(".md"):
         return guide_text(source)
+    if rel.startswith(".github/") and rel.endswith((".yml", ".yaml")):
+        return yaml_words(source, WORKFLOW_KEYS if "/workflows/" in rel else FORM_KEYS)
+    if rel.endswith(".js"):
+        return [run for _line, _kind, words in static_script_words(source)[0] for run in words], []
     raise ValueError(f"no surface reads {rel}")
 
 
@@ -777,6 +939,32 @@ def surfaces(root: Path = REPO_ROOT) -> dict:
     }
 
 
+def tracked_files(root: Path = REPO_ROOT) -> list:
+    """Every file git tracks under ``root``, or, outside a git checkout, every file in the tree
+    outside dot-folders (``.git``, ``.planning``)."""
+    if (root / ".git").exists():
+        import subprocess
+
+        listed = subprocess.run(["git", "-C", str(root), "ls-files", "-z"], capture_output=True,
+                                text=True, check=True).stdout
+        return sorted(rel for rel in listed.split("\0") if rel and (root / rel).is_file())
+    return sorted(
+        str(path.relative_to(root)) for path in root.rglob("*")
+        if path.is_file() and not any(part.startswith(".") and part != ".github"
+                                      for part in path.relative_to(root).parts[:-1]))
+
+
+def unread(root: Path = REPO_ROOT) -> list:
+    """Tracked text files no surface reads and neither ``NOT_READ`` nor ``NOT_SCREEN_PYTHON`` names."""
+    read = {rel for files in surfaces(root).values() for rel in files}
+    read |= {rel for rel, _reason in NOT_SCREEN_PYTHON}
+    return [
+        rel for rel in tracked_files(root)
+        if rel not in read and not rel.endswith(DATA_KINDS)
+        and not any(re.search(pattern, rel) for pattern, _reason in NOT_READ)
+    ]
+
+
 def measured(root: Path = REPO_ROOT) -> dict:
     """``{relative path: {shape: n}}`` for every file carrying at least one shape."""
     out = {}
@@ -789,15 +977,23 @@ def measured(root: Path = REPO_ROOT) -> dict:
 
 
 def main(argv: list) -> int:
+    if argv[:1] == ["--unread"]:
+        for rel in unread():
+            print(rel)
+        return 0
     if argv[:1] == ["--as"]:
         rel, path = argv[1], argv[2]
         source = sys.stdin.read() if path == "-" else Path(path).read_text()
         counts = count_file(rel, source)
         print(f"{rel} (read from {path}): " + ", ".join(f"{k} {v}" for k, v in counts.items()))
-        if rel.endswith(".html"):
-            for heading in template_text(source)[1]:
-                if PAIRED_HEADING.search(heading) or TRAILING_HEADING.search(heading):
-                    print(f"  heading: {heading}")
+        runs, headings = file_text(rel, source)
+        for heading in headings:
+            if PAIRED_HEADING.search(heading) or TRAILING_HEADING.search(heading):
+                print(f"  heading: {heading}")
+        for run in runs:
+            hit = [shape for shape, n in count([run], []).items() if n]
+            if hit:
+                print(f"  {', '.join(hit)}: {run}")
         return 0
     found = measured()
     by_file = {rel: surface for surface, files in surfaces().items() for rel in files}
