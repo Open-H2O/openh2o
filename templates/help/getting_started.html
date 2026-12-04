@@ -62,7 +62,7 @@
           {% if 'setup' in enabled_modules %}<tr>
             <td class="col-step"><span class="step-num"></span>Run the Setup Wizard</td>
             <td class="col-where">Settings &gt; Setup Wizard{% if user_can_write %}<br><a href="{% url 'setup:wizard' %}" class="text-sm text-accent">Run the Setup Wizard &rarr;</a>{% endif %}</td>
-            <td>The Setup Wizard uses a boundary: the outline of the land your records cover. The wizard uses the boundary to bring in the groundwater subbasins{% if 'parcels' in enabled_modules %}, parcels{% endif %}{% if 'datasync' in enabled_modules %}, streams and monitoring stations{% else %} and streams{% endif %} inside it and nearby. The subbasins{% if 'parcels' in enabled_modules %} and parcels{% endif %} come from the California Department of Water Resources, so the wizard finds none outside California. You choose which of these to bring in before it starts. Run the wizard before Step{{ wizard_cited_count|pluralize }} {{ wizard_cited_steps }}, because it does part of {% if wizard_cited_count > 1 %}each of those steps{% else %}that step{% endif %}.</td>
+            <td>The Setup Wizard uses a boundary: the outline of the land your records cover. The wizard uses the boundary to bring in the groundwater subbasins{% if 'parcels' in enabled_modules %}, parcels{% endif %}{% if 'datasync' in enabled_modules %}, streams and monitoring stations{% else %} and streams{% endif %} inside it and nearby. You choose which of these to bring in before it starts. The subbasins{% if 'parcels' in enabled_modules %} and parcels{% endif %} come from the California Department of Water Resources, so the wizard finds none outside California. Run the wizard before Step{{ wizard_cited_count|pluralize }} {{ wizard_cited_steps }}, because it does part of {% if wizard_cited_count > 1 %}each of those steps{% else %}that step{% endif %}.</td>
           </tr>{% endif %}
           <tr>
             <td class="col-step"><span class="step-num">{{ steps.zones }}</span>Create zones</td>
@@ -116,13 +116,14 @@
       {% if 'setup' in enabled_modules %}<p class="text-secondary text-sm">To give the Setup Wizard a boundary, upload it as a zipped shapefile, a KML file or a GeoJSON file, or type the north, south, east and west edges of a rectangle around the land. Or choose Start without one, and come back to the boundary later.</p>{% endif %}
       {% if 'parcels' in enabled_modules %}{% if 'setup' in enabled_modules %}<p class="text-secondary text-sm">The Setup Wizard&rsquo;s result counts each parcel it leaves out for lack of a parcel number or a readable outline.</p>{% endif %}
       <p class="text-secondary text-sm">A use area file can be a zipped shapefile, a KML file or a GeoJSON file. The preview counts the new use areas and those it leaves out: already on file, outside your boundary, or without a parcel number or an outline OpenH2O can read.</p>{% endif %}
+      {% if 'recharge' in enabled_modules %}<p class="text-secondary text-sm">You may set a recharge site&rsquo;s zone after events are logged at the site. OpenH2O then adds the events already logged there to that zone&rsquo;s basin recharge pool. It leaves out the events in a finalized water year.</p>{% endif %}
       {% if 'accounting' in enabled_modules %}<p class="text-secondary text-sm">OpenH2O calculates each month&rsquo;s figures for a water year when you press Run the calculation on that water year&rsquo;s page. It also calculates them every night once your server&rsquo;s scheduled jobs are installed.</p>{% endif %}
     </div>
   </div>
 
   <div class="card-raised">
     <h2 class="section-header">Correcting a record</h2>
-    <p class="text-secondary text-base">Choose Correct this record in a record&rsquo;s three-dot menu. Enter the new figure and a reason and attach any photo or PDF. The old record stays on its page struck through with a line naming its replacement.{% if 'accounting' in enabled_modules %} OpenH2O recalculates the months affected. Only an administrator can correct a record in a finalized water year.{% endif %}</p>
+    <p class="text-secondary text-base">Choose Correct this record in a record&rsquo;s three-dot menu. Enter the new figure and a reason and attach any photo or PDF. The old record stays on its page struck through with a line naming its replacement.{% if 'accounting' in enabled_modules %} OpenH2O recalculates the months affected. Only an administrator can correct a record in a finalized water year while access control is on.{% endif %}</p>
   </div>
 
   {% if 'accounting' in enabled_modules %}<div class="card-raised">
@@ -132,7 +133,7 @@
 
   <div class="card-raised">
     <h2 class="section-header">Changes to this year&rsquo;s records</h2>
-    <p class="text-secondary text-base">OpenH2O issues a code from a water year&rsquo;s records when the year is finalized. The year&rsquo;s page shows whether those records have changed since. Check for changes computes the code again and counts the corrections recorded since. The Download a copy to keep link saves a one-page file.</p>
+    <p class="text-secondary text-base">OpenH2O issues a code from a water year&rsquo;s records when the year is finalized. The finalized year&rsquo;s page shows whether those records have changed since. Check for changes computes the code again and counts the corrections recorded since. The Download a copy to keep link saves a one-page file.</p>
   </div>
 {% endif %}
 
@@ -144,7 +145,7 @@
     <div class="card-grid card-grid--fit mt-md">
       {% if show_water_balances %}<a href="{% url 'water_balances' %}" class="card-raised card-link">
         <div class="concept-panel-title" style="justify-content: space-between;"><span>How water balances work</span><span class="text-accent">&rarr;</span></div>
-        <p class="text-secondary text-sm">This page works through one use area&rsquo;s month with figures from this site.</p>
+        <p class="text-secondary text-sm">This page works through the arithmetic of one use area&rsquo;s month.</p>
       </a>{% endif %}
       {% if show_methods %}<a href="{% url 'methods' %}" class="card-raised card-link">
         <div class="concept-panel-title" style="justify-content: space-between;"><span>Methods behind the numbers</span><span class="text-accent">&rarr;</span></div>

@@ -99,7 +99,7 @@
           </tr>
           <tr>
             <td class="col-name">The figures stored for a month</td>
-            <td>The canal water counted is rounded once, as the delivery times the use area&rsquo;s irrigation efficiency. Each figure stored for the month is then rounded on its own. ETAW is the stored crop ET minus the stored effective precipitation. The groundwater extraction is the stored ETAW met by groundwater divided by irrigation efficiency. The surface water stored for the month is the delivery times irrigation efficiency in full, even where it exceeds ETAW.</td>
+            <td>The canal water counted is rounded once, as the delivery times the use area&rsquo;s irrigation efficiency. Each figure stored for the month is then rounded on its own. ETAW is the stored crop ET minus the stored effective precipitation. The groundwater extraction is the stored figure after the Lowest remainder step divided by irrigation efficiency. The surface water stored for the month is the delivery times irrigation efficiency in full, even where it exceeds ETAW.</td>
           </tr>
           <tr>
             <td class="col-name">A month with no delivery</td>
@@ -199,7 +199,7 @@
           </tr>
           <tr>
             <td class="col-name">The weights and their rounding</td>
-            <td>Each use area&rsquo;s weight is its share divided by the total of the shares, or its acreage divided by the total of the acreages. Each use area&rsquo;s amount is the water times its weight. Weights and amounts are rounded to four decimal places, and one use area takes the rounding difference so that the amounts add to the total exactly.</td>
+            <td>Each use area&rsquo;s weight is its share divided by the total of the shares, or its acreage divided by the total of the acreages. Each use area&rsquo;s amount is the water times its weight, rounded to four decimal places. The use area with the largest amount takes the rounding difference so that the amounts add to the total exactly.</td>
           </tr>
           <tr>
             <td class="col-name">A use area marked fallow</td>
@@ -275,7 +275,7 @@
     <div class="card-grid card-grid--fit mt-md">
       {% if show_water_balances %}<a href="{% url 'water_balances' %}" class="card-raised card-link">
         <div class="concept-panel-title" style="justify-content: space-between;"><span>How water balances work</span><span class="text-accent">&rarr;</span></div>
-        <p class="text-secondary text-sm">This page works through one use area&rsquo;s month with figures from this site.</p>
+        <p class="text-secondary text-sm">This page works through the arithmetic of one use area&rsquo;s month.</p>
       </a>{% endif %}
       {% if show_settings %}<a href="{% url 'settings_explained' %}" class="card-raised card-link">
         <div class="concept-panel-title" style="justify-content: space-between;"><span>Settings explained</span><span class="text-accent">&rarr;</span></div>

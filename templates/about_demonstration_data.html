@@ -48,11 +48,6 @@
       canals and fields, its monitoring stations and the drinking-water results
       are public records. The demonstration&rsquo;s water accounting data is made up and does not represent any real water district.
     </p>
-    {% if site_config.demonstration_mode %}
-    <p class="about-purpose">
-      This site is for testing purposes only.
-    </p>
-    {% endif %}
     {% if 'setup' in enabled_modules and user_is_admin %}
     <p class="text-secondary text-sm">An administrator can load or remove the demonstration data on the <a href="{% url 'setup:demonstration' %}" class="text-accent">Demonstration data</a> page.</p>
     {% endif %}

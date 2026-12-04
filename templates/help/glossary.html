@@ -33,6 +33,7 @@
 {% endcomment %}<div class="page-stack page-help help-page">
 
   <div class="card-raised">
+    <h2 class="section-header">Terms</h2>
     <nav class="jump-nav mb-md" aria-label="Jump to a letter">
       {% for letter in letters %}<a href="#letter-{{ letter }}">{{ letter }}</a>{% endfor %}
     </nav>
@@ -66,7 +67,7 @@
     <div class="card-grid card-grid--fit mt-md">
       {% explainer_available "water_balances" as show_water_balances %}{% if show_water_balances %}<a href="{% url 'water_balances' %}" class="card-raised card-link">
         <div class="concept-panel-title" style="justify-content: space-between;"><span>How water balances work</span><span class="text-accent">&rarr;</span></div>
-        <p class="text-secondary text-sm">This page works through one use area&rsquo;s month with figures from this site.</p>
+        <p class="text-secondary text-sm">This page works through the arithmetic of one use area&rsquo;s month.</p>
       </a>{% endif %}
       {% explainer_available "methods" as show_methods %}{% if show_methods %}<a href="{% url 'methods' %}" class="card-raised card-link">
         <div class="concept-panel-title" style="justify-content: space-between;"><span>Methods behind the numbers</span><span class="text-accent">&rarr;</span></div>

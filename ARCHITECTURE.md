@@ -161,14 +161,13 @@ records into a month's ledger.
 - **How a headgate's water is divided.** The point's `division_method` picks the rule
   (`surface/services.py`, `_split_record`). The default divides by the shares entered
   (`apportion_shared_supply` in `accounting/allocation_math.py`): when any field still to be divided among (those without their own recorded delivery) has a share other than the default 1.0, the shares are the weights, otherwise it divides by acreage, and
-  evenly where no field has an acreage. Each weight is rounded to four places and the
-  rounding difference goes to the field whose key sorts last as text; each field's amount is the
-  water times its rounded weight, rounded to four places, and the last field takes what is left
-  of the water. The other choice, crop need, caps each field at its need divided by its
+  evenly where no field has an acreage. Each field's amount is the water times its exact
+  weight, rounded to four places, and the field with the largest amount takes what is left of
+  the water, ties to the lower parcel number (`place_leftover`). The other choice, crop need, caps each field at its need divided by its
   efficiency (rounded to four places); the water fills the caps when it covers them all, and
   otherwise is shared by need with any field that would pass its cap held at it and the rest
   re-shared, repeated until none passes (`allocate_by_demand`). In a month when no such field has a need, crop need divides by the shares rule. After rounding, the difference
-  goes to the field with the most room below its cap, ties to the key that sorts last as
+  goes to the field with the most room below its cap, ties to the key that sorts first as
   text, spilling to the next when one field cannot take it all. A remainder of 0 writes no rows.
 - **Where a divided row sits.** A divided row, like an undivided one, carries the diversion
   record's own date and its reporting period.
