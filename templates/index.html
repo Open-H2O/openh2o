@@ -9,7 +9,7 @@
 and its dot touched "System running"
 because it leaned on `gap-2`/`flex`/`items-center`, utilities this stylesheet
 never compiled. The status sits in the head's meta slot, the shape
-every record page already uses.{% endcomment %}{% block page_meta %}<span class="badge badge-dot badge-green" title="The site is answering requests.">System running</span>{% endblock %}
+every record page already uses.{% endcomment %}{% block page_meta %}<span class="badge badge-dot badge-green" title="The site is running.">System running</span>{% endblock %}
 
 {% block content %}
 {% comment %}The second sentence is a promise
@@ -80,5 +80,5 @@ this template ONLY to anonymous visitors (a signed-in user gets home.html),
 so nobody could ever see it rendered.
 
 {% endcomment %}
-<p class="text-base mt-md">To run your own OpenH2O site, start from <a href="{{ source_code_url }}" class="text-link" target="_blank" rel="noopener noreferrer">the repository</a> and its <a href="https://github.com/Open-H2O/openh2o/blob/main/docs/AI-OPERATOR-GUIDE.md" class="text-link" target="_blank" rel="noopener noreferrer">operator guide</a>.</p>
+<p class="text-base mt-md">To run your own OpenH2O site, start from <a href="{{ source_code_url }}" class="text-link" target="_blank" rel="noopener noreferrer">the source code</a> and its <a href="https://github.com/Open-H2O/openh2o/blob/main/docs/AI-OPERATOR-GUIDE.md" class="text-link" target="_blank" rel="noopener noreferrer">operator guide</a>.</p>
 {% endblock %}

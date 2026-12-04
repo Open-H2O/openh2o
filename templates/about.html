@@ -43,7 +43,7 @@
     <p class="about-title">OpenH2O</p>
     {% module_nouns "measurements:measurements" "accounting:deliveries" "wells:wells" "surface:surface diversions" "recharge:managed aquifer recharge" "accounting:mixed-use accounting" as data_nouns %}<p class="about-purpose card-raised">
       OpenH2O is open-source software that keeps an organization's {{ data_nouns }} in one system the organization runs itself.
-      An AI coding assistant can install it on an office computer or a server from <a href="{{ source_code_url }}" class="text-link" target="_blank" rel="noopener noreferrer">its source code</a>.
+      An AI agent or a person can install it on an office computer or a server from <a href="{{ source_code_url }}" class="text-link" target="_blank" rel="noopener noreferrer">its source code</a>.
     </p>
   </section>
 
@@ -60,7 +60,7 @@
         <tbody>
           {% if 'accounting' in enabled_modules %}<tr>
             <td class="col-name">A groundwater agency, an irrigation district or a grower</td>
-            <td>Maps its {% module_nouns "parcels:use areas" "wells:wells" "accounting:water accounts" %}, keeps a monthly ledger and calculates a water balance for each use area</td>
+            <td>Maps its {% module_nouns "parcels:use areas" "wells:wells" %}; keeps its water accounts and a monthly ledger; calculates a water balance for each use area</td>
           </tr>{% endif %}
           {% if 'surface' in enabled_modules %}<tr>
             <td class="col-name">A ditch company or a surface-water diverter</td>
@@ -69,10 +69,6 @@
           {% if 'drinking' in enabled_modules %}<tr>
             <td class="col-name">A small public water system</td>
             <td>Keeps its facilities, sampling points, sample results, production records and sampling schedule</td>
-          </tr>{% endif %}
-          {% if 'datasync' in enabled_modules %}<tr>
-            <td class="col-name">Anyone who watches public gauges</td>
-            <td>Reads public monitoring stations and shows when each one last reported</td>
           </tr>{% endif %}
           {% if 'recharge' in enabled_modules %}<tr>
             <td class="col-name">A recharge operator</td>
@@ -92,9 +88,7 @@
      the demonstration notice at the top of each page links there. {% endcomment %}
   <div class="card-raised">
     <h2 class="section-header">Where OpenH2O comes from</h2>
-    <p class="text-secondary text-base">OpenH2O's water accounting is modeled on the Groundwater Accounting Platform, which ESA (formerly Sitka Technology Group) develops with the support of the California Water Data Consortium.</p>
-    <p class="text-secondary text-base">OpenH2O is a separate program, written from scratch in Python.</p>
-    <p class="text-secondary text-base">Earlier versions of the Groundwater Accounting Platform ran at the Rosedale-Rio Bravo Water Storage District and at Nebraska's Natural Resources Districts.</p>
+    <p class="text-secondary text-base">OpenH2O's water accounting is modeled on the Groundwater Accounting Platform, which ESA (formerly Sitka Technology Group) develops with the support of the California Water Data Consortium. OpenH2O is a separate program, written from scratch in Python.</p>
     <p class="text-secondary text-base">OpenH2O reads satellite estimates of evapotranspiration (ET) from OpenET and station readings from public sources such as CDEC and USGS.</p>
   </div>
 
@@ -133,19 +127,18 @@
     <h2 class="section-header">Where to go next</h2>
     <div class="card-grid card-grid--fit mt-md">
       <a href="{% url 'getting_started' %}" class="card-raised card-link">
-        <div class="concept-panel-title" style="justify-content: space-between;"><span>Getting Started</span><span class="text-accent">&rarr;</span></div>
+        <div class="concept-panel-title" style="justify-content: space-between;"><span>Getting started</span><span class="text-accent">&rarr;</span></div>
         <p class="text-secondary text-sm">This page lists the setup steps in order.</p>
       </a>
       <a href="{% url 'glossary' %}" class="card-raised card-link">
         <div class="concept-panel-title" style="justify-content: space-between;"><span>Glossary</span><span class="text-accent">&rarr;</span></div>
-        <p class="text-secondary text-sm">This page explains the words used on these screens.</p>
       </a>
       {% comment %}The whole card goes with the page it opens. The
       water-balance explainer is hidden when the deployment does not run the
       domains it explains (config/views.py::EXPLAINER_MODULES), and a card onto
       a 404 is worse than no card. The predicate is read from the same place
       the view reads it, so the link and the page cannot disagree.{% endcomment %}{% explainer_available "water_balances" as show_water_balances %}{% if show_water_balances %}<a href="{% url 'water_balances' %}" class="card-raised card-link">
-        <div class="concept-panel-title" style="justify-content: space-between;"><span>How Water Balances Work</span><span class="text-accent">&rarr;</span></div>
+        <div class="concept-panel-title" style="justify-content: space-between;"><span>How water balances work</span><span class="text-accent">&rarr;</span></div>
         <p class="text-secondary text-sm">This page explains how OpenH2O compares each use area&rsquo;s crop water use with its supplies.</p>
       </a>{% endif %}
     </div>
