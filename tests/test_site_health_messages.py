@@ -233,8 +233,8 @@ def test_server_fault_line_hands_the_fix_to_whoever_runs_the_server():
     _persist(lambda c: "red" if c == "disk" else "green")
     html = _signed_in().get(reverse("health:dashboard")).content.decode().replace("&#x27;", "'")
     assert (
-        "This fault is on the server, outside OpenH2O. Pass this card to whoever runs "
-        "the server; the fix is in OpenH2O's operator guide."
+        "This fault is on the server, outside OpenH2O. Tell whoever runs the server "
+        "what this card says; the fix is in OpenH2O's operator guide."
     ) in html
 
 

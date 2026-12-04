@@ -113,9 +113,9 @@ class TestStates:
         r = check_calculation()
         assert r["status"] == "yellow"
         assert r["message"] == (
-            f"The calculation requested on {when} has not started. Pass this "
-            "card to whoever runs the server; the fix is in OpenH2O's "
-            "operator guide."
+            f"The calculation requested on {when} has not started. Tell "
+            "whoever runs the server what this card says; the fix is in "
+            "OpenH2O's operator guide."
         )
 
     def test_queued_under_fifteen_minutes_is_not_flagged(self):
