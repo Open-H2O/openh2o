@@ -54,7 +54,7 @@ a single event. The platform keys an event on point + date + time + sample type
 559 is the count under that rule.
 
 **Analytes:** 159 is a property of this file; 178 is a property of the database.
-`Analyte` is a shared vocabulary, not a per-file tally. `seed_drinking` seeds 33
+`seed_drinking` seeds 33
 federal analytes from EPA's NPDWR table, this file contributes 159, and 14 names
 appear in both, so a database holding both reads 178, of which the 159 from
 here are the ones carrying a result. Do not read 178 as a count of anything in

@@ -325,8 +325,9 @@ class SystemFacility(models.Model):
     # stay the state's.
     added_by_hand = models.BooleanField(
         default=False,
-        help_text="Entered on this deployment's facility form rather than "
-        "written from the federal record.",
+        help_text="It sets which source the facility's pages name and which "
+        "fields its Edit page on the site offers. Every field here is editable "
+        "regardless.",
     )
     facility_type = models.CharField(
         max_length=2, choices=FACILITY_TYPE_CHOICES, blank=True

@@ -22,7 +22,7 @@ them can be found by pattern, and this script counts those four:
 A phrase posing as a statement, a thing acting like a person and a slogan need
 a reader. This script does not try to find them.
 
-It reads three surfaces:
+It reads six surfaces:
 
 1. Every template under ``templates/``, the ``.html`` pages and the ``.txt``
    emails and messages, with comments and ``<style>`` removed, a
@@ -42,14 +42,16 @@ It reads three surfaces:
    and ``tests`` folders, less the files in ``NOT_SCREEN_PYTHON``, whose
    strings never reach a screen. Docstrings and strings passed to a logger are
    not read. A new importer or model is read the day it is added.
-3. The public guides in ``GUIDES``, outside fenced code blocks.
-
-It can also read, by the path a file sits at: GitHub's issue forms and the
-chooser's ``config.yml`` under ``.github/ISSUE_TEMPLATE/`` (the keys in
-``FORM_KEYS``) and the workflow, job and step names under ``.github/workflows/``
-(``WORKFLOW_KEYS``), comments and commands left out; a script under
-``static/js/``, read as a page's ``<script>`` is; and a page under
-``error-pages/``, read as a template. Every tracked file that no surface reads
+3. The public guides in ``GUIDES`` and the other documents in ``DOCUMENTS``
+   (the license notices, the notes on the sample Merced data), outside fenced
+   code blocks.
+4. GitHub's issue forms and the chooser's ``config.yml`` under
+   ``.github/ISSUE_TEMPLATE/`` (the keys in ``FORM_KEYS``) and the workflow,
+   job and step names under ``.github/workflows/`` (``WORKFLOW_KEYS``),
+   comments and commands left out.
+5. The page shown when the site cannot be reached, under ``error-pages/``,
+   read as a template.
+6. The scripts under ``static/js/``, read as a page's ``<script>`` is. Every tracked file that no surface reads
 is named with its reason in ``NOT_READ``, ``NOT_SCREEN_PYTHON`` or
 ``DATA_KINDS``, or is listed by ``--unread``.
 
@@ -111,6 +113,16 @@ GUIDES: tuple = (
     "docs/ROADMAP.md",
     "docs/earth-engine-tier-setup.md",
     "docs/water-budget-terms.md",
+)
+
+#: Other documents written for a person to read: the license notices and the notes on the sample
+#: Merced data. Read as the guides are.
+DOCUMENTS: tuple = (
+    "THIRD-PARTY-NOTICES.md",
+    "data/merced/README.md",
+    "data/merced/basin_selection/README.md",
+    "data/merced/drinking/README.md",
+    "data/merced/parcel_selection/README.md",
 )
 
 #: Tracked files no surface reads, each with its reason (decided 2026-12-04: every page and message
@@ -224,6 +236,8 @@ CALIFORNIA_NAMES: tuple = (
     (r"SDWIS4 file holds every water system in California", "the Division of Drinking Water's file covers the state's systems (2026-10-14)"),
     (r"California.s Electronic\s+Annual\s+Report", "the eAR is California's report (2026-10-14)"),
     (r"so the wizard finds none outside California", "the Setup Wizard's subbasin and parcel sources cover one state (2026-10-18)"),
+    (r"California-format PS Code", "the same: the source label of a PS Code OpenH2O composed in California's format (drinking/provenance.py)"),
+    (r"California Albers", "the name EPSG gives the projection numbered 3310, in which the Merced data's acres were measured"),
     (r"California water system", "a PS Code is built from the PWSID only in California's format; another state's code is typed as the lab file has it"),
     (r"California PS Code", "the same: only California's PS Codes begin with the PWSID"),
     (r"system outside California", "the same: a system elsewhere types its code as the lab file has it (2026-11-08)"),
@@ -932,22 +946,32 @@ def surfaces(root: Path = REPO_ROOT) -> dict:
     templates = sorted(
         str(p.relative_to(root)) for pattern in ("*.html", "*.txt")
         for p in (root / "templates").rglob(pattern))
+    def found(*patterns):
+        return sorted({str(p.relative_to(root)) for pattern in patterns for p in root.glob(pattern)})
+
     return {
         "templates": templates,
         "screen python": screen_python(root),
         "guides": [p for p in GUIDES if (root / p).exists()],
+        "documents": [p for p in DOCUMENTS if (root / p).exists()],
+        "github": found(".github/ISSUE_TEMPLATE/*.yml", ".github/workflows/*.yml"),
+        "error pages": found("error-pages/*.html"),
+        "page scripts": found("static/js/*.js"),
     }
 
 
 def tracked_files(root: Path = REPO_ROOT) -> list:
-    """Every file git tracks under ``root``, or, outside a git checkout, every file in the tree
-    outside dot-folders (``.git``, ``.planning``)."""
+    """Every file git tracks under ``root``, or, where git or the checkout is missing (the web
+    image the tests run in), every file in the tree outside dot-folders (``.git``, ``.planning``)."""
     if (root / ".git").exists():
         import subprocess
 
-        listed = subprocess.run(["git", "-C", str(root), "ls-files", "-z"], capture_output=True,
-                                text=True, check=True).stdout
-        return sorted(rel for rel in listed.split("\0") if rel and (root / rel).is_file())
+        try:
+            listed = subprocess.run(["git", "-C", str(root), "ls-files", "-z"], capture_output=True,
+                                    text=True, check=True).stdout
+            return sorted(rel for rel in listed.split("\0") if rel and (root / rel).is_file())
+        except (OSError, subprocess.CalledProcessError):
+            pass
     return sorted(
         str(path.relative_to(root)) for path in root.rglob("*")
         if path.is_file() and not any(part.startswith(".") and part != ".github"

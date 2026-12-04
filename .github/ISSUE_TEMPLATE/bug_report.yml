@@ -8,14 +8,14 @@ body:
       value: |
         Thanks for reporting a bug. This tracker is for the **OpenH2O software** itself.
 
-        If you are using a running deployment and a *number* looks wrong, that is data
-        for your operator to review, not a code bug. Please use that site's in-app
-        **Send feedback** widget instead, or contact whoever runs your deployment.
+        If a *number* on a running OpenH2O site looks wrong, that is the site's data,
+        for whoever runs the site to check. Use that site's **Send feedback** link,
+        if the site has it turned on, or tell whoever runs the site.
   - type: textarea
     id: what-happened
     attributes:
       label: What happened?
-      description: What you did, what you expected, and what actually happened.
+      description: What you did, what you expected, and what happened.
       placeholder: |
         Steps to reproduce:
         1. ...

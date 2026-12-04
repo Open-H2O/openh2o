@@ -42,8 +42,8 @@ pick basins from those. The basin seed links each basin to a point of diversion.
        map shows nearby. This is the field the seed resolves to a real
        `Flowline`, so it must match a real waterway name.
    - Leave the rest blank. A parcel counts as a basin only once `feeds_via` is set.
-   - Tag any teal parcel a labelled canal or river can plausibly flood, not only
-     parcels touching a headgate.
+   - Tag any teal parcel a labelled canal or river can plausibly flood, including
+     parcels that do not touch a headgate.
    - **Save** (toggle editing off → Save).
 3. **Run `extract_selection.py`.** It extracts the tagged basins to
    `../selected_basins.geojson`, which is committed. Check that every `feeds_via`

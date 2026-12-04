@@ -173,7 +173,7 @@ jobs:
 
       # The gate. Exits non-zero on any finding, and the failure names table,
       # column and value rather than just a count.
-      - name: Assert no real district/agency/farm name is on the demo
+      - name: Check the demo's text for banned agency, district, farm and owner names
         run: >-
           docker compose run --rm
           -e DJANGO_SETTINGS_MODULE -e SECRET_KEY

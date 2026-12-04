@@ -22,7 +22,7 @@ takes the demonstration off a site again.
 
 ### `lower_merced_subbasin.geojson`
 
-- **Source:** DWR Bulletin 118 California Groundwater Basins, B118
+- **Source:** The Department of Water Resources' Bulletin 118 groundwater basins layer, B118
   FeatureServer (`gis.water.ca.gov/.../i08_B118_CA_GroundwaterBasins`,
   layer 0), filtered to `Basin_Subbasin_Number = '5-022.04'`, reprojected
   to EPSG:4326. This is the same FeatureServer the platform's own
@@ -30,12 +30,13 @@ takes the demonstration off a site again.
 - **Geometry:** full-resolution MultiPolygon (8,446 vertices).
 - **Area note:** the authoritative B118 statutory area is **800.9 sq mi /
   512,606 acres**. The Merced Subbasin GSP cites a smaller ~767 sq mi /
-  ~491,000-acre *managed* area; the difference is GSP plan area vs. the
-  B118 basin outline, not an error.
+  ~491,000-acre *managed* area; the two differ because the GSP's plan area and the
+  Bulletin 118 basin outline are different areas, and neither figure is a mistake.
 
 ## Rivers, canals, and stations
 
-The boundary carries no hydrography of its own. Real flowlines and
+The boundary file holds the subbasin's outline, with its basin number, name and area,
+and no rivers, canals or monitoring stations. Real flowlines and
 monitoring stations are populated by driving the platform's own loaders
 against it (3DHP rivers/canals + station discovery):
 
@@ -45,8 +46,8 @@ python manage.py auto_populate --boundary "Merced Subbasin" --steps flowlines,st
 ```
 
 Merced Irrigation District's fine canal laterals are only partially present
-in USGS 3DHP; the main canals and natural rivers are. Full MID GIS would
-require a district data request (out of scope for the base layer).
+in USGS 3DHP; the main canals and natural rivers are. MID's full GIS would
+need a data request to Merced Irrigation District, which is out of scope for the base layer.
 
 ### `flowlines.json`: the frozen flowlines
 
@@ -105,7 +106,7 @@ attach stations to the wrong source. `load_station_fixture` resolves the codes,
 and refuses before writing anything if one is unknown. It never creates a
 `DataSource`: `seed_data_sources` owns that table.
 
-The file carries no generated-at timestamp, hostname or git hash. Re-running
+The file has no generated-at timestamp, hostname or git hash. Re-running
 the dump against an unchanged database produces a byte-identical file, so
 `git diff` is an honest answer to "have the stations moved?"
 
@@ -155,11 +156,12 @@ written by `dump_reading_fixture`.
 
 Each use area keeps its own outline. Its crop use for a month is each overlapping
 field's crop ET over that field's acres inside the use area, added up. Rain is
-figured field by field the same way. Land inside a use area that lies in no OpenET
-field counts no crop use and no rain. In this file, 69 use areas overlap one field,
+figured field by field the same way. Land in a use area that lies outside every OpenET
+field adds nothing to its crop use or rain. In this file, 69 use areas overlap one field,
 6 overlap two and one overlaps three.
 
-Every field has crop ET and rain for all 24 months. Nothing is filled in here.
+Every field has crop ET and rain for all 24 months, each figure as OpenET's field list
+sent it. OpenH2O did not fill in any of them.
 OpenET may revise a month for about 120 days after it ends; the figures here are the
 ones it had on the received day.
 
@@ -176,7 +178,7 @@ the overlaps as this file states them; it does not work them out again.
 Rows are keyed by `parcel_number` and OpenET's `field_id`, never by primary key,
 because primary keys differ between sites.
 
-The file carries no time of its own: no generated-at stamp, host name or git hash.
+The file has no time of its own: no generated-at stamp, host name or git hash.
 The received day belongs to the data. The loader refuses a field or month without a
 received day, a month received before it ended, and a use area this database does
 not have, and writes nothing.

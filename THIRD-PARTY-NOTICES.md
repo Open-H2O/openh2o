@@ -37,8 +37,8 @@ corresponding source, the LGPL relinking condition is inherently satisfied.
 ## Permissively licensed components
 
 Permissive licenses (MIT, BSD, Apache-2.0, HPND) require only that their
-copyright and license notice be preserved on redistribution. They impose no
-copyleft obligation on OpenH2O. Listed here for completeness.
+copyright and license notice be preserved on redistribution. They do not
+place a copyleft obligation on OpenH2O. Listed here for completeness.
 
 ### Python dependencies (shipped in the Docker image)
 

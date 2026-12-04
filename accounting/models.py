@@ -862,7 +862,7 @@ class CalculationRequest(models.Model):
         default=list,
         blank=True,
         help_text='The months to calculate, oldest first, each as "YYYY-MM". '
-        "Rewritten to the months actually calculated when the request runs.",
+        "Rewritten to the months calculated when the request runs.",
     )
     months_done = models.PositiveIntegerField(
         default=0,

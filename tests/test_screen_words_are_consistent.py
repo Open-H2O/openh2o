@@ -116,6 +116,10 @@ FIELD_WORD_KEPT: dict = {
     # precipitation rows (153.2-03). Measured 2026-11-14.
     "config/views.py": 3,
     "templates/help/methods.html": 8,  # 8 including "the field's rainfall", approved 2026-11-18
+    # The note under a drinking-water facility's "Added by hand" box in the administration site:
+    # "which fields its Edit page on the site offers" and "Every field here is editable", the
+    # form fields of those two pages, not a use area. 2026-12-04.
+    "drinking/models.py": 2,
 }
 
 #: Titles that start "New " or "Create " and are not a new record, one reason

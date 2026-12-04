@@ -86,12 +86,11 @@ shapes = _load()
 #: waits on a ruling. The "no for not" lines counted on 2026-10-20 were all
 #: reworded the same day on the owner's approval (the saved ledger words with
 #: parcels migration 0014). Lower an entry when its file loses a shape; never
-#: raise one. The ones below are on a screen and were outside the guard's reach
-#: until 2026-10-20 (ISS-261); the language review fixes each in the segment
-#: that holds its page.
-BASELINE: dict = {
-    "drinking/provenance.py": {"California": 1},
-}
+#: raise one. It has been empty since 2026-12-04, when the last entry (a
+#: provenance label naming a California-format PS Code) became a kept name in
+#: CALIFORNIA_NAMES. The dict stays so that test_every_baseline_is_tight keeps
+#: its meaning.
+BASELINE: dict = {}
 
 _REPORTS = (
     "Reports is off by default and marked Under development (2026-10-12); its "
@@ -106,14 +105,6 @@ _DEVELOPER = (
     "public 404 page never prints it."
 )
 #: Strings in a screen file that no product page prints (ISS-261, 2026-10-20).
-_ADMIN_HELP = (
-    "help text on a column no OpenH2O form shows; only the Django admin's "
-    "change form prints it, and the admin is outside the product's pages."
-)
-_NOWHERE_HELP = (
-    "help text on a column no form shows, on a model the Django admin does not "
-    "register; nothing prints it."
-)
 _ADMIN_CHECK = (
     "a SampleResult model check that no OpenH2O form or importer runs; only the "
     "Django admin's change form does."
@@ -184,8 +175,6 @@ EXCEPTIONS: tuple = (
     ("reporting/validators.py", "will only contain the diversions you entered", ("em dash",), _REPORTS),
     ("reporting/views.py", "can't be generated", ("em dash",), _REPORTS),
     # Strings in a screen file that no product page prints (ISS-261, 2026-10-20).
-    ("accounting/models.py", "The months to calculate, oldest first, each",
-     ("filler",), _NOWHERE_HELP),
     ("accounting/models.py", "The engine writes no ledger row for it",
      ("no for not",), _APPROVED.format("2026-11-17 (approved wording)")),
     ("core/modules.py", "core owns AUTH_USER_MODEL; disabling it is a",
@@ -216,8 +205,6 @@ EXCEPTIONS: tuple = (
      ("negation frame",), _MODULE_RECORD),
     ("datasync/adapters/base.py", " fetched but 0 staged — all records dropped",
      ("em dash",), _SYNC_LOG),
-    ("drinking/models.py", "Entered on this deployment's facility form r",
-     ("negation frame",), _ADMIN_HELP),
     ("drinking/models.py", "The non-detect flag does not apply to a pres",
      ("em dash",), _ADMIN_CHECK),
     ("reporting/models.py", "The geography.Boundary representing this age",
@@ -453,13 +440,7 @@ def _every_text_read():
     texts = []
     for files in shapes.surfaces().values():
         for rel in files:
-            source = (REPO_ROOT / rel).read_text()
-            if rel.endswith(".html"):
-                texts.extend(shapes.template_text(source)[0])
-            elif rel.endswith(".py"):
-                texts.extend(shapes.python_strings(source))
-            else:
-                texts.extend(shapes.guide_text(source)[0])
+            texts.extend(shapes.file_text(rel, (REPO_ROOT / rel).read_text())[0])
     return "\n".join(texts)
 
 
@@ -762,6 +743,7 @@ def test_unread_lists_a_public_file_no_surface_reads(tmp_path):
         "DESIGN.md": "A rule.\n",
         "docs/new-guide.md": "A guide.\n",
         "error-pages/503.html": "<p>Down.</p>\n",
+        "Makefile": "help: ## Show the targets\n",
         "app/migrations/0001_initial.py": "x = 1\n",
         "app/tests/test_x.py": "x = 1\n",
         "tests/test_y.py": "x = 1\n",
@@ -779,7 +761,7 @@ def test_unread_lists_a_public_file_no_surface_reads(tmp_path):
     (tmp_path / ".planning").mkdir()
     (tmp_path / ".planning" / "PLAN.md").write_text("Private.\n")
     assert shapes.unread(tmp_path) == [
-        "DESIGN.md", "docs/new-guide.md", "error-pages/503.html", "tests/droppability/README.md"]
+        "DESIGN.md", "Makefile", "docs/new-guide.md", "tests/droppability/README.md"]
 
 
 def test_every_not_read_entry_gives_a_reason_and_matches_a_tracked_file():

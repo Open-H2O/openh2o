@@ -6,10 +6,12 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for the idea. One thing to keep in mind: OpenH2O has deliberate
-        constraints (single-tenant, no Node.js build step, no Celery/Redis), so it
-        stays runnable on the smallest practical server. Proposals that fit those
-        bounds are easiest to land. See "Limits of the stack" in ARCHITECTURE.md.
+        Thanks for the idea. OpenH2O keeps to a few limits. Each site holds one
+        organization's records, and each organization runs its own copy. It does not
+        need a Node.js build step, so building it needs only Docker. It does not use a
+        background job queue (such as Celery) or Redis, because it is designed for a
+        small server with 2 to 4 GB of memory. Proposals within these limits are the
+        easiest to accept. "Limits of the stack" in ARCHITECTURE.md explains them.
   - type: textarea
     id: problem
     attributes:

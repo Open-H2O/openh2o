@@ -2,7 +2,7 @@
 
 A person selects the real fields each diversion serves, on satellite imagery, in
 QGIS. The selection is authoritative (real DWR-surveyed field boundaries + that
-person's served-by judgment). The picker pulls California's real surveyed crop
+person's served-by judgment). The picker pulls the Department of Water Resources' surveyed crop
 fields (DWR i15 Statewide Crop Mapping, 2023 final).
 
 ## Workflow
