@@ -31,7 +31,7 @@
   site of its own.
 {% endcomment %}
 {% comment %} Only a month with an estimate is named for it; every short page (a metered or no-well month, a month waiting for OpenET) is named by the use area and month alone. {% endcomment %}
-{% block title %}{% if receipt %}Groundwater extraction (estimated), {{ parcel.parcel_number }}, {{ month_label }}{% else %}{{ parcel.parcel_number }}, {{ month_label }}{% endif %} - Open Water Accounting Platform{% endblock %}
+{% block title %}{% if receipt %}Groundwater extraction (estimated), {{ parcel.parcel_number }}, {{ month_label }}{% else %}{{ parcel.parcel_number }}, {{ month_label }}{% endif %} · OpenH2O{% endblock %}
 {% block page_title %}{% if receipt %}Groundwater extraction (estimated){% else %}{{ parcel.parcel_number }}, {{ month_label }}{% endif %}{% endblock %}
 
 {% block breadcrumbs %}

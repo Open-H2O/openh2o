@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """
-Base settings for Open Water Accounting Platform.
+Base settings for OpenH2O.
 
 All secrets loaded from environment via django-environ.
 """

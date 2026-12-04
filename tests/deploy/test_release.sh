@@ -23,7 +23,10 @@ T=$(mktemp -d "${TMPDIR:-/tmp}/test-release.XXXXXX")
 trap 'rm -rf "$T"' EXIT
 
 SITE=http://release-test.invalid
-TITLE='<title>Home - Open Water Accounting Platform'
+# The live release before this one carries the old title, the new release the new one: the smoke
+# test must pass both, because the release that changes the title smokes the old page first.
+TITLE='<title>Home · OpenH2O'
+OLD_TITLE='<title>Home - Open Water Accounting Platform'
 PREV=1111111111111111111111111111111111111111
 NEW=2222222222222222222222222222222222222222
 PREV_DESC=v2.17-273-g11111111
@@ -133,9 +136,9 @@ case $1 in
     img=$(cat "$S/tag_openh2o-web_latest")
     echo "$img" > "$S/container_image"
     if [ -f "$S/rollback_page_bad" ]; then
-      printf '%s</title>\n' "$TITLE" > "$S/live.html"
+      printf '%s</title>\n' "$OLD_TITLE" > "$S/live.html"
     else
-      printf '%s</title>\n<footer>%s</footer>\n' "$TITLE" "$(cat "$S/imgver_$(key "$img")")" > "$S/live.html"
+      printf '%s</title>\n<footer>%s</footer>\n' "$OLD_TITLE" "$(cat "$S/imgver_$(key "$img")")" > "$S/live.html"
     fi
     ;;
 esac
@@ -203,7 +206,7 @@ runs() {
 # A fresh world per case: the checkout at PREV with this repository's release.sh and smoke.sh,
 # the old golden and one older backup, the old image on the web container, the old page live.
 setup() {
-  export S="$T/case$1/state" CO="$T/case$1/co" SNAP="$T/case$1/snap" SITE TITLE
+  export S="$T/case$1/state" CO="$T/case$1/co" SNAP="$T/case$1/snap" SITE TITLE OLD_TITLE
   mkdir -p "$S" "$CO/scripts" "$SNAP" "$T/case$1/logs"
   cp "$REPO/scripts/release.sh" "$REPO/scripts/smoke.sh" "$REPO/scripts/ci_gate.py" "$CO/scripts/" 2>/dev/null
   : > "$CO/.demo-host"
@@ -219,7 +222,7 @@ EOF
   echo "$PREV_DESC" > "$S/describe_$PREV"; echo "$NEW_DESC" > "$S/describe_$NEW"
   echo sha256:old > "$S/container_image"; echo sha256:old > "$S/tag_openh2o-web_latest"
   echo "$PREV_DESC" > "$S/imgver_sha256_old"; echo "$NEW_DESC" > "$S/imgver_sha256_new"
-  printf '%s</title>\n<footer>%s</footer>\n' "$TITLE" "$PREV_DESC" > "$S/live.html"
+  printf '%s</title>\n<footer>%s</footer>\n' "$OLD_TITLE" "$PREV_DESC" > "$S/live.html"
   echo "old golden" > "$SNAP/golden.dump"
   echo "migration_fingerprint=old" > "$SNAP/golden.meta"
   echo "older golden" > "$SNAP/golden.dump.bak-pre-older-20261012"

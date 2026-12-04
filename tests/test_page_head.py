@@ -72,7 +72,7 @@ def test_the_visible_title_is_the_page_title_block(crawled):  # noqa: F811
 
 # ---------------------------------------------------------------------------
 # Source half: a template that declares a breadcrumb strip declares its own
-# title too, or the visible h1 says "Open Water Accounting Platform" on it.
+# title too, or the visible h1 says "OpenH2O" on it.
 # ---------------------------------------------------------------------------
 
 from pathlib import Path  # noqa: E402
@@ -80,7 +80,7 @@ from pathlib import Path  # noqa: E402
 from django.conf import settings  # noqa: E402
 
 _TEMPLATES = Path(settings.BASE_DIR) / "templates"
-_DEFAULT_TITLE = "Open Water Accounting Platform"
+_DEFAULT_TITLE = "OpenH2O"
 
 
 def _declares(path, block):

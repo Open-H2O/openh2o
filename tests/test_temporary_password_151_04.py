@@ -83,7 +83,7 @@ def test_rows_10_to_14_the_page_words():
     jane = _person("jane@example.com", agency_admin=True)
     bob = _person("bob@example.com")
     body = _body(_client(jane).get(reverse("core:user_temp_password", args=[bob.pk])))
-    assert "<title>Set a temporary password - Open Water Accounting Platform</title>" in body
+    assert "<title>Set a temporary password · OpenH2O</title>" in body
     assert body.count("Set a temporary password") >= 3  # title, heading, crumb
     assert (
         "This page sets a temporary password for bob@example.com. Their current "
@@ -181,7 +181,7 @@ def test_an_htmx_request_gets_hx_redirect(flagged):
 def test_the_choose_page_words_and_sign_out_signs_out(flagged):
     _bob, client = flagged
     body = _body(client.get(CHOOSE))
-    assert "<title>Choose a new password - Open Water Accounting Platform</title>" in body
+    assert "<title>Choose a new password · OpenH2O</title>" in body
     assert "<h1 class=\"auth-title\">Choose a new password</h1>" in body
     assert (
         "An administrator set your current password. Choose a new password to continue."

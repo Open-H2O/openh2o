@@ -1,4 +1,4 @@
-# Open Water Accounting Platform - Scheduled Jobs
+# OpenH2O: Scheduled Jobs
 #
 # Install:   make install-cron
 # Verify:    make show-cron

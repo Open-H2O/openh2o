@@ -106,7 +106,9 @@ site=$RELEASE_SITE
 site=${site%/}
 home="$site/"
 missing="$site/smoke-drill-page-that-does-not-exist/"
-title='<title>Home - Open Water Accounting Platform'
+# The home page's title up to the product's name, so the old title ("Home - Open Water Accounting
+# Platform") and the new ("Home · OpenH2O") both pass: a release across the change smokes both.
+title='<title>Home '
 tries=${RELEASE_SMOKE_TRIES:-20}
 wait=${RELEASE_SMOKE_WAIT:-3}
 checkout=$(pwd)

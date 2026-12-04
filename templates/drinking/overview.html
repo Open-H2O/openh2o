@@ -2,7 +2,7 @@
 {% load humanize placeholders %}
 {% load drinking_display %}
 
-{% block title %}Water systems - Open Water Accounting Platform{% endblock %}
+{% block title %}Water systems · OpenH2O{% endblock %}
 {% block page_title %}Water systems{% endblock %}
 
 {% block page_actions %}{% if user_can_write and not systems %}<a href="{% url 'drinking:onboard' %}" class="btn-primary btn-sm">+ Add a water system</a>{% endif %}{% endblock %}

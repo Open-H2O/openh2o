@@ -27,7 +27,7 @@
   the Facilities list's name cell does; the state's name stays
   on the card below as "Name on record".
 {% endcomment %}
-{% block title %}{% if facility.local_name %}{{ facility.local_name }}{% elif facility.name %}{{ facility.name }}{% else %}Facility {{ facility.facility_id }}{% endif %} - Open Water Accounting Platform{% endblock %}
+{% block title %}{% if facility.local_name %}{{ facility.local_name }}{% elif facility.name %}{{ facility.name }}{% else %}Facility {{ facility.facility_id }}{% endif %} · OpenH2O{% endblock %}
 {% block page_title %}{% if facility.local_name %}{{ facility.local_name }}{% elif facility.name %}{{ facility.name }}{% else %}Facility {{ facility.facility_id }}{% endif %}{% endblock %}
 
 {% block breadcrumbs %}

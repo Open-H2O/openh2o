@@ -1,4 +1,4 @@
-# Open Water Accounting Platform - Development Shortcuts
+# OpenH2O: Development Shortcuts
 #
 # Usage: make <target>
 # Run `make help` to see all available targets.

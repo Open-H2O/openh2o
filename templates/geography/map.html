@@ -2,7 +2,7 @@
 {% load static %}
 {% load prose %}
 
-{% block title %}Map - Open Water Accounting Platform{% endblock %}
+{% block title %}Map · OpenH2O{% endblock %}
 
 {% block page_title %}Map{% endblock %}
 
@@ -140,7 +140,7 @@ var ENT = OH2O.entities;
 // tracks the app's URL prefix instead of hardcoding it.
 var DRINKING_FACILITY_URL = '{% url "drinking:facility_detail" 0 %}';
 {% endif %}var MAP_CONFIG = {
-    title: 'Open Water Accounting Platform',
+    title: 'Map · OpenH2O',
     basemap: 'aerial',
     center: [{{ center_lng }}, {{ center_lat }}],
     zoom: {{ zoom }},

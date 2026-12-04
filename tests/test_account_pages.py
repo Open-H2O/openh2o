@@ -130,7 +130,7 @@ def test_one_address_per_person():
 def test_change_password_page_words():
     body = _body(_client(_person("probe.cp@example.com")).get(
         reverse("account_change_password")))
-    assert "<title>Change password - Open Water Accounting Platform</title>" in body
+    assert "<title>Change password · OpenH2O</title>" in body
     assert ">Your profile</a>" in body
     assert (
         "When you change your password, OpenH2O keeps you signed in here and "
@@ -232,7 +232,7 @@ def test_change_password_sends_a_google_only_person_to_set_a_password():
 
 def test_set_a_password_page_words():
     body = _body(_client(_google_only_person()).get(reverse("account_set_password")))
-    assert "<title>Set a password - Open Water Accounting Platform</title>" in body
+    assert "<title>Set a password · OpenH2O</title>" in body
     assert (
         "You sign in with Google. Set a password to sign in with your email "
         "address as well."
@@ -277,7 +277,7 @@ def test_users_page_offers_change_email_on_other_rows_only(admin):
 def test_change_email_page_words(admin):
     jane = _person("jane@example.com")
     body = _body(_client(admin).get(reverse("core:user_email_edit", args=[jane.pk])))
-    assert "<title>Change email address - Open Water Accounting Platform</title>" in body
+    assert "<title>Change email address · OpenH2O</title>" in body
     assert (
         "This page changes the email address jane@example.com signs in with. The "
         "new address takes effect immediately, and the password does not change. "

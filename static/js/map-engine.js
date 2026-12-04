@@ -1,4 +1,4 @@
-/* map-engine.js — Interactive map engine for Open Water Accounting Platform.
+/* map-engine.js — Interactive map engine for OpenH2O.
    Reads a global MAP_CONFIG and auto-generates the layer panel, legend,
    MapLibre data layers, zoom-dependent labels, and popups.
 

@@ -37,7 +37,7 @@ def test_not_found_page_signed_out(db):
     body = resp.content.decode()
     assert "Page not found" in body
     assert "Back to Home" in body
-    assert "Open Water Accounting Platform" in body
+    assert "<title>Page not found · OpenH2O</title>" in body
     # copy rule 9 / the drift this page exists to avoid: the resolver's own
     # exception text never reaches the reader.
     assert "Resolver404" not in body
@@ -53,7 +53,7 @@ def test_not_found_page_signed_in(db):
     body = resp.content.decode()
     assert "Page not found" in body
     assert "Back to Home" in body
-    assert "Open Water Accounting Platform" in body
+    assert "<title>Page not found · OpenH2O</title>" in body
 
 
 @override_settings(DEBUG=False)
