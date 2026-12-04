@@ -488,7 +488,7 @@ def pod_link_right(request, pk):
 
 # ---------------------------------------------------------------------------
 # Measuring device registry: a point of diversion's
-# 23 CCR 934(b)(1) device, entered and edited through full-page forms on the
+# 23 CCR 934(b)(3) device, entered and edited through full-page forms on the
 # `period_create` pattern, and "Mark removed" as an HTMX POST that re-renders
 # just the panel (the pod_link_right shape above).
 # ---------------------------------------------------------------------------

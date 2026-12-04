@@ -341,7 +341,7 @@ class PointOfDiversionForm(forms.ModelForm):
 
 
 class MeasuringDeviceForm(forms.ModelForm):
-    """Create/edit a measuring device (the 23 CCR 934(b)(1) registry).
+    """Create/edit a measuring device (the 23 CCR 934(b)(3) registry).
 
     ``water_rights`` is a multi-select limited to the point of diversion's own
     right plus any other active right -- narrowed in

@@ -305,7 +305,7 @@
     <div class="step-body">
       <span class="step-eyebrow">Step 3 &middot; {% if system.step_results_done %}done &middot; {{ system.result_count|intcomma }} result{{ system.result_count|pluralize }}{% else %}not yet{% endif %}</span>
       <h2 class="section-header">Import lab results</h2>
-      <p class="text-secondary text-base">Upload a laboratory file in California&rsquo;s SDWIS format. OpenH2O matches each row to a sampling point by PS Code and shows the matched and unmatched rows before saving anything.</p>
+      <p class="text-secondary text-base">Upload a laboratory file with the column headings of California&rsquo;s SDWIS4 file. OpenH2O matches each row to a sampling point by PS Code and shows the matched and unmatched rows before saving anything.</p>
       {% if user_can_write %}<a href="{% url 'drinking:import' %}" class="text-sm text-accent">Go to lab import &rarr;</a>{% endif %}
     </div>
   </div>

@@ -577,7 +577,7 @@
     "surface.MeasuringDevice": {
       "expected": 0,
       "tolerance": 0,
-      "reason": "The 23 CCR 934(b)(1) device registry added by Plan 146-03 Task 1. The demonstration seeds no device on any point of diversion -- every point in the demo dataset stays without a current device until an operator adds one through the screen. Non-zero means a seed command started writing invented devices without this file being told."
+      "reason": "The 23 CCR 934(b)(3) device registry added by Plan 146-03 Task 1. The demonstration seeds no device on any point of diversion -- every point in the demo dataset stays without a current device until an operator adds one through the screen. Non-zero means a seed command started writing invented devices without this file being told."
     },
     "surface.MeasuringDeviceEvent": {
       "expected": 0,

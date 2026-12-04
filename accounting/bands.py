@@ -13,7 +13,7 @@ A figure carries a band only when EVERY record summed into it has a stated
 accuracy:
 
 * a diversion record through its measuring device's
-  ``MeasuringDevice.accuracy_percent`` (23 CCR 934(b)(1)(G));
+  ``MeasuringDevice.accuracy_percent`` (23 CCR 934(b)(3)(G));
 * a well meter through ``Well.accuracy_band``, DWR's annual-report bands
   "0-5", "5-10", "10-20", "20-30" and "over_30" (23 CCR 356.2(b)(2)).
 

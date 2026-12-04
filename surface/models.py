@@ -8,7 +8,7 @@ is taken from a stream, with PointOfDiversionParcel linking a diversion to the
 parcels it serves. DiversionRecord logs each diversion event, including the
 returned_af that distinguishes diverted from actually consumed water.
 MeasuringDevice is the
-23 CCR 934(b)(1) device registry, linked to a point of
+23 CCR 934(b)(3) device registry, linked to a point of
 diversion through PointOfDiversionDevice the way wells.WellMeter links a meter
 to a well. The irrigation-method table and each use area's method live in
 ``parcels``, so a deployment without canals
@@ -610,10 +610,10 @@ class WaterAccountDeliveryPoint(models.Model):
 
 @track_changes()
 class MeasuringDevice(models.Model):
-    """A measuring or recording device under 23 CCR 934(b)(1).
+    """A measuring or recording device under 23 CCR 934(b)(3).
 
-    Current section 934(b)(1) governs Water Year 2027 onward (October 1,
-    2026); the 2016 analogue (23 CCR 937) is not modelled on this table. Never
+    Current section 934(b)(3) governs Water Year 2027 onward (October 1,
+    2026); the Water Year 2026 rules (23 CCR 939.1 to 939.6) are not modelled on this table. Never
     a subclass of ``measurements.Meter``: that table is the well's meter
     registry, and a diversion device is a different regulatory object with
     different fields; merging them would put 934(b) columns on every well
@@ -652,7 +652,7 @@ class MeasuringDevice(models.Model):
     device_type = models.CharField(
         max_length=30,
         choices=DEVICE_TYPE_CHOICES,
-        help_text="934(b)(1)(C): type of measuring device. The regulation "
+        help_text="934(b)(3)(C): type of measuring device. The regulation "
         "names inline flow meters, submerged orifice gates, rectangular "
         "weirs, V-notch weirs and broad-crested weirs. OpenH2O adds rated "
         "gates, staff gage ratings and a choice of Other for any other device.",
@@ -660,42 +660,42 @@ class MeasuringDevice(models.Model):
     make = models.CharField(
         max_length=100,
         blank=True,
-        help_text="934(b)(1)(B): make and model number of the measuring device.",
+        help_text="934(b)(3)(B): make and model number of the measuring device.",
     )
     model_number = models.CharField(
         max_length=100,
         blank=True,
-        help_text="934(b)(1)(B): make and model number of the measuring device.",
+        help_text="934(b)(3)(B): make and model number of the measuring device.",
     )
     recording_make = models.CharField(
         max_length=100,
         blank=True,
-        help_text="934(b)(1)(E): make, model number and type of the recording "
+        help_text="934(b)(3)(E): make, model number and type of the recording "
         "device, if different from the measuring device.",
     )
     recording_model = models.CharField(
         max_length=100,
         blank=True,
-        help_text="934(b)(1)(E): make, model number and type of the recording "
+        help_text="934(b)(3)(E): make, model number and type of the recording "
         "device, if different from the measuring device.",
     )
     recording_type = models.CharField(
         max_length=100,
         blank=True,
-        help_text="934(b)(1)(E): make, model number and type of the recording "
+        help_text="934(b)(3)(E): make, model number and type of the recording "
         "device, if different from the measuring device.",
     )
     measured_parameter = models.CharField(
         max_length=20,
         choices=MEASURED_PARAMETER_CHOICES,
         blank=True,
-        help_text="934(b)(1)(F): measured parameter and associated units of "
+        help_text="934(b)(3)(F): measured parameter and associated units of "
         "the raw device output.",
     )
     raw_units = models.CharField(
         max_length=30,
         blank=True,
-        help_text="934(b)(1)(F): measured parameter and associated units of "
+        help_text="934(b)(3)(F): measured parameter and associated units of "
         "the raw device output.",
     )
     accuracy_percent = models.DecimalField(
@@ -703,17 +703,17 @@ class MeasuringDevice(models.Model):
         decimal_places=2,
         null=True,
         blank=True,
-        help_text="934(b)(1)(G): accuracy of the measurement data, as a percentage.",
+        help_text="934(b)(3)(G): accuracy of the measurement data, as a percentage.",
     )
     installed_on = models.DateField(
         null=True,
         blank=True,
-        help_text="934(b)(1)(H): date of installation.",
+        help_text="934(b)(3)(H): date of installation.",
     )
     installer_contact = models.CharField(
         max_length=200,
         blank=True,
-        help_text="934(b)(1)(I): contact information for the qualified "
+        help_text="934(b)(3)(I): contact information for the qualified "
         "individual who installed and verified the accuracy of the measuring "
         "device.",
     )
@@ -736,14 +736,14 @@ class MeasuringDevice(models.Model):
         srid=4326,
         null=True,
         blank=True,
-        help_text="934(b)(1)(D): location of the measuring device, when it "
+        help_text="934(b)(3)(D): location of the measuring device, when it "
         "sits apart from the point of diversion it is linked to below.",
     )
     water_rights = models.ManyToManyField(
         WaterRight,
         blank=True,
         related_name="measuring_devices",
-        help_text="934(b)(1)(A): identification number of each claimed water "
+        help_text="934(b)(3)(A): identification number of each claimed water "
         "right that uses the measuring device or recording device.",
     )
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="active")
@@ -758,7 +758,7 @@ class MeasuringDevice(models.Model):
         return " ".join(parts) if parts else f"Measuring device {self.pk}"
 
     def accuracy_display(self):
-        """'±5.00% by the device's stated accuracy' (934(b)(1)(G)), or
+        """'±5.00% by the device's stated accuracy' (934(b)(3)(G)), or
         the plain statement that none was given."""
         if self.accuracy_percent is None:
             return "no accuracy stated"
@@ -819,7 +819,7 @@ class DiversionRecord(CorrectableRecord):
         ("alternative_compliance", "An alternative compliance plan (for example remote sensing)"),
         ("apportioned", "Apportioned from a shared aggregate, 934(a)(8)"),
         ("below_threshold", "Under 10 acre-feet a year: no standard applies"),
-        ("outage_estimate", "Estimated during a device outage, 937(b)(4)"),
+        ("outage_estimate", "Estimated during a device outage, 937(e)(4)"),
     ]
     #: 931(s) and 931(j)(3): raw device output, provisional (not yet quality
     #: assured or apportioned), and non-provisional. Only non-provisional data
@@ -854,9 +854,7 @@ class DiversionRecord(CorrectableRecord):
         max_length=30,
         choices=METHOD_CHOICES,
         blank=True,
-        help_text="How this number is known, in the state's own words (Water "
-        "Code 5002(b): 'the method of measurement used'). Blank means not "
-        "stated.",
+        help_text="How this number is known. Blank means not stated.",
     )
     device = models.ForeignKey(
         MeasuringDevice,
@@ -891,9 +889,9 @@ class DiversionRecord(CorrectableRecord):
             finalized_period_lock(date_column="month", period_column="reporting_period_id")
         ]
 
-    #: The first month the 2026 rewrite (23 CCR 934) governs -- Water Year
+    #: The first month the 2026 rewrite (23 CCR 931 to 939) governs -- Water Year
     #: 2027 opens October 1, 2026. Every earlier month is still Water Year
-    #: 2026 or before, governed by the preserved 2016 text (23 CCR 937).
+    #: 2026 or before, governed by the Water Year 2026 sections (23 CCR 939.1 to 939.6).
     _REWRITE_STARTS = date(2026, 10, 1)
 
     @property
@@ -904,14 +902,14 @@ class DiversionRecord(CorrectableRecord):
         carrying multi-year history needs the rule version attached to the
         record so an old compliance state is never re-evaluated under the
         wrong test (research file 05, section on accuracy semantics). The
-        2016 rule (23 CCR 937) governs Water Year 2026 and earlier; the 2026
-        rewrite (23 CCR 934) governs from Water Year 2027, October 1, 2026.
+        2016 rule (now 23 CCR 939.1 to 939.6) governs Water Year 2026 and earlier; the 2026
+        rewrite (23 CCR 931 to 939) governs from Water Year 2027, October 1, 2026.
         """
         if self.month is None:
             return ""
         if self.month >= self._REWRITE_STARTS:
-            return "2026 rewrite (23 CCR 934)"
-        return "2016 rule (23 CCR 937)"
+            return "2026 rewrite (23 CCR 931 to 939)"
+        return "2016 rule (23 CCR 939.1 to 939.6)"
 
     def consumed_acre_feet(self):
         """The consumed magnitude of this diversion: abs(volume) − returned.

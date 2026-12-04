@@ -26,7 +26,7 @@ urlpatterns = [
     ),
     # The point-to-right link.
     path("diversion/<int:pk>/link-right/", views.pod_link_right, name="pod_link_right"),
-    # The 23 CCR 934(b)(1) measuring device registry.
+    # The 23 CCR 934(b)(3) measuring device registry.
     path("diversion/<int:pk>/device/add/", views.device_add, name="device_add"),
     path("device/<int:pk>/edit/", views.device_edit, name="device_edit"),
     path(
