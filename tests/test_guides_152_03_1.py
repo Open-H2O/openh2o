@@ -36,7 +36,7 @@ FIXED = [
     (48, DATA, 'The `import_water_rights` command reads the same file as the Water Rights Import screen. The command creates the same water rights as the screen. To read a value from a column the screen would not recognize, give `--column`, such as `--column net_acreage=ACRES`.'),
     (49, DATA, 'In the state\'s list, "NA" and "NaN" stand for a blank. OpenH2O imports "NA" and "NaN" as blanks.'),
     (50, DATA, 'You create each water year on the Water Years page or with `create_water_year`. A water year starts on the first day of a month and ends on the last day of a month. Give each water year a name.'),
-    (51, DATA, "set the organization's name with `set_organization` or at `/admin/` under Core > Site configs."),
+    (51, DATA, "Set the organization's name with `set_organization` or at `/admin/` under Core > Site configs."),
     (52, DATA, 'Then switch on the stations you want, or run `activate_stations`.'),
     (53, DATA, 'Then run `import_parcels` again with the headgate column.'),
     (54, DATA, "Set the water year's first month on the Delivery Settings page, and create the water years and the allocations."),

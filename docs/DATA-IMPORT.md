@@ -498,11 +498,11 @@ is already on file and a row that repeats an earlier row of the same file. The p
 counts the first as already on file and the second as repeated in this file. It lists
 any other row whose sample date falls in a finalized water year as an error. A row
 counts as already on file or repeated only when the sample, the analyte, the result, the
-reporting level, the analysis date, the method and the laboratory all match. A second
-analysis of the same sample, such as a re-run at another reporting level or on another
-day, is a second result: OpenH2O keeps both and does not choose between them. A row with
-a blank result is imported as a non-detect when its "Less than reporting level" column
-is marked and it gives a reporting level.
+unit, the counting error, the reporting level, the analysis date, the method and the
+laboratory all match. A second analysis of the same sample, such as a re-run at another
+reporting level or on another day, is a second result: OpenH2O keeps both and does not
+choose between them. A row with a blank result is imported as a non-detect when its
+"Less than reporting level" column is marked and it gives a reporting level.
 
 A PS Code is the code of a sampling point. For a California water system, OpenH2O
 builds each point's PS Code from the PWSID, the facility ID and the point number. For a
@@ -760,11 +760,13 @@ form.
 
 ## 7. Order of imports
 
-1. Load the reference lists with `seed_data`, and set the organization's name with
-   `set_organization` or at `/admin/` under Core > Site configs. To explore first, load
-   and remove [the demonstration data](#1-the-demonstration-data).
-2. Set a boundary and fill the site in from public sources in
-   [the Setup Wizard](#2-the-setup-wizard), or with `import_boundary` and
+1. Load the reference lists with `seed_data`. To explore first, load
+   [the demonstration data](#1-the-demonstration-data) and remove it before the next
+   step. Set the organization's name with `set_organization` or at `/admin/` under
+   Core > Site configs.
+2. Set a boundary in [the Setup Wizard](#2-the-setup-wizard). On Populate, keep the
+   downloads you need and choose every parcel or only those on your list. Without a
+   browser, load the boundary with `import_boundary` and run
    [`auto_populate`](#from-a-boundary). Then switch on the stations you want, or run
    `activate_stations`.
 3. Import [the use areas](#use-areas-the-import-use-areas-screen-or-import_parcels) the

@@ -369,10 +369,10 @@ any other record with no location out of your redirect file.
 
 ## Reusing the design in another platform
 
-If you run another water-data platform, you can copy the design: one list of the
-kinds of measurement, a mapping from every source's codes onto that list, and a check
-that every kind has a unit and every code has a key. You can start from
+If you run another water-data platform, you can copy the design: one list of the kinds
+of measurement, a mapping from every source's codes onto that list, and a check that
+every kind has a unit and every code has a key. You can start from
 [crosswalk.csv](crosswalk.csv) as a vocabulary. The `standards/` folder is a working
-example, and you can reuse its code under the AGPL. A platform that runs reused code
-for users over a network must offer those users its source code, as
-[NOTICE](../NOTICE) explains.
+example, and you can reuse its code under the AGPL. A platform that runs a modified
+version for users over a network must offer those users the corresponding source code,
+as [NOTICE](../NOTICE) explains.

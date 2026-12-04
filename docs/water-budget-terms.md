@@ -108,10 +108,10 @@ and 0 for a pipe.
 A share of each month's direct-use diversion at a point of diversion into a canal or
 ditch, after subtracting any water returned to the stream (`seepage_fraction`). When a
 point of diversion uses the default losses, the share is 25 percent for an unlined
-canal, 5 percent for a lined canal and 0 for a pipe, and 0 when the lining is not
-stated. The defaults come from FAO Irrigation and Drainage Paper 61 and the published
-water management plans of two irrigation districts whose canals are about 90 percent
-lined.
+canal, 5 percent for a lined canal and 0 for a pipe, and 0 for a new point whose lining
+is not stated. The defaults come from FAO Irrigation and Drainage Paper 61 and the
+published water management plans of two irrigation districts whose canals are about 90
+percent lined.
 
 OpenH2O records the seepage in the water budget of the zone that contains the point of
 diversion, outside that zone's Available groundwater, and credits a water account only
