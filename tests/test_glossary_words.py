@@ -97,24 +97,16 @@ class TestTheNewEntries:
         assert "compar" not in text.lower()
 
 
-def _source_list():
-    """The entry's per-source list, built from the constants alone."""
-    by_interval = {}
-    for code, hours in freshness.EXPECTED_DATA_INTERVAL_HOURS.items():
-        by_interval.setdefault(hours, []).append(freshness.source_display(code))
-    parts = [
-        f"{' and '.join(names)} {freshness.format_hours(hours)}"
-        for hours, names in sorted(by_interval.items())
-    ]
-    parts.append(
-        f"any other source {freshness.format_hours(freshness.DEFAULT_INTERVAL_HOURS)}"
-    )
-    return "(" + "; ".join(parts) + ")"
-
 
 class TestTheFreshnessEntryIsReadFromTheCode:
-    def test_every_source_and_interval_matches_the_constants(self, entries):
-        assert _source_list() in entries[FRESHNESS_TERM]["text"]
+    def test_the_entry_types_no_source_interval(self, entries):
+        """The per-source intervals live in the label's tooltip, built from the
+        constants (TestTheStationTooltip); a copy typed into the entry would go
+        stale when a constant changes."""
+        text = entries[FRESHNESS_TERM]["text"]
+        for hours in set(freshness.EXPECTED_DATA_INTERVAL_HOURS.values()):
+            assert freshness.format_hours(hours) not in text
+        assert "tooltip" in text
 
     def test_the_two_multipliers_match_the_constants(self, entries):
         text = entries[FRESHNESS_TERM]["text"]

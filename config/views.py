@@ -605,7 +605,7 @@ def settings_explained(request):
 #: What cannot be left
 #: alone is the consequence of hiding pages: those five Help pages are
 #: hidden when the deployment does not run the domains they explain, so a
-#: definition telling the reader to "See Help > Allocations & Ceilings" was
+#: definition telling the reader to "See Help > Allocations & ceilings" was
 #: sending them at a 404. A cross-reference to a page that is not there is a
 #: wrong instruction, not a gap (the same holds for the Setup Wizard's
 #: step numbers).
@@ -613,9 +613,9 @@ def settings_explained(request):
 #: The pointer is dropped, never rewritten. The definition before it stands on
 #: its own; a dictionary entry does not need a "read more" to be a definition.
 _GLOSSARY_HELP_POINTERS = {
-    "Allocations & Ceilings": "budgets_allocations",
-    "Methods Behind the Numbers": "methods",
-    "How Water Balances Work": "water_balances",
+    "Allocations & ceilings": "budgets_allocations",
+    "Methods behind the numbers": "methods",
+    "How water balances work": "water_balances",
     "Settings explained": "settings_explained",
 }
 
@@ -707,54 +707,51 @@ def glossary(request):
     screens use, and an entry says what the platform holds or does and stops.
     """
     terms = {
-        "Allocation Ceiling": "The limit, in acre-feet, that an administrator or operator sets for one zone, one water type and one water year. See Help > Allocations & Ceilings.",
-        "Allocation": "One account's share of a zone's groundwater allocation ceiling for a water year. See Help > Allocations & Ceilings.",
-        "Analyte": "OpenH2O's record of one analyte, with its name and, when known, its four-digit analyte code from the State Water Board's Division of Drinking Water (DDW). OpenH2O adds a record for each new analyte it finds in an imported lab file.",
+        "Allocation Ceiling": "The limit, in acre-feet, that an administrator or operator sets for one zone, one water type and one water year. See Help > Allocations & ceilings.",
+        "Allocation": "One account's share of a zone's groundwater allocation ceiling for a water year. See Help > Allocations & ceilings.",
+        "Analyte": "OpenH2O's record of one substance a lab result measures, with its name and, when known, its four-digit analyte code from the State Water Board's Division of Drinking Water (DDW). OpenH2O adds a record for each new analyte it finds in an imported lab file.",
         "As of": "A date chosen in the As of box on account pages, use area pages or the Use Ledger. The page shows the records and figures as they were at the end of that day. Account, zone, well and canal names, settings and map shapes stay as they are today.",
         "CalWATRS": "California Water Accounting, Tracking, and Reporting System, the State Water Board's system for reporting surface water diversions. OpenH2O does not submit reports to the state.",
         "Capacity per fill": "The volume the site holds per fill, as entered. OpenH2O stores it in acre-feet on the recharge site's record and shows it as Capacity per fill (AF).",
         "CDEC": "California Data Exchange Center, where the California Department of Water Resources publishes real-time station readings.",
-        "CFS (Cubic Feet per Second)": "The unit OpenH2O uses for rates: the maximum rate on a point of diversion and on a water right, and the maximum flow rate on a monthly diversion record.",
-        "Changes to this year's records": "A card on a finalized water year's page. Check for changes computes the year's code again and shows whether the records it covers have changed since OpenH2O issued it.",
+        "CFS": "The unit OpenH2O uses for rates: the maximum rate on a point of diversion and on a water right, and the maximum flow rate on a monthly diversion record.",
         "CIMIS": "California Irrigation Management Information System, the California Department of Water Resources' network of agricultural weather stations.",
-        "Crop ET (Evapotranspiration)": "A use area's crop evapotranspiration for the month, in acre-feet. OpenH2O reads it from OpenET. See Help > How Water Balances Work.",
+        "Crop ET (Evapotranspiration)": "A use area's crop evapotranspiration for the month, in acre-feet. OpenH2O reads it from OpenET. See Help > How water balances work.",
         "Data Source": "OpenH2O's record of one outside agency or service it reads data from. It holds the source's name, code and web address, how often OpenH2O reads it and the time of the last read. Entered by hand is the source for a station whose readings a person enters.",
-        "Delivery Settings": "The screen where an administrator sets the default irrigation efficiency, the treatment of surface water in excess of ETAW, the treatment of canal seepage, the share left in the basin, the year-end choice for unused allocation, the month the water year starts in, the reporting year and the web address used in each record's permanent address. See Help > Settings explained.",
         "DLR": "Detection Limit for purposes of Reporting. OpenH2O stores the DLR that a lab file lists for each result, exactly as reported and in the result's units, and shows it on the result's page under the lab file's MCL.",
-        "Effective Precipitation": "OpenH2O estimates each use area's effective precipitation for the month from rainfall in the gridMET weather dataset. By default it uses the USDA-SCS method. See Help > Methods Behind the Numbers.",
+        "Effective Precipitation": "OpenH2O estimates each use area's effective precipitation for the month from rainfall in the gridMET weather dataset. By default it uses the USDA-SCS method. See Help > Methods behind the numbers.",
         "ELAP": "Environmental Laboratory Accreditation Program, California's program for accrediting laboratories. OpenH2O stores the ELAP certification number of the laboratory that ran each result and shows it on the result's page.",
-        "ETAW (Evapotranspiration of Applied Water)": "A use area's crop ET minus its effective precipitation for the month. See Help > Methods Behind the Numbers.",
-        "ETAW Met by Surface Water": "The part of a use area's ETAW that its surface water delivery meets. It is the delivery times the use area's irrigation efficiency or the month's ETAW, whichever is smaller. See Help > Methods Behind the Numbers.",
-        "ETAW Met by Groundwater": "The part of a use area's ETAW that surface water does not meet, when the use area has a well. If the well has no meter, the month's calculated row on the Use Ledger holds this figure. See Help > Methods Behind the Numbers.",
-        "Groundwater Extraction": "The groundwater a well pumps in a month. OpenH2O uses the meter reading where the well has a meter, and otherwise divides ETAW met by groundwater by the use area's irrigation efficiency. See Help > Methods Behind the Numbers.",
+        "ETAW (Evapotranspiration of Applied Water)": "A use area's crop ET minus its effective precipitation for the month. See Help > Methods behind the numbers.",
+        "ETAW Met by Surface Water": "The part of a use area's ETAW that its surface water delivery meets. It is the delivery times the use area's irrigation efficiency or the month's ETAW, whichever is smaller. See Help > Methods behind the numbers.",
+        "ETAW Met by Groundwater": "The part of a use area's ETAW that surface water does not meet, when the use area has a well. If the well has no meter, the month's calculated row on the Use Ledger holds this figure. See Help > Methods behind the numbers.",
+        "Groundwater Extraction": "The groundwater a well pumps in a month. OpenH2O uses the meter reading where the well has a meter, and otherwise divides ETAW met by groundwater by the use area's irrigation efficiency. See Help > Methods behind the numbers.",
         "Surface Water in Excess of ETAW": "The amount by which a use area's surface water delivery times its irrigation efficiency exceeds its ETAW for the month. See Help > Settings explained.",
         "GEARS": "Groundwater Extraction Annual Reporting System, the State Water Board's system for annual reports of groundwater extraction. OpenH2O does not submit reports to the state.",
         "GSA": "Groundwater Sustainability Agency, a local agency that manages groundwater in a basin under SGMA.",
         "GSP": "Groundwater Sustainability Plan, the plan under SGMA for managing a basin's groundwater.",
-        "Health Check": "One of OpenH2O's checks on this site's records and server. Each result is green, yellow or red and carries a message. The Site health page shows the latest result of each check.",
         "Ledger Entry": "One row on the Use Ledger, with its date, use area, water type, amount in acre-feet and description. Negative amounts are deliveries, pumping and estimates of use, and positive amounts are credits. The Delivered and pumped total counts a calculated entry at its estimated groundwater extraction.",
         "Managed Aquifer Recharge (MAR)": "OpenH2O keeps managed aquifer recharge as one record for each recharge site, with its capacity in acre-feet, its zone, its location and outline on the map, the points of diversion that feed it and its recharge events. Each recharge event has its dates, a volume in acre-feet and a water type.",
         "MCL": "Maximum Contaminant Level. OpenH2O stores the MCL that a lab file lists for each result, exactly as reported and in the result's units, and shows it on the result's page and the sampling point's page.",
-        "Methodology / Calculation Plan": "The calculation steps on Methodology Settings and the choices that go with them: the order of the steps, which steps are switched on, the effective precipitation method and the lowest remainder. See Help > Settings explained.",
+        "Calculation Plan": "The calculation steps on Methodology Settings and the choices that go with them: the order of the steps, which steps are switched on, the effective precipitation method and the lowest remainder. See Help > Settings explained.",
         "Monitoring Station": "OpenH2O's record of one station from an outside source or entered by hand, such as a stream gauge, a weather station or a groundwater level well. The record holds the station's name, its ID at the data source or the organization's own ID, its location and the parameters it reports.",
         "OpenET": "A service that estimates evapotranspiration from satellite data. It is the source of OpenH2O's crop ET.",
-        "OpenET field": "A piece of land with its own outline and number in OpenET's data. OpenET sends crop ET and gridMET rainfall for each OpenET field. OpenH2O counts both on the acres of each OpenET field that lie inside a use area. See Help > Methods Behind the Numbers.",
+        "OpenET field": "A piece of land with its own outline and number in OpenET's data. OpenET sends crop ET and gridMET rainfall for each OpenET field. OpenH2O counts both on the acres of each OpenET field that lie inside a use area. See Help > Methods behind the numbers.",
         "Void": "Taking a wrong record out of every figure OpenH2O calculates and adds up, without deleting it: the record stays on its page, struck through, with one line saying when it was voided, by whom and why.",
         "Use Area": "OpenH2O's record of one use area, with its Assessor Parcel Number (APN), owner, area in acres and outline on the map. OpenH2O calculates each month's figures for every use area that is not voided, once OpenET has sent the month's crop ET.",
-        "PS Code": "Primary Station Code, the identifier of one sampling point. For a California water system, it is the PWSID, the state's facility ID and the point number, joined by underscores. For a system in another state, it is the code the lab results file uses. OpenH2O files each imported lab result under the sampling point with that PS Code, and rejects a row when no sampling point on file has its PS Code.",
+        "PS Code": "Primary Station Code, the identifier of one sampling point. For a California water system, it is the PWSID, the state's facility ID and the point number, joined by underscores. For a system in another state, it is the code the lab results file uses. OpenH2O files each imported lab result under its sampling point's PS Code and rejects a row whose PS Code is not on file.",
         "PWSID": "Public Water System Identification number. When an administrator or operator enters a PWSID on Add a water system, OpenH2O reads the system and its facilities from EPA's records. Every California PS Code begins with the system's PWSID.",
         "Point of Diversion (POD)": "OpenH2O's record of one point of diversion, with its location, the water right it diverts under, its stream or flowline, its maximum rate in CFS, its canal losses, the use areas it serves and its monthly diversion records.",
         "Sampling Schedule": "The checklist of samples taken on a cycle at a drinking-water system. Each row holds what is sampled, the frequency, the date last done and the date next due. The next due date can be a month when it comes from the state's file. OpenH2O keeps both dates as they are entered or imported. OpenH2O does not calculate the next due date from the frequency.",
         "Reporting Level": "OpenH2O stores the reporting level that a lab file lists for each numeric result. When a result is marked Less Than Reporting Level, OpenH2O shows it as < and that level, such as < 0.005 mg/L, or as < RL when no level is given.",
-        "Water Year": "OpenH2O's record of one water year on the Water Years page, with its name and its start and end dates. A water year starts on the first day of a month and ends on the last day of a month. While a water year is finalized, its records are closed to editing. An administrator can correct or void a record in a finalized year, or reopen the year, with a reason. When a calculation reads a corrected or voided record, OpenH2O recalculates the months that record affects. When a water year is finalized, OpenH2O keeps a copy of its figures; the water year page lists any figure that has changed since.",
+        "Water Year": "OpenH2O's record of one water year on the Water Years page, with its name and its start and end dates. A water year starts on the first day of a month and ends on the last day of a month. While a water year is finalized, its records are closed to editing. See Help > Settings explained.",
         "Sampling Point": "OpenH2O's record of one place on a facility where samples are taken, with its PS Code, a name and a point type. An administrator or operator adds sampling points on the water system's Sampling points page, and OpenH2O builds each PS Code for a California water system.",
         "Revised (station reading)": "A station reading whose value the source changed after OpenH2O received it. The station's Revised readings page lists the earlier value and the date of each change.",
         "SGMA": "Sustainable Groundwater Management Act, California's 2014 law under which GSAs manage groundwater basins.",
-        "Up to date / Slightly behind / Dormant": "OpenH2O labels each station on the Monitoring stations page by the age of its latest reading, measured against how often the station's source usually publishes (CDEC and CNRFC 36 hours; USGS and CIMIS 2 days; NOAA 3 days; OpenET 45 days; DWR-WDL and DWR-SGMA 120 days; any other source 1 day). A station is Up to date within 1.5 times its source's interval, Slightly behind within 4 times, and Dormant after that or with no reading at all. A station entered by hand does not carry a label.",
+        "Up to date / Slightly behind / Dormant": "OpenH2O labels each station on the Monitoring stations page by the age of its latest reading, measured against how often the station's source usually publishes. The label's tooltip gives that interval. A station is Up to date within 1.5 times its source's interval, Slightly behind within 4 times, and Dormant after that or with no reading at all. A station entered by hand does not carry a label.",
         "USGS": "United States Geological Survey. OpenH2O reads stream flow and groundwater levels from USGS stations.",
-        "Water Account": "OpenH2O's record of one account, with its name, account number, contact, status and the use areas it holds. OpenH2O calculates the account's allocation from those use areas, and its remaining allocation from that allocation and the credits listed on the account's page. See Help > Allocations & Ceilings.",
+        "Water Account": "OpenH2O's record of one account, with its name, account number, contact, status and the use areas it holds. OpenH2O calculates the account's allocation from those use areas, and its remaining allocation from that allocation and the credits listed on the account's page. See Help > Allocations & ceilings.",
         "Water Right": "OpenH2O's record of one water right, with its state ID, type, holder, priority date, face value in acre-feet, diversion seasons and status, and the use areas in its place of use.",
-        "Zone / Management Zone": "OpenH2O's record of one area that has its own allocation ceilings. It holds the zone's name, type, outline on the map and the use areas assigned to it. See Help > Allocations & Ceilings.",
+        "Zone": "OpenH2O's record of one area that has its own allocation ceilings. It holds the zone's name, type, outline on the map and the use areas assigned to it. See Help > Allocations & ceilings.",
         "Well Type": "One of the well types listed on the well's page. Not recorded means no well type was entered.",
         "Well": "OpenH2O's record of one well, with its state well number, well completion report (WCR) number, local ID, meters, depth, casing and screen interval, and the use areas it irrigates.",
     }

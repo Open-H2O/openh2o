@@ -98,7 +98,7 @@ class TestExplainerGate:
 
         definition = (
             "A single account's share of a zone's Allocation Ceiling. "
-            "See Help > Allocations & Ceilings."
+            "See Help > Allocations & ceilings."
         )
         assert _without_unavailable_help_pointers(definition) == definition
 
