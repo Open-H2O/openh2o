@@ -276,7 +276,7 @@
           <div class="form-group">
             <label class="field-label" for="capacity_af_storage">Capacity per fill (acre-feet)</label>
             <input type="number" id="capacity_af_storage" name="capacity_acre_feet" step="0.0001" class="form-input" placeholder="e.g. 120" value="{{ submitted.capacity_acre_feet|default:'' }}">
-            <p class="text-xs text-tertiary">The volume the site holds per fill, as entered. No calculation in OpenH2O uses it.</p>
+            <p class="text-xs text-tertiary">The volume the site holds per fill, as entered. The monthly calculation does not use it.</p>
           </div>
           <div class="form-group">
             <label class="field-label" for="storage_zone">Zone</label>
@@ -307,7 +307,7 @@
             <div class="form-group">
               <label class="field-label" for="capacity_af_recharge">Capacity per fill (acre-feet)</label>
               <input type="number" id="capacity_af_recharge" name="capacity_acre_feet" step="0.0001" class="form-input" placeholder="e.g. 500" value="{{ submitted.capacity_acre_feet|default:'' }}">
-              <p class="text-xs text-tertiary">The volume the site holds per fill, as entered. No calculation in OpenH2O uses it.</p>
+              <p class="text-xs text-tertiary">The volume the site holds per fill, as entered. The monthly calculation does not use it.</p>
             </div>
             <div class="form-group">
               <label class="field-label" for="operator">Operator</label>
