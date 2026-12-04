@@ -114,7 +114,7 @@ class TestStates:
         assert r["status"] == "yellow"
         assert r["message"] == (
             f"The calculation requested on {when} has not started. Pass this "
-            "card to the AI that maintains the site; the fix is in OpenH2O's "
+            "card to whoever runs the server; the fix is in OpenH2O's "
             "operator guide."
         )
 

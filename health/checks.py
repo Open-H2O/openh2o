@@ -1305,8 +1305,8 @@ def _waiting_calculation_card(now: datetime) -> dict | None:
         # Row 9: the cause is in the guide's Calculation row.
         "message": (
             f"The calculation requested on {_when(waiting.requested_at)} "
-            "has not started. Pass this card to the AI that "
-            "maintains the site; the fix is in OpenH2O's operator guide."
+            "has not started. Pass this card to whoever runs the "
+            "server; the fix is in OpenH2O's operator guide."
         ),
         "details": _with_where(_request_details(waiting), waiting),
     }
@@ -1378,7 +1378,7 @@ BACKUP_STALE_AFTER = timedelta(hours=36)
 
 # The line every card the organization cannot fix itself ends with.
 _HAND_OFF = (
-    "Pass this card to the AI that maintains the site; the fix is in "
+    "Pass this card to whoever runs the server; the fix is in "
     "OpenH2O's operator guide."
 )
 
