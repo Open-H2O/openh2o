@@ -2686,7 +2686,7 @@ checked_at = "3a340c75"
 
 [[section]]
 document = "templates/about_demonstration_data.html"
-heading = "About the demonstration data"
+heading = "The Merced Subbasin"
 files = [
   "core/management/commands/seed_merced.py",
   "core/management/commands/seed_merced_base.py",

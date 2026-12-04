@@ -183,5 +183,6 @@ def test_the_help_pages_carry_over_row_says_the_command_waits(client):
     response = client.get(reverse("budgets_allocations"))
     assert response.status_code == 200
     text = " ".join(re.sub(r"<[^>]+>", " ", response.content.decode()).split()).replace("&rsquo;", "’")
-    assert "Surface water is not carried forward. " + H2 in text  # at the end of the row
+    assert H2 in text  # its own row, "Carry-over with a month waiting for OpenET"
+    assert "Carry-over with a month waiting for OpenET" in text
     assert "rollover_allocations command stops" not in text

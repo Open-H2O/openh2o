@@ -72,7 +72,7 @@
           {% if 'parcels' in enabled_modules %}<tr>
             <td class="col-step"><span class="step-num">{{ steps.use_areas }}</span>Import your use areas</td>
             <td class="col-where">Water accounting &gt; Use Areas<br><a href="{% url 'parcels:list' %}" class="text-sm text-accent">Go to Use Areas &rarr;</a></td>
-            <td>OpenH2O keeps its records by use area. Each parcel is one use area. {% if 'setup' in enabled_modules %}The Setup Wizard downloads the parcels that overlap your boundary from the California Department of Water Resources&rsquo; parcel map and saves each as a use area. The map covers California only. Use Import use areas on the Use Areas page to load your own parcel file instead.{% else %}Use Import use areas on the Use Areas page to load your parcel file.{% endif %}</td>
+            <td>OpenH2O keeps its records by use area. Each parcel is one use area. {% if 'setup' in enabled_modules %}The Setup Wizard downloads the parcels that overlap your boundary from the California Department of Water Resources&rsquo; parcel map and saves each as a use area. The map covers California only. You can give the wizard a list of Assessor Parcel Numbers (APNs). The wizard then saves only the parcels on that list. Use Import use areas on the Use Areas page to load your own parcel file instead.{% else %}Use Import use areas on the Use Areas page to load your parcel file.{% endif %}</td>
           </tr>{% endif %}
           {% if 'wells' in enabled_modules %}<tr>
             <td class="col-step"><span class="step-num">{{ steps.wells }}</span>Import your wells</td>
@@ -114,7 +114,7 @@
     </div>
     <div class="help-table-notes mt-md">
       {% if 'setup' in enabled_modules %}<p class="text-secondary text-sm">To give the Setup Wizard a boundary, upload it as a zipped shapefile, a KML file or a GeoJSON file, or type the north, south, east and west edges of a rectangle around the land. Or choose Start without one, and come back to the boundary later.</p>{% endif %}
-      {% if 'parcels' in enabled_modules %}{% if 'setup' in enabled_modules %}<p class="text-secondary text-sm">You can give the wizard a list of Assessor Parcel Numbers (APNs). The wizard then saves only the parcels on that list. The wizard&rsquo;s result counts each parcel it leaves out for lack of a parcel number or a readable outline.</p>{% endif %}
+      {% if 'parcels' in enabled_modules %}{% if 'setup' in enabled_modules %}<p class="text-secondary text-sm">The Setup Wizard&rsquo;s result counts each parcel it leaves out for lack of a parcel number or a readable outline.</p>{% endif %}
       <p class="text-secondary text-sm">A use area file can be a zipped shapefile, a KML file or a GeoJSON file. The preview counts the new use areas and those it leaves out: already on file, outside your boundary, or without a parcel number or an outline OpenH2O can read.</p>{% endif %}
       {% if 'accounting' in enabled_modules %}<p class="text-secondary text-sm">OpenH2O calculates each month&rsquo;s figures for a water year when you press Run the calculation on that water year&rsquo;s page. It also calculates them every night once your server&rsquo;s scheduled jobs are installed.</p>{% endif %}
     </div>
