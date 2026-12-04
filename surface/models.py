@@ -263,19 +263,18 @@ class PointOfDiversion(models.Model):
         null=True,
         blank=True,
         related_name="rediversions",
-        help_text="The upstream point of diversion this point re-diverts from, the "
-        "source of its return flow.",
+        help_text="The upstream point of diversion whose return flow this point "
+        "re-diverts.",
     )
     stream_name = models.CharField(max_length=200, blank=True)
-    # For provenance; stream_name stays the human-readable eWRIMS label.
+    # For provenance; stream_name stays a separate, human-readable label.
     source_flowline = models.ForeignKey(
         "geography.Flowline",
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
         related_name="diversions",
-        help_text="The waterway (NHD or canal) this diversion is on. The stream name "
-        "stays as eWRIMS gives it.",
+        help_text="The waterway (NHD or canal) this diversion is on.",
     )
     max_rate_cfs = models.DecimalField(
         "Max rate", max_digits=10, decimal_places=4, null=True, blank=True

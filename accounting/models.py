@@ -305,12 +305,13 @@ class CalculationPlan(models.Model):
     """
 
     name = models.CharField(max_length=200)
-    # Reserved for future per-water-type scoping; unused.
+    # Reserved for future per-water-type scoping.
     water_type = models.ForeignKey(
         WaterType,
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
+        help_text="OpenH2O does not use this field.",
     )
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -657,8 +658,9 @@ class CalculationRun(models.Model):
         ],
         default="groundwater",
         help_text="How what is left of ET after precipitation and surface water was "
-        "resolved: written as a calculated groundwater extraction (the use area has a "
-        "well); recorded as unmet demand (no well: under-irrigation or a "
+        "resolved: written as a calculated ledger entry of ETAW met by groundwater "
+        "(the use area has a well); recorded as unmet demand (no well: "
+        "under-irrigation or a "
         "surface-allocation error); or marked metered (the use area's meter reading "
         "is its groundwater figure, so this run is an ET reference value with no "
         "calculated row).",
@@ -672,10 +674,11 @@ class CalculationRun(models.Model):
         decimal_places=4,
         null=True,
         blank=True,
-        help_text="The groundwater the estimated use area pumped: the final figure "
-        "divided by the use area's irrigation efficiency as it stood when the run was "
-        "calculated, which is kept beside it. A later change to the setting does not "
-        "move it, so a finalized year's billable groundwater stays the same. Blank on "
+        help_text="The groundwater the estimated use area pumped: ETAW met by "
+        "groundwater divided by the use area's irrigation efficiency as it stood when "
+        "the run was calculated, which is kept beside it. A later change to the "
+        "setting does not move it until the month is recalculated, so a finalized "
+        "year's billable groundwater stays the same. Blank on "
         "a metered run (the meter is the number) or a run with no well (unmet "
         "demand). 0 on an estimated month with no residual.",
     )
@@ -713,8 +716,8 @@ class CalculationRun(models.Model):
         null=True,
         blank=True,
         help_text="The pumped water the crop did not consume, returning to the "
-        "aquifer: the groundwater pumped less the final figure. Neither crop use nor "
-        "a credit. Blank wherever the groundwater pumped is blank.",
+        "aquifer: the estimated extraction less ETAW met by groundwater. Neither crop "
+        "use nor a credit. Blank wherever the estimated extraction is blank.",
     )
     unmet_demand_af = models.DecimalField(
         verbose_name="Water use recorded, no supply reported (AF)",
@@ -725,13 +728,14 @@ class CalculationRun(models.Model):
         "well: under-irrigation or a surface-allocation error. Recorded explicitly, "
         "never written as a calculated groundwater row.",
     )
-    # Equals -ledger.amount_acre_feet.
+    # Equals -ledger.amount_acre_feet on an estimated run.
     final_af = models.DecimalField(
         verbose_name="ETAW met by groundwater (AF)",
         max_digits=12,
         decimal_places=4,
-        help_text="The final billable figure, as a positive number: the ledger "
-        "entry's amount with its sign reversed.",
+        help_text="A positive number. On an estimated run the calculated ledger entry "
+        "holds it with its sign reversed; a metered run or a run with no well does not "
+        "write one.",
     )
     # The evaluate_chain per-step list, stored verbatim.
     breakdown = models.JSONField(
@@ -760,7 +764,7 @@ class CalculationRun(models.Model):
         blank=True,
         default="",
         help_text="The settings code of the calculation plan behind this figure, 12 "
-        "characters.",
+        "characters. Runs with the same code used the same enabled steps and settings.",
     )
     created_at = models.DateTimeField(auto_now_add=True)
 

@@ -174,7 +174,7 @@ class WaterSystem(models.Model):
     """A public water system. Usually one row per deployment, but a table so
     wholesalers and consecutive systems can be referenced by PWSID."""
 
-    # The persistent identifier; joins the Water Data Standard crosswalk.
+    # Joins the Water Data Standard crosswalk.
     pwsid = models.CharField(
         max_length=20,
         verbose_name="PWSID",

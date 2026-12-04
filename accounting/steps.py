@@ -36,8 +36,9 @@ OpenETCache shape (verified against live deployment data, 2026-05-31):
   - a single cache row can span multiple months (e.g. Jun–Aug in one row)
   - the precip value key is "precip", NOT "et" or "value" (as build_precip_data writes it)
 _read_cache_mm honors all of this; the recorders in ``datasync/crop_et.py`` read the
-cache through ``_cache_by_date``, as it does, so the record and the newer-figure check agree on which fetch is the
-newest. Getting any string wrong silently zeroes the parcel.
+cache through ``_cache_by_date``, as it does, so the record and the newer-figure check
+agree on which fetch is the newest (crop ET on a use area with OpenET fields comes from
+its field months instead). Getting any string wrong silently zeroes the parcel.
 """
 
 import logging
@@ -95,9 +96,11 @@ def _read_cache_mm(parcel, period, variable, model, key):
     and rain do not: the calculation reads the month's recorded figures
     (``datasync/crop_et.py``), and the cache is read only to
     record a month's first figure and to show a newer one, both through
-    :func:`_cache_by_date`, so "newest" means the same thing everywhere.
+    :func:`_cache_by_date`, so "newest" means the same thing everywhere (crop ET on a
+    use area with OpenET fields comes from its field months instead).
 
-    The single shared cache read, so its callers can never drift on the variable/model/key strings (the silent-zero trap: a wrong string matches zero rows and quietly zeroes the parcel).
+    It reads through :func:`_cache_by_date`, the cache read the recorders also use. A
+    wrong variable/model/key string matches zero rows and quietly zeroes the parcel.
     Matches rows whose [start_date, end_date] span covers the period, then totals the
     et_data list items whose "date" starts with the period and whose <key> is set.
 
@@ -220,9 +223,8 @@ def et_gross(running_af, parcel, period, ctx, config):
     # decompose a below-floor surplus into genuine rain surplus vs. surface
     # over-delivery (clamp_floor). Cross-step data is exactly what ctx
     # is for; the detail dict below is unchanged so audit/tests stay stable.
-    # A field in a fallow period uses no crop water that month: its ET still
-    # reads from the cache (the detail keeps the satellite figure) but counts
-    # as 0 AF.
+    # A field in a fallow period uses no crop water that month: its recorded ET
+    # is still read (the detail keeps the satellite figure) but counts as 0 AF.
     year, month = _period_year_month(period)
     fallow = parcel.is_fallow_in(date(year, month, 1))
     satellite_af = af
