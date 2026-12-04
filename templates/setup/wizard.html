@@ -83,6 +83,7 @@
       <span class="text-base text-tertiary">Populate</span>
     </div>
   </div>
+  {% if 'parcels' in enabled_modules %}<p class="text-secondary text-sm m-0">The basins and parcels come from the California Department of Water Resources and cover California only.</p>{% endif %}
 
   {% include "partials/_messages.html" %}
 

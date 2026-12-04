@@ -288,3 +288,20 @@ def test_getting_started_says_the_map_covers_california_only(client):
             "California Department of Water Resources' parcel map and saves each as a use area. "
             "The map covers California only. You can give the wizard a list of Assessor Parcel "
             "Numbers (APNs). The wizard then saves only the parcels on that list.") in page
+
+
+# -- The Boundary page names where the downloads apply -----------------------------------
+
+
+def test_the_boundary_page_names_california_only_when_the_parcel_download_is_on(client, settings):
+    """The wizard's first page says the basin and parcel downloads are Californian, before a
+    boundary is uploaded, and only on a site whose wizard offers those downloads."""
+    from core.modules import ALL_MODULE_NAMES
+
+    on = _words(client.get(reverse("setup:wizard") + "?start=own"))
+    assert "Boundary" in on and "California" in on
+
+    dropped = {"parcels", "accounting", "wells", "datasync", "surface", "recharge", "reporting"}
+    settings.OPENH2O_MODULES = [n for n in ALL_MODULE_NAMES if n not in dropped]
+    off = _words(client.get(reverse("setup:wizard") + "?start=own"))
+    assert "Upload a boundary" in off and "California" not in off
