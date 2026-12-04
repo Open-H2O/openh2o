@@ -721,7 +721,8 @@ def check_listed_labels(root: Path = REPO_ROOT) -> list[Finding]:
 def github_slug(heading: str) -> str:
     """The anchor GitHub gives a Markdown heading."""
     text = re.sub(r"<[^>]+>", "", heading)
-    text = re.sub(r"[`*_]|\[([^\]]*)\]\([^)]*\)", lambda m: m.group(1) or "", text)
+    # An underscore inside a word stays, as GitHub keeps it (`import_wells`).
+    text = re.sub(r"[`*]|(?<!\w)_|_(?!\w)|\[([^\]]*)\]\([^)]*\)", lambda m: m.group(1) or "", text)
     text = text.strip().lower()
     text = re.sub(r"[^\w\- ]", "", text)
     return text.replace(" ", "-")
