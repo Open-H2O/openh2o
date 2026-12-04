@@ -46,7 +46,8 @@ class Parcel(CorrectableRecord):
     )
     area_override = models.BooleanField(
         default=False,
-        help_text="When checked, area_acres is manually set and will not be auto-calculated from geometry."
+        help_text="When checked, the area in acres is entered by hand, not calculated "
+        "from the outline."
     )
     geometry = models.MultiPolygonField(srid=4326, null=True, blank=True)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="active")

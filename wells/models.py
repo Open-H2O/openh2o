@@ -265,7 +265,7 @@ class MonitoringWell(models.Model):
         max_length=10,
         blank=True,
         choices=VERTICAL_DATUM_CHOICES,
-        help_text="Vertical datum (NAVD88 / NGVD29) for reference_elevation_ft.",
+        help_text="Vertical datum (NAVD88 / NGVD29) for the reference elevation.",
     )
     notes = models.TextField(blank=True)
 

@@ -177,8 +177,9 @@ class SiteConfig(models.Model):
         max_length=16,
         choices=RECOVERY_HORIZON_CHOICES,
         default="carry_forward",
-        help_text="What happens to a zone's unused allocation at year-end. An "
-        "administrator can set a different choice for one zone on that zone's page.",
+        help_text="What happens to a zone's unused allocation at the end of the water "
+        "year. An administrator can set a different choice for one zone on that "
+        "zone's page.",
     )
 
     # --- Diversion records: the crosswalk layer for the state's Water Use
@@ -243,9 +244,9 @@ class SiteConfig(models.Model):
     identifier_host = models.CharField(
         max_length=200,
         blank=True,
-        help_text="The host your persistent identifiers are published under. "
-        "Leave blank to use this site's own address. Set it before "
-        "registering with Geoconnex so the addresses never change.",
+        help_text="The host your persistent identifiers are published under. Leave "
+        "blank to use this site's own address. Set it before registering with "
+        "Geoconnex: changing it later changes every record's address.",
     )
 
     def save(self, *args, **kwargs):

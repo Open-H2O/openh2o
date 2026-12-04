@@ -25,17 +25,18 @@ class ObservedProperty(models.Model):
     key = models.SlugField(
         unique=True,
         max_length=100,
-        help_text="Stable machine key, e.g. groundwater_level_depth, discharge.",
+        help_text="Stable machine key, for example groundwater_level_depth or "
+        "discharge.",
     )
     name = models.CharField(
         max_length=200,
-        help_text='Human label, e.g. "Depth to Groundwater".',
+        help_text="The label people read, for example \"Depth to Groundwater\".",
     )
     usgs_pcode = models.CharField(
         max_length=10,
         blank=True,
-        help_text="5-digit USGS parameter code, e.g. 72019. Blank where no USGS "
-        "code with the concept's unit exists (reservoir flows, ET).",
+        help_text="5-digit USGS parameter code, for example 72019. Blank where no "
+        "USGS code with the concept's unit exists (reservoir flows, ET).",
     )
     wqx_characteristic_name = models.CharField(
         max_length=255,
@@ -45,7 +46,8 @@ class ObservedProperty(models.Model):
     ucum_unit = models.CharField(
         max_length=50,
         blank=True,
-        help_text="UCUM unit code (unitsofmeasure.org), e.g. [cft_i]/s, [ft_i], Cel.",
+        help_text="UCUM unit code (unitsofmeasure.org), for example [cft_i]/s, [ft_i] "
+        "or Cel.",
     )
     description = models.TextField(blank=True)
     definition_url = models.URLField(
@@ -77,28 +79,32 @@ class ObservedProperty(models.Model):
 class SourceParameter(models.Model):
     """Crosswalk: a data source's native code → a canonical ObservedProperty."""
 
+    # Adapter code.
     source_code = models.CharField(
         max_length=50,
-        help_text='Adapter code: "usgs", "cdec", "dwr_wdl", etc.',
+        help_text="The data source's code: \"usgs\", \"cdec\", \"dwr_wdl\" and others.",
     )
+    # The PARAMETER_MAP dict key.
     parameter_code = models.CharField(
         max_length=50,
-        help_text="The source's native code (the PARAMETER_MAP dict key).",
+        help_text="The source's own code for the parameter.",
     )
     observed_property = models.ForeignKey(
         ObservedProperty,
         on_delete=models.PROTECT,
         related_name="source_parameters",
     )
+    # From PARAMETER_MAP name.
     native_name = models.CharField(
         max_length=200,
         blank=True,
-        help_text="The source's own label (from PARAMETER_MAP name).",
+        help_text="The source's own name for the parameter.",
     )
+    # From PARAMETER_MAP unit.
     native_unit = models.CharField(
         max_length=50,
         blank=True,
-        help_text="The source's own unit string (from PARAMETER_MAP unit).",
+        help_text="The source's own unit.",
     )
 
     class Meta:
@@ -132,29 +138,32 @@ class Datastream(models.Model):
         related_name="datastreams",
         help_text="What is measured (the canonical concept).",
     )
+    # The SensorThings Sensor.
     sensor = models.ForeignKey(
         "measurements.Sensor",
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
         related_name="datastreams",
-        help_text="The SensorThings Sensor — the instrument/procedure.",
+        help_text="The instrument or procedure that took the measurement.",
     )
+    # The SensorThings Thing for a groundwater series.
     well = models.ForeignKey(
         "wells.Well",
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
         related_name="datastreams",
-        help_text="The SensorThings Thing for a groundwater series.",
+        help_text="The well a groundwater series is measured at.",
     )
+    # The SensorThings Thing for an external/surface telemetry series.
     monitored_station = models.ForeignKey(
         "datasync.MonitoredStation",
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
         related_name="datastreams",
-        help_text="The SensorThings Thing for an external/surface telemetry series.",
+        help_text="The station an outside or surface telemetry series comes from.",
     )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

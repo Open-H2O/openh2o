@@ -174,12 +174,12 @@ class WaterSystem(models.Model):
     """A public water system. Usually one row per deployment, but a table so
     wholesalers and consecutive systems can be referenced by PWSID."""
 
+    # The persistent identifier; joins the Water Data Standard crosswalk.
     pwsid = models.CharField(
         max_length=20,
         verbose_name="PWSID",
         unique=True,
-        help_text="Public Water System ID, e.g. CA1910067. THE persistent "
-        "identifier; joins the Water Data Standard crosswalk.",
+        help_text="Public water system ID (PWSID), for example CA1910067.",
     )
     name = models.CharField(max_length=200)
     activity_status = models.CharField(
@@ -210,19 +210,21 @@ class WaterSystem(models.Model):
     # source, the state's annual electronic report (eAR). A system may
     # legitimately have one shape without the other, which is the whole reason
     # both live on this model — do not "consolidate" them.
+    # EPA WATER_SYSTEM.population_served_count, the published aggregate.
     population_served_total = models.IntegerField(
         null=True, blank=True,
-        help_text="EPA WATER_SYSTEM.population_served_count — the published "
-        "aggregate. The residential / non-transient / transient split beside "
-        "it comes from the state eAR, not from EPA; a system may have this "
-        "total with no split, or a split with no total.",
+        help_text="The population served, as EPA publishes it for the whole system. "
+        "The residential, non-transient and transient split beside it comes from the "
+        "state eAR, not from EPA; a system may have this total with no split, or a "
+        "split with no total.",
     )
+    # EPA WATER_SYSTEM.service_connections_count, the published aggregate.
     service_connections_total = models.IntegerField(
         null=True, blank=True,
-        help_text="EPA WATER_SYSTEM.service_connections_count — the published "
-        "aggregate. The per-use-type connection breakdown beside it comes from "
-        "the state eAR, not from EPA; a system may have this total with no "
-        "breakdown, or a breakdown with no total.",
+        help_text="The service connections, as EPA publishes them for the whole "
+        "system. The breakdown by use type beside it comes from the state eAR, not "
+        "from EPA; a system may have this total with no breakdown, or a breakdown "
+        "with no total.",
     )
 
     population_residential = models.IntegerField(null=True, blank=True)
@@ -245,13 +247,14 @@ class WaterSystem(models.Model):
     mailing_address_line1 = models.CharField(verbose_name="Mailing address line 1", max_length=100, blank=True)
     mailing_address_line2 = models.CharField(verbose_name="Mailing address line 2", max_length=100, blank=True)
     mailing_city = models.CharField(max_length=100, blank=True)
+    # EPA's WATER_SYSTEM.state_code is the address on file: PWSID 083090017 is a
+    # Colorado system (primacy_agency_code 08) whose state_code is CA because its
+    # administrator's address is in Anaheim. Never filter jurisdiction by this field:
+    # use primacy agency.
     mailing_state = models.CharField(
         max_length=2, blank=True,
-        help_text="The ADMINISTRATOR'S MAILING state, NOT the primacy state. "
-        "EPA's WATER_SYSTEM.state_code is the address on file: PWSID 083090017 "
-        "is a Colorado system (primacy_agency_code 08) whose state_code is CA "
-        "because its administrator's address is in Anaheim. Never filter "
-        "jurisdiction by this field — use primacy agency.",
+        help_text="The state of the administrator's mailing address, which can differ "
+        "from the primacy state.",
     )
     mailing_zip = models.CharField(verbose_name="Mailing ZIP code", max_length=10, blank=True)
 
@@ -290,12 +293,13 @@ class SystemFacility(models.Model):
     system = models.ForeignKey(
         WaterSystem, on_delete=models.CASCADE, related_name="facilities"
     )
+    # From EPA this is state_facility_id, never EPA's own facility_id. Not always
+    # numeric: DST is real.
     facility_id = models.CharField(
         max_length=30,
         verbose_name="Facility ID",
-        help_text="State-assigned facility ID — the segment DDW's PS Codes are "
-        "built from (CA1010001_010_010). From EPA this is state_facility_id, "
-        "NEVER EPA's own facility_id. Not always numeric: DST is real.",
+        help_text="The facility ID the state assigns, the segment DDW's PS Codes are "
+        "built from (CA1010001_010_010). Not always a number.",
     )
     # EPA's internal key for the same facility, kept so a federal re-fetch can be
     # traced, but never used to compose a PS Code. For the facility above EPA
@@ -384,16 +388,16 @@ class SystemFacility(models.Model):
 class SamplingPoint(models.Model):
     """A DDW PS Code location: where a sample is physically drawn."""
 
+    # {pwsid}_{facility_id}_{point_number}. Stored verbatim, never derived on read.
     ps_code = models.CharField(
         max_length=60,
         unique=True,
-        help_text="Primary Station Code, the composite "
-        "{pwsid}_{facility_id}_{point_number} exactly as DDW publishes it. "
-        "Stored verbatim — never derived on read.",
+        help_text="Primary Station Code: the PWSID, facility ID and point number "
+        "joined by underscores, exactly as DDW publishes it.",
     )
     name = models.CharField(
         max_length=200, blank=True,
-        help_text='e.g. "LCR Tap Sample", "DBPR Sample".',
+        help_text="For example \"LCR Tap Sample\" or \"DBPR Sample\".",
     )
     facility = models.ForeignKey(
         SystemFacility, on_delete=models.CASCADE, related_name="sampling_points"
@@ -418,13 +422,14 @@ class Analyte(models.Model):
     """A measured substance. Extends the ``standards`` vocabulary, does not
     replace it — the FK buys WQX CharacteristicName and UCUM units for free."""
 
+    # Never fabricate one.
     ddw_code = models.CharField(
         max_length=4,
         unique=True,
         null=True,
         blank=True,
-        help_text="DDW's four-digit analyte code. NULL when no verifiable code "
-        "is known — never fabricate one.",
+        help_text="DDW's four-digit analyte code. Blank when no verifiable code is "
+        "known.",
     )
     name = models.CharField(max_length=200, unique=True)
     storet_code = models.CharField(
@@ -461,13 +466,15 @@ class RegulatoryLimit(models.Model):
     )
     limit_type = models.CharField(max_length=20, choices=LIMIT_TYPE_CHOICES)
     value = models.DecimalField(max_digits=16, decimal_places=6)
-    unit = models.CharField(max_length=20, help_text="e.g. mg/L, ug/L, pCi/L.")
+    unit = models.CharField(max_length=20, help_text="For example mg/L, ug/L or "
+        "pCi/L.")
     jurisdiction = models.CharField(
-        max_length=20, help_text='e.g. "federal", "CA", "NM".'
+        max_length=20, help_text="For example \"federal\", \"CA\" or \"NM\"."
     )
     effective_start = models.DateField()
     effective_end = models.DateField(
-        null=True, blank=True, help_text="NULL = still in force. Inclusive."
+        null=True, blank=True, help_text="The last day in force; blank means still in "
+        "force."
     )
 
     class Meta:
@@ -563,12 +570,14 @@ class SampleResult(CorrectableRecord):
         max_digits=16, decimal_places=6, null=True, blank=True
     )
     presence = models.BooleanField(
-        null=True, blank=True, help_text="True = present. Presence/absence results only."
+        null=True, blank=True, help_text="Yes means present. For presence or absence "
+        "results only."
     )
     unit = models.CharField(max_length=20, blank=True)
     less_than_rl = models.BooleanField(
         verbose_name="Less than reporting level",
-        default=False, help_text="Non-detect flag (DDW 'Less Than Reporting Level' = Y)."
+        default=False, help_text="Set when DDW's 'Less Than Reporting Level' is Y: a "
+        "non-detect."
     )
     reporting_level = models.DecimalField(
         max_digits=16, decimal_places=6, null=True, blank=True
@@ -807,9 +816,9 @@ class SystemProduction(CorrectableRecord):
     month = models.PositiveSmallIntegerField(
         null=True,
         blank=True,
-        help_text="1 to 12. Null means the year was reported as one figure -- "
-        "the eAR puts that in the January row, so the importer keeps it as "
-        "month 1 and sets annual_in_january rather than leaving this blank.",
+        help_text="1 to 12. Null means the year was reported as one figure. The eAR "
+        "puts that in the January row, so the importer keeps it as month 1 and sets "
+        "annual_in_january.",
     )
     type_code = models.CharField(max_length=2, choices=PRODUCTION_TYPE_CHOICES)
     facility = models.ForeignKey(

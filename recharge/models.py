@@ -44,7 +44,8 @@ class RechargeSite(models.Model):
     capacity_acre_feet = models.DecimalField(
         "Capacity per fill (AF)",
         max_digits=12, decimal_places=4, null=True, blank=True,
-        help_text="The volume the site holds per fill, as entered.",
+        help_text="The volume the site holds per fill, as entered. The monthly "
+        "calculation does not use it.",
     )
     zone = models.ForeignKey(
         "geography.Zone", on_delete=models.SET_NULL, null=True, blank=True,

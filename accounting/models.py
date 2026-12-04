@@ -305,12 +305,12 @@ class CalculationPlan(models.Model):
     """
 
     name = models.CharField(max_length=200)
+    # Reserved for future per-water-type scoping; unused.
     water_type = models.ForeignKey(
         WaterType,
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        help_text="Reserved for future per-water-type scoping; unused.",
     )
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -348,8 +348,10 @@ class CalculationStep(models.Model):
     step_type = models.CharField(max_length=40, choices=STEP_TYPE_CHOICES)
     config = models.JSONField(default=dict, blank=True)
     enabled = models.BooleanField(default=True)
+    # Human-readable name for the audit trail.
     label = models.CharField(
-        max_length=200, help_text="Human-readable name for the audit trail."
+        max_length=200, help_text="The step's name, stored in each calculation's "
+        "breakdown."
     )
 
     class Meta:
@@ -414,35 +416,36 @@ class AllocationCarryover(models.Model):
     zone = models.ForeignKey("geography.Zone", on_delete=models.CASCADE)
     water_type = models.ForeignKey(WaterType, on_delete=models.CASCADE)
     water_year = models.PositiveIntegerField(
-        help_text="Year this carry-over applies TO (opening-balance year), "
-        "labelled by the calendar year it ends in.",
+        help_text="The water year this carry-over applies to (its opening balance), "
+        "named by the year it ends in.",
     )
+    # Provenance for the audit trail: normally water_year - 1.
     source_water_year = models.PositiveIntegerField(
         null=True,
         blank=True,
-        help_text="The closed water year this was rolled forward from "
-        "(normally water_year - 1). Provenance for the audit trail.",
+        help_text="The closed water year this was carried forward from, normally the "
+        "year before.",
     )
     amount_af = models.DecimalField(
         verbose_name="Amount (AF)",
         max_digits=12,
         decimal_places=4,
-        help_text="Signed carry-over (acre-feet): + surplus carried forward, "
-        "− debt borrowed against this year.",
+        help_text="Carry-over in acre-feet: positive is a surplus carried forward, "
+        "negative is a debt borrowed against this year.",
     )
     depreciation_rate = models.DecimalField(
         max_digits=5,
         decimal_places=4,
         default=Decimal("0"),
-        help_text="Per-period geometric decay of a carried-forward SURPLUS "
-        "(0 = no decay). A debt is never depreciated.",
+        help_text="Per-period geometric decay of a carried-forward surplus; 0 means "
+        "no decay. A debt is never depreciated.",
     )
     expires_period = models.CharField(
         max_length=7,
         null=True,
         blank=True,
         help_text="Month at or after which the carried surplus expires, as YYYY-MM. "
-        "Blank = never expires.",
+        "Blank means it never expires.",
     )
     origin = models.CharField(
         max_length=24,
@@ -553,18 +556,21 @@ class CalculationRun(models.Model):
     # range. `period` stays the stable display/URL key (the audit drill-down is
     # keyed on (parcel_id, period)); this is the queryable form. Derived in
     # save() — never set it by hand.
+    # Derived from period; do not set directly.
     period_start = models.DateField(
         null=True,
         blank=True,
         editable=False,
         db_index=True,
-        help_text="First day of `period`'s month. Derived; do not set directly.",
+        help_text="The first day of the period's month.",
     )
+    # The chain's starting gross ET magnitude.
     gross_et_af = models.DecimalField(
         verbose_name="Crop ET (AF)",
         max_digits=12,
         decimal_places=4,
-        help_text="Chain's starting gross ET magnitude (positive AF).",
+        help_text="The month's gross ET the calculation starts from, in acre-feet, as "
+        "a positive number.",
     )
     effective_precip_af = models.DecimalField(
         verbose_name="Effective precipitation (AF)",
@@ -572,7 +578,8 @@ class CalculationRun(models.Model):
         decimal_places=4,
         null=True,
         blank=True,
-        help_text="Effective precipitation subtracted (AF); null if no precip step ran.",
+        help_text="Effective precipitation subtracted (AF); blank if no precipitation "
+        "step ran.",
     )
     surface_water_af = models.DecimalField(
         verbose_name="Surface water counted against ETAW (AF)",
@@ -580,9 +587,9 @@ class CalculationRun(models.Model):
         decimal_places=4,
         null=True,
         blank=True,
-        help_text="Surface water subtracted (AF); null if no surface-water step ran. "
-        "It is the part of the canal delivery the crop could use: the delivery "
-        "times the use area's irrigation efficiency.",
+        help_text="Surface water subtracted (AF); blank if no surface-water step ran. "
+        "It is the part of the canal delivery the crop could use: the delivery times "
+        "the use area's irrigation efficiency.",
     )
     surface_delivered_af = models.DecimalField(
         verbose_name="Delivered (AF)",
@@ -591,7 +598,7 @@ class CalculationRun(models.Model):
         null=True,
         blank=True,
         help_text="Recorded delivery for the month (AF), before the use area's "
-        "efficiency is applied. Null when no surface-water step ran.",
+        "efficiency is applied. Blank when no surface-water step ran.",
     )
     surface_efficiency = models.DecimalField(
         max_digits=4,
@@ -599,7 +606,7 @@ class CalculationRun(models.Model):
         null=True,
         blank=True,
         help_text="The use-area efficiency factor applied to this run's surface "
-        "delivery. Null when no surface-water step ran or the month had no delivery.",
+        "delivery. Blank when no surface-water step ran or the month had no delivery.",
     )
     over_delivery_af = models.DecimalField(
         verbose_name="Surface water in excess of ETAW (AF)",
@@ -611,28 +618,31 @@ class CalculationRun(models.Model):
         "The engine writes no ledger row for it, so the amount is recorded here only. "
         "0 on a run with no over-delivery.",
     )
+    # SiteConfig.over_delivery_treatment, read once at compute time and not re-read (the
+    # same rule that protects gw_extracted_af).
     over_delivery_treatment = models.CharField(
         max_length=20,
         choices=SiteConfig.OVER_DELIVERY_TREATMENT_CHOICES,
         default="not_credited",
-        help_text="The SiteConfig.over_delivery_treatment setting in "
-        "force when THIS run was written. It is read once at compute time and not "
-        "re-read, so a later change to the setting does not move a figure on this "
-        "run until it is re-run (the same rule that protects "
-        "gw_extracted_af).",
+        help_text="The Delivery Settings choice for over-delivery in force when this "
+        "run was written. A later change to the setting does not move a figure on "
+        "this run until it is re-run.",
     )
+    # A source-agnostic quantity: the two 'net consumptive use' senses are not the same
+    # number.
     net_consumptive_use_af = models.DecimalField(
         verbose_name="ETAW (AF)",
         max_digits=12,
         decimal_places=4,
         default=Decimal("0"),
-        help_text="Net consumptive use = gross ET − effective precip (positive AF) — "
-        "an ET-based estimate used where meters are absent. This is distinct from the "
-        "calculation-chain residual, which goes a step further and also subtracts "
-        "surface water; the two 'net consumptive use' senses are not the same number. "
-        "A source-agnostic quantity, recorded for every use area with ET regardless of "
-        "supply source or whether a well exists.",
+        help_text="Net consumptive use: gross ET minus effective precipitation, in "
+        "acre-feet (positive). An ET-based estimate used where meters are absent, "
+        "recorded for every use area with ET, whatever its supply and whether or not "
+        "it has a well. It is not the calculation's residual, which also subtracts "
+        "surface water.",
     )
+    # The ET - precip - surface residual. A metered use area carries an authoritative
+    # meter reading that owns its groundwater.
     residual_disposition = models.CharField(
         max_length=20,
         choices=[
@@ -646,38 +656,42 @@ class CalculationRun(models.Model):
             ("metered", "Metered extraction (authoritative)"),
         ],
         default="groundwater",
-        help_text="How the ET − precip − surface residual was resolved: written as "
-        "a calculated groundwater extraction (the use area has a well), recorded as "
-        "unmet demand (no well — under-irrigation or a surface-allocation error), or "
-        "marked metered (the use area carries an authoritative meter reading that owns "
-        "its groundwater — the run is an ET reference value, no calculated row).",
+        help_text="How what is left of ET after precipitation and surface water was "
+        "resolved: written as a calculated groundwater extraction (the use area has a "
+        "well); recorded as unmet demand (no well: under-irrigation or a "
+        "surface-allocation error); or marked metered (the use area's meter reading "
+        "is its groundwater figure, so this run is an ET reference value with no "
+        "calculated row).",
     )
+    # final_af / groundwater_application_efficiency at compute time, never re-derived
+    # from a setting that may have moved since. Never a phantom extraction on a no-well
+    # run.
     gw_extracted_af = models.DecimalField(
         verbose_name="Groundwater extraction, estimated (AF)",
         max_digits=12,
         decimal_places=4,
         null=True,
         blank=True,
-        help_text="The estimated use area's pumped magnitude: "
-        "final_af divided by groundwater_application_efficiency, the use area's own "
-        "irrigation efficiency AT COMPUTE TIME (stamped beside this "
-        "figure, never re-derived from a setting that may have moved since). A "
-        "finalized period's billable groundwater must not move when someone tunes "
-        "the setting. Null on a metered run (the meter is the number) "
-        "or a no-well run (unmet demand, never a phantom extraction). 0 on a "
-        "zero-residual estimated month.",
+        help_text="The groundwater the estimated use area pumped: the final figure "
+        "divided by the use area's irrigation efficiency as it stood when the run was "
+        "calculated, which is kept beside it. A later change to the setting does not "
+        "move it, so a finalized year's billable groundwater stays the same. Blank on "
+        "a metered run (the meter is the number) or a run with no well (unmet "
+        "demand). 0 on an estimated month with no residual.",
     )
     groundwater_application_efficiency = models.DecimalField(
         max_digits=4,
         decimal_places=3,
         null=True,
         blank=True,
-        help_text="The use area's irrigation efficiency this run divided "
-        "ETAW met by groundwater by (its irrigation method's, else the Delivery "
-        "Settings default, read when the run was computed). The same figure the "
-        "use area's canal water is multiplied by: one use area, one irrigation system. "
-        "Null on a metered or no-well run.",
+        help_text="The use area's irrigation efficiency this run divided ETAW met by "
+        "groundwater by (its irrigation method's, else the Delivery Settings default, "
+        "read when the run was computed). The same figure the use area's canal water "
+        "is multiplied by: one use area, one irrigation system. Blank on a metered or "
+        "no-well run.",
     )
+    # Stores the same 'method' / 'agency' values the surface step records as its
+    # efficiency_source.
     groundwater_efficiency_source = models.CharField(
         max_length=10,
         blank=True,
@@ -686,22 +700,21 @@ class CalculationRun(models.Model):
             ("method", "The use area's irrigation method"),
             ("agency", "Delivery Settings default"),
         ],
-        help_text="Where groundwater_application_efficiency came from "
-        "when this run was computed, the same 'method' / 'agency' values the "
-        "surface step records as its efficiency_source. Blank wherever that "
-        "stamp is null.",
+        help_text="Where the groundwater efficiency came from when this run was "
+        "calculated: the use area's irrigation method, or the Delivery Settings "
+        "default. Blank wherever the efficiency is blank.",
     )
+    # gw_extracted_af minus final_af. Feeds parcel_mass_balance's own output term of the
+    # same name so an estimated use-area year still closes.
     deep_percolation_gw_af = models.DecimalField(
         verbose_name="Pumped water not consumed (AF)",
         max_digits=12,
         decimal_places=4,
         null=True,
         blank=True,
-        help_text="gw_extracted_af minus final_af: the "
-        "pumped water the crop did not consume, returning to the aquifer. "
-        "Neither crop use nor a credit; feeds parcel_mass_balance's own output "
-        "term of the same name so an estimated use-area year still closes. Null "
-        "wherever gw_extracted_af is null.",
+        help_text="The pumped water the crop did not consume, returning to the "
+        "aquifer: the groundwater pumped less the final figure. Neither crop use nor "
+        "a credit. Blank wherever the groundwater pumped is blank.",
     )
     unmet_demand_af = models.DecimalField(
         verbose_name="Water use recorded, no supply reported (AF)",
@@ -710,36 +723,44 @@ class CalculationRun(models.Model):
         default=Decimal("0"),
         help_text="Positive shortfall (ET − precip − surface) on a use area with no "
         "well: under-irrigation or a surface-allocation error. Recorded explicitly, "
-        "NEVER written as a calculated groundwater row.",
+        "never written as a calculated groundwater row.",
     )
+    # Equals -ledger.amount_acre_feet.
     final_af = models.DecimalField(
         verbose_name="ETAW met by groundwater (AF)",
         max_digits=12,
         decimal_places=4,
-        help_text="Final billable magnitude (POSITIVE; equals -ledger.amount_acre_feet).",
+        help_text="The final billable figure, as a positive number: the ledger "
+        "entry's amount with its sign reversed.",
     )
+    # The evaluate_chain per-step list, stored verbatim.
     breakdown = models.JSONField(
         default=list,
-        help_text="The evaluate_chain per-step list, stored verbatim.",
+        help_text="Each step's figures for this run, as the calculation worked them "
+        "out.",
     )
+    # Snapshot of the CalculationPlan id.
     methodology_plan_id = models.PositiveIntegerField(
         verbose_name="Methodology plan number",
         null=True,
         blank=True,
-        help_text="Snapshot of the CalculationPlan id in force at run time.",
+        help_text="The number of the calculation plan in force when this run was "
+        "calculated.",
     )
     methodology_plan_name = models.CharField(
         max_length=200,
         blank=True,
         default="",
-        help_text="Snapshot of the plan name in force at run time.",
+        help_text="The name of the calculation plan in force when this run was "
+        "calculated.",
     )
+    # sha256[:12] of the ordered enabled steps + config: the methodology fingerprint.
     config_hash = models.CharField(
         max_length=12,
         blank=True,
         default="",
-        help_text="sha256[:12] of the ordered enabled steps + config — the "
-        "methodology fingerprint behind this number.",
+        help_text="The settings code of the calculation plan behind this figure, 12 "
+        "characters.",
     )
     created_at = models.DateTimeField(auto_now_add=True)
 

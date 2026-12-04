@@ -256,24 +256,26 @@ class PointOfDiversion(models.Model):
     water_right = models.ForeignKey(WaterRight, on_delete=models.SET_NULL, null=True, blank=True)
     name = models.CharField(max_length=200)
     location = models.PointField(srid=4326)
+    # One hop.
     rediverted_from = models.ForeignKey(
         "self",
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
         related_name="rediversions",
-        help_text="Upstream point of diversion this point re-diverts from "
-        "(one hop; the return-flow source).",
+        help_text="The upstream point of diversion this point re-diverts from, the "
+        "source of its return flow.",
     )
     stream_name = models.CharField(max_length=200, blank=True)
+    # For provenance; stream_name stays the human-readable eWRIMS label.
     source_flowline = models.ForeignKey(
         "geography.Flowline",
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
         related_name="diversions",
-        help_text="Waterway (NHD or canal) this diversion is on, for provenance. "
-        "stream_name stays the human-readable eWRIMS label.",
+        help_text="The waterway (NHD or canal) this diversion is on. The stream name "
+        "stays as eWRIMS gives it.",
     )
     max_rate_cfs = models.DecimalField(
         "Max rate", max_digits=10, decimal_places=4, null=True, blank=True

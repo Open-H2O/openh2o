@@ -40,11 +40,12 @@ class Boundary(models.Model):
     area_sq_miles = models.FloatField(null=True, blank=True)
     # DWR Bulletin 118 basin/subbasin identity — the basin code WaDE and AB1755
     # expect for cross-agency reconciliation.
+    # The basin identity WaDE/AB1755 expect.
     basin_code = models.CharField(
         max_length=20,
         blank=True,
-        help_text='DWR Bulletin 118 basin/subbasin number, e.g. "5-022.04" '
-        "(Merced Subbasin). The basin identity WaDE/AB1755 expect.",
+        help_text="DWR Bulletin 118 basin or subbasin number, for example 5-022.04 "
+        "(Merced Subbasin).",
     )
     huc = models.CharField(
         max_length=20,
@@ -88,7 +89,8 @@ class Zone(models.Model):
     basin_code = models.CharField(
         max_length=20,
         blank=True,
-        help_text='DWR Bulletin 118 subbasin number this zone maps to, e.g. "5-022.11".',
+        help_text="DWR Bulletin 118 subbasin number this zone maps to, for example "
+        "5-022.11.",
     )
     # Per-district override of the agency-wide recovery horizon.
     # A surface district is its own zone, so this is where "this district's
