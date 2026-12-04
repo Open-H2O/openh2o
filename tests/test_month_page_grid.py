@@ -139,7 +139,7 @@ def test_a_metered_months_page_is_named_by_the_use_area_and_the_month(operator):
 
     text, main = _main(operator, field)
 
-    assert "<title>F11, July 2025 - " in text
+    assert "<title>F11, July 2025 · " in text
     assert "Groundwater extraction (estimated)" not in text[: text.index("<main")]
 
 
