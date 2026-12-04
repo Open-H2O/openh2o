@@ -30,7 +30,8 @@ class ObservedProperty(models.Model):
     )
     name = models.CharField(
         max_length=200,
-        help_text="The label people read, for example \"Depth to Groundwater\".",
+        help_text="The name people read for the measured property, for example Depth "
+        "to Groundwater.",
     )
     usgs_pcode = models.CharField(
         max_length=10,
@@ -82,12 +83,12 @@ class SourceParameter(models.Model):
     # Adapter code.
     source_code = models.CharField(
         max_length=50,
-        help_text="The data source's code: \"usgs\", \"cdec\", \"dwr_wdl\" and others.",
+        help_text="The data source's code in OpenH2O, such as usgs, cdec or dwr_wdl.",
     )
     # The PARAMETER_MAP dict key.
     parameter_code = models.CharField(
         max_length=50,
-        help_text="The source's own code for the parameter.",
+        help_text="The data source's own code for the parameter.",
     )
     observed_property = models.ForeignKey(
         ObservedProperty,
@@ -98,13 +99,13 @@ class SourceParameter(models.Model):
     native_name = models.CharField(
         max_length=200,
         blank=True,
-        help_text="The source's own name for the parameter.",
+        help_text="The data source's own name for the parameter.",
     )
     # From PARAMETER_MAP unit.
     native_unit = models.CharField(
         max_length=50,
         blank=True,
-        help_text="The source's own unit.",
+        help_text="The data source's own unit for the parameter.",
     )
 
     class Meta:
@@ -145,7 +146,8 @@ class Datastream(models.Model):
         null=True,
         blank=True,
         related_name="datastreams",
-        help_text="The instrument or procedure that took the measurement.",
+        help_text="The sensor (the instrument, with its serial number and model) that "
+        "took this series' measurements.",
     )
     # The SensorThings Thing for a groundwater series.
     well = models.ForeignKey(

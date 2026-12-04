@@ -179,7 +179,7 @@ class WaterSystem(models.Model):
         max_length=20,
         verbose_name="PWSID",
         unique=True,
-        help_text="Public water system ID (PWSID), for example CA1910067.",
+        help_text="The public water system ID, for example CA1910067.",
     )
     name = models.CharField(max_length=200)
     activity_status = models.CharField(
@@ -298,8 +298,8 @@ class SystemFacility(models.Model):
     facility_id = models.CharField(
         max_length=30,
         verbose_name="Facility ID",
-        help_text="The facility ID the state assigns, the segment DDW's PS Codes are "
-        "built from (CA1010001_010_010). Not always a number.",
+        help_text="The ID the state assigns the facility; DDW's Primary Station Codes "
+        "are built from it (CA1010001_010_010). It is not always a number.",
     )
     # EPA's internal key for the same facility, kept so a federal re-fetch can be
     # traced, but never used to compose a PS Code. For the facility above EPA
@@ -392,8 +392,12 @@ class SamplingPoint(models.Model):
     ps_code = models.CharField(
         max_length=60,
         unique=True,
-        help_text="Primary Station Code: the PWSID, facility ID and point number "
-        "joined by underscores, exactly as DDW publishes it.",
+        help_text="Primary Station Code. Lab file imports match on this exact code; "
+        "an unmatched row is not imported, and the import's preview lists it. This "
+        "page saves the code as typed. It does not check or build the format, and "
+        "OpenH2O never rewrites the code. So if the water system's PWSID begins with "
+        "CA, type it in the Division of Drinking Water format: PWSID, this point's "
+        "facility ID and point number, joined by underscores (CA1010001_010_010).",
     )
     name = models.CharField(
         max_length=200, blank=True,
@@ -428,8 +432,8 @@ class Analyte(models.Model):
         unique=True,
         null=True,
         blank=True,
-        help_text="DDW's four-digit analyte code. Blank when no verifiable code is "
-        "known.",
+        help_text="DDW's four-digit code for the analyte. Blank when no verifiable "
+        "code is known.",
     )
     name = models.CharField(max_length=200, unique=True)
     storet_code = models.CharField(
@@ -473,8 +477,8 @@ class RegulatoryLimit(models.Model):
     )
     effective_start = models.DateField()
     effective_end = models.DateField(
-        null=True, blank=True, help_text="The last day in force; blank means still in "
-        "force."
+        null=True, blank=True, help_text="The last day the limit is in force, that "
+            "day included. Blank means it is still in force."
     )
 
     class Meta:
@@ -570,14 +574,15 @@ class SampleResult(CorrectableRecord):
         max_digits=16, decimal_places=6, null=True, blank=True
     )
     presence = models.BooleanField(
-        null=True, blank=True, help_text="Yes means present. For presence or absence "
-        "results only."
+        null=True, blank=True, help_text="For a presence or absence result only: Yes "
+            "(present), No or Unknown."
     )
     unit = models.CharField(max_length=20, blank=True)
     less_than_rl = models.BooleanField(
         verbose_name="Less than reporting level",
-        default=False, help_text="Set when DDW's 'Less Than Reporting Level' is Y: a "
-        "non-detect."
+        default=False, help_text="Ticked means the result is a non-detect. Importing "
+            "a lab file sets it from the file. It can also be ticked or cleared here "
+            "or by a correction, but never on a presence or absence result."
     )
     reporting_level = models.DecimalField(
         max_digits=16, decimal_places=6, null=True, blank=True

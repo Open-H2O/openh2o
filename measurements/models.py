@@ -122,8 +122,10 @@ class MeterReading(CorrectableRecord):
         max_length=20,
         choices=QUALITY_CHOICES,
         default="provisional",
-        help_text="Provisional when entered on a well's page as read from the meter, "
-        "or estimated when it was not. An administrator can mark it approved here.",
+        help_text="Provisional, Approved or Estimated. Entered on a well's page, a "
+        "reading is saved Provisional if marked Read from the meter, or Estimated if "
+        "marked Estimated; Approved is offered only on this administration page, and "
+        "no review workflow in OpenH2O sets it.",
     )
     read_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True
@@ -182,8 +184,10 @@ class SensorMeasurement(models.Model):
         max_length=20,
         choices=QUALITY_CHOICES,
         default="provisional",
-        help_text="Provisional unless set otherwise. An administrator can mark it "
-        "approved or estimated here.",
+        help_text="Provisional, Approved or Estimated; a new measurement is "
+        "Provisional unless set otherwise. Unlike a meter reading, a sensor "
+        "measurement's quality can be set by a person only on this administration "
+        "page, and no review workflow changes it.",
     )
     is_anomalous = models.BooleanField(default=False)
     notes = models.TextField(blank=True)

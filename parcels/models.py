@@ -46,8 +46,9 @@ class Parcel(CorrectableRecord):
     )
     area_override = models.BooleanField(
         default=False,
-        help_text="When checked, the area in acres is entered by hand, not calculated "
-        "from the outline."
+        help_text="When checked, OpenH2O never fills in or changes the area in acres. "
+        "When unchecked, a blank area is filled from the outline on save; an area "
+        "already entered is not changed."
     )
     geometry = models.MultiPolygonField(srid=4326, null=True, blank=True)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="active")

@@ -263,7 +263,7 @@ class PointOfDiversion(models.Model):
         null=True,
         blank=True,
         related_name="rediversions",
-        help_text="The upstream point whose return flow this point re-diverts.",
+        help_text="The upstream point whose return flow this point takes again.",
     )
     stream_name = models.CharField(max_length=200, blank=True)
     # For provenance; stream_name stays a separate, human-readable label.
@@ -273,7 +273,9 @@ class PointOfDiversion(models.Model):
         null=True,
         blank=True,
         related_name="diversions",
-        help_text="The waterway (NHD or canal) this diversion is on.",
+        help_text="The waterway this point is on, from the USGS 3D Hydrography "
+        "Program flowlines (natural channels and canals). It is kept apart from the "
+        "Stream name beside it, so the two need not match.",
     )
     max_rate_cfs = models.DecimalField(
         "Max rate", max_digits=10, decimal_places=4, null=True, blank=True
