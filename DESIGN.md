@@ -4,20 +4,14 @@
 
 Dark mode only, OKLCH color ramps.
 
-## What a finished page is (read this before any visual change)
+## What a finished page is
 
-A finished page is balanced and filled out logically, so that it looks right at
-a 1,730-pixel viewport to a reader who knows nothing of the plan behind it. This
-is the acceptance test for every visual change, and it comes before every rule
-below. Three things follow from it:
+A finished page is balanced and filled out logically, and it looks right at a 1,730-pixel viewport to a reader who knows nothing of the plan behind it. This is the acceptance test for every visual change, and it comes before every rule below. Read it before you change anything on screen.
 
-1. **The unit of acceptance is the page, not the component.** A card that sits
-   well beside a table leaves a quadrant of dead space beside a short one. Every page a change touches is judged as a page.
-2. **Pages are reviewed at 1,730 CSS pixels.**
-3. **The judge is not the author.** Before a page ships, a reader who did not
-   build it and knows nothing of the plan looks at every touched page at 1,730 and answers *would you put this
-   in front of a client?* A "no" is a design task. Probes, measurements and tests stay as regression
-   checks; none of them shows that a page looks right.
+1. The unit of acceptance is the page, not the component. Every page your change touches is judged as a page: a card that sits well beside a table leaves a quadrant of dead space beside a short table.
+2. Pages are reviewed at 1,730 CSS pixels.
+3. The author is not the judge. A reader who did not build the page and knows nothing of the plan looks at every touched page at 1,730 before the page ships and answers "would you put this in front of a client?" A "no" is a design task.
+4. Probes, measurements and tests stay as regression checks. None of them shows that a page looks right.
 
 ### A screen explains itself
 
