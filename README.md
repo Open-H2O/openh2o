@@ -4,21 +4,21 @@
 
 # OpenH2O (Open Water Accounting Platform)
 
-OpenH2O stores a water manager's records of wells and meters, surface-water diversions, recharge and drinking-water quality. Each month it calculates every [use area](#a-note-on-terms)'s water balance from that area's meter readings and diversion records, the month's rainfall and crop evapotranspiration from OpenET. It is open source under the GNU Affero General Public License, version 3 or later.
+OpenH2O stores a water manager's records: wells and meters, surface-water diversions, recharge and drinking-water quality. Every month it calculates the water balance of each [use area](#a-note-on-terms) from the area's meter readings, its diversion records, the month's rainfall and OpenET's crop evapotranspiration.
 
-OpenH2O runs on an office computer, on an organization's own servers or on a rented server. To install it with an AI agent, follow [docs/AI-OPERATOR-GUIDE.md](docs/AI-OPERATOR-GUIDE.md), which is written for the agent or the person directing one. To work through the installation yourself, follow [DEPLOY.md](DEPLOY.md), which gives every command for installing with Docker.
+It is open source under the GNU Affero General Public License, version 3 or later. It runs on an office computer, on an organization's own servers or on a rented server. Follow [docs/AI-OPERATOR-GUIDE.md](docs/AI-OPERATOR-GUIDE.md) to install it with an AI agent; the guide is written for the agent or the person directing one. Follow [DEPLOY.md](DEPLOY.md) to run each command yourself.
 
 ## Who this is for
 
-OpenH2O is for anyone who keeps water records: engineers and managers at water agencies and districts, growers, ditch tenders and drinking-water system operators. Each site holds one organization's records.
+OpenH2O is for anyone who keeps water records, anywhere in the United States: engineers and managers at water agencies and districts, growers, ditch tenders and drinking-water system operators. Each site keeps one organization's records.
 
 Some parts cover California only: the basin and parcel downloads in setup; the CIMIS and CDEC station sources; the California Department of Water Resources' Water Data Library and SGMA Portal sources; the Division of Drinking Water's sampling schedule and electronic Annual Report production layout; and the GEARS and CalWATRS report layouts.
 
-For land outside California, a site skips those setup downloads and loads its own boundary and use areas instead: the boundary through the Setup Wizard or the `import_boundary` command, the use areas through the Import use areas screen or the `import_parcels` command. Sections 2 and 3 of [docs/DATA-IMPORT.md](docs/DATA-IMPORT.md) explain both.
+A site outside California loads its own boundary through the Setup Wizard or the `import_boundary` command. It loads its own use areas through the Import use areas screen or the `import_parcels` command. Sections 2 and 3 of [docs/DATA-IMPORT.md](docs/DATA-IMPORT.md) explain both.
 
 ### A note on terms
 
-- **Use area**: OpenH2O's record of one parcel's land, with its parcel number, owner, area in acres and outline on the map. In an imported file, outlines that share a parcel number become one use area, so a use area can cover several pieces of land.
+- **Use area**: OpenH2O's record of one parcel's land, with its parcel number, owner, area in acres and outline on the map. Outlines that share a parcel number in an imported file become one use area, so one use area can cover several pieces of land.
 
 ## Three ways to deploy
 
