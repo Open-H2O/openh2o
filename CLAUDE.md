@@ -271,5 +271,5 @@ operator can see (routes, nav links, seed commands, counts and prose) and
 - **Caddy, not nginx.** Auto-HTTPS.
 - **AUTH_USER_MODEL = 'core.User'** is set from day one. Never change this after migrations run.
 - **PostGIS from day one.** All geographic models use spatial fields.
-- **Single-tenant.** Each OpenH2O site keeps the water records of one organization: water districts, water agencies, farms and ditch companies each keep theirs on a site of their own. Serving several organizations from one site is outside the project's scope.
+- **Single-tenant.** Each OpenH2O site keeps the water records of one organization: water districts, water agencies, farms and ditch companies each keep theirs on a site of their own. Serving several organizations from one site is outside the project's scope; the design excludes it.
 - **License: AGPL-3.0-or-later.** If you modify and host it, you must offer users the source (see NOTICE).
