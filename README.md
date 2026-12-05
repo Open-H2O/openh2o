@@ -31,17 +31,15 @@ A site in another state loads its own boundary through the Setup Wizard or the `
 
 | Path | Who installs | Who can reach the site | Guide |
 |---|---|---|---|
-| AI-assisted | An AI agent | The computer itself, an office network or the public internet | [docs/AI-OPERATOR-GUIDE.md](docs/AI-OPERATOR-GUIDE.md) |
-| Manual | A person | The computer itself, an office network or the public internet | [DEPLOY.md](DEPLOY.md) |
+| AI-assisted | An AI agent | Only the computer itself, an office network, or the public internet | [docs/AI-OPERATOR-GUIDE.md](docs/AI-OPERATOR-GUIDE.md) |
+| Manual | A person | Only the computer itself, an office network, or the public internet | [DEPLOY.md](DEPLOY.md) |
 | Quick start | A person, on one computer | Anything that can reach that computer | [Quick start](#quick-start-single-computer) |
 
-Only a site on the public internet needs a domain name and HTTPS. OpenH2O runs with Docker in three containers: the database, the web application and Caddy. `docker-compose.yml` as shipped opens the site's ports on every network the computer is connected to, so anything that can reach the computer can reach the site.
-
-Follow [docs/INSTALL-WITHOUT-DOCKER.md](docs/INSTALL-WITHOUT-DOCKER.md) to install OpenH2O directly on a Linux computer without Docker. Its commands are written for Ubuntu 24.04 LTS. It covers a site reached from that computer or from an office network, but not one reached by people outside the office.
+Only a site on the public internet needs a domain name and HTTPS. OpenH2O runs with Docker as three containers: the database, the web application and Caddy. The shipped `docker-compose.yml` opens the site's ports on every network the computer is connected to, so anything that can reach the computer can reach the site. Follow [docs/INSTALL-WITHOUT-DOCKER.md](docs/INSTALL-WITHOUT-DOCKER.md) to install without Docker. It installs OpenH2O directly on a Linux computer, with commands written for Ubuntu 24.04 LTS, for a site reached from that computer or an office network. It does not cover people outside the office.
 
 ### Quick start (single computer)
 
-The quick start runs on the local settings, which are only for work on the code. Never use them on a site that holds an organization's records. That site uses the production settings in Phase 2 of [docs/AI-OPERATOR-GUIDE.md](docs/AI-OPERATOR-GUIDE.md). Set the two lines shown as comments below after copying `.env.example` to `.env`.
+The quick start uses the local settings, which are only for work on the code. Never use them on a site that holds an organization's records. That site uses the production settings described in Phase 2 of [docs/AI-OPERATOR-GUIDE.md](docs/AI-OPERATOR-GUIDE.md). Set the two lines shown as comments below the `cp` command after you copy `.env.example` to `.env`.
 
 ```bash
 git clone https://github.com/Open-H2O/openh2o.git
@@ -56,15 +54,15 @@ docker compose exec web python manage.py load_demonstration
 docker compose exec web python manage.py createsuperuser
 ```
 
-A new site keeps sign-up closed through the `ACCESS_CONTROL_ENFORCED` setting. Sign in with the superuser account you created in the last command. The public demonstration at [openh2o.com](https://openh2o.com) turns that setting off.
+Sign in with the superuser account you created. A new site keeps sign-up closed through the `ACCESS_CONTROL_ENFORCED` setting. The public demonstration at openh2o.com turns that setting off.
 
-`load_demonstration` loads the same demonstration that openh2o.com shows: a real groundwater basin's published records with invented sample data, labeled as demonstration data. It loads from files in the repository and needs no key and no network. To take it out:
+`load_demonstration` loads the same demonstration that openh2o.com shows. It pairs a real groundwater basin's published records with invented sample data, and the site labels it as demonstration data. It reads files in the repository, so it does not need a key or a network. To take the demonstration out:
 
 ```bash
 docker compose exec web python manage.py remove_demonstration
 ```
 
-`run_accounting` calculates a site's monthly figures, and it needs a calculation plan to do so. `load_demonstration` creates one for the demonstration. `seed_calculation_plan` creates one for a site's own records. A site's own crop ET comes from OpenET with an OpenET key or through Google Earth Engine. See [docs/earth-engine-tier-setup.md](docs/earth-engine-tier-setup.md) for Earth Engine.
+`run_accounting` calculates a site's monthly figures, and it needs a calculation plan to do so. `load_demonstration` creates a plan for the demonstration. Create a plan for a site's own records with `seed_calculation_plan`. A site's own crop ET comes from OpenET, which needs an OpenET key, or through Google Earth Engine. See [docs/earth-engine-tier-setup.md](docs/earth-engine-tier-setup.md) for Earth Engine.
 
 ## Running the site with an AI agent
 
@@ -92,13 +90,13 @@ These screenshots show the demonstration that runs at [openh2o.com](https://open
 
 ## What it does
 
-Each site chooses the modules it runs: use areas, the water accounting, wells, surface water, recharge, drinking water, data from public sources, reporting, Site Health and others. The `OPENH2O_MODULES` setting names them. A site runs every module except reporting if the setting is unset.
+OpenH2O is built from modules: use areas, the water accounting, wells, surface water, recharge, drinking water, data from public sources, reporting, Site Health and others. The `OPENH2O_MODULES` setting names the modules a site runs. The site runs every module except reporting if the setting is unset.
 
-- The calculation takes each use area's month through a chain of steps. It starts with crop water use, subtracts effective rain, then subtracts surface water delivered times its irrigation efficiency, with a floor at zero. The Methodology Settings page turns steps on and off and sets their order. The calculation runs every night for each reporting period not yet finalized. Saving, voiding or correcting a ledger entry, meter reading, surface-water record or fallow period queues it again.
-- A wrong meter reading, ledger entry, lab result or other record is voided, not deleted. A new correcting record replaces the wrong figure, and the page shows the old record struck through. Change history logs each change to a tracked record along with the user or command that made it, and no scheduled job prunes its entries.
-- The nightly run and the Run the calculation button both refuse a finalized water year. Only an administrator can correct or void a record in that year while access control is on (the default), and the administrator must type a reason, which Change history keeps.
-- OpenH2O brings in data from USGS, CDEC and the Department of Water Resources' Water Data Library and SGMA Portal with no key. CIMIS, NOAA and OpenET's monthly crop ET each sync once their key is set. CNRFC is switched off; it publishes forecasts, not readings. Readings can be typed by hand for stations no source covers.
-- A site keeps the drinking water records of one water system. OpenH2O looks up the system's PWSID in EPA's Envirofacts records on the Add a water system page and saves the system and its facilities. It then imports lab results, monthly production and the Division of Drinking Water's sampling schedule from the files described in [docs/DATA-IMPORT.md](docs/DATA-IMPORT.md).
+- The calculation takes each use area's month through a chain of steps: crop water use, less effective rain, less surface water delivered times its irrigation efficiency, with a floor at zero. The Methodology Settings page turns steps on and off and sets their order. The calculation runs every night for each reporting period that is not finalized. It is queued again when a ledger entry, meter reading, surface-water record or fallow period is saved, voided or corrected.
+- A wrong record, such as a meter reading, ledger entry or lab result, is voided, not deleted. A wrong figure is replaced by a new correcting record, and the page shows the old record struck through. Change history logs changes to tracked records and the user or command that made each change. No scheduled job prunes its entries.
+- The nightly run and the Run the calculation button both refuse a finalized water year. Only an administrator can correct or void a record in that year while access control is on, as it is by default, and must type a reason. Change history keeps the reason.
+- OpenH2O brings in data without a key from USGS, CDEC and the Department of Water Resources' Water Data Library and SGMA Portal. CIMIS, NOAA and OpenET's monthly crop ET each sync once their key is set. CNRFC is switched off; it publishes forecasts, not readings. Readings for stations that no source covers can be typed by hand.
+- A site keeps the records of one water system. The Add a water system page looks up the system's PWSID in EPA's Envirofacts records and saves the system and its facilities. Lab results, monthly production and the Division of Drinking Water's sampling schedule are imported from files described in [docs/DATA-IMPORT.md](docs/DATA-IMPORT.md).
 - Reporting is under development and off by default. It produces CSV files in California's reporting format for GEARS and CalWATRS. OpenH2O does not submit reports to the state.
 - Site Health runs 16 checks every 6 hours. They cover the database, disk space, the HTTPS certificate, migrations, backups, the calculation, how current the syncing data sources are and the records themselves.
 
@@ -179,17 +177,17 @@ Each Django app has its own top-level folder, alongside the project configuratio
 
 | Item | Cost |
 |---|---|
-| OpenH2O | Free software under the GNU AGPL, version 3 or later |
-| Server | An office computer, a rented server at about $15 a month, or your own data center; designed for 2 to 4 GB of memory |
-| CDEC, USGS, DWR Water Data Library, SGMA Portal | No key needed |
+| OpenH2O | Free software, GNU AGPL version 3 or later |
+| Server with 2 to 4 GB of memory | About $15 a month rented, or an office computer or the organization's own data center |
+| CDEC, USGS, DWR Water Data Library, SGMA Portal | No key |
 | CIMIS, NOAA Climate Data Online | A key each, set in `.env` |
-| OpenET (default setting) | A key, free from etdata.org |
-| Google Earth Engine (optional) | Limited plan: no plan fee, $0.40 per EECU-hour; other plans from $500 a month |
+| OpenET, default setting | A key, free from etdata.org |
+| Google Earth Engine (optional) | Service-account key file; Limited plan $0.40 per EECU-hour, other plans from $500 a month |
 | Password-reset email | A mail server from any SMTP provider |
 
-OpenET's first tier, as of November 2026, allows 100 requests a month with 100 fields in each. The monthly OpenET run asks for every OpenET field that overlaps a use area, 99 fields to a request. A first run also spends requests finding and outlining those fields. The next run continues where it stopped if the allowance runs out.
+OpenET's first tier, as of November 2026, allows 100 requests a month with 100 fields in each. The monthly OpenET run on the default setting asks for every OpenET field that overlaps a use area, 99 fields to a request. A first run also spends requests finding and outlining those fields. The next run continues where the previous one stopped if the allowance runs out.
 
-Google Earth Engine is an optional way to read OpenET's crop ET and the rain. Its reads do not count against the OpenET allowance. A water agency or district needs Earth Engine's paid version. A year of monthly ET for 50,000 parcels of about 70 acres is estimated at about 26 cents on the Limited plan. That plan is offered to self-serve customers whose work is occasional and not business-critical, so a public agency should ask Google which plan applies. [docs/earth-engine-tier-setup.md](docs/earth-engine-tier-setup.md) covers Earth Engine, including the Google service-account key file it uses instead of the OpenET key. [DEPLOY.md](DEPLOY.md) covers the keys and email setup.
+Google Earth Engine is an optional way to read OpenET's crop ET and the rain, and its reads do not count against the OpenET allowance. Most government and business use requires Earth Engine's paid version. The Limited plan has no plan fee and charges only for computing time; a year of monthly ET for 50,000 parcels of about 70 acres is estimated at about 26 cents. That plan is offered to self-serve customers whose work is occasional and not business-critical, so a public agency should ask Google which plan applies. See [docs/earth-engine-tier-setup.md](docs/earth-engine-tier-setup.md). [DEPLOY.md](DEPLOY.md) covers setting the keys and the email.
 
 ## Testing
 
@@ -198,38 +196,36 @@ make test
 make test T=tests/<file>.py
 ```
 
-`make test` runs the pytest suite in `tests/` inside the web container, with every module on and one worker per CPU. `T=` names one file or test, and a run of one file is serial. The suite is pinned to the local settings (`--ds=config.settings.local`) because the production settings refuse to start with an empty or stock database password, or with an empty `ALLOWED_HOSTS`.
+`make test` runs the pytest suite in `tests/` inside the web container with every module on, in parallel with one worker per CPU. `T=` names one file or test, and a run of one file is serial. The tests are pinned to the local settings (`--ds=config.settings.local`) because the production settings refuse to start with an empty `ALLOWED_HOSTS` or with an empty or stock database password, such as the shipped default.
 
-Release tests, marked `release`, take many minutes each, so `make test` leaves them out. Run them with `make test-release`. GitHub's deploy-checks workflow runs them before each release and every Monday. A release test fails if a change moves a figure that the demonstration's water-year pages print, and it keeps failing until the stored figures file matches. `make figures-moved` lists every figure that moved.
+Release tests are marked `release` and take many minutes each, so `make test` leaves them out. `make test-release` runs them, and GitHub's deploy-checks workflow runs them before a release and every Monday. A release test fails if a change moves a figure that the demonstration's water-year pages print, and it keeps failing until the stored figures file matches. `make figures-moved` lists every figure that moved. `make test-droppable` checks that every optional module can be left out.
 
-`make test-droppable` checks that each optional module can be left out. The remaining pages must still render, the dropped routes must return 404, and the sidebar must have no dead links.
-
-GitHub runs the following on every push to `main` and every pull request:
+GitHub runs these checks on every push to `main` and every pull request:
 
 - the lint check
 - the suite, without the release tests and the tests that reach outside services
-- a clean-install check that a fresh install holds no demonstration data
+- a clean-install check that a fresh install does not hold demonstration data
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before you open a pull request.
 
 ## Contributing
 
-Report bugs and suggest ideas in a [GitHub issue](https://github.com/Open-H2O/openh2o/issues). Say what you expected and what happened. Include the steps to reproduce a bug.
+Open a [GitHub issue](https://github.com/Open-H2O/openh2o/issues) for a bug or an idea. Say what you expected and what happened. Include the steps to reproduce a bug.
 
-Report security problems privately, not in a public issue. Use GitHub's private vulnerability reporting: open the Security tab, then choose Report a vulnerability. [SECURITY.md](SECURITY.md) describes the process.
+Report security problems privately, never in a public issue. Use GitHub's private vulnerability reporting: open the **Security** tab, then choose **Report a vulnerability**. [SECURITY.md](SECURITY.md) has the details.
 
-[CONTRIBUTING.md](CONTRIBUTING.md) covers getting set up, the ground rules for a change and adding a data adapter. You agree to license a contribution under AGPL-3.0-or-later by submitting it.
+[CONTRIBUTING.md](CONTRIBUTING.md) covers getting set up, the ground rules for a change, and adding a data adapter. You agree to license your contribution under AGPL-3.0-or-later by submitting it.
 
 ## License
 
 OpenH2O is licensed under the GNU Affero General Public License, version 3 or later. The full text is in [LICENSE](LICENSE) and the notice is in [NOTICE](NOTICE).
 
-Section 13 of the AGPL applies to anyone who runs a modified version and lets people use it over a network. They must offer those users its source code. OpenH2O's page footer and About page link to the source. A site running a modified version sets `SOURCE_CODE_URL`, which points the footer's Source code link at that site's own published source.
+Section 13 of the AGPL applies to anyone who runs a modified version and lets people use it over a network: they must offer those users its source code. The page footer and the About page link to the source. A site running a modified version sets `SOURCE_CODE_URL`, which points the footer's Source code link at its own published source.
 
 Libraries OpenH2O depends on carry their own licenses, including psycopg (LGPL-3.0) and GEOS (LGPL-2.1). [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) lists them.
 
 ## Acknowledgments
 
-OpenH2O independently reimplements the methodology of the Groundwater Accounting Platform. The California Water Data Consortium stewards that platform, and ESA developed it. OpenH2O's design most closely parallels the platform's Qanat community release. It also draws on the earlier Rio implementation (Rosedale-Rio Bravo) and on the Zybach sibling deployment (Natural Resources Districts, Nebraska). OpenH2O is original code, written from scratch in Python, in a different language and stack.
+OpenH2O independently reimplements the methodology of the Groundwater Accounting Platform. The Groundwater Accounting Platform is stewarded by the California Water Data Consortium and developed by ESA. OpenH2O's design most closely parallels the platform's Qanat community release. It also draws on the earlier Rio implementation (Rosedale-Rio Bravo) and the Zybach sibling deployment (Natural Resources Districts, Nebraska). OpenH2O is original code, written from scratch in a different language (Python) and stack.
 
 Thanks to ESA and the California Water Data Consortium for their work on the Groundwater Accounting Platform.
