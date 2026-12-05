@@ -11,13 +11,9 @@ a 1,730-pixel viewport to a reader who knows nothing of the plan behind it. This
 is the acceptance test for every visual change, and it comes before every rule
 below. Three things follow from it:
 
-1. **The unit of acceptance is the page, not the component.** A card that sits
-   well beside a table leaves a quadrant of dead space beside a short one. Every page a change touches is judged as a page.
+1. **The whole page is what a change is judged by.** A component that looks right on its own can still leave its page wrong: a card that sits well beside a table leaves a quadrant of dead space beside a short one. Every page a change touches is judged as a page.
 2. **Pages are reviewed at 1,730 CSS pixels.**
-3. **The judge is not the author.** Before a page ships, a reader who did not
-   build it and knows nothing of the plan looks at every touched page at 1,730 and answers *would you put this
-   in front of a client?* A "no" is a design task. Probes, measurements and tests stay as regression
-   checks; none of them shows that a page looks right.
+3. **The judge did not build the page.** Before a page ships, a reader who did not build it and does not know the plan looks at every touched page at 1,730 px and answers *would you put this in front of a client?* A "no" becomes a design task. Probes, measurements and tests stay as regression checks; they cannot show that a page looks right.
 
 ### A screen explains itself
 
@@ -120,8 +116,7 @@ Three OKLCH tonal ramps (8 stops each, 100-800):
 
 ## Typography
 
-- One typeface: Public Sans sitewide (system-like, government identity);
-  numeric columns use `tabular-nums`, not a separate monospace face
+- One typeface: Public Sans sitewide (system-like, government identity); numeric columns use `tabular-nums`, and the site does not use a separate monospace face for figures
 - Body line length: 65-75ch max
 
 ## Elevation
@@ -143,24 +138,16 @@ The surface is square. Five tokens are the only place a corner is decided.
 | `--radius-xl` | 2px | the largest surfaces |
 | `--radius-pill` | 100px | status chips and switches only |
 
-**The four non-pill tokens are deliberately the same value.** The scale is flat,
-not a ladder. They keep separate names so a later pass can differentiate an
-input from a modal by editing one line in `tokens.css` rather than re-pointing
-100+ call sites. Do not "simplify" them into one token.
+The four tokens other than the pill (`--radius-sm`, `--radius-md`, `--radius-lg`, `--radius-xl`) all hold 2px, so the scale is flat. They keep four names so that a later change can give an input and a modal different corners by editing one line in `tokens.css`, without re-pointing the 100 or more places that use them. Do not "simplify" them into one token.
 
-**Two exemptions, and a sweep must not touch either.**
+Two kinds of rounded corner are exempt, and a sweep that replaces radius values must leave each one as it is:
 
-1. **`border-radius: 50%` is a circle, not a radius.** Avatars, status dots,
-   the data-freshness pips, the map legend's swatch dot. Leave every `50%`
+1. **`border-radius: 50%` draws a circle.** Avatars, status dots, the data-freshness pips, the map legend's swatch dot. Leave every `50%`
    alone.
-2. **Pills stay pills.** A status chip and a switch read as a different kind of
-   thing from a panel, and a squared pill reads as a different control. They
-   read `--radius-pill`, not a literal.
+2. **Pills stay pills.** A status chip and a switch read as a different kind of thing from a panel, and a squared pill reads as a different control. They read `--radius-pill`; never write a literal value.
 
-**Never write a literal radius.** Every corner reads one of the five tokens.
-Two deliberate `0` values remain (an input nested inside an already-bordered
-wrapper, and MapLibre's scale bar); both are square by intent and carry a
-comment saying so. `tests/test_radius_drift.py` fails the build on a new
+Every corner reads one of the five radius tokens; never write a literal radius.
+Two corners are set to `0`, and each carries a comment saying why: an input nested inside a wrapper that already has a border, and MapLibre's scale bar. `tests/test_radius_drift.py` fails the build on a new
 hardcoded value.
 
 ## Spacing Scale
@@ -181,8 +168,7 @@ hardcoded value.
   screen, centred with even margins on a wider window. In CSS it is
   `--page-measure` (1,220px) inside `.app-content`, which is enlarged by
   `--content-zoom`; any rule that matches or undoes that enlargement reads the
-  variable, never the number. The default needs no class: every direct child of
-  `.app-content` takes it. `.page-wide` is the same width, for a block that sits
+  variable, never the number. The default does not need a class: every direct child of `.app-content` takes it. `.page-wide` is the same width, for a block that sits
   deeper. The page head takes the same measure, and the demonstration notice and
   the as-of line follow the column below them.
 - Layout, narrower: `.page-narrow` (640px, a form), `.page-medium` (800px, a
@@ -244,17 +230,14 @@ the same idea always looks the same. All live in `static/css/app.css`.
 
 To lift a passage or a single figure, use a plain `.card-raised` (or a
 `.budget-panel` row when the figure belongs beside the supplies, use and balance
-equation). No page uses a left-accent card, a two-up comparison panel, a gold
-figure card or a gold left-rule inset, so none of them is defined.
+equation). No page uses a left-accent card, a two-up comparison panel, a gold figure card or a gold left-rule inset, and the stylesheet does not define any of them.
 
 ### The layout rules
 
 Most of these rules are in `static/css/app.css` under "The layout rules"; the map
 rules are in `static/js/map-core.js` and `static/css/map-engine.css`.
 
-- **A form is a grid, not a column of bars.** `.form-grid` lays field groups in two tracks; a field
-  whose value is a sentence or a name spans both (`.form-span-2`); a one-line form (a step with no
-  options) is `.form-grid--row`. Form pages sit at `.page-medium` with `page-head--medium`; the 640 px
+- **A form is a grid, never a column of full-width bars.** `.form-grid` lays field groups in two tracks; a field whose value is a sentence or a name spans both (`.form-span-2`); a one-line form (a step with no options) is `.form-grid--row`. Form pages sit at `.page-medium` with `page-head--medium`; the 640 px
   measure is for a page of one or two fields. One-control cards stay in a single column
   (the settings page, the wizard's two boundary cards): set two or three across, each at its
   content's height, the cards come out unequal. That layout is not defined.
@@ -271,7 +254,7 @@ rules are in `static/js/map-core.js` and `static/css/map-engine.css`.
 - **A reference row is secondary** (`tr.receipt-aside` on the receipt's meter row); **a block's title
   carries the head's weight** above its fields (the worksheet); **the primary action sits after the
   statement that qualifies it** (the report's Download beside the no-filing sentence, not above it);
-  **a detail map's one mark is sized for its band**, not the overview's zoom ramp.
+  **a detail map's one mark is sized for its band**; the overview map's zoom ramp does not size it.
 - **A source's own layer on a detail map is off until a person ticks its box**: OpenET's
   field outlines are a dashed `--color-entity-openet` line with no fill and no label per field, the
   checkbox ("OpenET fields") a second group beside Dark and Aerial, unticked on every page load, and a
@@ -303,7 +286,7 @@ rules are in `static/js/map-core.js` and `static/css/map-engine.css`.
   `map-engine.css` and never inline. The card head's key takes the mark's shape
   (`.swatch-mark-<kind>`, `partials/_map_card_key.html`). A form map draws what is being drawn in
   the frame colour, never gold, and a placed pin takes the colour of the kind being added.
-- **A sidebar label wraps** rather than clipping at the rail (`.sidebar-link-text`); **a code string
+- **A sidebar label wraps** onto a new line at the rail and is never clipped (`.sidebar-link-text`); **a code string
   wraps** (`.text-mono { overflow-wrap: anywhere }`); **the health cards' badges are the pill size**
   and every badge colour is a token.
 - **A class a template names is defined** (`.font-semibold`, `.text-primary`, `.row-clickable`), and a hygiene test keeps the list from growing back.
@@ -319,10 +302,7 @@ the Use area card, zones and wells.
 UI labels, eyebrows, section headers, and disclosure triggers are **sentence
 case**, not uppercase: "Account balance", not "ACCOUNT BALANCE".
 
-**This governs the text you write, not how a component chooses to set it.** Two
-components uppercase their own label in CSS (`.data-table th` and
-`.content-section-label`, the teal tracked-out eyebrow above a section), and the
-markup underneath still reads `Station freshness`. Write sentence case and let
+The casing rule governs the text you write in the markup. Some components set their own case in CSS (for example `.data-table th` and `.content-section-label`, the teal tracked-out eyebrow above a section), and the markup underneath still reads `Station freshness`. Write sentence case and let
 the component decide; do not hand-type `STATION FRESHNESS`, and do not "fix" the
 `text-transform` to match the rule. Cartographic map and legend labels follow
 map convention and are exempt outright.
@@ -334,14 +314,13 @@ default option** is Title Case ("All Statuses").
 ### Tables that explain their numbers
 
 The dashboard's tables are the worked example (`templates/accounting/partials/_dashboard_content.html`,
-`.data-table--grouped` in `app.css`). The test is *can a reader say from the layout what the numbers mean*. Every rule
-below was judged on the whole page, not a table in isolation, and they apply to every other table.
+`.data-table--grouped` in `app.css`). The test is *can a reader say from the layout what the numbers mean*. Every rule below was judged with the table on its whole page, and every rule applies to every table on the site.
 
 1. **Columns run in the order of the equation the page states.** Supplies (Surface, Groundwater, Rain,
    Total) → Consumptive use → Balance, then the groundwater budget. A reader must be able to say why the
    columns are in that order.
 2. **Where columns sum, a group header names the sum** and its underline brackets exactly its own columns
-   (`.th-group-label`). Structure, not a caption sentence.
+   (`.th-group-label`). The header carries the meaning, and the table does not add a caption sentence.
 3. **One vertical rule where the kind of number changes** (`.col-sep`), and only there. The groundwater
    budget is paper from a different framework; the rule keeps a reader from reading across it as one row of
    like quantities. No rule before Balance; the Supplies bracket already marks where measured water ends.
@@ -354,13 +333,9 @@ below was judged on the whole page, not a table in isolation, and they apply to 
    accent rule and a header-styled label (`.tfoot-total`).
 6. **One name per thing, matching the panel above:** Balance, not Net; Rain, not Precip; Total under the
    Supplies group. The word *groundwater* stays beside the budget columns, in the group header.
-7. **Two kinds of row are said once**, with a divider row (`tr.row-group`) left-aligned over the names,
-   not a note repeated on five rows. The divider names the condition (a groundwater budget exists for the
+7. **Two kinds of row are said once**, with one divider row (`tr.row-group`) left-aligned over the names; no note repeats it on each row. The divider names the condition (a groundwater budget exists for the
    period), never the deployment's zone types.
-8. **The lead panel names the thing, not the operation** ("District water balance"), leads with its result
-   at the only large size (`.budget-seg--result`), captions each figure with where the platform got it,
-   breaks a total down "by source" beside it, and names its population in a foot line when the total is not
-   the whole basin.
+8. **The lead panel's title names what the panel shows** ("Water balance") and never the operation behind it; the panel leads with its result at the only large size (`.budget-seg--result`), captions each figure with where the platform got it, breaks a total down "by source" beside it, and names its population in a foot line when the total is not the whole basin.
 9. **Two-word headers that wrap stack the second word centred under the first** (`.th-stack`), and the same
    word has the same shape on every table. **A header cell that spans both rows is bottom-aligned**, so
    every leaf-level word sits on one line; a spanning cell otherwise centres over the two-row height and
@@ -388,8 +363,7 @@ Rules 11 to 21 hold on every page that copies these shapes:
     `templates/infrastructure/add.html`; guard `tests/test_views.py::test_add_page_map_is_a_landscape_band_above_the_form`.
 16. **Water-year group headers stand out**: primary text at 700 on a fuller band, ruled above and below
     (`tr.row-group td`, platform-wide).
-17. **A card's subtitle is a noun phrase, not a sentence with a story in it.** "What came through the meter,
-    and what the water table did beneath it" became "Meter reads and depth to water, by water year."
+17. **A card's subtitle is a short noun phrase naming what the card holds.** It is never a sentence that tells a story. "What came through the meter, and what the water table did beneath it" became "Meter reads and depth to water, by water year."
 18. **A grouped table's bracket header sits centred over its bracket.** The bracket is the group's extent and the word balances it from the middle. `.data-table--grouped
     th.th-group-label`, platform-wide; guard
     `tests/test_template_hygiene.py::TestGroupedTableBracketHeaderIsCentred`.
@@ -404,9 +378,7 @@ Rules 11 to 21 hold on every page that copies these shapes:
 21. **A table with a column rule is one even grid, and the rule stands in the middle of its gap.** Every column
     hugs its content; the width left over becomes equal gaps between neighbouring columns; the nearest figure on
     each side of the rule is the same distance from it (never under 12 px); a bracket's underline spans exactly the
-    figures it brackets and its label is centred on it; a `.th-stack` header stays stacked at every width. Set no
-    column widths on such a table: `static/js/table-rule.js` measures what CSS cannot (the spare width, how far a
-    header overhangs its figures, where a bracket's figures start and end) and writes each cell's padding. A pinned
+    figures it brackets and its label is centred on it; a `.th-stack` header stays stacked at every width. Do not set column widths on such a table: `static/js/table-rule.js` measures what CSS cannot (the spare width, how far a header overhangs its figures, where a bracket's figures start and end) and writes each cell's padding. A pinned
     header draws its lines inside its cells (an inset shadow, and the rule as a `::before` that straddles the column
     edge like the collapsed border below it), because a collapsed border stays put while a sticky cell moves.
     Measured by `scripts/table_balance.js`; `make table-check` runs it on
@@ -417,7 +389,7 @@ Rules 11 to 21 hold on every page that copies these shapes:
 House rules for the words on screen. A rule with no measured instance behind it
 does not belong here.
 
-They are stated for the platform, not for one module.
+They apply across the whole platform, in every module.
 `tests/test_drinking_readability.py` pins the mechanical ones in the drinking
 module.
 
@@ -429,13 +401,9 @@ somebody else owns: see rule 2.
 ### 2. A published identifier keeps the publisher's own casing
 
 Write a state or federal identifier exactly as the body that publishes it writes
-it, even where that disagrees with sentence case. It is a proper name, not a
-label of ours.
+it, even where that disagrees with sentence case. It is a proper name that its publisher owns.
 
-The authority is the source file, not preference. California's own SDWIS4 export
-(`data/merced/drinking/merced_lab_results_3yr.tab.gz`) heads its column
-**`PS Code`**, so that is the spelling, in prose, in a field label and in a
-placeholder alike. Same for `PWSID`, `ELAP`, `MCL`.
+The authority is the source file, not preference. California's SDWIS4 file (`data/merced/drinking/merced_lab_results_3yr.tab.gz`) heads its column **`PS Code`**, so that is the spelling, in prose, in a field label and in a placeholder alike. Same for `PWSID`, `ELAP`, `MCL`.
 
 `ID` is capitalised in prose as well as in labels.
 
@@ -448,8 +416,7 @@ code comments are not copy and are left alone.
 ### 4. One name per thing, module-wide
 
 If two screens in the same flow name one object two ways, one of them is wrong.
-A **control that navigates to a named page carries that page's name**, so a button reading "View all sampling places" may not land
-on a page titled "Sampling points".
+A **control that opens a named page carries the name of the page it opens**, so a button reading "View all sampling places" may not open a page titled "Sampling points".
 
 ### 5. Expand an acronym at its first appearance in prose on each page
 
@@ -458,13 +425,9 @@ Monitoring and Assessment Program (GAMA)". Later uses on the same page are the
 acronym alone.
 
 **Not** in a `{% source_label %}` citation, **not** in a field label, and
-**not** in a `<th>`. Those three are short by design: `drinking/provenance.py`
-says in its own docstring that a publisher label "renders inline beside a
-section header, not as body copy", and a six-word expansion in a two-column
-field grid breaks the grid the reader is scanning.
+**not** in a `<th>`. A citation, a field label and a column header stay short: `drinking/provenance.py` says in its own docstring that its publisher labels "render inline beside a section header, not as body copy", and a six-word expansion in a two-column field grid breaks the grid the reader is scanning.
 
-A name that is a *file layout* rather than a system is not expandable:
-`SDWIS.CSV` is the literal name of the state's export format and stays as it is.
+A name that names a file layout is written as it is and not expanded: `SDWIS.CSV` is the literal name of the state's export format.
 
 ### 6. Prose measure
 
@@ -486,8 +449,7 @@ An error or status string that reaches a screen is copy, and it is bound by ever
 rule above. Field names, model attributes and payload keys are developer
 vocabulary: they belong in a log line, an exception attribute, or a docstring.
 
-Such a string can be raised outside a template: rule 3's list of code files
-that hold copy is a list to keep extending, not a boundary. A test that checks
+Such a string can be raised outside a template, so rule 3's list of code files that hold copy is incomplete: add each code file you find holding copy. A test that checks
 the message requires the readable wording **and** forbids the field name.
 
 Split the two audiences: `str(exc)` is the operator's sentence, and an
@@ -503,16 +465,14 @@ of line and renders its second line onward as page text: the defect
 
 ### 11. Explain the software and the data conventions, never the water
 
-**The rule, in one sentence: explain the software and the data conventions;
-never explain the water.**
+**The rule:** explain the software and the data conventions; never explain the water.
 
-**Who is reading.** OpenH2O is for anyone who keeps water records, anywhere in the United States: engineers and managers at water agencies and districts, growers, ditch tenders and drinking-water system operators.
+**Who is reading:** OpenH2O is for anyone who keeps water records, anywhere in the United States: engineers and managers at water agencies and districts, growers, ditch tenders and drinking-water system operators.
 Every one of these readers knows water, so OpenH2O explains its own software and data and never the water. Many of them have spent thirty years on what a well is, what a
 canal does or what evapotranspiration means. A sentence telling that reader what a well is does not merely waste a line; it
 tells them the product does not know who they are.
 
-**The axis is ownership, not difficulty.** This rule is not "no jargon" and not
-"keep it short". A hard software word gets explained. An easy water word does not. The
+What decides is who owns the word. This rule is neither "no jargon" nor "keep it short". A hard software word gets explained. An easy water word does not. The
 only question is *whose domain the word belongs to*.
 
 **Three things are explainable, and stay explainable:**
@@ -528,38 +488,28 @@ only question is *whose domain the word belongs to*.
    `STBY`, `DST`, `RAW`, `GAC`, `IX`, `NO3`, and DDW's analyte codes. A federal
    record is shown verbatim, so the reader needs the key to it.
 
-**The operational form of the rule for codes: expand the code, never describe
-the thing.** `GAC` → "granular activated carbon" is the platform doing its job.
+For a code, expand the code and stop; never describe the thing it names. `GAC` becomes "granular activated carbon", which is the platform doing its job.
 "A filter that removes organic chemicals" is the platform explaining
 treatment to the person who runs the treatment.
 
-**No exception for a clause about the filing.** The strongest case was `LCR`,
-whose clause ("Lead and Copper Rule: samples taken at customer taps to check
-for lead") describes what the regulation makes a district collect rather than
-describing water. The rule is **decode only, with no exceptions**: one rule
+A code about a filing does not get an exception either. `LCR` was the strongest candidate: its clause ("Lead and Copper Rule: samples taken at customer taps to check for lead") describes what the regulation makes a water system collect, a filing requirement that says nothing about the water. The rule is **decode only, with no exceptions**: one rule
 anyone can follow and a test can hold beats a per-entry judgment a later
 contributor re-derives differently.
 
-**The worked example.** `FACILITY_TYPE_CHOICES` in `drinking/models.py` already carries EPA's
+**The worked example:** `FACILITY_TYPE_CHOICES` in `drinking/models.py` already carries EPA's
 own label for all 22 codes, and the facility panel already renders "Well" from
 it. Stacked beneath that heading, a second line read:
 
 > **Well**
 > A drilled well. Water comes up out of the ground here.
 
-The first line is the data convention and is correct. The second is the defect,
-and the fix is a deletion, not a rewrite, because the professional-reader
-version already ships two lines above it.
+The first line is the data convention and is correct. The second is the defect. The fix deletes it without a rewrite, because EPA's label two lines above already gives a professional reader what they need.
 
-**A test may never mandate a domain description.** The guard for this rule is `tests/test_domain_vocabulary.py`, and the term
-list it scans against is `core/domain_vocabulary.py`.
+No test may require a description of a water term. The guard for this rule is `tests/test_domain_vocabulary.py`, and the term list it scans against is `core/domain_vocabulary.py`.
 
-**Its mirror image is `tests/test_operator_vocabulary.py`, and the two must not
-be confused.** That gate says *you must define an infrastructure term before you
-use it*; this one says *you must not define a water term at all*. Both are true
-at once.
+`tests/test_operator_vocabulary.py` is the opposite gate, and the two must not be confused. It says *you must define an infrastructure term before you use it*; this gate says *you must not define a water term at all*. The two rules apply at the same time.
 
-**The help-page exception.** Two help pages, How water balances work and Methods
+**The help-page exception:** Two help pages, How water balances work and Methods
 behind the numbers, carry four sentences that explain the water: the acre-foot
 sentence, "Plants give off water as they grow, and satellites can pick that up.",
 "Not all the canal water reaches the crop: some soaks past the roots and some runs
@@ -571,12 +521,11 @@ anywhere without a ruling.
 
 ### 12. One vocabulary of water
 
-**The rule, in one sentence: name each quantity once, and the same way on
-every screen.**
+**The rule:** name each quantity once, and the same way on every screen.
 
 The table below is where each quantity's name is written down.
 
-**The operating form, for every test that touches a figure.** Three review
+**The operating form, for every test that touches a figure:** Three review
 questions. (1) A numeric test asserts a value, never a direction:
 `> 0`, `!= None` and `status == 200` all survive the defect they were written
 to prevent. (2) A test may not re-derive the formula it tests: compute the
@@ -585,8 +534,7 @@ expected number by hand from the fixture, once, and paste the literal;
 figure that adds rows must say what makes them addable, and if the honest answer
 is "they are all numbers", the total is wrong and the fix is to stop printing it.
 
-**Rule 11 and this rule hold at once.** Rule 11 says never explain the water:
-the reader knows what evapotranspiration is. This rule says name each quantity
+Rule 11 and this rule apply together. Rule 11 says never explain the water: the reader knows what evapotranspiration is. This rule says name each quantity
 once: the reader cannot know which of three quantities this product means by
 "consumptive use" unless every screen means the same one. A sentence saying
 "this column counts metered and calculated pumping" is a data convention and is
@@ -595,10 +543,7 @@ allowed under both.
 **The guard is `tests/test_water_vocabulary.py`**, which reads the table below
 through `core/water_vocabulary.py` and holds every gated phrase at a strict zero
 inside its scope. The gate finds the table by the two HTML-comment markers, not
-by this heading. The "Never called" column has a machine-readable shape: one or
-more entries of the form `` `phrase` in `templates/<dir>/` `` or
-`` `phrase` anywhere ``, or the words `no gated phrase` where the misuse is a
-concept rather than a string. Phrases match case-sensitively, exactly as written,
+by this heading. The "Never called" column has a machine-readable shape: one or more entries of the form `` `phrase` in `templates/<dir>/` `` or `` `phrase` anywhere ``, or the words `no gated phrase` where the misuse is a concept that cannot be matched as a string. Phrases match case-sensitively, exactly as written,
 and word-bounded, so `Surplus` (a badge) is a hit and `text-surplus` (a CSS
 token) is not. "Computed as" names the function or field that already produces
 the number; nothing in this table asks for a new calculation.
@@ -608,23 +553,23 @@ the number; nothing in this table asks for a new calculation.
 |---|---|---|---|
 | **Crop ET** | The crop's evapotranspiration for one field and month, OpenET's satellite estimate. Gross, before effective precipitation. The headline use figure on the dashboard, the account page, the field page, the help pages and the glossary. The engineer's term replaces "crop water use" and the dashboard's "consumptive use", because DWR's handbook ties consumptive use to ETAW and the screen meant gross ET. | `consumptive_use_gross` = sum of `CalculationRun.gross_et_af` | `crop water use` in `templates/help/`, `crop water use` in `templates/accounting/`, `crop water use` in `templates/parcels/`, `Crop water use` in `templates/help/`, `Crop water use` in `templates/accounting/`, `Crop water use` in `templates/parcels/`, `Consumptive use` in `templates/help/`, `Consumptive use` in `templates/accounting/`, `Consumptive use` in `templates/parcels/`, `consumptive use` in `templates/help/`, `consumptive use` in `templates/accounting/`, `consumptive use` in `templates/parcels/` |
 | **ETAW** | Evapotranspiration of applied water: crop ET minus effective precipitation, for one field and month. OpenH2O assigns it first to surface water, up to the delivery times the field's irrigation efficiency, and the rest to groundwater. Written "ETAW" on every screen; the glossary expands it. | `consumptive_use_net` = sum of `CalculationRun.net_consumptive_use_af` | `net consumptive use` in `templates/help/`, `net consumptive use` in `templates/accounting/`, `net consumptive use` in `templates/parcels/`, `Net consumptive use` in `templates/help/`, `Net consumptive use` in `templates/accounting/`, `Net consumptive use` in `templates/parcels/` |
-| **Supplies** | Water that reached the field in the period: surface water delivered, groundwater extraction, effective precipitation. Never a credit, an allocation, or paper of any kind. Every screen adds the same groundwater figure. The dashboard and account pages list the pumped water the crop did not consume under Uses as Pumped water not consumed. The field's mass balance (`parcel_mass_balance()`, which no page prints) counts it, with the canal water the crop did not use, under Uses as Applied water not consumed. | dashboard and account pages: `consumptive_use_balance()`, where `supplies.groundwater` = `charged_groundwater(qs)` (extraction) and uses = `consumptive_use_gross` + `water_not_consumed`; the field page lists them by month (`parcel_water_use_months()`) and adds them in its Water balance line with the account page's figures (`parcel_consumptive_balance()`), and `parcel_mass_balance()["inputs"]` = `surface` + `precip` + `gw_recovered`, where `gw_recovered` = `_balance_dict(billable)["usage"]` (extraction) | no gated phrase |
+| **Supplies** | Water that reached the field in the period: surface water delivered, groundwater extraction, effective precipitation. Never a credit, an allocation, or paper of any kind. Every screen adds the same groundwater figure. The dashboard and account pages list the pumped water the crop did not consume under Uses as Pumped water not consumed. The field's mass balance (`parcel_mass_balance()`, which is not printed on any page) counts it, with the canal water the crop did not use, under Uses as Applied water not consumed. | dashboard and account pages: `consumptive_use_balance()`, where `supplies.groundwater` = `charged_groundwater(qs)` (extraction) and uses = `consumptive_use_gross` + `water_not_consumed`; the field page lists them by month (`parcel_water_use_months()`) and adds them in its Water balance line with the account page's figures (`parcel_consumptive_balance()`), and `parcel_mass_balance()["inputs"]` = `surface` + `precip` + `gw_recovered`, where `gw_recovered` = `_balance_dict(billable)["usage"]` (extraction) | no gated phrase |
 | **Groundwater use** | What the groundwater budget is spent by, and the groundwater figure every Supplies column adds: groundwater extraction, never ETAW met by groundwater. A negative row counts when it is typed groundwater, is a `calculated` row, or is a `meter_reading` row without a water type. A `calculated` row charges the extracted figure its run stamped, or its recorded amount when the run stamped none; every other counted row charges as recorded. A hand entry or upload without a water type does not count. Never "consumptive use", and never "pumped" when the number also holds canal water. | `charged_groundwater(qs)`, read as `_balance_dict(...)["usage"]` and as `consumptive_use_balance()["groundwater_charged"]`; `consumptive_use_balance()["supplies"]["groundwater"]`; the rows are those `_groundwater_rows()` selects | no gated phrase |
 | **Allocation** | Paper. A zone's ceiling for one water type in one period; an account's pro-rated share of it. A groundwater allocation and a surface allocation are managed by different agencies under different law and are never added. Never a supply. | `AllocationPlan.allocation_acre_feet`, filtered by `water_type` | no gated phrase |
 | **Remaining** | Allocation, plus any carry-over, minus the use of the same water type: a groundwater allocation minus groundwater extraction; a surface allocation minus water delivered. Never "allocation minus consumptive use", and never allocation minus ETAW met by groundwater. | groundwater: `zone_groundwater_budget()["remaining"]` = `available` minus `zone_consumptive_balance(...)["groundwater_charged"]`, and the account row's `allocation - cu["groundwater_charged"]` in `accounting/views/common.py`; surface: the "allocation less delivered" branch in `geography/views.py` | `Allocation minus estimated consumptive use` anywhere; `Allocation minus usage` anywhere |
 | **Credit** | Paper or banked water on a field's ledger: an allocation entry or a managed recharge entry. Stored positive. Never a supply, and never part of the field's water balance. | `source_type in ("allocation", "recharge")`, `amount_acre_feet > 0` (the `parcelledger_supply_rows_positive` constraint) | no gated phrase |
-| **Delivered** | Surface water the ledger records as reaching the field in the month, from the district's own record: a meter at the gate, or the ditch tender's estimate. Where the district recorded only the canal total, the field's figure was divided up from the canal total by the shares entered on the point of diversion, or by acreage where none is entered, and its ledger row says so. Stored negative by the ledger's convention (water leaving its source). Never "debits", and never "usage" in a footer that also holds credits. Never the figure the calculation subtracts: that is the delivery times the field's irrigation efficiency. On a point of diversion's page, a point that serves no field shows what is left after canal losses as Delivered to its recharge site, or Not delivered to a use area. That figure is `CanalMonthLoss.unserved_af`: it is not a ledger entry, is on no field and is not credited to anyone. | `surface_diversion` rows, magnitude; on the run, `CalculationRun.surface_delivered_af` | `debits` in `templates/accounting/` |
+| **Delivered** | Surface water the ledger records as reaching the field in the month, from the site's own record: a meter at the gate, or the ditch tender's estimate. Where the record holds only the canal total, the field's figure was divided up from the canal total by the shares entered on the point of diversion, or by acreage where shares are not entered, and its ledger row says so. Stored negative by the ledger's convention (water leaving its source). Never "debits", and never "usage" in a footer that also holds credits. Never the figure the calculation subtracts: that is the delivery times the field's irrigation efficiency. On a point of diversion's page, a point that does not serve any field shows what is left after canal losses as Delivered to its recharge site, or Not delivered to a use area. That figure is `CanalMonthLoss.unserved_af`: it is not a ledger entry, is on no field and is not credited to anyone. | `surface_diversion` rows, magnitude; on the run, `CalculationRun.surface_delivered_af` | `debits` in `templates/accounting/` |
 | **Effective precipitation** | The month's rainfall for a field that OpenH2O counts against crop ET, estimated from gridMET rainfall by the method set on Methodology Settings (USDA-SCS unless changed). The dashboard's and the balances' short label for it as a supply is "Rain". | `CalculationRun.effective_precip_af`, from `accounting/steps.py::subtract_effective_precip` | `rain the crop could use` in `templates/help/`, `rain the crop could use` in `templates/accounting/`, `rain the crop could use` in `templates/parcels/`, `rain the crop could use` in `templates/surface/`, `rain the crop could use` in `templates/geography/`, `rain the crop could use` in `templates/reporting/` |
 | **ETAW met by surface water** | The part of a field's ETAW that OpenH2O assigns to surface water: the month's delivery times the field's irrigation efficiency (its irrigation method's assigned efficiency, else the deployment's default on Delivery Settings, 75% unless changed), up to the month's ETAW. Any part of delivery times efficiency above ETAW is surface water in excess of ETAW. The field's mass balance (`parcel_mass_balance()`) counts the rest of the delivery and surface water in excess of ETAW together under Uses, as part of Applied water not consumed. | `CalculationRun.surface_water_af` = `surface_delivered_af` x `surface_efficiency` (`accounting/steps.py::subtract_surface_water`), of which the part up to `net_consumptive_use_af` meets ETAW | `canal water the crop could use` in `templates/help/`, `canal water the crop could use` in `templates/accounting/`, `canal water the crop could use` in `templates/parcels/`, `canal water the crop could use` in `templates/surface/`, `canal water the crop could use` in `templates/geography/`, `canal water the crop could use` in `templates/reporting/`, `Canal water the crop could use` in `templates/help/`, `Canal water the crop could use` in `templates/accounting/`, `Canal water the crop could use` in `templates/parcels/`, `Canal water the crop could use` in `templates/surface/`, `Canal water the crop could use` in `templates/geography/`, `Canal water the crop could use` in `templates/reporting/` |
-| **ETAW met by groundwater** | The part of a field's ETAW that surface water does not meet, on a field with a well and no meter reading. The engine's estimate, not a reading. It is the `calculated` ledger row's magnitude. Never "pumped" or "pumping" (those mean groundwater extraction), never "measured", never "groundwater consumed" (no engineer uses it). | `CalculationRun.final_af`; the `calculated` row `run_calculations.py` writes with `PUMPING_ESTIMATE_WORDS` (or `NO_PUMPING_DERIVED_WORDS` at zero) | `Groundwater consumed` in `templates/help/`, `Groundwater consumed` in `templates/accounting/`, `Groundwater consumed` in `templates/parcels/`, `Groundwater consumed` in `templates/surface/`, `Groundwater consumed` in `templates/geography/`, `Groundwater consumed` in `templates/reporting/`, `groundwater consumed` in `templates/help/`, `groundwater consumed` in `templates/accounting/`, `groundwater consumed` in `templates/parcels/`, `groundwater consumed` in `templates/surface/`, `groundwater consumed` in `templates/geography/`, `groundwater consumed` in `templates/reporting/`, `well water the crop used` in `templates/help/`, `well water the crop used` in `templates/accounting/`, `well water the crop used` in `templates/parcels/`, `well water the crop used` in `templates/surface/`, `well water the crop used` in `templates/geography/`, `well water the crop used` in `templates/reporting/`, `billable groundwater` in `templates/help/`, `billable groundwater` in `templates/accounting/`, `billable groundwater` in `templates/parcels/`, `billable groundwater` in `templates/surface/`, `billable groundwater` in `templates/geography/`, `billable groundwater` in `templates/reporting/`, `Billable groundwater` in `templates/help/`, `Billable groundwater` in `templates/accounting/`, `Billable groundwater` in `templates/parcels/`, `Billable groundwater` in `templates/surface/`, `Billable groundwater` in `templates/geography/`, `Billable groundwater` in `templates/reporting/` |
-| **Groundwater extraction** | What the well pumped: SGMA's term. On a metered field the meter reading. On a field with a well and no meter reading, ETAW met by groundwater divided by the field's irrigation efficiency (its irrigation method's, else the default on Delivery Settings, 75% unless changed; the same figure its surface water is multiplied by), stamped on the run so a later change to the setting moves no month already run, and called groundwater extraction (estimated) where it is shown. This is the figure the groundwater allocation is charged with, and the groundwater figure every Supplies column adds. Extraction minus ETAW met by groundwater is Pumped water not consumed on the dashboard and account pages and part of Applied water not consumed on the field's water balance. On a metered field the dashboard and account pages take it as the reading less the part of ETAW that surface water does not meet, never below 0, and the field's water balance does not count it. | `CalculationRun.gw_extracted_af`, from `run_calculations._groundwater_extraction()` = `final_af` / `parcels.services.field_efficiency()` at compute time, stamped as `groundwater_application_efficiency` with its source; null on a metered or no-well run; a metered field's `meter_reading` row is the figure | `Groundwater extracted` in `templates/help/`, `Groundwater extracted` in `templates/accounting/`, `Groundwater extracted` in `templates/parcels/`, `Groundwater extracted` in `templates/surface/`, `Groundwater extracted` in `templates/geography/`, `Groundwater extracted` in `templates/reporting/`, `groundwater extracted` in `templates/help/`, `groundwater extracted` in `templates/accounting/`, `groundwater extracted` in `templates/parcels/`, `groundwater extracted` in `templates/surface/`, `groundwater extracted` in `templates/geography/`, `groundwater extracted` in `templates/reporting/`, `share of pumped` in `templates/help/`, `share of pumped` in `templates/accounting/`, `share of pumped` in `templates/parcels/`, `share of pumped` in `templates/surface/`, `share of pumped` in `templates/geography/`, `share of pumped` in `templates/reporting/`, `Share of pumped` in `templates/help/`, `Share of pumped` in `templates/accounting/`, `Share of pumped` in `templates/parcels/`, `Share of pumped` in `templates/surface/`, `Share of pumped` in `templates/geography/`, `Share of pumped` in `templates/reporting/` |
-| **Surface water in excess of ETAW** | The part of a month's delivery times the field's irrigation efficiency that exceeds the field's ETAW. Effective precipitation that on its own exceeded crop ET is not in it; the calculation keeps that apart. Recorded on every run. What else happens to it is a Delivery Settings choice: not credited to anyone (the default), or shown on the field's page as its own line, not a credit and not charged. Under every choice, the field's mass balance (`parcel_mass_balance()`) counts it under Uses, as part of Applied water not consumed. Every run records the choice it ran under. | `CalculationRun.over_delivery_af` (the floor step's `incidental_recharge_af`, `accounting/steps.py::clamp_floor`); the choice stamped as `CalculationRun.over_delivery_treatment`; the field page's own line `parcel_over_delivery_shown()` | `Canal water beyond` in `templates/help/`, `Canal water beyond` in `templates/accounting/`, `Canal water beyond` in `templates/parcels/`, `Canal water beyond` in `templates/surface/`, `Canal water beyond` in `templates/geography/`, `Canal water beyond` in `templates/reporting/`, `canal water beyond` in `templates/help/`, `canal water beyond` in `templates/accounting/`, `canal water beyond` in `templates/parcels/`, `canal water beyond` in `templates/surface/`, `canal water beyond` in `templates/geography/`, `canal water beyond` in `templates/reporting/`, `beyond crop use` in `templates/help/`, `beyond crop use` in `templates/accounting/`, `beyond crop use` in `templates/parcels/`, `beyond crop use` in `templates/surface/`, `beyond crop use` in `templates/geography/`, `beyond crop use` in `templates/reporting/`, `beyond what the crop could use` in `templates/help/`, `beyond what the crop could use` in `templates/accounting/`, `beyond what the crop could use` in `templates/parcels/`, `beyond what the crop could use` in `templates/surface/`, `beyond what the crop could use` in `templates/geography/`, `beyond what the crop could use` in `templates/reporting/` |
+| **ETAW met by groundwater** | The part of a field's ETAW that surface water does not meet, on a field with a well and no meter reading. The engine's estimate; no meter measured it. It is the `calculated` ledger row's magnitude. Never "pumped" or "pumping" (those mean groundwater extraction), never "measured", never "groundwater consumed" (no engineer uses it). | `CalculationRun.final_af`; the `calculated` row `run_calculations.py` writes with `PUMPING_ESTIMATE_WORDS` (or `NO_PUMPING_DERIVED_WORDS` at zero) | `Groundwater consumed` in `templates/help/`, `Groundwater consumed` in `templates/accounting/`, `Groundwater consumed` in `templates/parcels/`, `Groundwater consumed` in `templates/surface/`, `Groundwater consumed` in `templates/geography/`, `Groundwater consumed` in `templates/reporting/`, `groundwater consumed` in `templates/help/`, `groundwater consumed` in `templates/accounting/`, `groundwater consumed` in `templates/parcels/`, `groundwater consumed` in `templates/surface/`, `groundwater consumed` in `templates/geography/`, `groundwater consumed` in `templates/reporting/`, `well water the crop used` in `templates/help/`, `well water the crop used` in `templates/accounting/`, `well water the crop used` in `templates/parcels/`, `well water the crop used` in `templates/surface/`, `well water the crop used` in `templates/geography/`, `well water the crop used` in `templates/reporting/`, `billable groundwater` in `templates/help/`, `billable groundwater` in `templates/accounting/`, `billable groundwater` in `templates/parcels/`, `billable groundwater` in `templates/surface/`, `billable groundwater` in `templates/geography/`, `billable groundwater` in `templates/reporting/`, `Billable groundwater` in `templates/help/`, `Billable groundwater` in `templates/accounting/`, `Billable groundwater` in `templates/parcels/`, `Billable groundwater` in `templates/surface/`, `Billable groundwater` in `templates/geography/`, `Billable groundwater` in `templates/reporting/` |
+| **Groundwater extraction** | What the well pumped: SGMA's term. On a metered field the meter reading. On a field with a well and no meter reading, ETAW met by groundwater divided by the field's irrigation efficiency (its irrigation method's, else the default on Delivery Settings, 75% unless changed; the same figure its surface water is multiplied by), stamped on the run so a later change to the setting does not change any month already run, and called groundwater extraction (estimated) where it is shown. This is the figure the groundwater allocation is charged with, and the groundwater figure every Supplies column adds. Extraction minus ETAW met by groundwater is Pumped water not consumed on the dashboard and account pages and part of Applied water not consumed on the field's water balance. On a metered field the dashboard and account pages take it as the reading less the part of ETAW that surface water does not meet, never below 0, and the field's water balance does not count it. | `CalculationRun.gw_extracted_af`, from `run_calculations._groundwater_extraction()` = `final_af` / `parcels.services.field_efficiency()` at compute time, stamped as `groundwater_application_efficiency` with its source; null on a metered or no-well run; a metered field's `meter_reading` row is the figure | `Groundwater extracted` in `templates/help/`, `Groundwater extracted` in `templates/accounting/`, `Groundwater extracted` in `templates/parcels/`, `Groundwater extracted` in `templates/surface/`, `Groundwater extracted` in `templates/geography/`, `Groundwater extracted` in `templates/reporting/`, `groundwater extracted` in `templates/help/`, `groundwater extracted` in `templates/accounting/`, `groundwater extracted` in `templates/parcels/`, `groundwater extracted` in `templates/surface/`, `groundwater extracted` in `templates/geography/`, `groundwater extracted` in `templates/reporting/`, `share of pumped` in `templates/help/`, `share of pumped` in `templates/accounting/`, `share of pumped` in `templates/parcels/`, `share of pumped` in `templates/surface/`, `share of pumped` in `templates/geography/`, `share of pumped` in `templates/reporting/`, `Share of pumped` in `templates/help/`, `Share of pumped` in `templates/accounting/`, `Share of pumped` in `templates/parcels/`, `Share of pumped` in `templates/surface/`, `Share of pumped` in `templates/geography/`, `Share of pumped` in `templates/reporting/` |
+| **Surface water in excess of ETAW** | The part of a month's delivery times the field's irrigation efficiency that exceeds the field's ETAW. Effective precipitation that on its own exceeded crop ET is not in it; the calculation keeps that apart. Recorded on every run. What else happens to it is a Delivery Settings choice: by default it is not credited to anyone; the other choice shows it on the field's page as its own line, which is neither a credit nor a charge. Under every choice, the field's mass balance (`parcel_mass_balance()`) counts it under Uses, as part of Applied water not consumed. Every run records the choice it ran under. | `CalculationRun.over_delivery_af` (the floor step's `incidental_recharge_af`, `accounting/steps.py::clamp_floor`); the choice stamped as `CalculationRun.over_delivery_treatment`; the field page's own line `parcel_over_delivery_shown()` | `Canal water beyond` in `templates/help/`, `Canal water beyond` in `templates/accounting/`, `Canal water beyond` in `templates/parcels/`, `Canal water beyond` in `templates/surface/`, `Canal water beyond` in `templates/geography/`, `Canal water beyond` in `templates/reporting/`, `canal water beyond` in `templates/help/`, `canal water beyond` in `templates/accounting/`, `canal water beyond` in `templates/parcels/`, `canal water beyond` in `templates/surface/`, `canal water beyond` in `templates/geography/`, `canal water beyond` in `templates/reporting/`, `beyond crop use` in `templates/help/`, `beyond crop use` in `templates/accounting/`, `beyond crop use` in `templates/parcels/`, `beyond crop use` in `templates/surface/`, `beyond crop use` in `templates/geography/`, `beyond crop use` in `templates/reporting/`, `beyond what the crop could use` in `templates/help/`, `beyond what the crop could use` in `templates/accounting/`, `beyond what the crop could use` in `templates/parcels/`, `beyond what the crop could use` in `templates/surface/`, `beyond what the crop could use` in `templates/geography/`, `beyond what the crop could use` in `templates/reporting/` |
 | **Residual** | The field's mass balance leftover: supplies minus uses (crop ET, applied water not consumed, managed recharge, storage change). Positive or negative. No page prints it: the use area page states the field's water use instead (its Water use card), and the closure checks read `parcel_mass_balance()`. The words below are kept for any page that prints it again. Badge words: Estimated / Residual / Deficit, and no word on a metered field. Estimated, grey, where the balance closes on the engine's estimate; Residual for a positive leftover and Deficit for a negative one on a field with no meter; no word on a metered field, where the figure is a difference between records and there is nothing to name it but the number. Never "Surplus", never "Balanced". | `parcel_mass_balance()["residual_af"]`; the band from `residual_band_status()` (`closes` within 0.01 AF, `realistic` within a quarter of crop ET, else `large`); whether the groundwater row is the engine's estimate from `parcel_mass_balance()["gw_is_estimated"]` | `Surplus` in `templates/parcels/`; `Balanced` in `templates/parcels/` |
 | **Diverted / Returned to stream / Net diversion** | A diversion record's volume; the part returned to the stream; the difference. Net diversion is delivered (direct use) or taken to storage (recharge) according to the record's `diversion_type`, and only delivered water can be consumed. The method keeps its name because stored records and the CalWATRS generator read it; the column does not. | `volume_acre_feet`; `returned_af`; `consumed_acre_feet()` | `Retained` in `templates/surface/`, `Consumptive Use` in `templates/surface/` |
 | **Water use recorded, no supply reported** | The part of a field's ETAW in the period that no surface water on record meets, on a field with no well. The platform's stored unmet demand (`residual_disposition = "unmet_demand"`). It states what the rows show and stops: it is never a finding about the grower, and it is never invented pumping (the help pages already say so). Zero renders nothing. | sum of `CalculationRun.unmet_demand_af` over the runs `runs_in_period()` selects for the parcel and period, where `residual_disposition == "unmet_demand"` | `unauthorized` in `templates/parcels/`, `unauthorized` in `templates/accounting/`, `unauthorized` in `templates/geography/`, `Unauthorized` in `templates/parcels/`, `Unauthorized` in `templates/accounting/`, `Unauthorized` in `templates/geography/`, `unpermitted` anywhere, `Unpermitted` anywhere, `unlawful` anywhere, `Unlawful` anywhere, `illegal` anywhere, `Illegal` anywhere, `stolen` anywhere, `Stolen` anywhere |
 | **Uses** | The dashboard's and account page's uses: crop ET plus pumped water not consumed. | `consumptive_use_balance()` `consumptive_use_gross` + `water_not_consumed` | no gated phrase |
 | **Pumped water not consumed** | Groundwater extraction minus ETAW met by groundwater on an estimated field; on a metered field the reading less the part of ETAW that surface water does not meet, never below 0. | `consumptive_use_balance()["water_not_consumed"]` | no gated phrase |
-| **Applied water not consumed** | A term of the field's mass balance, which no page prints: canal water the crop did not use, surface water in excess of ETAW, and pumped water not consumed on an estimated field. | `parcel_mass_balance()` `deep_percolation_af` | no gated phrase |
+| **Applied water not consumed** | A term of the field's mass balance, which is not printed on any page: canal water the crop did not use, surface water in excess of ETAW, and pumped water not consumed on an estimated field. | `parcel_mass_balance()` `deep_percolation_af` | no gated phrase |
 <!-- vocabulary: end -->
 
 ### 13. A label under a heading says the remainder, never the heading again
@@ -655,15 +600,12 @@ this month; rainfall and delivered surface water covered the estimated use."). T
 rule-12 table, and `tests/test_template_hygiene.py` fails a template that carries an engine sentence or the
 phrase "calculation engine" (the template prints the stored description; it composes nothing).
 
-The figure in the sentence is the one the shares sum to
-(`consumed_acre_feet()`, not the diverted volume), at the Amount column's precision (two decimals, a
-thousands separator), never the four decimals the model stores. Identifiers
+The figure in the sentence is the one the shares sum to, `consumed_acre_feet()` (the diverted volume less any water returned to the stream), at the Amount column's precision (two decimals, a thousands separator), never the four decimals the model stores. Identifiers
 follow the map-card rule (table rule 19, `core.map_labels.map_label`): the headgate's name, never its `MER-POD-…` code.
 
 ### 15. Explanatory prose is short, complete sentences
 
-**The rule, in one sentence: a page description, a card intro, a help line, an instruction or an
-empty-state line is one or more complete sentences, each with a subject and a finite verb.**
+**The rule:** a page description, a card intro, a help line, an instruction or an empty-state line is one or more complete sentences, each with a subject and a finite verb.
 
 A heading is held to this rule too, and so is wording already approved.
 
@@ -675,8 +617,7 @@ Seven shapes are faults, in any heading or sentence a reader sees:
 2. **A trailing clause tacked on with a comma.** "How the month ends, by what the field has" becomes
    "How a month's figures depend on the field's supplies". "Setting up the platform, in order" fails the
    same way.
-3. **A noun phrase presented as a statement.** "One facility of CITY OF MERCED, and the sampling points
-   on it." says nothing has happened to anything. "This page holds the facility's record and lists its
+3. **A noun phrase presented as a statement.** "One facility of CITY OF MERCED, and the sampling points on it." lacks a verb, so it does not state an event or a relationship. "This page holds the facility's record and lists its
    sampling points." is the sentence. A relationship left to "of", "on it", "with" or a colon-list where a
    verb would say it is the same fault.
 4. **An em dash in running text.** It becomes a colon, a comma, a full stop or parentheses. A double
@@ -687,22 +628,15 @@ Seven shapes are faults, in any heading or sentence a reader sees:
 7. **A slogan or a clever pairing.** "OpenH2O treats that work as the work." and "Real shapes, invented
    owners" are slogans. The plain statement of the fact replaces them.
 
-What is not a fault: a complete imperative ("Pick a zone from the list."); a label of one to three words;
-a column header, a map or legend label, a quantity's own name (rules 1 and 12); a colon that introduces
-a genuine list after a complete clause ("The file needs three columns: name, date and value."). A heading
+These are allowed: a complete imperative ("Pick a zone from the list."); a label of one to three words; a column header, a map or legend label, a quantity's own name (rules 1 and 12); a colon that introduces a list of items after a complete clause ("The file needs three columns: name, date and value."). A heading
 may be a plain question ("Who made OpenH2O?") or a plain statement; it may not be two clauses joined by a
 comma. Rule 7 still holds: short does not mean padded, and a sentence that only restates its heading is
 rule 13's fault, not this rule's cure.
 
-**A table cell that ends with a full stop is a statement, and it has to be a sentence.** A cell with no
-full stop is a label, and only shapes 4 to 7 apply to it.
+A table cell that ends with a full stop is a statement and must be a complete sentence. A cell without a full stop is a label, and only shapes 4 to 7 apply to it.
 
-**A definition may stay in dictionary form.** A short line that says what one field or one glossary word
-means ("The date establishing seniority.") is a definition, not a statement, and may keep that form. It still carries no em dash.
+A short line that says what one field or one glossary word means ("The date establishing seniority.") is a definition and may keep dictionary form. It still may not contain an em dash.
 
-**The guards.** `tests/test_writing_shapes.py` counts the shapes a pattern can find, in every template,
-in the Python that writes onto a screen and in the public guides: an em dash or double hyphen between two
-words, the four filler words, a heading of two clauses joined by ", and what" (or who, how, where, why,
-when, which), and a heading ending in ", by what". Each file's count may only fall. The other shapes (a
-noun phrase posing as a statement, a thing acting like a person, a slogan, and pairs the pattern misses)
-need a reader with no project history, reading against this rule's text.
+**The guards:** `tests/test_writing_shapes.py` runs `scripts/writing_shapes.py`, which counts 13 shapes a pattern can find: an em dash or a double hyphen between two words, the four filler words, a heading of two clauses joined by ", and what" (or who, how, where, why, when, which), a heading ending in ", by what", a stand-in for a name, a phrase that treats every reader as one kind of water organization, a state's name used where a general statement works, a statement of reassurance, a negation frame, a whole sentence in bold opening a paragraph, "can" followed by "instead", and "no" placed where "not" belongs. It reads every template, the Python that writes onto a screen, the public guides and the other documents written for a reader, GitHub's issue forms and workflow names, the page shown when the site is down and the page scripts. Every count is held at zero; a line may keep a shape only through an entry in the test's `EXCEPTIONS` (or the script's `CALIFORNIA_NAMES` and `DISTRICT_ENTITY`) that names it and gives its reason. The other shapes (a noun phrase posing as a statement, a thing acting like a person, a slogan, and pairs the pattern misses) need a reader with no project history, reading against this rule's text.
+
+CLAUDE.md, the instructions for an AI agent or a programmer working in the code

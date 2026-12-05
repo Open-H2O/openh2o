@@ -22,15 +22,12 @@ scripts/shape_stack.sh down 1         # tear down (with volumes) and delete
                                        # the override
 ```
 
-Log in as `shape1@local.test` / `password123` (shape `<n>` gets
-`shape<n>@local.test`), a dev login on localhost, not a secret. Every shape's
+Log in as `shape1@local.test` / `password123` (shape `<n>` gets `shape<n>@local.test`). It is a development login that works only on localhost, and it is not a secret. Every shape's
 `web` container listens on `810<n>` (shape 1 is `8101`).
 
 `walk.py` walks a deployment shape through its screens. Its report
 always prints a `PAGE ACTIONS` line: the controls in the page header, above
-the main content, which is where a person sees them first. Before
-believing a walk log that says a control is missing, check it against that
-line rather than against the page body text.
+the main content, which is where a person sees them first. Before believing a walk log that says a control is missing, check the `PAGE ACTIONS` line, because the control may sit in the page header above the page body text.
 
 ## Listing new wording
 
@@ -54,7 +51,9 @@ missing. A hook already in either place is kept as `<name>.before-openh2o` and s
 `scripts/test_reasons.py check` lists the `Test-Change:` lines the release check will ask for, from git alone and without
 running a test: one line per old test file the range changed or deleted, plus the old tests that name a changed file under
 `tests/`. Write each line in the commit that changes the test, while the reason is known. `--base live` (the default) reads
-the commit on openh2o.com as `deploy.sh` does and keeps it for an hour; `--base COMMIT` needs no network; `--json` prints
+the commit on openh2o.com as `deploy.sh` does and keeps it for an hour; `--base COMMIT` works without a network;
+
+tests/droppability/README.md, the note on the test harness that proves each optional module can be left out `--json` prints
 everything, asked-for files included. Exit 0 nothing missing, 1 lines missing, 3 the live commit cannot be read. It needs
 git and the standard library, so it runs on the host.
 

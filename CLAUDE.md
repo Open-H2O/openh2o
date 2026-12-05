@@ -2,15 +2,11 @@
 
 ## Project Overview
 
-OpenH2O is for anyone who keeps water records, anywhere in the United States: engineers and managers at water agencies and districts, growers, ditch tenders and drinking-water system operators. Each OpenH2O site keeps the water records of one organization: a district, an agency, a farm or a ditch company. It manages that organization's water data: measurements, deliveries, wells, surface diversions, mixed-use accounting, and managed aquifer recharge. Where an organization files with a state, it can generate the data for the required reports (California's GEARS CSV and CalWATRS CSV today); reporting is an optional feature, not the platform's purpose.
+OpenH2O is for anyone who keeps water records, anywhere in the United States: engineers and managers at water agencies and districts, growers, ditch tenders and drinking-water system operators. Each OpenH2O site keeps the water records of one organization: water districts, water agencies, farms and ditch companies each keep theirs on a site of their own. It manages that organization's water data: measurements, deliveries, wells, surface diversions, mixed-use accounting, and managed aquifer recharge. Where an organization files with a state, OpenH2O can generate the data for the required reports; today the formats are the California State Water Board's GEARS CSV and CalWATRS CSV. Reporting is an optional feature and is not the platform's purpose.
 
-**There is no working filing path, and no document or screen may imply one.** GEARS and CalWATRS are large state platforms that would each need work on their own side before they could accept data from this system, and that work has not been done. OpenH2O calculates the figures and writes them out in those systems' layouts; it cannot submit them, and neither system can currently take a file it produces. "Ready-to-file", "prepares the filing" and any upload instruction are all overclaims: every reader-facing mention must say plainly that OpenH2O does not submit to either system, in professional wording ("OpenH2O does not submit reports to the state"), never "wanted and not built".
+OpenH2O does not have a working way to file a report, and no document or screen may suggest that it does. OpenH2O calculates the figures and writes them out in the GEARS and CalWATRS layouts; it cannot submit them, and neither GEARS nor CalWATRS can currently take a file it produces. "Ready-to-file", "prepares the filing" and any upload instruction are all overclaims: every reader-facing mention must say plainly that OpenH2O does not submit to either system, in professional wording ("OpenH2O does not submit reports to the state"), never "wanted and not built".
 
-**Explain the software and the data conventions; never explain the water.**
-OpenH2O's readers all know water. This platform's own coined
-concepts (Allocation Ceiling, Use Area, Ledger Entry), agency and program names
-(GEARS, SGMA, CDEC), and codes inside data it did not author (EPA's `STBY`,
-`GAC`, `DST`) all get explained, because none of those are hydrology. Water and
+Explain the software and the data conventions; never explain the water. OpenH2O's readers all know water. OpenH2O's own coined concepts (Allocation Ceiling, Use Area, Ledger Entry), agency and program names (GEARS, SGMA, CDEC) and codes inside data it did not author (EPA's `STBY`, `GAC`, `DST`) all get explained, because they are not hydrology. Water and
 hydrology terms never do: for a code, expand it and stop: "granular activated
 carbon", not "a filter that removes organic chemicals". The full statement,
 with the worked example, is copy rule 11 in `DESIGN.md`; the guard is
@@ -24,9 +20,7 @@ the wording, update this test in the same commit.` above it, with the date of th
 
 The goal is that an organization can install and run OpenH2O itself, with or without an AI agent.
 
-**Where it runs must not matter.** The same code, the same
-documentation and the same deployment path must serve an office computer, a
-rented server, and government-scale infrastructure alike. Nothing in this
+Where OpenH2O runs must not matter. The same code, the same documentation and the same deployment path must serve an office computer, a rented server, and government-scale infrastructure alike. Nothing in this
 repository may refuse, downgrade or treat as a "trial" a deployment because of the hardware it sits on. The variable that legitimately
 changes the configuration is **who can reach the instance** (one computer / a
 local network / the public internet), and that is what `docs/AI-OPERATOR-GUIDE.md`
@@ -135,7 +129,7 @@ below mirrors it and `DESIGN.md` explains the reasoning:
 - OKLCH tonal ramps for data visualization (furnace-orange, reservoir-blue, forest-teal)
 - Typography: Public Sans sitewide (one typeface; numeric columns use `tabular-nums`)
 
-**Never hardcode a colour.** `scripts/check_colour_literals.py` and
+Never hardcode a colour. `scripts/check_colour_literals.py` and
 `tests/test_template_hygiene.py` fail the build when the old palette's colors
 spread. The one documented exception is
 `--color-entity-*` in tokens.css, the map layer palette by role (frame, water, the site's records, outside data, crop ET; DESIGN.md "Map symbols").
@@ -180,11 +174,9 @@ Commit messages carry a type prefix (`fix:`), what changed and why, and no perso
 
 ## Staging & production access
 
-The maintainer's own deployments (openh2o.com and its staging copy) are
-documented outside this repository, because none of it applies to anyone
-running their own instance. For that, [DEPLOY.md](DEPLOY.md) is the whole story.
+The maintainer's own deployments (openh2o.com and its staging copy) are documented outside this repository, because the notes on them apply only to the maintainer's sites and do not apply to anyone running their own instance. For that, [DEPLOY.md](DEPLOY.md) is the whole story.
 
-**Never invent access to a shared environment.** If a login does not work the
+Never invent access to a shared environment. If a login does not work the
 answer is written down: read it. Creating an account or generating a password
 by hand is undocumented drift in the one place whose value is being reproducible
 from config.
@@ -207,13 +199,11 @@ fact on a few records in the every-change suite, as
 A change to the accounting can move a figure the demonstration prints, and the release test `tests/test_year_reading_demonstration.py` then fails until the stored file `tests/data/demonstration_figures_before.json` matches. The stored file is the before.
 
 1. Run `make figures-moved` once, after your change. In a few minutes it lists every value where the figures the test just wrote (`figures-now.json`) differ from the stored file, or from it at `BASE=<commit>`. `figures-now.json` in the working folder now holds the new figures.
-2. You made the change, so you say whether the move is intended. Any other move is a fault to find, not a file to rewrite.
+2. You made the change, so you say whether the move is intended. Any move you did not intend is a fault to find in the code; do not rewrite the stored file to match it.
 3. If the move is intended, rewrite the stored file with `cp figures-now.json tests/data/demonstration_figures_before.json` in a commit that says which figures moved.
 4. Then add, in a new commit, the missing `Test-Change:` lines that the pre-push hook prints.
 
-`make test-droppable` boots a Django process per optional module with that
-module left out of `OPENH2O_MODULES` and asserts the kept pages still render,
-the dropped routes 404 and the sidebar carries no dead links. It is part of
+`make test-droppable` boots a Django process per optional module with that module left out of `OPENH2O_MODULES` and asserts that the kept pages still render, the dropped routes return 404 and the sidebar does not carry any dead links. It is part of
 `make test` too. See
 [tests/droppability/README.md](tests/droppability/README.md).
 
@@ -226,10 +216,7 @@ leave the database as it found it. Three rules follow from that. A
 test id may not be random: workers must collect the same ids, so no `uuid4()` in
 `parametrize`. A `transaction=True` test must also set `serialized_rollback=True`:
 its closing flush empties the rows data migrations seed, and `conftest.py` can
-only put them back from that snapshot. A fixture that commits rows outside a
-test's transaction (through `django_db_blocker`) must delete every row it
-committed, not only the one it cares about, as `tests/test_merced_drinking_seed.py`
-does.
+only put them back from that snapshot. A fixture that commits rows outside a test's transaction (through `django_db_blocker`) must delete every row it committed, including the ones the test does not use, as `tests/test_merced_drinking_seed.py` does.
 
 Tests are pinned to `config.settings.local` via `--ds` because the production
 settings refuse to boot without a strong DB password and a real ALLOWED_HOSTS.
@@ -237,7 +224,7 @@ Add tests alongside any new model, view, or data adapter.
 
 ## Module composition rule
 
-An agency runs the water domains it has and leaves the rest out. Two rules keep
+Each site runs the water domains its organization has and leaves the rest out. Two rules keep
 that promise true, and `tests/test_composition_rule.py` fails the build on
 either violation:
 
@@ -256,8 +243,7 @@ turning it around would cost. The tripwire fails on an eleventh, and equally on 
 record that no longer matches real code. It derives the graph from Django's live
 app registry, never from grep.
 
-**Every water domain is optional, and is left out in one of two ways.** `recharge` and `surface` are truly
-removable: their apps leave `INSTALLED_APPS` and their tables go. `wells` and
+Every water domain can be switched off, and is left out in one of two ways. `recharge` and `surface` are truly removable: their apps leave `INSTALLED_APPS` and their tables go. `wells` and
 `datasync`, `parcels` and `accounting` are
 `schema_resident=True`: switched off, they keep their apps and their empty
 tables, because schema-exception records point into them and would otherwise
@@ -276,11 +262,7 @@ so `manage.py check` staying clean proves nothing. What breaks is what the
 operator can see (routes, nav links, seed commands, counts and prose) and
 `make test-droppable` is the only thing that looks.
 
-**Know what even that cannot see: it renders against an empty database.**
-A pass proves a reduced deployment works for a brand-new agency
-with no data; it says nothing about an agency that has been *using* the platform
-and then switches a module off. If you touch a view that reads rows from an
-optional module, test it with rows present.
+`make test-droppable` renders the kept pages against an empty database and against a small seeded fixture of one row per surviving domain (`seed_droppable_fixture()` in `tests/droppability/fixture.py`). It does not use a site's real records, so a pass cannot show what happens when a site that has been *using* the platform switches a module off. If you touch a view that reads rows from an optional module, test it with realistic rows present.
 
 ## Key Constraints
 
@@ -289,5 +271,7 @@ optional module, test it with rows present.
 - **Caddy, not nginx.** Auto-HTTPS.
 - **AUTH_USER_MODEL = 'core.User'** is set from day one. Never change this after migrations run.
 - **PostGIS from day one.** All geographic models use spatial fields.
-- **Single-tenant.** Each OpenH2O site keeps the water records of one organization: a district, an agency, a farm or a ditch company. Multi-tenancy is out of scope by design.
+- **Single-tenant.** Each OpenH2O site keeps the water records of one organization: water districts, water agencies, farms and ditch companies each keep theirs on a site of their own. Serving several organizations from one site is outside the project's scope.
+
+ARCHITECTURE.md, the architecture notes
 - **License: AGPL-3.0-or-later.** If you modify and host it, you must offer users the source (see NOTICE).

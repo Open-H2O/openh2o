@@ -72,14 +72,12 @@ unset runs every one except `reporting`). `config/settings/base.py` reads it, an
 module's routes are never registered, so they return 404. An unknown name, a missing required
 module or an unmet dependency stops the site at startup with `ImproperlyConfigured`.
 
-A module that every site has should hold no database reference (foreign key, one-to-one,
-many-to-many or migration dependency) into an optional one, and every dependency between modules
-should be declared in the module's `requires` tuple. `tests/test_composition_rule.py` reads every
+A module that every site has should not hold a database reference (foreign key, one-to-one, many-to-many or migration dependency) into an optional one, and every dependency between modules should be declared in the module's `requires` tuple. `tests/test_composition_rule.py` reads every
 reference between modules (field references from Django's app registry, migration dependencies
 from the migration files) and fails on one that is neither declared
 nor recorded as an exception, and on an exception record that no longer matches the code. The
 exceptions are the ten records in `SCHEMA_EXCEPTIONS` in `core/modules.py`, each with its reason.
-`tests/test_modules.py` checks that the always-present modules require no optional one.
+`tests/test_modules.py` checks that the always-present modules do not require an optional one.
 
 Because of those references, `parcels`, `accounting`, `wells` and `datasync` are
 `schema_resident`: switched off, they stay installed with their tables empty and show nothing.
@@ -110,11 +108,7 @@ records into a month's ledger.
   (`run_queue`) takes a database lock so one calculation runs at a time. A screen starts
   `run_accounting --request <pk>` as its own process (`start_calculation`), so the request returns
   at once.
-- **One month.** `engine_run.run_month` runs in one transaction. It runs the per-field
-  calculation; with the `surface` module on, it then divides each point of diversion's water among the fields it
-  serves (`surface/services.py`; a field marked fallow that month gets no share of water divided by shares), stores what is left after canal losses at a point that serves no
-  field as `CanalMonthLoss.unserved_af`, credited to no one, and runs the per-field calculation again
-  with the divided water. A diversion record counts in its month whatever day it is dated.
+- **One month.** `engine_run.run_month` runs in one transaction. It runs the per-field calculation; with the `surface` module on, it then divides each point of diversion's water among the fields it serves (`surface/services.py`; a field marked fallow that month receives nothing when water is divided by shares), stores what is left after canal losses at a point that does not serve any field as `CanalMonthLoss.unserved_af`, which is not credited to anyone, and runs the per-field calculation again with the divided water. A diversion record counts in its month whatever day it is dated.
 - **One field.** `accounting/management/commands/run_calculations.py` runs the methodology chain
   for each field through `accounting/calculation.py` (`evaluate_chain`). The steps are functions
   registered in `accounting/steps.py` (`STEP_REGISTRY`): gross crop water use (0 in a month the field
@@ -168,7 +162,7 @@ records into a month's ledger.
   otherwise is shared by need with any field that would pass its cap held at it and the rest
   re-shared, repeated until none passes (`allocate_by_demand`). In a month when no such field has a need, crop need divides by the shares rule. After rounding, the difference
   goes to the field with the most room below its cap, ties to the key that sorts first as
-  text, spilling to the next when one field cannot take it all. A remainder of 0 writes no rows.
+  text, spilling to the next when one field cannot take it all. A remainder of 0 does not write any rows.
 - **Where a divided row sits.** A divided row, like an undivided one, carries the diversion
   record's own date and its reporting period.
 
@@ -185,9 +179,7 @@ as `migrate`), and `change_note()` adds a reason. The Change history page (`/cha
 
 ### The event tables
 
-**Nothing is pruned, and the event tables are append-only.** `track_changes` passes `append_only=True`
-to `pghistory.track`, which puts a pgtrigger `Protect` trigger named `append_only` on every event
-table. It refuses every `UPDATE` and `DELETE` that runs with the trigger in force, whether from a form,
+The event tables are append-only, and their rows are never pruned. `track_changes` passes `append_only=True` to `pghistory.track`, which puts a pgtrigger `Protect` trigger named `append_only` on every event table. It refuses every `UPDATE` and `DELETE` that runs with the trigger in force, whether from a form,
 the shell, `/admin/` or raw SQL. Code that names the trigger in `pgtrigger.ignore`, a SQL session
 that sets `pgtrigger.ignore`, or the owner of the tables can still get past it. Inserts are
 untouched, so recording is unchanged. A new tracked model is locked once its migration is made and
@@ -210,7 +202,7 @@ context row's delete runs inside `pgtrigger.ignore(CONTEXT_LOCK_URI)`.
 
 ### Voided records
 
-**A wrong record is voided, never deleted.** `core/corrections.py` holds the rule. The eleven kinds of
+A wrong record is voided and kept, never deleted. `core/corrections.py` holds the rule. The eleven kinds of
 record a person enters that a figure or a list reads (meter readings, water levels, ledger entries,
 fallow periods, use areas, diversion records, recharge events and measurements, lab results,
 production records, typed station readings) inherit the abstract `CorrectableRecord`: `voided_at`,
@@ -234,10 +226,7 @@ menu at the end of a row) requests the recalculation.
 
 ### Corrected records
 
-**A wrong figure is corrected with a new record, never overwritten.** `correct()` in the same module copies
-the old row, applies the changed fields the kind's `correct_fields` allows, sets `replaces` and
-`change_reason` on the new row, and writes only `replaced_at` on the old one, which stays on its page struck
-with one line naming what replaced it. `replaced_at` is a column on the old row because two kinds keep one
+A wrong figure is corrected by a new record, and the old record is kept, never overwritten. `correct()` in the same module copies the old row, applies the changed fields the kind's `correct_fields` allows, sets `replaces` and `change_reason` on the new row, and writes only `replaced_at` on the old one, which stays on its page struck with one line naming what replaced it. `replaced_at` is a column on the old row because two kinds keep one
 current row per key with a partial unique index (diversion records per point, month and type; production
 records per key), and an index reads only its own row. Only the newest row of a chain can be corrected or
 voided. A use area is not corrected this way: its number is unique and every ledger row, link and
@@ -307,9 +296,7 @@ by the same rule the lock reads, read through the default managers so voided and
 Change history of those rows with each entry's context. A row is a JSON array of its columns in the stored order (keys sorted inside a JSON column, Decimal as normalized
 text, float as `repr`, dates in ISO), rows in key order; a column type the module does not know raises. `run_stored_finalize` (`accounting/finalize.py`) writes the statement and then computes and saves the year's code. It saves both in one transaction under one change note, holding the lock on the period row throughout. A demonstration load calls `forget_events` once. It calls it after its last step and before `finalize_year`. The year's Change history then holds only the history entries `finalize_year` wrote. Check for changes reads that history and finds the year unchanged right after a load. `ReportingPeriod` keeps the digest, when it was
 issued and, in `fingerprint_parts`, each part's digest and row count and the columns read per table. Reopening keeps them;
-finalizing again takes a new one and keeps the first. A correction or void does not retake it. Check for changes
-(`accounting/fingerprints.py`) recomputes over exactly the stored tables and columns and changes no record, so a viewer may
-press it. A column or table a later version adds is ignored by an older code; a stored one that no longer exists is
+finalizing again takes a new one and keeps the first. A correction or void does not retake it. Check for changes (`accounting/fingerprints.py`) recomputes over exactly the stored tables and columns and does not change any record, so a viewer may press it. A column or table a later version adds is ignored by an older code; a stored one that no longer exists is
 answered as a part OpenH2O can no longer read, never as a change.
 
 "No changes found" says what the code covers is the same as when it was issued. It does not say the records were right. Everything outside the parts is left out, so ordinary work does not read as a changed record:
@@ -338,7 +325,7 @@ Check for changes prints a count of the corrections recorded since and, after "L
 
 A row's first Change history event after the moment decides it: a `before_update` or `delete` carries the row as it was, an `insert` means it did not exist yet, and a row with no later event is the live row. `created_at`, on the seven of the thirteen tables that have one, must be at or before the moment either way. Read-only refuses a write to a table outside the set; a write to one of the temporary copies is thrown away by the rollback.
 
-`core/as_of_views.py` `reads_as_of` wraps the Ledger, account, use area and ledger export views: it renders inside the block so no lazy query escapes it, makes `user_can_write` False, and builds the line (the export has none; its first row carries the date, and the import refuses such a file, because its rows are compared with today's and a row since corrected would come back as a new entry). `Reading.changed_count` compares the rows as they were with the rows now by what a person calls the same record (a ledger row by use area, date, source and water type; a calculation by use area and month), on current rows (a ledger row's amount and description, and every column of a calculation but its id, creation time and breakdown). The count compares rows, not history events. A record changed and then changed back also leaves events. These events change no figure. It is scoped to the page's use areas and water year, and a page adds the other tables that move a figure it prints: an account its links, credits and its zones' allocations, a use area its own row and fallow periods. Generated reports are not read this way: a report is already kept as a file. The time to fill the temporary tables grows with the history on file, and it grows for a recent date too.
+`core/as_of_views.py` `reads_as_of` wraps the Ledger, account, use area and ledger export views: it renders inside the block so no lazy query escapes it, makes `user_can_write` False, and builds the line (the export has none; its first row carries the date, and the import refuses such a file, because its rows are compared with today's and a row since corrected would come back as a new entry). `Reading.changed_count` compares the rows as they were with the rows now by what a person calls the same record (a ledger row by use area, date, source and water type; a calculation by use area and month), on current rows (a ledger row's amount and description, and every column of a calculation but its id, creation time and breakdown). The count compares rows, not history events. A record changed and then changed back also leaves events. These events do not change any figure. It is scoped to the page's use areas and water year, and a page adds the other tables that move a figure it prints: an account its links, credits and its zones' allocations, a use area its own row and fallow periods. Generated reports are not read this way: a report is already kept as a file. The time to fill the temporary tables grows with the history on file, and it grows for a recent date too.
 
 ### Labels in Change history
 
@@ -370,8 +357,7 @@ same value is not a revision. Every reader of published readings goes through `c
 the guard in `tests/test_current_records_01.py` enforces. The chart and the Current readings card
 draw the current value, the Readings card strikes the first value under it, and the list at
 `/datasync/stations/<id>/revised/` shows each earlier value, the date OpenH2O received the new one and,
-where the source dates its values (USGS), the date it puts on the new one. No calculation reads these rows, so a revision moves no water
-figure. The table has no change history and no Void or Correct control: a source's reading is not a
+where the source dates its values (USGS), the date it puts on the new one. No calculation reads these rows, so a revision does not move any water figure. The table has no change history and no Void or Correct control: a source's reading is not a
 person's record, and the replaced row is the history.
 
 USGS dates every value, and a USGS sync with no `--start` and no `--end` asks for what USGS changed
@@ -416,9 +402,7 @@ The suite is pytest with pytest-django and factory_boy, in `tests/` (`tests/fact
 - **Before a commit or pull request:** `make test` and `ruff check .` both pass. On every push to
   `main` and every pull request, `.github/workflows/tests.yml` runs `ruff check .` (ruff pinned to
   0.16.10) and the pytest suite without the tests marked `network` or `release`;
-  `.github/workflows/clean-install.yml` checks that no migration is missing, that a fresh install
-  migrates and seeds with no demonstration content, and that the Merced seed sequence (`seed_merced`, one
-  step of `load_demonstration`) names no real organization.
+  `.github/workflows/clean-install.yml` checks that no migration is missing, that a fresh install migrates and seeds without any demonstration content, and that the Merced seed sequence (`seed_merced`, one step of `load_demonstration`) does not name any real organization.
 - **Before a release:** `.github/workflows/deploy-checks.yml` runs the candidate's tests marked
   `release`. `deploy.sh` waits for it, and it also runs every Monday.
 - **The image has no source mount, unless the development file is in use.** The `web` image copies the
@@ -431,11 +415,13 @@ The suite is pytest with pytest-django and factory_boy, in `tests/` (`tests/fact
   the files the image is built from, tracked or not yet tracked, of nine types (Python, templates and
   data files), so it cannot see an edited JavaScript, CSS or Markdown file.
 
-Some tests check the code and the documents themselves rather than running the site:
+Some tests read the code and the documents themselves, without running the site:
 
 - `tests/test_composition_rule.py` and `tests/test_modules.py`: the module rules above.
 - `tests/test_template_hygiene.py`: the mechanical parts of `DESIGN.md`.
-- `tests/test_domain_vocabulary.py`: screens explain the software, not the water. It counts the
+- `tests/test_domain_vocabulary.py`: screens explain the software and do not explain water terms.
+
+scripts/README.md, the guide to the project's scripts It counts the
   on-screen sentences that match its pattern for defining a water term and fails when a screen's
   count rises above the one recorded for it.
 - `tests/test_writing_shapes.py` and `tests/test_screen_text_shapes.py`: counts of sentence shapes

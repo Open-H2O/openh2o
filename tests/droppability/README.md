@@ -4,24 +4,18 @@ Run it: `make test-droppable`
 
 ## What this proves
 
-`OPENH2O_MODULES` promises that a deployment can leave a module out. This harness
-is what makes that a tested promise rather than a claim in a docstring. For every
-module in `OPTIONAL_MODULE_NAMES` — and once more with all of them gone at the
-same time — it boots a Django process that never had the module and asserts:
+`OPENH2O_MODULES` promises that a deployment can leave a module out. This harness tests that promise. For every module in `OPTIONAL_MODULE_NAMES`, and once more with all of them gone at the same time, it boots a Django process that never had the module and asserts:
 
 **For every dropped module, whichever class it is in:**
 
-- its nav `url_name`s raise `NoReverseMatch` and its URL prefix returns **404**,
-  not a 500 and not a redirect to login (a dropped module is *absent*, not
-  *protected*);
+- its nav `url_name`s raise `NoReverseMatch` and its URL prefix returns **404**; a 500 or a redirect to login fails, because a dropped module is *absent* and not *protected*;
 - the rendered sidebar carries no `href` into the dropped module's prefix;
-- every page a deployment *keeps* still renders 200 — in three database states:
+- every page a deployment *keeps* still renders 200 in three database states:
   pristine, configured-but-empty, and populated;
-- a detail page renders too (`/surface/diversion/<pk>/`), because detail panes
-  reach into other modules in ways no list page does;
-- **nothing a person can click their way to returns 5xx** — the crawl below
+- a detail page renders too (`/surface/diversion/<pk>/`), because detail panes reach into other modules in ways list pages do not;
+- **nothing a person can click their way to returns 5xx**: the crawl below
   follows every in-app link out of every kept page, and asserts `status < 500`
-  on all of it (Plan 90-02);
+  on all of it;
 - **the sidebar and the Settings page render.** The sidebar has one shape (the
   Operations/Admin switch is gone), so the crawl runs once. The settings
   entries (Methodology, Delivery Settings, Users, Site Health, Setup Wizard)
@@ -33,19 +27,15 @@ same time — it boots a Django process that never had the module and asserts:
   "Water accounting" heading, and Zones sits in the unlabelled top block with
   Home and Map. With water accounting kept, the group starts closed on Home.
 
-The 5xx bar is deliberately narrow. A **404 stays legal**: a dropped module's
-route is supposed to 404 and a permission wall is supposed to 403, and both are
-proven elsewhere in this file's assertions. Zero 5xx is the one bar no
-deliberately-kept feature can conflict with, which is why widening it would be a
-regression rather than an improvement.
+The crawl's bar is only that no page returns a 5xx. A **404 passes**: a dropped module's route should return 404 and a permission wall should return 403, and other assertions in this file check each of them. No kept feature can correctly return a 5xx, so this bar never conflicts with one; a wider bar would fail on pages that are correct.
 
 ## Two assertion sets, chosen by the registry
 
 Everything above is the half of the promise that is identical for every dropped
 module: **what the operator can see is gone**. What happens to the *schema*
 depends on which class the module is in, so the harness carries two sets and
-picks per module from `spec.schema_resident` — declared by the owner, never
-derived, the same discipline as the page table below.
+picks per module from `spec.schema_resident` (declared by the owner, never
+derived, like the page table below).
 
 | | Truly removed (`schema_resident=False`) | Schema-resident (`schema_resident=True`) |
 |---|---|---|
@@ -54,20 +44,13 @@ derived, the same discipline as the page table below.
 | Seed commands | not run | not run |
 | Routes / nav / pages | gone | gone |
 
-Schema-residency is how a module gets switched off without breaking the
-relationships that point *into* it — the eight recorded in
-`core/modules.py::SCHEMA_EXCEPTIONS`. Its tables have to keep existing or those
-references dangle and `migrate` dies building the migration graph.
+Schema-residency is how a module gets switched off without breaking the references that point *into* it: the ten recorded in `core/modules.py::SCHEMA_EXCEPTIONS`. Its tables have to keep existing or the references dangle and `migrate` dies building the migration graph.
 
-**The second set is dormant today.** No module is both optional and
-schema-resident, so it collects zero cases — and rather than reporting that as
-silent success, `test_schema_resident_coverage_is_declared` skips with a message
-saying so. Phase 88 is its first real user, when `wells` and `datasync` are
-demoted model-only.
+Four optional modules are schema-resident today: `parcels`, `wells`, `accounting` and `datasync`. When a run drops any of the four, the second set collects its cases. When a run keeps all four, `test_schema_resident_coverage_is_declared` skips with a message saying so, so that an empty set is reported and does not pass silently.
 
 ## Cases are dependency-closure-aware
 
-A case does not drop one module; it drops that module's **requires-closure** —
+A case does not drop one module; it drops that module's **requires-closure**:
 the module plus every *optional* module that transitively requires it. Dropping
 X while something that needs X stays enabled is not a droppability test at all:
 the child would die in `validate_module_names` before rendering a page, and the
@@ -75,125 +58,72 @@ harness would be testing the validator while looking like a gate.
 `test_case_is_the_exact_requires_closure_and_validates` pins exactly that, per
 case.
 
-Today every closure is a single module, so the generated cases are identical to
-the pre-closure ones. **Phase 87 is what changes it**: `recharge` declares
-`requires=(..., "surface")`, so the day `surface` becomes optional, dropping it
-validly takes `recharge` with it — and the harness generates that configuration
-with no edit to any test file. `drop_closure()` carries a visited set because
-`requires` may contain cycles (`measurements` and `standards` genuinely
-reference each other).
+Some closures hold more than one module. `recharge` requires `surface`, so dropping `surface` also drops `recharge`. `parcels` and `accounting` require each other, so dropping either drops both, and with them the five optional modules that require one of them (`wells`, `datasync`, `surface`, `recharge`, `reporting`). The harness generates every such configuration without an edit to any test file. `drop_closure()` carries a visited set because `requires` may contain cycles: `parcels` and `accounting` form one, and the required modules `measurements` and `standards` form another. Every other optional module closes over itself alone.
 
 ## The page list is owner-declared
 
 `checks.py` does not carry a flat list of pages. It carries `_PAGES`, where every
 path is paired with the module that **owns** it, and `KEPT_PAGES` is that table
-filtered down to the modules the current process actually booted with:
+filtered down to the modules the current process booted with:
 
     _PAGES = (
-        ("/",          None),        # no module owns it — must render always
+        ("/",          None),        # no module owns it; it must always render
         ("/map/",      "geography"),
         ("/recharge/", "recharge"),
         ...
     )
 
 That filter is what lets a module join the gate by flag alone. Before it existed,
-`/recharge/` was demanded unconditionally — so the moment `recharge` became
+`/recharge/` was demanded unconditionally, so the moment `recharge` became
 optional, the harness would have insisted a dropped module's own page return 200.
 
-The owner is **declared, not derived from `url_prefix`**. Prefix matching happens
-to work today (every prefix in `core/modules.py` is unique), but it holds by luck
-rather than by construction — it breaks silently the day two modules share a
-prefix or a module serves a page outside its own. One declared line per page
+The owner is **declared, not derived from `url_prefix`**. Prefix matching would work today only because every prefix in `core/modules.py` is unique; it would break silently the day two modules shared a prefix or a module served a page outside its own. One declared line per page
 cannot mis-attribute.
 
-**To add a page: append a row.** Never edit the test logic below the table.
+To add a page, append a row. Never edit the test logic below the table.
 
 ## Three database states, and the vocabulary gate wants the empty one
 
-Until Plan 90-01 this harness rendered every page against an **empty** database.
-That is not a detail. 89-03 pointed a reduced module set at a copy of the real
-demo database and found **eight live HTTP 500s** three phases of green gates had
-missed: a CalWATRS `ReportSubmission` row outlives the `surface` module, and
-`reporting/views.py` branches on the report *type* rather than on whether the
-module is there. No row, no crash, no finding (ISS-091).
+The harness renders pages against a database with rows as well as an empty one, because some code runs only when a row exists. A run against a copy of the demonstration database with some modules dropped once found **eight HTTP 500s** that every check against an empty database had missed: a CalWATRS `ReportSubmission` row outlived the `surface` module, and `reporting/views.py` chose its branch by the report's *type*, without checking whether the module was there. Without the row, the code did not crash and the checks did not find the fault.
 
-So the harness now runs on **two fixtures, deliberately**, and which one an
-assertion gets is a decision rather than an accident:
+So the harness runs on **two fixtures**, and the table below gives each kind of assertion its fixture and the reason:
 
 | Assertion family | Fixture | Why that one |
 |---|---|---|
-| Route / 404 / nav-link / render (`test_kept_page_renders_on_a_populated_instance`, the list- and detail-page cases) | **seeded** — `seed_droppable_fixture()` | A code path that only runs when a row exists is the path nothing had ever executed. |
-| The pristine and configured-but-empty render cases | **empty** | Their subject *is* the empty state — the two branches of `_empty_onboarding.html`. Seeding them deletes the case rather than strengthening it. |
-| Vocabulary (`test_kept_pages_never_name_a_dropped_module`, its anonymous twin, and the hidden-explainer gate) | **empty** | Reads page prose. On a populated database it would fire on text that is CORRECT — see below. |
+| Route / 404 / nav-link / render (`test_kept_page_renders_on_a_populated_instance`, the list- and detail-page cases) | **seeded** (`seed_droppable_fixture()`) | A code path that only runs when a row exists is the path nothing had ever executed. |
+| The pristine and configured-but-empty render cases | **empty** | These cases test the empty state itself: the two branches of `_empty_onboarding.html`. Seeding rows would remove the state they test. |
+| Vocabulary (`test_kept_pages_never_name_a_dropped_module`, its anonymous twin, and the hidden-explainer gate) | **empty** | Reads page prose. On a populated database it would fire on text that is correct (see below). |
 
-**The vocabulary gate runs empty on purpose, and the reasons are recorded in
-code.** `checks.py::_DATA_DEPENDENT_TEXT_OUT_OF_SCOPE` carries two pages where a
-populated pass would fail on true sentences: `/drinking/`'s "Well" column header,
-which the design deliberately keeps with `wells` demoted, and `/health/`'s "Not
-applicable — needs the 'parcels' module", whose entire job is to name the absent
-module. A gate that cried wolf there would get weakened, and a weakened
-`_FORBIDDEN_VOCABULARY` is the failure that file's own comment warns about.
-`test_the_fixture_axis_is_what_we_think` fails if seeding ever leaks into the
-vocabulary tier, so the split cannot quietly collapse into one.
+The vocabulary gate reads the empty database, and `checks.py::_DATA_DEPENDENT_TEXT_OUT_OF_SCOPE` records why: two pages where a populated database would make it fail on true sentences. On `/drinking/`, the facility table keeps its "Well" column header when `wells` is switched off and shows the well's name as plain text. On `/health/`, a skipped check reads "This site has turned off OpenH2O's use areas, so this check does not apply.", a message whose purpose is to name the missing module. A gate that failed on the two pages' sentences would get weakened, and a weakened `_FORBIDDEN_VOCABULARY` is the failure the comment in its own file warns about. `test_the_fixture_axis_is_what_we_think` fails if seeding ever reaches the vocabulary checks, so the two fixtures stay apart.
 
-`tests/droppability/fixture.py` seeds **one row per surviving domain** — a
-`Boundary` so `needs_setup` is False, one row behind each kept list page, and one
-CalWATRS submission when `reporting` and `accounting` both survive. It asks
-`core.modules.is_enabled` per block rather than carrying a module list, makes
-**zero network calls**, and uses fixed dates and explicit identifiers so two runs
-produce the same rows. It runs 12 times per `make test-droppable`; that is why it
-is a small purpose-built fixture and not the demo data.
+`tests/droppability/fixture.py` seeds **one row per surviving domain**: a `Boundary` so that `needs_setup` is False, one row behind each kept list page, and one CalWATRS submission when `reporting` and `accounting` both survive. It asks `core.modules.is_enabled` for each block, without a module list of its own, makes **zero network calls**, and uses fixed dates and explicit identifiers so that two runs produce the same rows. It runs once for every test that uses `seeded_client`, inside that test's rolled-back transaction, which is why it is a small fixture built for the harness and does not load the demonstration data.
 
-**The real demo database is a second, separate tier** — Plan 90-03's staging
-gate. `seed_merced` reaches external APIs, so a gate built on it would depend on
-the network. Reading a green run here: it proves a reduced deployment survives
-*a* row in every domain, not that it survives *Merced's* rows.
+A copy of the real demonstration database is checked separately: `scripts/render_crawl.py` runs this crawl against a restored copy of it. `seed_merced` reaches outside services, so a check built on it inside this harness would depend on the network. A green run here proves that a reduced deployment survives *a* row in every domain; it does not prove that it survives *Merced's* rows.
 
 ## It follows the links now, not just the declared pages
 
-`_PAGES` is a list of front doors. Until Plan 90-02 the harness opened those
-doors and inspected the sidebar's `href`s for dead links — but it never *walked
-through* one. That is the reach half of ISS-091, and it is not academic: the two
-views that crashed on staging sit **two hops** past a declared page
-(`/reporting/reports/` → `report_detail` → `calwatrs_worksheet` /
-`report_prefill`). No one-hop check could ever have reached them.
+`_PAGES` is a list of front doors. Before the crawl was added, the harness opened each door and checked the sidebar's `href`s for dead links, but it never followed a link. The two views that once crashed sat **two links** past a declared page (`/reporting/reports/` → `report_detail` → `calwatrs_worksheet` / `report_prefill`), where no check that stops one link away could reach them.
 
-`tests/droppability/crawl.py` walks the app the way a person clicking through it
-does. From every `KEPT_PAGES` seed it follows each in-app `<a href>`, then every
-link on those pages, to **frontier exhaustion** — a `seen` set and a queue, not a
-depth limit, because "depth 2" would stop being right the day a view moves one
-link further out.
+`tests/droppability/crawl.py` walks the app the way a person clicking through it does. From every `KEPT_PAGES` seed it follows each in-app `<a href>`, then every link on the pages it reaches, until every link it has found has been visited (**frontier exhaustion**: a `seen` set and a queue). It does not limit the depth, because any fixed depth would miss a view the day it moved one link further out.
 
 Measured on a full 16-module deployment with the 90-01 fixture (2026-07-22): 33
 seeds reach **59 paths**, all 200, in about 0.6 s. Two consecutive runs visit the
-same set — the queue drains in sorted order precisely so that stays true.
+same set; the queue drains in sorted order precisely so that stays true.
 
-**What it deliberately does not open**, each row carrying its reason in
+**What it does not open**, each row carrying its reason in
 `crawl.py`'s `SKIPPED_*` tables:
 
 | Skipped | Why |
 |---|---|
-| `/admin/` | Django's own admin renders from `ModelAdmin`, not these templates — and its delete confirmations sit one form-post from the fixture the rest of the crawl is reading. |
+| `/admin/` | Django's own admin renders from `ModelAdmin`, not these templates, and its delete confirmations sit one form-post from the fixture the rest of the crawl is reading. |
 | `/accounts/logout/` | Ends the crawl's own session. Every later page becomes a redirect to the login wall, and the run still finishes green having proved nothing. |
-| `*/export/`, `*/download/`, `*/template/` | Stream bytes rather than render a template, so they answer nothing about whether a page renders. |
+| `*/export/`, `*/download/`, `*/template/` | These stream a file's bytes and do not render a template, so they cannot show whether a page renders. |
 
-**Two stated limits.** The crawl is GET-only — it never issues a POST, so a form
-is proven to render and not to submit. And it dedupes by path, so query strings
-collapse: `/accounting/ledger/?period=3` and `/accounting/ledger/` are one visit.
-One view in this codebase genuinely branches on its query
-(`reporting.views.report_generate` reads `?type=`), so that branch is crawled in
-one of its two shapes. Widening to capped query variants is a real option; it was
-not taken because the bar this feeds is zero 5xx and the collapsed shape reaches
-every view.
+**Two stated limits:** the crawl sends only GET requests and never a POST, so it proves that a form renders and does not prove that it submits. It also counts each path once, so query strings collapse: `/accounting/ledger/?period=3` and `/accounting/ledger/` are one visit. One view in this codebase branches on its query (`reporting.views.report_generate` reads `?type=`), so the crawl covers `report_generate` in one of its two shapes. Crawling a capped number of query variants is possible; it was not done because the bar this check serves is zero 5xx and the collapsed paths reach every view.
 
-**The bound is printed, never silent.** `crawl()` takes `max_pages` (default 400)
-and returns the unvisited remainder alongside the visited set — and prints it. A
-crawl that stopped early must never read like a crawl that finished; that is the
-same failure shape as the empty database this phase exists to fix.
+`crawl()` takes `max_pages` (default 400) and returns the unvisited remainder with the visited set, and prints it, so that a crawl that stopped early can never read like a crawl that finished.
 
-`crawl()` **returns rather than asserts**, so the assertion can live in
-`checks.py` and the function stays reusable — Plan 90-03 points it at a copy of
-the real demo database, where the bar is the same and the fixture is not.
+`crawl()` **returns its result and does not assert**, so the assertion lives in `checks.py` and the function can be reused: `scripts/render_crawl.py` calls it against a restored copy of the demonstration database, where the bar is the same and the fixture is not.
 
 ## Why it spawns a subprocess
 
@@ -201,7 +131,7 @@ the real demo database, where the bar is the same and the fixture is not.
 composes `INSTALLED_APPS`. Django populates its app registry exactly once, at
 startup, and builds the URLconf from whatever was installed then. By the time a
 test body runs, the apps are loaded, the routes are registered and the tables
-exist — `override_settings(INSTALLED_APPS=...)` changes a value nothing reads
+exist, so `override_settings(INSTALLED_APPS=...)` changes a value nothing reads
 again.
 
 So the only honest way to prove a module can be dropped is to boot a process that
@@ -212,28 +142,24 @@ green and stop proving anything.
 
 | File | Role | Collected by `pytest tests/`? |
 |---|---|---|
-| `tests/test_droppability_acceptance.py` | The spawner. One case per optional module, plus all-dropped. | **Yes** — it matches `test_*.py`, so `make test` carries it. |
-| `tests/droppability/checks.py` | The body of the proof. Runs *inside* the reduced process. | **No** — `checks.py` matches none of `pyproject.toml`'s `python_files` patterns. |
+| `tests/test_droppability_acceptance.py` | The spawner. One case per optional module, plus all-dropped. | **Yes**: it matches `test_*.py`, so `make test` carries it. |
+| `tests/droppability/checks.py` | The body of the proof. Runs *inside* the reduced process. | **No**: `checks.py` does not match any of `pyproject.toml`'s `python_files` patterns. |
 
-That asymmetry is deliberate. Run with every module enabled, `checks.py` has
+This difference has a reason. Run with every module enabled, `checks.py` has
 nothing to assert; if the default suite collected it, it would be a permanently
 green no-op that looks like coverage. A guard test inside it fails loudly if the
 dropped set turns out to be empty.
 
 ## Adding a module to the gate (Phases 87-89)
 
-To bring a newly decoupled module under this harness, flip `required=False` in
-`core/modules.py` — and, if it is being demoted rather than removed,
-`schema_resident=True` alongside it. The harness reads `OPTIONAL_MODULE_NAMES`
+To bring a newly decoupled module under this harness, set `required=False` in `core/modules.py`, and also `schema_resident=True` if the module keeps its tables when it is switched off. The harness reads `OPTIONAL_MODULE_NAMES`
 and `spec.schema_resident` and picks the module up with no edit to any assertion
 here. If it owns a page the gate does not yet cover, append one row to `_PAGES`
 with the module as its owner. That is the whole extension point.
 
-**Two registry pins have to move with the flag, not one.**
-`tests/test_modules.py::TestDroppabilityPromise` and
-`tests/test_module_template_guards.py::test_optional_module_names_is_what_we_think`
-both hold the droppable set. Phase 82 updated only the first and the second went
-red on the flip.
+Two tests hold the droppable set, and both must change with the flag: `tests/test_modules.py::TestDroppabilityPromise` and `tests/test_module_template_guards.py::test_optional_module_names_is_what_we_think`. Changing only one makes the other fail.
+
+tests/fixtures/real_map_files/README.md, the note on the real map files used as test fixtures
 
 Two things to carry with you when you do:
 

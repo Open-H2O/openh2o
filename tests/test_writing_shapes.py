@@ -128,6 +128,9 @@ _MODULE_RECORD = (
 #: fails, and an entry whose line is gone or no longer carries its shape fails
 #: too, the way an unused CALIFORNIA_NAMES entry does.
 EXCEPTIONS: tuple = (
+    # The rule that names a shape quotes it as its example.
+    ("DESIGN.md", "A filler word:** actually, genuinely, really, simply", ("filler",),
+     "copy rule 15 lists the four filler words as the shape it forbids."),
     # A line that names a real thing, not the reader (150.1-03 plan).
     ("templates/about.html", "A groundwater agency, an irrigation district or a grower",
      ("district reader",), "a list of the kinds of organization that use OpenH2O."),
@@ -740,7 +743,7 @@ def test_a_map_scripts_screen_words_are_read_and_its_comments_are_not():
 def test_unread_lists_a_public_file_no_surface_reads(tmp_path):
     """``--unread`` names every tracked text file that no surface reads and no not-read list names."""
     files = {
-        "DESIGN.md": "A rule.\n",
+        "HANDBOOK.md": "A rule.\n",
         "docs/new-guide.md": "A guide.\n",
         "error-pages/503.html": "<p>Down.</p>\n",
         "Makefile": "help: ## Show the targets\n",
@@ -748,7 +751,7 @@ def test_unread_lists_a_public_file_no_surface_reads(tmp_path):
         "app/tests/test_x.py": "x = 1\n",
         "tests/test_y.py": "x = 1\n",
         "tests/golden/page.html": "<p>x</p>\n",
-        "tests/droppability/README.md": "Notes.\n",
+        "tests/harness/README.md": "Notes.\n",
         "tests/fixtures/maps/README.md": "Notes.\n",
         "app/fixtures/page.html": "<p>An outside page.</p>\n",
         "static/css/app.css": "/* x */\n",
@@ -763,8 +766,8 @@ def test_unread_lists_a_public_file_no_surface_reads(tmp_path):
     (tmp_path / ".planning").mkdir()
     (tmp_path / ".planning" / "PLAN.md").write_text("Private.\n")
     assert shapes.unread(tmp_path) == [
-        "DESIGN.md", "Makefile", "docs/new-guide.md", "tests/droppability/README.md",
-        "tests/fixtures/maps/README.md"]
+        "HANDBOOK.md", "Makefile", "docs/new-guide.md", "tests/fixtures/maps/README.md",
+        "tests/harness/README.md"]
 
 
 def test_every_not_read_entry_gives_a_reason_and_matches_a_tracked_file():

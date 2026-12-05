@@ -43,8 +43,8 @@ It reads six surfaces:
    strings never reach a screen. Docstrings and strings passed to a logger are
    not read. A new importer or model is read the day it is added.
 3. The public guides in ``GUIDES`` and the other documents in ``DOCUMENTS``
-   (the license notices, the notes on the sample Merced data), outside fenced
-   code blocks.
+   (the notes for programmers, the license notices, the notes on the sample
+   Merced data), outside fenced code blocks.
 4. GitHub's issue forms and the chooser's ``config.yml`` under
    ``.github/ISSUE_TEMPLATE/`` (the keys in ``FORM_KEYS``) and the workflow,
    job and step names under ``.github/workflows/`` (``WORKFLOW_KEYS``),
@@ -115,14 +115,21 @@ GUIDES: tuple = (
     "docs/water-budget-terms.md",
 )
 
-#: Other documents written for a person to read: the license notices and the notes on the sample
-#: Merced data. Read as the guides are.
+#: Other documents written for a person to read: the notes for programmers (the design rulebook,
+#: the agent instructions, the architecture notes, the script guide and two notes beside the tests),
+#: the license notices and the notes on the sample Merced data. Read as the guides are.
 DOCUMENTS: tuple = (
+    "ARCHITECTURE.md",
+    "CLAUDE.md",
+    "DESIGN.md",
     "THIRD-PARTY-NOTICES.md",
     "data/merced/README.md",
     "data/merced/basin_selection/README.md",
     "data/merced/drinking/README.md",
     "data/merced/parcel_selection/README.md",
+    "scripts/README.md",
+    "tests/droppability/README.md",
+    "tests/fixtures/real_map_files/README.md",
 )
 
 #: Tracked files no surface reads, each with its reason (decided 2026-12-04: every page and message
@@ -237,6 +244,7 @@ CALIFORNIA_NAMES: tuple = (
     (r"California.s Electronic\s+Annual\s+Report", "the eAR is California's report (2026-10-14)"),
     (r"so the wizard finds none outside California", "the Setup Wizard's subbasin and parcel sources cover one state (2026-10-18)"),
     (r"California-format PS Code", "the same: the source label of a PS Code OpenH2O composed in California's format (drinking/provenance.py)"),
+    (r"California zone 3", "the State Plane zone EPSG numbers 2227 (NAD83 / California zone 3), into which two of the real map files used as test fixtures were reprojected"),
     (r"California Albers", "the name EPSG gives the projection numbered 3310, in which the Merced data's acres were measured"),
     (r"California water system", "a PS Code is built from the PWSID only in California's format; another state's code is typed as the lab file has it"),
     (r"California PS Code", "the same: only California's PS Codes begin with the PWSID"),
