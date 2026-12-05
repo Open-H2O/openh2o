@@ -147,7 +147,7 @@ Two kinds of rounded corner are exempt, and a sweep that replaces radius values 
 2. **Pills stay pills.** A status chip and a switch read as a different kind of thing from a panel, and a squared pill reads as a different control. They read `--radius-pill`; never write a literal value.
 
 Every corner reads one of the five radius tokens; never write a literal radius.
-Two `0` values are square by intent, and each carries a comment saying so: an input nested inside a wrapper that already has a border, and MapLibre's scale bar. A third, on the layer toggle inside the map toolbar's button group (`static/css/map-engine.css`), does not carry such a comment. `tests/test_radius_drift.py` fails the build on a new
+Two `0` values are square by intent, and each carries a comment saying so: an input nested inside a wrapper that already has a border, and MapLibre's scale bar. `tests/test_radius_drift.py` fails the build on a new
 hardcoded value.
 
 ## Spacing Scale
@@ -333,7 +333,7 @@ The dashboard's tables are the worked example (`templates/accounting/partials/_d
    accent rule and a header-styled label (`.tfoot-total`).
 6. **One name per thing, matching the panel above:** Balance, not Net; Rain, not Precip; Total under the
    Supplies group. The word *groundwater* stays beside the budget columns, in the group header.
-7. **Two kinds of row are said once**, with one divider row (`tr.row-group`) left-aligned over the names; no note repeats it on five rows. The divider names the condition (a groundwater budget exists for the
+7. **Two kinds of row are said once**, with a divider row (`tr.row-group`) left-aligned over the names; no note repeats it on five rows. The divider names the condition (a groundwater budget exists for the
    period), never the deployment's zone types.
 8. **The lead panel's title names what the panel shows** ("Water balance") and never the operation behind it; the panel leads with its result at the only large size (`.budget-seg--result`), captions each figure with where the platform got it, breaks a total down "by source" beside it, and names its population in a foot line when the total is not the whole basin.
 9. **Two-word headers that wrap stack the second word centred under the first** (`.th-stack`), and the same
@@ -492,7 +492,7 @@ For a code, expand the code and stop; never describe the thing it names. `GAC` b
 "A filter that removes organic chemicals" is the platform explaining
 treatment to the person who runs the treatment.
 
-A clause about the filing does not get an exception either. `LCR` was the strongest candidate: its clause ("Lead and Copper Rule: samples taken at customer taps to check for lead") describes what the regulation makes a water system collect, a filing requirement that says nothing about the water. The rule is **decode only, with no exceptions**: one rule
+A clause about the filing does not get an exception either. `LCR` was the strongest candidate: its clause ("Lead and Copper Rule: samples taken at customer taps to check for lead") describes what the regulation makes a water system collect, and does not describe the water. The rule is **decode only, with no exceptions**: one rule
 anyone can follow and a test can hold beats a per-entry judgment a later
 contributor re-derives differently.
 
