@@ -66,27 +66,29 @@ docker compose exec web python manage.py remove_demonstration
 
 ## Running the site with an AI agent
 
-[docs/AI-OPERATOR-GUIDE.md](docs/AI-OPERATOR-GUIDE.md) is written for an AI agent setting up OpenH2O for an organization, or for the person directing one. It takes the agent from a bare computer to a running site. At each checkpoint the agent stops and confirms with the person it works for before going on. The organization's staff can sign in and manage their records without the agent when setup is done.
+[docs/AI-OPERATOR-GUIDE.md](docs/AI-OPERATOR-GUIDE.md) is written for an AI agent, or the person directing one, that sets up OpenH2O for an organization. It takes the agent from a bare computer to a running site. At each checkpoint the agent stops and confirms with the person it works for before going on. A member of the organization's staff can sign in and see and manage the organization's records without the agent once setup is done.
 
-OpenH2O is built to import records in the form the organization already keeps them. Some need converting first, such as deliveries in miner's inches. [docs/DATA-IMPORT.md](docs/DATA-IMPORT.md) describes each import.
+The agent reads the organization's files and asks how its records are kept before loading any records. OpenH2O is built to import records in the organization's current form, though the agent converts a few first, such as deliveries in miner's inches. [docs/DATA-IMPORT.md](docs/DATA-IMPORT.md) describes each import.
 
-The agent also installs the schedule. Each night it calculates every reporting period not yet finalized and backs up the database and uploaded files. Every 6 hours it runs the health checks. It syncs the monitoring stations that are switched on, but CIMIS and NOAA sync only once their keys are set. On Windows the jobs run only while the account that installed them is signed in. Later, when the organization asks, the guide gives the agent the fix for each health check about the server, the schedule and OpenH2O's stored data.
+During setup the agent installs the schedule. Each night it calculates every reporting period not yet finalized and backs up the database and uploaded files. It runs health checks every 6 hours. It also syncs the monitoring stations that are switched on, though CIMIS and NOAA sync only once their keys are set. On Windows the jobs run only while the account that installed them is signed in.
+
+The agent looks at the site again when the organization asks. The guide gives it the fix for each health check about the server, the schedule and OpenH2O's stored data. The card of a health check about the organization's own records links to the page that shows those records when that check finds a problem.
 
 ## What it looks like
 
-These screenshots show the demonstration that runs at [openh2o.com](https://openh2o.com). Its pages carry a banner while the demonstration is loaded: "This demo mixes invented sample data with real published records."
+These screenshots show the demonstration at openh2o.com. Every page built on the main layout carries a banner while the demonstration is loaded: "This demo mixes invented sample data with real published records."
 
-**The dashboard** shows the water year's recorded supplies and uses by account and zone. Its water balance panel sets supplies against uses. It also counts the accounts in surplus and in deficit once the year's calculation has run.
+**The dashboard** shows the water year's recorded supplies and uses by account and zone. Its water balance panel subtracts uses from supplies. The panel also counts how many accounts are in surplus and how many are in deficit once the year's calculation has run.
 
-![OpenH2O dashboard showing the water year's supplies and uses by account and zone, with a water balance panel that sets supplies by source against crop ET from OpenET and pumped water not consumed.](docs/screenshots/dashboard.png)
+![Dashboard showing the water year's recorded supplies and uses by account and zone, with a water balance panel listing supplies by source, surface water and groundwater marked metered, estimated or unknown, and uses as OpenET crop ET and pumped water not consumed.](docs/screenshots/dashboard.png)
 
-**The map** opens on aerial imagery. By default the map requires signing in. It doesn't where `ACCESS_CONTROL_ENFORCED` is off, which is the documented setting for an open demonstration such as openh2o.com.
+**The map** opens on aerial imagery. Use areas, wells, points of diversion, recharge sites and drinking-water facilities each have a layer and a page of their own. Clicking one on the map gives a link to its page. By default the map requires signing in. It does not when ACCESS_CONTROL_ENFORCED is off, which is the documented setting for an open demonstration such as openh2o.com.
 
-![OpenH2O map over aerial imagery, with a Layers panel grouping Areas, Waterways, Crop ET, Records and Monitoring stations, and use areas, wells, points of diversion, recharge sites and drinking-water facilities drawn as layers.](docs/screenshots/map.jpg)
+![Map over aerial imagery, with a Layers panel grouping layers as Areas, Waterways, Crop ET, Records and Monitoring stations.](docs/screenshots/map.jpg)
 
-**The Water systems page**, under Drinking water, lists each public water system on the site. Sections drawn from EPA Envirofacts (SDWIS) are labeled with that source.
+**The Water systems page**, under Drinking water, lists each public water system on the site. Its identity and population sections are labeled "Source: EPA Envirofacts (SDWIS)." A regulating agency taken from a lab file is labeled as such.
 
-![OpenH2O Water systems page listing each public water system with its PWSID, status, system type, state classification, owner type, primary source, regulating agency, population served and service connections.](docs/screenshots/drinking-water.png)
+![Water systems page listing public water systems with PWSID, status, system type, state classification, owner type, primary source, regulating agency, population served and service connections.](docs/screenshots/drinking-water.png)
 
 ## What it does
 
@@ -102,15 +104,25 @@ OpenH2O is built from modules: use areas, the water accounting, wells, surface w
 
 ## Data standards & interoperability
 
-OpenH2O keeps one list of the kinds of measurement it handles. The list has eighteen kinds, such as stream discharge and depth to groundwater, and each kind has a UCUM unit. Details are in [docs/DATA-STANDARDS.md](docs/DATA-STANDARDS.md).
+OpenH2O keeps one list of eighteen kinds of measurement, such as stream discharge and depth to groundwater, and each kind has a UCUM unit. [docs/DATA-STANDARDS.md](docs/DATA-STANDARDS.md) gives the details.
 
-- **Source codes.** The parameter codes of seven outside sources, and of readings entered by hand, are mapped onto the list. For example, USGS code `00060`, CDEC code `20` and CNRFC code `streamflow` are all recorded as stream discharge. The mapping is published as [docs/crosswalk.csv](docs/crosswalk.csv).
-- **Quality and datum.** Each meter reading and sensor measurement carries a quality flag: provisional, approved or estimated. A groundwater well's vertical datum is NAVD88 or NGVD29 if one is entered.
-- **Record addresses.** Eleven kinds of record have addresses ending `/id/<kind>/<number>/`, including use areas, wells, points of diversion and water systems. The ending stays fixed. The start follows the "Where your record addresses are published" setting. A browser that opens an address goes to the record's page, which requires a sign-in. A program that asks for JSON-LD receives schema.org JSON-LD. A site on the public internet can register its records that have a location with the Internet of Water's Geoconnex index.
-- **Conformance check.** `check_conformance` exits with an error when a kind of measurement lacks a UCUM unit. The test suite runs it on every change. No site runs it on a schedule.
-- **Planned, not built.** Publishing through the OGC SensorThings API, as a Frictionless Data Package and in WaDE 2.0.
+The parameter codes from seven outside sources, and the codes for readings entered by hand, are mapped onto that list in [docs/crosswalk.csv](docs/crosswalk.csv). For example, USGS `00060`, CDEC `20` and CNRFC `streamflow` are all recorded as stream discharge. OpenET's ET and GRIDMET's precipitation are not in that mapping. They are stored as inputs to the monthly water balance. A measurement's link to a kind can be empty.
 
-Another water-data platform can copy this design. The design has one list of kinds of measurement, a mapping of outside codes onto it and a check that every kind has a unit. The `standards/` folder is a working example that can be reused under the AGPL.
+Each meter reading and sensor measurement has a quality flag: provisional, approved or estimated. A groundwater well's vertical datum is NAVD88 or NGVD29 when it is entered.
+
+Eleven kinds of record have addresses ending `/id/<kind>/<number>/`, including use areas, wells, points of diversion and water systems. The ending stays fixed, and the start follows the "Where your record addresses are published" setting. A browser that opens an address goes to the record's page, which needs a sign-in. A program that asks for JSON-LD receives the record as schema.org JSON-LD. A site on the public internet can register its records that have a location with the Internet of Water's Geoconnex index.
+
+Publishing through the OGC SensorThings API, as a Frictionless Data Package and in WaDE 2.0 is planned but not built.
+
+`check_conformance` exits with an error when a kind of measurement lacks a UCUM unit. The test suite runs it on every change, but no site runs it on a schedule.
+
+Another water-data platform can copy this design:
+
+- one list of kinds of measurement
+- a mapping of outside sources' codes onto that list
+- a check that every kind has a unit and every code has a key
+
+The `standards/` folder is a working example, and its code can be reused under the AGPL.
 
 ## Tech stack
 
@@ -139,55 +151,57 @@ The full design is in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Repository layout
 
-Each Django app has its own top-level folder, alongside the project configuration, templates, tests, guides and operator tools.
+Each Django app has its own top-level folder and belongs to a module in `core/modules.py`, and the remaining folders hold the project settings, pages, tests, guides and tools.
 
 | Folder | What it holds |
 | --- | --- |
-| `config/` | The Django project: URL routing, settings (`base.py`, `local.py`, `production.py`) and the pages outside the apps |
-| `core/` | Users, site settings, change history, corrections, the module registry, the demonstration commands and `seed_data` |
+| `config/` | The Django project: URL routing, three settings files (`base.py`, `local.py` for development, `production.py`), and `views.py` for the pages outside the apps (home, Help, About, Settings, search) |
+| `core/` | Users, site settings, change history and corrections; the module registry; the demonstration commands; `seed_data`, which runs every reference-data seed command |
 | `geography/` | Boundaries, zones, rivers and canals, the map |
-| `parcels/` | Use areas, the Use Ledger's rows, fallow periods, irrigation methods |
-| `wells/` | Wells |
 | `measurements/` | Meters, meter readings, sensors, water measurements |
-| `accounting/` | Water accounts, allocations, water years, the calculation and its methodology; the dashboard and the Use Ledger's pages |
+| `standards/` | The kinds of measurement and the source-code mapping |
+| `parcels/` | Use areas, the Use Ledger's rows, fallow periods, irrigation methods |
+| `accounting/` | Water accounts, allocations, water years, the calculation and its methodology; the dashboard, the Use Ledger's pages, the Delivery Settings and Methodology pages |
+| `wells/` | Wells |
 | `surface/` | Water rights, points of diversion, diversion records, canal losses |
 | `recharge/` | Recharge sites, events and measurements |
 | `drinking/` | Water systems, facilities, sampling points, lab results, production, the sampling schedule |
-| `datasync/` | Data sources and adapters, sync commands, monitoring stations, OpenET crop ET |
-| `infrastructure/` | Add and Import pages for wells, points of diversion and recharge sites |
+| `datasync/` | Data sources and their adapters, sync commands, monitoring stations, OpenET's crop ET |
+| `reporting/` | GEARS and CalWATRS files, off by default (OpenH2O does not submit reports to the state) |
+| `infrastructure/` | The Add and Import pages for wells, points of diversion and recharge sites |
 | `setup/` | The Setup Wizard |
-| `reporting/` | GEARS and CalWATRS files; OpenH2O does not submit them to the state |
-| `standards/` | Kinds of measurement, the source-code mapping |
 | `health/` | Site Health |
 | `feedback/` | The in-app Feedback button |
-| `templates/` | Django templates: app folders, shared partials, sign-in, Help, base and error pages |
+| `templates/` | Django templates: a folder for most apps, shared partials, the sign-in pages, Help, the base and error pages |
 | `static/` | CSS, JavaScript (including the shared map code), images |
 | `tests/` | The pytest suite, using pytest-django and factory_boy |
 | `docs/` | The guides, listed in `docs/README.md` |
-| `scripts/` | Operator and developer tools outside the running site: backup, restore, upgrade, the sync runner, git hooks |
-| `data/` | `merced/`: the demonstration's files; `demo/`: checks run against the demonstration |
-| `.github/` | Workflows for tests, deploy checks and a clean install |
-| `error-pages/` | `503.html`, shown by Caddy when the web app cannot be reached |
-| `backups/` | Empty in git; receives nightly backups from `scripts/backup.sh` |
-| `secrets/` | Empty in git; key files such as the Earth Engine key |
+| `scripts/` | Operator and developer tools that are not part of the running site, such as backup, restore, upgrade, the sync runner and the git hooks |
+| `data/` | `merced/`: the files the demonstration loads; `demo/`: checks run against the demonstration |
+| `.github/` | `workflows/`: the GitHub checks for tests, deploy checks and a clean install |
+| `error-pages/` | `503.html`, which Caddy shows when the web app cannot be reached |
+| `backups/` | Kept empty in git with a `.gitkeep`; receives the nightly backups from `scripts/backup.sh` |
+| `secrets/` | Kept empty in git with a `.gitkeep`; holds key files such as the Earth Engine key |
 
-`core`, `geography`, `measurements` and `standards` are always on. The use area model is still named `Parcel`. See [ARCHITECTURE.md](ARCHITECTURE.md) for the modules.
+Core, geography, measurements and standards are always on, and the other twelve can be switched off, some only together ([ARCHITECTURE.md](ARCHITECTURE.md) has the details). Parcels and accounting go off as a pair and take wells, datasync, surface, recharge and reporting with them, and the use area model in `parcels/` is still named Parcel.
 
 ## Cost to run
 
 | Item | Cost |
 |---|---|
-| OpenH2O | Free software, GNU AGPL version 3 or later |
-| Server with 2 to 4 GB of memory | About $15 a month rented, or an office computer or the organization's own data center |
+| OpenH2O | Free software under the GNU AGPL, version 3 or later |
+| Server | An office computer, your own data center, or a rented server at about $15 a month; designed for 2 to 4 GB of memory |
 | CDEC, USGS, DWR Water Data Library, SGMA Portal | No key |
 | CIMIS, NOAA Climate Data Online | A key each, set in `.env` |
-| OpenET, default setting | A key, free from etdata.org |
-| Google Earth Engine (optional) | Service-account key file; Limited plan $0.40 per EECU-hour, other plans from $500 a month |
-| Password-reset email | A mail server from any SMTP provider |
+| OpenET (default setting) | A key, free from etdata.org; first tier (November 2026): 100 requests a month, 100 fields in each |
+| Google Earth Engine (optional) | A Google service-account key file; Limited plan: no plan fee, $0.40 per hour of computing time (EECU-hour) |
+| Password-reset email | A mail server; any SMTP provider |
 
-OpenET's first tier, as of November 2026, allows 100 requests a month with 100 fields in each. The monthly OpenET run on the default setting asks for every OpenET field that overlaps a use area, 99 fields to a request. A first run also spends requests finding and outlining those fields. The next run continues where the previous one stopped if the allowance runs out.
+The monthly OpenET run on the default setting asks for every OpenET field that overlaps a use area, 99 fields to a request. A first run also spends requests finding and outlining those fields. The next run continues where the last run stopped if the allowance runs out.
 
-Google Earth Engine is an optional way to read OpenET's crop ET and the rain, and its reads do not count against the OpenET allowance. Most government and business use requires Earth Engine's paid version. The Limited plan has no plan fee and charges only for computing time; a year of monthly ET for 50,000 parcels of about 70 acres is estimated at about 26 cents. That plan is offered to self-serve customers whose work is occasional and not business-critical, so a public agency should ask Google which plan applies. See [docs/earth-engine-tier-setup.md](docs/earth-engine-tier-setup.md). [DEPLOY.md](DEPLOY.md) covers setting the keys and the email.
+Google Earth Engine is optional. It reads OpenET's crop ET and gridMET rainfall with a Google service-account key file, and its reads do not count against the OpenET allowance. Most government and business use requires Earth Engine's paid version. A year of monthly ET for 50,000 parcels of about 70 acres is estimated at about 26 cents on the Limited plan. Google offers that plan to self-serve customers whose work is occasional and not business-critical, and the other plans start at $500 a month, so a public agency should ask Google which plan applies. See [docs/earth-engine-tier-setup.md](docs/earth-engine-tier-setup.md).
+
+[DEPLOY.md](DEPLOY.md) covers setting up the keys and email.
 
 ## Testing
 
@@ -196,17 +210,19 @@ make test
 make test T=tests/<file>.py
 ```
 
-`make test` runs the pytest suite in `tests/` inside the web container with every module on, in parallel with one worker per CPU. `T=` names one file or test, and a run of one file is serial. The tests are pinned to the local settings (`--ds=config.settings.local`) because the production settings refuse to start with an empty `ALLOWED_HOSTS` or with an empty or stock database password, such as the shipped default.
+`make test` runs the pytest suite in `tests/` inside the web container, with every module on, in parallel with one worker per CPU. It is pinned to the local settings (`--ds=config.settings.local`) because the production settings refuse to start with an empty database password, a stock one such as the shipped default, or an empty `ALLOWED_HOSTS`. `T=` names one file or test; a run of one file runs serially.
 
-Release tests are marked `release` and take many minutes each, so `make test` leaves them out. `make test-release` runs them, and GitHub's deploy-checks workflow runs them before a release and every Monday. A release test fails if a change moves a figure that the demonstration's water-year pages print, and it keeps failing until the stored figures file matches. `make figures-moved` lists every figure that moved. `make test-droppable` checks that every optional module can be left out.
+Release tests, marked `release`, take many minutes each, so `make test` leaves them out. `make test-release` runs them, and GitHub's deploy-checks workflow runs them before a release and every Monday. A change that moves a figure the demonstration's water-year pages print fails a release test until the stored figures file matches; `make figures-moved` lists every figure that moved.
 
-GitHub runs these checks on every push to `main` and every pull request:
+`make test-droppable` checks that every optional module can be left out: the remaining pages still render, the dropped routes return 404 and the sidebar has no dead links.
+
+GitHub runs the following on every push to main and every pull request:
 
 - the lint check
 - the suite, without the release tests and the tests that reach outside services
 - a clean-install check that a fresh install does not hold demonstration data
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) before you open a pull request.
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
 
 ## Contributing
 
