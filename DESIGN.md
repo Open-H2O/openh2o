@@ -39,26 +39,11 @@ kind of surface has one job:
 
 ### Kinds of page
 
-Every list of records takes one of three layouts. Code comments call them
-Bucket 1, 2 and 3.
+Every list of records in OpenH2O takes one of three layouts, which code comments call Bucket 1, Bucket 2 and Bucket 3.
 
-- **Bucket 1, master-detail workspace.** For many records, each with a
-  medium-sized story, where the reader compares and switches often: a searchable
-  list on the left and the selected record's detail on the right, with a map at
-  the top of the detail when the record has a location. Clicking a row swaps the
-  detail in place and the list stays put; a heavy detail offers a link to its
-  full page. Below about 720 px the layout becomes Bucket 3. Use areas, wells
-  and water accounts.
-- **Bucket 2, dense data table.** For many records that are data, with little
-  to say about each one: the whole screen is one table, with filters across the
-  top, sortable columns, a sticky header and totals at the foot. There is no
-  detail pane; a row may link to a related record. The use ledger and
-  allocations.
-- **Bucket 3, overview then full detail page.** For few records, each with a lot
-  to show: a wide map of all of them over full-width rows, and each record opens
-  on its own full-width page. A record with no location of its own (a water
-  right) has no overview map, and its page shows the places it relates to. Zones,
-  recharge, water rights, surface diversions and monitoring stations.
+- Bucket 1 is the master-detail workspace. It suits many records that each have a medium-sized story, where the reader compares and switches often. A searchable list sits on the left and the selected record's detail on the right, with a map at the top of the detail when the record has a location. Clicking a row swaps the detail in place and the list stays put, and a heavy detail offers a link to its full page. Below about 720 px the layout becomes Bucket 3. Use areas, wells and water accounts use it.
+- Bucket 2 is the dense data table. It suits many records that are data, with little to say about each one. The whole screen is one table, with filters across the top, sortable columns, a sticky header and totals at the foot. There is no detail pane, though a row may link to a related record. The use ledger and allocations use it.
+- Bucket 3 is an overview followed by a full detail page. It suits few records that each have a lot to show. A wide map of all the records sits over full-width rows, and each record has its own full-width page. A record with no location of its own, such as a water right, has no overview map, and its page shows the places it relates to. Zones, recharge, water rights, surface diversions and monitoring stations use it.
 
 ## Colors
 
