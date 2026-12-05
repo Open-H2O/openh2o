@@ -419,9 +419,7 @@ Some tests read the code and the documents themselves, without running the site:
 
 - `tests/test_composition_rule.py` and `tests/test_modules.py`: the module rules above.
 - `tests/test_template_hygiene.py`: the mechanical parts of `DESIGN.md`.
-- `tests/test_domain_vocabulary.py`: screens explain the software and do not explain water terms.
-
-scripts/README.md, the guide to the project's scripts It counts the
+- `tests/test_domain_vocabulary.py`: screens explain the software and do not explain water terms. It counts the
   on-screen sentences that match its pattern for defining a water term and fails when a screen's
   count rises above the one recorded for it.
 - `tests/test_writing_shapes.py` and `tests/test_screen_text_shapes.py`: counts of sentence shapes

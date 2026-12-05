@@ -159,8 +159,6 @@ with the module as its owner. That is the whole extension point.
 
 Two tests hold the droppable set, and both must change with the flag: `tests/test_modules.py::TestDroppabilityPromise` and `tests/test_module_template_guards.py::test_optional_module_names_is_what_we_think`. Changing only one makes the other fail.
 
-tests/fixtures/real_map_files/README.md, the note on the real map files used as test fixtures
-
 Two things to carry with you when you do:
 
 - **Move that module's factories in `tests/factories.py` behind an

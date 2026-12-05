@@ -51,9 +51,7 @@ missing. A hook already in either place is kept as `<name>.before-openh2o` and s
 `scripts/test_reasons.py check` lists the `Test-Change:` lines the release check will ask for, from git alone and without
 running a test: one line per old test file the range changed or deleted, plus the old tests that name a changed file under
 `tests/`. Write each line in the commit that changes the test, while the reason is known. `--base live` (the default) reads
-the commit on openh2o.com as `deploy.sh` does and keeps it for an hour; `--base COMMIT` works without a network;
-
-tests/droppability/README.md, the note on the test harness that proves each optional module can be left out `--json` prints
+the commit on openh2o.com as `deploy.sh` does and keeps it for an hour; `--base COMMIT` works without a network; `--json` prints
 everything, asked-for files included. Exit 0 nothing missing, 1 lines missing, 3 the live commit cannot be read. It needs
 git and the standard library, so it runs on the host.
 
