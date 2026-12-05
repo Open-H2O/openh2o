@@ -19,8 +19,8 @@ another wall to scroll past.
 description (BLOCKING).** The reader is a water district operator, and telling
 that reader what granular activated carbon *does* explains treatment to the
 person who runs the treatment. ``GAC`` → "Granular activated carbon." is the
-whole job. This holds with **no exception for a
-clause about the filing**, so ``LCR`` is "Lead and Copper Rule." and nothing
+whole job. This holds for a code about a
+filing too, so ``LCR`` is "Lead and Copper Rule." and nothing
 more. The rule is `DESIGN.md` copy rule 11; the guard is
 ``tests/test_domain_vocabulary.py``.
 

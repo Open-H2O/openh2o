@@ -4,7 +4,7 @@
 
 OpenH2O is for anyone who keeps water records, anywhere in the United States: engineers and managers at water agencies and districts, growers, ditch tenders and drinking-water system operators. Each OpenH2O site keeps the water records of one organization: water districts, water agencies, farms and ditch companies each keep theirs on a site of their own. It manages that organization's water data: measurements, deliveries, wells, surface diversions, mixed-use accounting, and managed aquifer recharge. Where an organization files with a state, OpenH2O can generate the data for the required reports; today the formats are the California State Water Board's GEARS CSV and CalWATRS CSV. Reporting is an optional feature and is not the platform's purpose.
 
-OpenH2O does not have a working way to file a report, and no document or screen may suggest that it does. OpenH2O calculates the figures and writes them out in the GEARS and CalWATRS layouts; it cannot submit them, and neither GEARS nor CalWATRS can currently take a file it produces. "Ready-to-file", "prepares the filing" and any upload instruction are all overclaims: every reader-facing mention must say plainly that OpenH2O does not submit to either system, in professional wording ("OpenH2O does not submit reports to the state"), never "wanted and not built".
+OpenH2O does not have a working way to file a report, and no document or screen may suggest that it does. GEARS and CalWATRS are large state platforms, and each would need work on its own side before it could accept data from OpenH2O; that work has not been done. OpenH2O calculates the figures and writes them out in the GEARS and CalWATRS layouts; it cannot submit them, and neither GEARS nor CalWATRS can currently take a file it produces. "Ready-to-file", "prepares the filing" and any upload instruction are all overclaims: every reader-facing mention must say plainly that OpenH2O does not submit to either system, in professional wording ("OpenH2O does not submit reports to the state"), never "wanted and not built".
 
 Explain the software and the data conventions; never explain the water. OpenH2O's readers all know water. OpenH2O's own coined concepts (Allocation Ceiling, Use Area, Ledger Entry), agency and program names (GEARS, SGMA, CDEC) and codes inside data it did not author (EPA's `STBY`, `GAC`, `DST`) all get explained, because they are not hydrology. Water and
 hydrology terms never do: for a code, expand it and stop: "granular activated
@@ -199,7 +199,7 @@ fact on a few records in the every-change suite, as
 A change to the accounting can move a figure the demonstration prints, and the release test `tests/test_year_reading_demonstration.py` then fails until the stored file `tests/data/demonstration_figures_before.json` matches. The stored file is the before.
 
 1. Run `make figures-moved` once, after your change. In a few minutes it lists every value where the figures the test just wrote (`figures-now.json`) differ from the stored file, or from it at `BASE=<commit>`. `figures-now.json` in the working folder now holds the new figures.
-2. You made the change, so you say whether the move is intended. Any move you did not intend is a fault to find in the code; do not rewrite the stored file to match it.
+2. You made the change, so you say whether the move is intended. Any move you did not intend is a fault to find; do not rewrite the stored file to match it.
 3. If the move is intended, rewrite the stored file with `cp figures-now.json tests/data/demonstration_figures_before.json` in a commit that says which figures moved.
 4. Then add, in a new commit, the missing `Test-Change:` lines that the pre-push hook prints.
 
@@ -262,7 +262,7 @@ so `manage.py check` staying clean proves nothing. What breaks is what the
 operator can see (routes, nav links, seed commands, counts and prose) and
 `make test-droppable` is the only thing that looks.
 
-`make test-droppable` renders the kept pages against an empty database and against a small seeded fixture of one row per surviving domain (`seed_droppable_fixture()` in `tests/droppability/fixture.py`). It does not use a site's real records, so a pass cannot show what happens when a site that has been *using* the platform switches a module off. If you touch a view that reads rows from an optional module, test it with realistic rows present.
+`make test-droppable` renders the kept pages against an empty database and against a small seeded fixture of one row per surviving domain (`seed_droppable_fixture()` in `tests/droppability/fixture.py`). It does not use a site's real records, so a pass cannot show what happens when a site that has been *using* the platform switches a module off. If you touch a view that reads rows from an optional module, test it with rows present.
 
 ## Key Constraints
 

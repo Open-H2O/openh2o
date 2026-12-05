@@ -147,7 +147,7 @@ Two kinds of rounded corner are exempt, and a sweep that replaces radius values 
 2. **Pills stay pills.** A status chip and a switch read as a different kind of thing from a panel, and a squared pill reads as a different control. They read `--radius-pill`; never write a literal value.
 
 Every corner reads one of the five radius tokens; never write a literal radius.
-Two corners are set to `0`, and each carries a comment saying why: an input nested inside a wrapper that already has a border, and MapLibre's scale bar. `tests/test_radius_drift.py` fails the build on a new
+Three corners are set to `0`: an input nested inside a wrapper that already has a border, MapLibre's scale bar, and a layer toggle inside the map toolbar's button group (`static/css/map-engine.css`). `tests/test_radius_drift.py` fails the build on a new
 hardcoded value.
 
 ## Spacing Scale
@@ -363,7 +363,7 @@ Rules 11 to 21 hold on every page that copies these shapes:
     `templates/infrastructure/add.html`; guard `tests/test_views.py::test_add_page_map_is_a_landscape_band_above_the_form`.
 16. **Water-year group headers stand out**: primary text at 700 on a fuller band, ruled above and below
     (`tr.row-group td`, platform-wide).
-17. **A card's subtitle is a short noun phrase naming what the card holds.** It is never a sentence that tells a story. "What came through the meter, and what the water table did beneath it" became "Meter reads and depth to water, by water year."
+17. **A card's subtitle is a noun phrase.** It is never a sentence that tells a story. "What came through the meter, and what the water table did beneath it" became "Meter reads and depth to water, by water year."
 18. **A grouped table's bracket header sits centred over its bracket.** The bracket is the group's extent and the word balances it from the middle. `.data-table--grouped
     th.th-group-label`, platform-wide; guard
     `tests/test_template_hygiene.py::TestGroupedTableBracketHeaderIsCentred`.
@@ -635,6 +635,6 @@ rule 13's fault, not this rule's cure.
 
 A table cell that ends with a full stop is a statement and must be a complete sentence. A cell without a full stop is a label, and only shapes 4 to 7 apply to it.
 
-A short line that says what one field or one glossary word means ("The date establishing seniority.") is a definition and may keep dictionary form. It still may not contain an em dash.
+A short line that says what one field or one glossary word means ("The date establishing seniority.") is a definition, which the rule for a statement does not cover, and it may keep dictionary form. It still may not contain an em dash.
 
 **The guards:** `tests/test_writing_shapes.py` runs `scripts/writing_shapes.py`, which counts 13 shapes a pattern can find: an em dash or a double hyphen between two words, the four filler words, a heading of two clauses joined by ", and what" (or who, how, where, why, when, which), a heading ending in ", by what", a stand-in for a name, a phrase that treats every reader as one kind of water organization, a state's name used where a general statement works, a statement of reassurance, a negation frame, a whole sentence in bold opening a paragraph, "can" followed by "instead", and "no" placed where "not" belongs. It reads every template, the Python that writes onto a screen, the public guides and the other documents written for a reader, GitHub's issue forms and workflow names, the page shown when the site is down and the page scripts. Every count is held at zero; a line may keep a shape only through an entry in the test's `EXCEPTIONS` (or the script's `CALIFORNIA_NAMES` and `DISTRICT_ENTITY`) that names it and gives its reason. The other shapes (a noun phrase posing as a statement, a thing acting like a person, a slogan, and pairs the pattern misses) need a reader with no project history, reading against this rule's text.
