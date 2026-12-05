@@ -147,7 +147,7 @@ Two kinds of rounded corner are exempt, and a sweep that replaces radius values 
 2. **Pills stay pills.** A status chip and a switch read as a different kind of thing from a panel, and a squared pill reads as a different control. They read `--radius-pill`; never write a literal value.
 
 Every corner reads one of the five radius tokens; never write a literal radius.
-Two `0` values are square by intent, and each carries a comment saying so: an input nested inside a wrapper that already has a border, and MapLibre's scale bar. `tests/test_radius_drift.py` fails the build on a new
+Two `0` values are square by intent, and each carries a comment saying so: an input nested inside a wrapper that already has a border, and MapLibre's scale bar. A third, on the layer toggle inside the map toolbar's button group (`static/css/map-engine.css`), has no comment about its corner. `tests/test_radius_drift.py` fails the build on a new
 hardcoded value.
 
 ## Spacing Scale
