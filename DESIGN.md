@@ -480,15 +480,11 @@ Not `<!-- -->`, which ships to the browser, and not `{# #}`, which closes at end
 of line and renders its second line onward as page text: the defect
 `test_no_template_syntax_leaks_into_the_page` was written to catch.
 
-### 11. Explain the software and the data conventions, never the water
+### 11. Explain the software and data conventions, not water terms
 
-**The rule, in one sentence: explain the software and the data conventions;
-never explain the water.**
+OpenH2O's text explains how the software works and the conventions its data follows, and it never explains a water word.
 
-**Who is reading.** OpenH2O is for anyone who keeps water records, anywhere in the United States: engineers and managers at water agencies and districts, growers, ditch tenders and drinking-water system operators.
-Every one of these readers knows water, so OpenH2O explains its own software and data and never the water. Many of them have spent thirty years on what a well is, what a
-canal does or what evapotranspiration means. A sentence telling that reader what a well is does not merely waste a line; it
-tells them the product does not know who they are.
+OpenH2O is for anyone who keeps water records, anywhere in the United States: engineers and managers at water agencies and districts, growers, ditch tenders and drinking-water system operators. Every one of them knows water. A sentence that tells such a reader what a well is wastes a line, and it also tells them the product does not know who they are.
 
 **The axis is ownership, not difficulty.** This rule is not "no jargon" and not
 "keep it short". A hard software word gets explained. An easy water word does not. The
