@@ -137,6 +137,7 @@ EXCEPTIONS: tuple = (
     ("DEPLOY.md", "TAILWIND_VERSION", "the Dockerfile's pinned Tailwind build (ARG); a build reads it, nobody sets it in .env"),
     ("DEPLOY.md", "TAILWIND_SHA256_X64", "the Dockerfile's pinned Tailwind build (ARG); a build reads it, nobody sets it in .env"),
     ("DEPLOY.md", "TAILWIND_SHA256_ARM64", "the Dockerfile's pinned Tailwind build (ARG); a build reads it, nobody sets it in .env"),
+    ("README.md", "ISSUE_TEMPLATE", "the .github/ISSUE_TEMPLATE/ folder that holds GitHub's issue forms, not a setting"),
 )
 
 

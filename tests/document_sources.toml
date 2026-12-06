@@ -55,7 +55,176 @@ checked_at = "6419a322"
 
 [[section]]
 document = "README.md"
-heading = "Three ways to deploy"
+heading = "What it does"
+files = [
+  "parcels/models.py",
+  "wells/models.py",
+  "accounting/models.py",
+  "surface/models.py",
+  "recharge/models.py",
+  "drinking/models.py",
+  "drinking/importer.py",
+  "drinking/views/lab_import.py",
+  "drinking/views/onboard.py",
+  "drinking/envirofacts.py",
+  "drinking/envirofacts_mapping.py",
+  "config/settings/base.py",
+  "docker-compose.yml",
+  "datasync/management/commands/seed_data_sources.py",
+  "datasync/adapters/base.py",
+  "datasync/adapters/usgs.py",
+  "datasync/adapters/cdec.py",
+  "datasync/adapters/dwr_wdl.py",
+  "datasync/adapters/dwr_sgma.py",
+  "datasync/adapters/cimis.py",
+  "datasync/adapters/noaa.py",
+  "datasync/adapters/openet.py",
+  "datasync/freshness.py",
+  "crontab.txt",
+  "standards/models.py",
+  "core/modules.py",
+  "health/checks.py",
+  "health/views.py",
+  "static/js/map-core.js",
+  "feedback/views.py",
+  "feedback/forwarder.py",
+  "templates/partials/_feedback_widget.html",
+]
+labels = []
+checked_at = "6419a322"
+
+[[section]]
+document = "README.md"
+heading = "The calculation and when it runs"
+files = [
+  "accounting/steps.py",
+  "accounting/views/settings_pages.py",
+  "core/corrections.py",
+  "crontab.txt",
+]
+labels = []
+checked_at = "263e3100"
+
+[[section]]
+document = "README.md"
+heading = "Voiding, correcting and Change history"
+files = [
+  "core/corrections.py",
+  "core/corrections_views.py",
+  "templates/parcels/partials/_detail_pane.html",
+  "surface/forms.py",
+  "recharge/forms.py",
+  "parcels/views.py",
+  "core/history.py",
+  "core/changes.py",
+  "crontab.txt",
+]
+labels = []
+checked_at = "263e3100"
+
+[[section]]
+document = "README.md"
+heading = "Finalized water years"
+files = [
+  "accounting/management/commands/run_accounting.py",
+  "accounting/views/calculation_runs.py",
+  "core/corrections.py",
+]
+labels = []
+checked_at = "263e3100"
+
+[[section]]
+document = "README.md"
+heading = "Data from public sources"
+files = [
+  "datasync/management/commands/seed_data_sources.py",
+  "datasync/adapters/usgs.py",
+  "datasync/adapters/cdec.py",
+  "datasync/adapters/dwr_wdl.py",
+  "datasync/adapters/dwr_sgma.py",
+  "datasync/adapters/cimis.py",
+  "datasync/adapters/noaa.py",
+  "datasync/adapters/openet.py",
+  "crontab.txt",
+]
+labels = []
+checked_at = "263e3100"
+
+[[section]]
+document = "README.md"
+heading = "Drinking water"
+files = [
+  "drinking/envirofacts.py",
+  "drinking/envirofacts_mapping.py",
+  "drinking/views/onboard.py",
+  "drinking/forms.py",
+  "templates/drinking/facility_form.html",
+  "drinking/importer.py",
+  "drinking/views/lab_import.py",
+]
+labels = []
+checked_at = "263e3100"
+
+[[section]]
+document = "README.md"
+heading = "Reporting"
+files = [
+  "reporting/generators.py",
+  "reporting/management/commands/seed_report_templates.py",
+  "core/modules.py",
+  "templates/reporting/calwatrs_worksheet.html",
+]
+labels = []
+checked_at = "263e3100"
+
+[[section]]
+document = "README.md"
+heading = "Site Health"
+files = [
+  "health/checks.py",
+  "crontab.txt",
+]
+labels = []
+checked_at = "263e3100"
+
+[[section]]
+document = "README.md"
+heading = "What it looks like"
+files = [
+  "accounting/views/dashboard.py",
+  "templates/accounting/partials/_dashboard_content.html",
+  "templates/geography/map.html",
+  "static/js/map-engine.js",
+  "geography/views.py",
+  "core/access.py",
+  "templates/drinking/overview.html",
+  "drinking/provenance.py",
+  "templates/partials/_demo_marker.html",
+  "templates/partials/_demonstration_banner.html",
+]
+labels = [
+  { text = "DEMO", where = "templates/partials/_demo_marker.html" },
+  { text = "Supplies by source", where = "templates/accounting/partials/_dashboard_content.html" },
+  { text = "Layers", where = "static/js/map-engine.js" },
+  { text = "Boundary", where = "templates/geography/map.html" },
+  { text = "Management Areas", where = "templates/geography/map.html" },
+  { text = "Subbasins and other areas", where = "templates/geography/map.html" },
+  { text = "Points of Diversion", where = "templates/geography/map.html" },
+  { text = "Use Areas", where = "templates/geography/map.html" },
+  { text = "Wells", where = "templates/geography/map.html" },
+  { text = "Recharge Sites", where = "templates/geography/map.html" },
+  { text = "Drinking-water facilities", where = "templates/geography/map.html" },
+  { text = "PWSID", where = "templates/drinking/overview.html" },
+  { text = "System type", where = "templates/drinking/overview.html" },
+  { text = "Owner type", where = "templates/drinking/overview.html" },
+  { text = "Population served", where = "templates/drinking/overview.html" },
+  { text = "EPA Envirofacts", where = "drinking/provenance.py" },
+]
+checked_at = "59b5fce9"
+
+[[section]]
+document = "README.md"
+heading = "Ways to install"
 files = [
   "docker-compose.yml",
   "config/settings/production.py",
@@ -107,82 +276,45 @@ checked_at = "e720eb19"
 
 [[section]]
 document = "README.md"
-heading = "What it looks like"
-files = [
-  "accounting/views/dashboard.py",
-  "templates/accounting/partials/_dashboard_content.html",
-  "templates/geography/map.html",
-  "static/js/map-engine.js",
-  "geography/views.py",
-  "core/access.py",
-  "templates/drinking/overview.html",
-  "drinking/provenance.py",
-  "templates/partials/_demo_marker.html",
-  "templates/partials/_demonstration_banner.html",
-]
-labels = [
-  { text = "DEMO", where = "templates/partials/_demo_marker.html" },
-  { text = "Supplies by source", where = "templates/accounting/partials/_dashboard_content.html" },
-  { text = "Layers", where = "static/js/map-engine.js" },
-  { text = "Boundary", where = "templates/geography/map.html" },
-  { text = "Management Areas", where = "templates/geography/map.html" },
-  { text = "Subbasins and other areas", where = "templates/geography/map.html" },
-  { text = "Points of Diversion", where = "templates/geography/map.html" },
-  { text = "Use Areas", where = "templates/geography/map.html" },
-  { text = "Wells", where = "templates/geography/map.html" },
-  { text = "Recharge Sites", where = "templates/geography/map.html" },
-  { text = "Drinking-water facilities", where = "templates/geography/map.html" },
-  { text = "PWSID", where = "templates/drinking/overview.html" },
-  { text = "System type", where = "templates/drinking/overview.html" },
-  { text = "Owner type", where = "templates/drinking/overview.html" },
-  { text = "Population served", where = "templates/drinking/overview.html" },
-  { text = "EPA Envirofacts", where = "drinking/provenance.py" },
-]
-checked_at = "59b5fce9"
+heading = "Cost to run"
+files = ["config/settings/base.py", "datasync/adapters/__init__.py", "datasync/adapters/openet_gee.py"]
+labels = []
+checked_at = "e720eb19"
 
 [[section]]
 document = "README.md"
-heading = "What it does"
+heading = "OpenET's free allowance"
 files = [
-  "parcels/models.py",
-  "wells/models.py",
-  "accounting/models.py",
-  "surface/models.py",
-  "recharge/models.py",
-  "drinking/models.py",
-  "drinking/importer.py",
-  "drinking/views/lab_import.py",
-  "drinking/views/onboard.py",
-  "drinking/envirofacts.py",
-  "drinking/envirofacts_mapping.py",
-  "config/settings/base.py",
-  "docker-compose.yml",
-  "datasync/management/commands/seed_data_sources.py",
-  "datasync/adapters/base.py",
-  "datasync/adapters/usgs.py",
-  "datasync/adapters/cdec.py",
-  "datasync/adapters/dwr_wdl.py",
-  "datasync/adapters/dwr_sgma.py",
-  "datasync/adapters/cimis.py",
-  "datasync/adapters/noaa.py",
   "datasync/adapters/openet.py",
-  "datasync/freshness.py",
-  "crontab.txt",
-  "standards/models.py",
-  "core/modules.py",
-  "health/checks.py",
-  "health/views.py",
-  "static/js/map-core.js",
-  "feedback/views.py",
-  "feedback/forwarder.py",
-  "templates/partials/_feedback_widget.html",
+  "datasync/adapters/__init__.py",
 ]
 labels = []
-checked_at = "6419a322"
+checked_at = "e720eb19"
 
 [[section]]
 document = "README.md"
-heading = "Data standards & interoperability"
+heading = "Google Earth Engine"
+files = [
+  "datasync/adapters/openet_gee.py",
+  "config/settings/base.py",
+]
+labels = []
+checked_at = "e720eb19"
+
+[[section]]
+document = "README.md"
+heading = "Months with no rain on record"
+files = [
+  "datasync/adapters/openet.py",
+  "datasync/adapters/openet_gee.py",
+  "accounting/steps.py",
+]
+labels = []
+checked_at = "e720eb19"
+
+[[section]]
+document = "README.md"
+heading = "Data standards and interoperability"
 files = [
   "standards/models.py",
   "standards/management/commands/seed_observed_properties.py",
@@ -242,13 +374,6 @@ files = [
 ]
 labels = []
 checked_at = "6419a322"
-
-[[section]]
-document = "README.md"
-heading = "Cost to run"
-files = ["config/settings/base.py", "datasync/adapters/__init__.py", "datasync/adapters/openet_gee.py"]
-labels = []
-checked_at = "e720eb19"
 
 [[section]]
 document = "README.md"
