@@ -115,9 +115,10 @@ GUIDES: tuple = (
     "docs/water-budget-terms.md",
 )
 
-#: Other documents written for a person to read: the license notices and the notes on the sample
-#: Merced data. Read as the guides are.
+#: Other documents written for a person to read: the instructions an AI coding agent loads first,
+#: the license notices and the notes on the sample Merced data. Read as the guides are.
 DOCUMENTS: tuple = (
+    "CLAUDE.md",
     "THIRD-PARTY-NOTICES.md",
     "data/merced/README.md",
     "data/merced/basin_selection/README.md",
