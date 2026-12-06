@@ -116,7 +116,7 @@ OpenH2O is dark mode only, with a written design system and named components: fo
 - OKLCH tonal ramps for data visualization (furnace-orange, reservoir-blue, forest-teal)
 - Typography: Public Sans sitewide (one typeface; numeric columns use `tabular-nums`)
 
-Never hardcode a colour. Use a token, `var(--color-...)`, in CSS and in templates. Two checks catch only part of this rule. `scripts/check_colour_literals.py` fails CI when one of six colours from the palette before Deep-Water spreads to a new file or grows in a listed one. `tests/test_template_hygiene.py` fails on the old gold. Any other hard-coded colour passes both, so a passing run does not prove a change clean. The one exception is `--color-entity-*` in `tokens.css`, the map layer palette described under "Map symbols" in `DESIGN.md`.
+Never hardcode a colour. Use a token, `var(--color-...)`, in CSS and in templates. Two checks catch only part of this rule. `scripts/check_colour_literals.py` fails CI when one of the six colour values it lists appears in a new file or grows past its count in a listed one. `tests/test_template_hygiene.py` fails when a template outside the map templates hard-codes the gold `#E4A317`. Any other hard-coded colour passes both, so a passing run does not prove a change clean. The one exception is `--color-entity-*` in `tokens.css`, the map layer palette described under "Map symbols" in `DESIGN.md`.
 
 The Tailwind standalone binary compiles the CSS during the Docker build; there is no Node.js.
 
