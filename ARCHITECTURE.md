@@ -196,7 +196,7 @@ History has two exceptions to the rule that it is never pruned. The first is `cl
 
 ### Voided records
 
-A wrong record is voided and kept. `core/corrections.py` holds the rule. Eleven kinds can be corrected. They are the records a person enters that a figure or a list reads: meter readings, water levels, ledger entries, fallow periods, use areas, diversion records, recharge events and measurements, lab results, production records, and typed station readings. All eleven inherit the abstract `CorrectableRecord`, which adds the columns `voided_at`, `voided_by`, `void_reason`, `replaces`, `change_reason` and `replaced_at`.
+A wrong record is voided and kept. `core/corrections.py` holds the rule. Eleven kinds can be voided, and all but use areas can also be corrected. They are the records a person enters that a figure or a list reads: meter readings, water levels, ledger entries, fallow periods, use areas, diversion records, recharge events and measurements, lab results, production records, and typed station readings. All eleven inherit the abstract `CorrectableRecord`, which adds the columns `voided_at`, `voided_by`, `void_reason`, `replaces`, `change_reason` and `replaced_at`.
 
 `CorrectableQuerySet` is the default manager of these kinds. Its `current()` keeps only the rows that are neither voided nor replaced. A model's `current_through` names relations on the model, and `current()` applies the same two conditions through each one. A ledger row is therefore current only while its use area is current. The following all read through `current()`, so a voided record can be entered again correctly:
 
@@ -215,10 +215,10 @@ The `KINDS` registry has one entry per kind, each with about a dozen hooks. Thes
 
 A wrong figure gets a new record. The old row is kept as it was, and `replaced_at` is its only change. `correct()` in `core/corrections.py` does the work in four steps:
 
+- It writes `replaced_at` on the old row first, because the one-current-row unique index reads that column.
 - It copies the old row.
 - It applies the changed fields that the kind's `correct_fields` allows.
-- It sets `replaces` and `change_reason` on the new row.
-- It writes only `replaced_at` on the old row.
+- It sets `replaces` and `change_reason` on the new row, saves it and runs the kind's `on_correct`.
 
 The `replaces` column is a one-to-one link to the row that a correction replaces, and its reverse name is `replaced_by`. The reason for an edit goes into the Change history note through `change_note()`. The old row stays visible on its page, struck through, with one line naming what replaced it.
 
@@ -232,7 +232,7 @@ A correction may carry one photo or PDF as a `core.RecordAttachment`. The file i
 
 Only an administrator can correct or void a record inside a finalized water year. The view opens `accounting.locks.override(reason)` with the reason the administrator typed, around both the write and the recalculation request. The request stores that reason in the `override_reason` field of `CalculationRequest`. `run_accounting --request` (`accounting/management/commands/run_accounting.py`) runs the request, and `_run` in `accounting/engine_run.py` opens the same override for those months. Every resulting change shows `override=True` and the reason in Change history.
 
-Two other paths open the override:
+Two other things a person does in the browser open the override:
 
 - The Load and Remove buttons on the Demonstration data page.
 - An administrator accepting OpenET's newer crop ET figure in a finalized year, through `crop_et_accept` in `accounting/views/calculation_runs.py`.
