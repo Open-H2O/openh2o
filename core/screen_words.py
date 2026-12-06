@@ -40,7 +40,7 @@ RETIRED_WORDS: tuple = (
     (r"\b(?:is|are) typed\b|\bperson types\b|\b[Tt]yped (?:on|by|at|readings?)\b", 'say "entered"'),
 )
 
-#: A sentence that names a page carries that page's name (DESIGN.md copy rule 4).
+#: A sentence that names a page carries that page's name (WRITING.md copy rule 4).
 RETIRED_PAGE_REFERENCES: tuple = (
     (r"\bthe field(?:'|’)s page\b", 'the page is the use area page: "the use area\'s page"'),
     (r"\bheadgate page\b", 'the page is the point of diversion page: "the point of diversion page"'),

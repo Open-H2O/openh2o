@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""The water quantities this platform names, read out of ``DESIGN.md`` rule 12.
+"""The water quantities this platform names, read out of ``WRITING.md`` copy rule 12.
 
 Rule 11 (``core/domain_vocabulary.py``) says never explain the water. This is the
 companion: name each quantity once, and the same way on every screen. The
-definitions table lives in ``DESIGN.md`` between ``<!-- vocabulary: begin -->``
+definitions table lives in ``WRITING.md`` between ``<!-- vocabulary: begin -->``
 and ``<!-- vocabulary: end -->``, and this module is the one reader of it. The
 document is the source; nothing here restates a definition.
 
@@ -89,7 +89,7 @@ def parse_rules(markdown: str) -> list:
     end = markdown.find(END_MARKER)
     if begin < 0 or end < 0 or end < begin:
         raise AssertionError(
-            f"DESIGN.md rule 12 is missing its {BEGIN_MARKER} / {END_MARKER} "
+            f"WRITING.md copy rule 12 is missing its {BEGIN_MARKER} / {END_MARKER} "
             "markers, so the water-vocabulary gate has no table to read. "
             "Restore the markers around the definitions table; do not delete "
             "the gate."
@@ -99,7 +99,7 @@ def parse_rules(markdown: str) -> list:
     table_lines = [line for line in block.splitlines() if line.strip().startswith("|")]
     if len(table_lines) < 3:
         raise AssertionError(
-            "DESIGN.md rule 12's definitions table has no rows between its "
+            "WRITING.md copy rule 12's definitions table has no rows between its "
             "markers. The gate would scan nothing and report a pass; add the "
             "table back."
         )
@@ -110,7 +110,7 @@ def parse_rules(markdown: str) -> list:
         never_index = header.index("never called")
     except ValueError as exc:
         raise AssertionError(
-            f"DESIGN.md rule 12's table header is {header!r}; it must carry a "
+            f"WRITING.md copy rule 12's table header is {header!r}; it must carry a "
             "`Term` column and a `Never called` column for the gate to read."
         ) from exc
 
@@ -119,7 +119,7 @@ def parse_rules(markdown: str) -> list:
         cells = _cells(line)
         if len(cells) != len(header):
             raise AssertionError(
-                f"DESIGN.md rule 12: this row has {len(cells)} cells against a "
+                f"WRITING.md copy rule 12: this row has {len(cells)} cells against a "
                 f"{len(header)}-column header, so its cells would be read under "
                 f"the wrong headings: {line.strip()[:80]!r}"
             )
@@ -128,7 +128,7 @@ def parse_rules(markdown: str) -> list:
         entries = list(_ENTRY.finditer(never))
         if not entries and NO_GATED_PHRASE not in never:
             raise AssertionError(
-                f"DESIGN.md rule 12: the row for {term!r} has a `Never called` "
+                f"WRITING.md copy rule 12: the row for {term!r} has a `Never called` "
                 f"cell the gate cannot read: {never!r}. Write one or more entries "
                 "of the form `phrase` in `templates/<dir>/` or `phrase` anywhere, "
                 f"or say {NO_GATED_PHRASE!r} on purpose."
@@ -142,7 +142,7 @@ def parse_rules(markdown: str) -> list:
 
     if not rules:
         raise AssertionError(
-            "DESIGN.md rule 12's table parsed to zero gated phrases. Every row "
+            "WRITING.md copy rule 12's table parsed to zero gated phrases. Every row "
             f"says {NO_GATED_PHRASE!r}, so the gate would hold nothing. At least "
             "one term must name a gated phrase."
         )
@@ -150,7 +150,7 @@ def parse_rules(markdown: str) -> list:
 
 
 def load_rules(source) -> list:
-    """Rules from a path to ``DESIGN.md``, or from markdown text handed in directly.
+    """Rules from a path to ``WRITING.md``, or from markdown text handed in directly.
 
     A string that already contains the begin marker is treated as the document
     itself; anything else is a path. The controls in the gate use the first

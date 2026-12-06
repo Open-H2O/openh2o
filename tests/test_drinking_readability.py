@@ -25,7 +25,7 @@ failures that this file must now guard against in both directions.
    three are gone, replaced by
    `test_the_panel_names_its_facility_type_and_never_describes_it`. **A test in
    this file may never mandate a description of a water term.** The rule is
-   `DESIGN.md` copy rule 11; the gate is `tests/test_domain_vocabulary.py`.
+   `WRITING.md` copy rule 11; the gate is `tests/test_domain_vocabulary.py`.
 
 2. **It wrote the screen in a register nobody would use with a colleague
    (2026-08-06, seen in the live builder).** "For people to
@@ -55,7 +55,7 @@ name, a term's presence or absence — never about a sentence. The copy stays fr
 to improve without breaking the suite.
 
 **Phase 101-02 extended this file rather than starting another one.** The copy
-and formatting pass wrote nine house rules into DESIGN.md's *Copy rules*
+and formatting pass wrote nine house rules into WRITING.md's *Copy rules*
 section; `TestCopyRules` at the foot of this file pins the half of them a
 machine can check. It holds the same line the paragraph above draws: a rule, a
 casing, a spelling or a proper name may be pinned — a sentence may not.
@@ -161,7 +161,7 @@ class TestBuilderIsUsable:
     def test_the_panel_names_its_facility_type_and_never_describes_it(
         self, client_logged_in, system
     ):
-        """ISS-129 / DESIGN.md copy rule 11. This one test replaced three.
+        """ISS-129 / WRITING.md copy rule 11. This one test replaced three.
 
         **What was here before, and why it had to go.** Three tests in this file
         *mandated* a physical description for the facility panel — one demanded
@@ -197,7 +197,7 @@ class TestBuilderIsUsable:
         ):
             assert lecture not in body, (
                 "the facility panel is explaining water to a water operator: "
-                f"{lecture!r}. DESIGN.md copy rule 11 — explain the software and "
+                f"{lecture!r}. WRITING.md copy rule 11 — explain the software and "
                 "the data conventions, never the water (ISS-129)."
             )
 
@@ -293,13 +293,13 @@ class TestReviewScreenSaysNothingIsSaved:
 # ---------------------------------------------------------------------------
 # Phase 101-02: the copy rules, pinned.
 #
-# DESIGN.md's "Copy rules" section is the prose; this is the half a machine can
+# WRITING.md's "Copy rules" section is the prose; this is the half a machine can
 # check. Every assertion below is about a RULE — a casing, a spelling, a proper
 # name, the presence of a description — and never about a sentence. That is the
 # same line this file's docstring already draws, and the reason it is drawn is
 # that a copy pass which ends by freezing the copy has defeated the file it
 # extended. If a rule cannot be expressed without pinning a sentence, it stays
-# in DESIGN.md as prose.
+# in WRITING.md as prose.
 # ---------------------------------------------------------------------------
 
 #: Domain shorthand this module is allowed to write, paired with the expansion a
@@ -344,7 +344,7 @@ _STRIPPED = (
     re.compile(r"<!--.*?-->", re.S),
     re.compile(r"<script.*?</script>", re.S),
     re.compile(r"<style.*?</style>", re.S),
-    #: Data-table column headers are exempt from the casing rule by DESIGN.md
+    #: Data-table column headers are exempt from the casing rule by WRITING.md
     #: and are uppercased in CSS regardless.
     re.compile(r"<th[^>]*>.*?</th>", re.S),
 )
@@ -431,7 +431,7 @@ def _read_surfaces(rows):
 
 
 class TestCopyRules:
-    """DESIGN.md → Copy rules."""
+    """WRITING.md → Copy rules."""
 
     def test_the_states_field_name_keeps_the_states_casing(
         self, client_logged_in, unlocated
@@ -454,7 +454,7 @@ class TestCopyRules:
             offenders.append("drinking/glossary.py")
         assert offenders == [], (
             f"writing the state's field name as 'PS code': {offenders}. "
-            "The state writes 'PS Code' — see DESIGN.md rule 2."
+            "The state writes 'PS Code' — see WRITING.md copy rule 2."
         )
 
     def test_identifier_is_capitalised_in_prose(self, client_logged_in, unlocated):
@@ -681,7 +681,7 @@ class TestCopyRules:
         1400px page container, and none on any paragraph.
 
         Source-level and ``ch``-based on purpose. The suite has no browser, and
-        the rule DESIGN.md writes is a ``ch`` rule rather than a pixel one — a
+        the rule WRITING.md writes is a ``ch`` rule rather than a pixel one — a
         pixel assertion would pass or fail on the viewport a headless run
         happened to pick. The page container deliberately stays at 1400px: the
         facility panels and their four-column add form need that width. Only the
@@ -701,5 +701,5 @@ class TestCopyRules:
                 uncapped.append(" ".join(tag.split()))
         assert uncapped == [], (
             "body prose on the sampling-point builder carries no ch measure — "
-            f"DESIGN.md copy rule 6 caps it at 75ch: {uncapped}"
+            f"WRITING.md copy rule 6 caps it at 75ch: {uncapped}"
         )

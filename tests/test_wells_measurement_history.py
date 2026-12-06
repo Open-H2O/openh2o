@@ -8,7 +8,7 @@ doubled them to two water years; this test is what makes the sentence true.
 
 Every expected figure is a pasted literal worked out by hand from the fixture
 below, never ``> 0`` and never a re-derivation of the page's own arithmetic
-(DESIGN.md rule 12, review questions 1 and 2). The hand computation:
+(WRITING.md copy rule 12, review questions 1 and 2). The hand computation:
 
 * Meter reads. Three totalizer reads on one meter, 1,200.00 -> 1,234.50 ->
   1,300.00 -> 1,412.25. The deltas the seed writes into ``calculated_volume``

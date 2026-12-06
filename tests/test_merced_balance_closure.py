@@ -528,7 +528,7 @@ def test_diversion_reach_journey_does_not_move_basin_closure():
 # ---------------------------------------------------------------------------
 #
 # The parcel pane's badge words are Estimated / Residual / Deficit, and no word
-# on a metered field (148-03, 2026-09-28; DESIGN.md rule 12, the Residual row).
+# on a metered field (148-03, 2026-09-28; WRITING.md copy rule 12, the Residual row).
 # Residual / Deficit are the words set on 2026-09-05: "Surplus" read as
 # good news to the one audience the platform is for, and on this pane a
 # positive residual is the opposite, water recorded arriving that the parcel's
@@ -595,7 +595,7 @@ def test_parcel_pane_states_one_subtraction_with_the_badge_inside_it():
     148-03 moved this fixture from a meter reading to a calculated row: a
     metered field prints no badge word now, and the claim under test is
     where the badge sits. The literals are hand-computed from the fixture
-    above and pasted, never re-derived from the code under test (DESIGN.md
+    above and pasted, never re-derived from the code under test (WRITING.md copy
     rule 12, review question 2).
     """
     from django.test import Client
@@ -644,7 +644,7 @@ def test_parcel_pane_states_one_subtraction_with_the_badge_inside_it():
     )
     assert "Surplus" not in html, (
         "the parcel pane still says Surplus; the badge word is Residual "
-        "(2026-09-05; DESIGN.md rule 12)"
+        "(2026-09-05; WRITING.md copy rule 12)"
     )
 
 

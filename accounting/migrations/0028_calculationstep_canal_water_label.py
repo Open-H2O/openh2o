@@ -1,7 +1,7 @@
 # 149.1-07 (2026-10-08): the canal step's name, "Subtract canal water the crop
 # could use", on the choice label and on the plan rows already written.
 #
-# Rule 12 of DESIGN.md names the figure this step subtracts "canal water the
+# Copy rule 12 of WRITING.md names the figure this step subtracts "canal water the
 # crop could use" (delivered times the field's irrigation efficiency, with the
 # step's apply_efficiency switch on), and the calculation page already prints
 # "minus canal water the crop could use". The step itself was still named

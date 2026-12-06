@@ -77,7 +77,7 @@ logger = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
 # The water-year grouping shared by the diversion page, its add-record
-# view, and the water right page. Rule 7 (DESIGN.md): two kinds of row are
+# view, and the water right page. Table rule 7 (DESIGN.md): two kinds of row are
 # said once, with a divider naming the condition (a reporting period covers
 # these rows), never a note repeated on every one. The list handed in MUST
 # already be ordered so a reporting period's rows are contiguous (``-month``

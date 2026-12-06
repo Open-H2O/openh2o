@@ -570,7 +570,7 @@ class TestAccessibilityAndHelp:
         html = response.content.decode()
         assert response.status_code == 200
         # The explainer button's aria-label is "Explain: <title>". The two
-        # budget columns are the groundwater budget (136-01, DESIGN.md rule 12).
+        # budget columns are the groundwater budget (136-01, WRITING.md copy rule 12).
         assert "Explain: Groundwater allocation" in html
         assert "Explain: Groundwater remaining" in html
         assert reverse("budgets_allocations") in html

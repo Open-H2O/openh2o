@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""The mechanical half of DESIGN.md, enforced.
+"""The mechanical half of DESIGN.md and WRITING.md, enforced.
 
-DESIGN.md writes down house rules for the markup. Most of them are judgement
+DESIGN.md and WRITING.md write down house rules for the markup. Most of them are judgement
 calls a test cannot hold. A few are not -- they are string-level facts about the
 templates, and those are exactly the ones that rot quietly, because the way they
 break is by someone copying a neighbouring block that predates the rule. This
@@ -34,7 +34,7 @@ def _offenders(needle):
 
 
 class TestDeveloperNotesStayOutOfThePage:
-    """DESIGN.md rule 10 -- multi-line template comments use ``{% comment %}``.
+    """WRITING.md copy rule 10 -- multi-line template comments use ``{% comment %}``.
 
     An ``<!-- -->`` comment is served to every visitor. The notes in this
     codebase are long, candid, and internal: they cite issue numbers, name the

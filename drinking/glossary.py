@@ -21,7 +21,7 @@ that reader what granular activated carbon *does* explains treatment to the
 person who runs the treatment. ``GAC`` → "Granular activated carbon." is the
 whole job. This holds with **no exception for a
 clause about the filing**, so ``LCR`` is "Lead and Copper Rule." and nothing
-more. The rule is `DESIGN.md` copy rule 11; the guard is
+more. The rule is `WRITING.md` copy rule 11; the guard is
 ``tests/test_domain_vocabulary.py``.
 
 **What used to be here, and must not come back.** A second dictionary,

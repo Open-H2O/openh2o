@@ -5,7 +5,7 @@
 * The figure is the account page's and the Dashboard's (supplies minus crop ET and the
   pumped water not consumed), so a use area shows one balance on every page.
 * The balance is coloured by its sign and carries no word: "Surplus" is never printed
-  on the use area page (DESIGN.md, the vocabulary table).
+  on the use area page (WRITING.md, the vocabulary table).
 * One sentence under it names what went into each side.
 * A water year with no calculation has no line.
 

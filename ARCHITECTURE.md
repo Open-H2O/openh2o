@@ -434,7 +434,7 @@ The suite is pytest with pytest-django and factory_boy, in `tests/` (`tests/fact
 Some tests check the code and the documents themselves rather than running the site:
 
 - `tests/test_composition_rule.py` and `tests/test_modules.py`: the module rules above.
-- `tests/test_template_hygiene.py`: the mechanical parts of `DESIGN.md`.
+- `tests/test_template_hygiene.py`: the mechanical parts of `DESIGN.md` and `WRITING.md`.
 - `tests/test_domain_vocabulary.py`: screens explain the software, not the water. It counts the
   on-screen sentences that match its pattern for defining a water term and fails when a screen's
   count rises above the one recorded for it.

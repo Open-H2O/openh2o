@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """The copy rules bind the platform, not one module.
 
-``DESIGN.md``'s *Copy rules* section says so in its own words — "They are stated
+``WRITING.md``'s *Copy rules* section says so in its own words — "They are stated
 for the platform, not for one module. The drinking module is where they were
 first enforced" — and until this file existed that sentence was aspirational.
 ``tests/test_drinking_readability.py`` pinned the mechanical rules for ten
@@ -83,7 +83,7 @@ PLATFORM_TEMPLATES = sorted((Path(settings.BASE_DIR) / "templates").rglob("*.htm
 _TEMPLATE_TAG = re.compile(r"\{%.*?%\}|\{\{.*?\}\}", re.S)
 
 #: A bare lowercase `id` in prose. `ID` is capitalised in prose as well as in
-#: labels (DESIGN.md rule 2). The lookarounds keep `identifier`, `id-scheme`
+#: labels (WRITING.md copy rule 2). The lookarounds keep `identifier`, `id-scheme`
 #: and `path/id` out of it.
 _BARE_ID = re.compile(r"(?<![\w/-])id(?![\w-])")
 
@@ -96,7 +96,7 @@ def platform_prose(path):
     1. ``template_prose`` — the drinking file's stripper, imported rather than
        reimplemented. It removes ``{% comment %}``, ``{# #}``, HTML comments,
        ``<script>``, ``<style>`` and ``<th>`` (data-table headers are exempt
-       from the casing rule by DESIGN.md and are uppercased in CSS anyway).
+       from the casing rule by WRITING.md and are uppercased in CSS anyway).
     2. Django template syntax. This must happen **before** the tags are
        stripped: `<td class="{% if x >= 0 %}a{% endif %}">` carries a ``>``
        inside the attribute, so a tag regex run first would close the tag early
@@ -254,7 +254,7 @@ def test_no_british_spelling_sits_in_any_template(spelling):
             offenders.append(_relative(template))
     assert offenders == [], (
         f"'{spelling}' is British and reaches a reader in: {offenders}. "
-        "DESIGN.md copy rule 3 — American spelling in anything a reader sees."
+        "WRITING.md copy rule 3 — American spelling in anything a reader sees."
     )
 
 
@@ -350,7 +350,7 @@ def test_a_multi_line_comment_uses_the_comment_tag():
         if run >= 2:
             offenders.append(f"{_relative(template)} (trailing run of {run})")
     assert offenders == [], (
-        "a multi-line comment written as repeated {# #} — DESIGN.md copy rule 10 "
+        "a multi-line comment written as repeated {# #} — WRITING.md copy rule 10 "
         f"says use {{% comment %}}: {offenders}"
     )
 

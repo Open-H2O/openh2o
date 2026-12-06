@@ -7,7 +7,7 @@ district page's Allocation vs. use table would then have printed two different
 "remaining" figures for the same zone and the same period, because the dashboard
 adds the prior year's carry-over and the district page never did. That is
 ISS-155's class — correct arithmetic under a label that names a different
-quantity — and DESIGN.md rule 12 exists to end it.
+quantity — and WRITING.md copy rule 12 exists to end it.
 
 So the fix is a shared function, and these tests are what makes "shared" mean
 something. The zone below is deliberately MIXED: one parcel pumps, the other

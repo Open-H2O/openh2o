@@ -5,7 +5,7 @@
 being explained somewhere in this repository. This file is what makes the list
 bite, and it is the mirror image of ``tests/test_operator_vocabulary.py``: that
 gate says *define the infrastructure term before you use it*; this one says
-*never define the water term at all*. `DESIGN.md` copy rule 11 is the full
+*never define the water term at all*. `WRITING.md` copy rule 11 is the full
 statement of the boundary.
 
 **Why a gate and not a copy pass.** ISS-129's real defect was never the strings.
@@ -13,7 +13,7 @@ It was that three tests in ``tests/test_drinking_readability.py`` *mandated* a
 physical description for all 22 EPA facility codes, so every correction made by
 hand was reverted by the suite on the next run. A rewrite with no rule and no
 guard behind it is the same defect scheduled to recur. The rule is written down
-in ``DESIGN.md`` and ``CLAUDE.md``; this is the half that cannot be argued with.
+in ``WRITING.md`` and ``CLAUDE.md``; this is the half that cannot be argued with.
 
 **What this gate proves, and what it does not.** That a term from the list sits
 inside a *definitional construction* — the "A/An <thing>" noun-phrase opening,
@@ -537,7 +537,7 @@ def test_the_facility_description_dictionary_stays_deleted():
         "every EPA facility code a sentence describing what the thing physically "
         "is, to a reader who knows water, and the facility panel "
         "heading already carries EPA's own label. Deleted by ISS-129 on "
-        "2026-08-06 — DESIGN.md copy rule 11. Do not restore it, and do not "
+        "2026-08-06 — WRITING.md copy rule 11. Do not restore it, and do not "
         "leave a stub with a live name."
     )
 
@@ -553,7 +553,7 @@ def test_no_surface_gains_a_water_definition():
     assert not climbed, (
         "these surfaces gained a definition of a water term. Every reader "
         "knows water; explain the software and the data "
-        "conventions, never the water (DESIGN.md copy rule 11). Expand a code "
+        "conventions, never the water (WRITING.md copy rule 11). Expand a code "
         "and stop. Lowering a baseline is the only legitimate edit to "
         "BASELINE: " + "; ".join(climbed)
     )
@@ -606,7 +606,7 @@ def test_the_gate_stays_silent_on_all_three_legitimate_constructions():
     assert not agency, (
         "expanding an agency's own name was reported as a water lecture: "
         f"{[str(offence) for offence in agency]}. Agency and program names are "
-        "filing conventions and stay explainable forever (DESIGN.md rule 11)."
+        "filing conventions and stay explainable forever (WRITING.md copy rule 11)."
     )
 
     code = scan(EPA_CODE_EXPANSION)

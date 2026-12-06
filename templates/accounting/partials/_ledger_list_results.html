@@ -88,7 +88,7 @@
             hx-trigger="click, keyup[key=='Enter']"
             hx-push-url="true"
             hx-vals='{"sort": "amount", "dir": "{% if sort == "amount" and direction == "desc" %}asc{% else %}desc{% endif %}"}'>
-          {% comment %} No unit in the header (DESIGN.md rule 4): the subtitle
+          {% comment %} No unit in the header (DESIGN.md table rule 4): the subtitle
                line above the table states it once for the whole table. {% endcomment %}
           Amount{% if sort == "amount" %} {% if direction == "asc" %}&#9650;{% else %}&#9660;{% endif %}{% endif %}
         </th>
@@ -122,7 +122,7 @@
           {% endif %}
         </td>
         {% comment %} The vocabulary table names a credit "never a supply"
-             (DESIGN.md → Delivered, Credit), so the green
+             (WRITING.md → Delivered, Credit), so the green
              .text-supply tint the ordinary rows used to carry (the one the
              mock-ups dropped) is gone; a true minus sign (not a hyphen)
              marks a negative amount instead. {% endcomment %}
@@ -151,7 +151,7 @@
        recharge entries: paper or banked water. The water figure is canal
        deliveries and pumping, stored negative and shown as a magnitude. The two
        are not addable, so the footer carries no net: a net would state
-       the same year as the dashboard with the opposite sign (DESIGN.md
+       the same year as the dashboard with the opposite sign (WRITING.md copy
        rule 12). The dense-table "how much, in total?" footer
        (Bucket 2) still applies to each kind on its own. The sign sentence is
        in the subtitle line above the table,

@@ -1465,7 +1465,7 @@ def parcel_unmet_demand(parcel: Parcel, reporting_period: ReportingPeriod | None
     allocation error all land here identically. ⛔ The screen wording is settled:
     *water use recorded, no supply reported*. Never
     unauthorized, unpermitted, unlawful, illegal or stolen, and never implying
-    them; the DESIGN.md rule-12 row gates those words.
+    them; the WRITING.md copy rule 12 row gates those words.
 
     Scoped through ``runs_in_period`` like every other per-parcel read, so it
     selects exactly the months the balance panel above it selects.
@@ -1619,7 +1619,7 @@ def unmet_demand_by_parcel(
         ``{"parcel", "parcel_number", "gross_et", "unmet"}`` ordered by ``unmet``
         descending; ``total`` is the summed shortfall (``Decimal("0")`` when
         there are no rows). Plain dicts, not model instances, so the template
-        names no column of its own (DESIGN.md rule 9). Ties are ordered by use
+        names no column of its own (WRITING.md copy rule 9). Ties are ordered by use
         area number.
 
     ``reading`` is the page's ``YearReading`` of the period when it has one.
@@ -2134,7 +2134,7 @@ def zone_groundwater_budget(
     canal deliveries are stored negative, so surface water would sit inside a
     column headed *pumped* and reverse the sign a district manager acts on.
 
-    Like with like, per DESIGN.md rule 12: a groundwater allocation is spent by
+    Like with like, per WRITING.md copy rule 12: a groundwater allocation is spent by
     groundwater use, and a surface allocation by water delivered. Groundwater use
     here is ``zone_consumptive_balance(...)["groundwater_charged"]`` — the
     same ``charged_groundwater`` term the mass balance's ``gw_recovered`` now

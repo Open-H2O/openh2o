@@ -678,7 +678,7 @@ def _glossary_entries(terms: dict[str, str]) -> list[dict]:
 def glossary(request):
     """Glossary of the terms this platform uses, for the operator running it.
 
-    **This is a software glossary, not a hydrology one (DESIGN.md copy rule 11).**
+    **This is a software glossary, not a hydrology one (WRITING.md copy rule 11).**
     Every reader knows water (an agency or district engineer, a grower, a ditch
     tender, a drinking-water operator), so an entry answers
     *what does this platform mean by X and what does it hold against one* — never
@@ -707,7 +707,7 @@ def glossary(request):
     and the pointer as a link in the Read more column, empty where there is none.
     The letter headings that a script used to insert into a ``<dl>`` are rows the
     template renders where the first letter changes, so the jump nav's anchors
-    exist without JavaScript. The definitions use DESIGN.md copy rule 12's names: an old name says first which name the
+    exist without JavaScript. The definitions use WRITING.md copy rule 12's names: an old name says first which name the
     screens use, and an entry says what the platform holds or does and stops.
     """
     terms = {

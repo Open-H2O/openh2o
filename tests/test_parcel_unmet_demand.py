@@ -12,7 +12,7 @@ carry an amount.
 recorded, no supply reported*. Never unauthorized, unpermitted, unlawful, illegal
 or stolen, and never implying them. The screen states the arithmetic and stops.
 The words themselves are held by ``tests/test_water_vocabulary.py`` against the
-DESIGN.md rule-12 row; this file holds the figure and its zero case.
+WRITING.md copy rule 12 row; this file holds the figure and its zero case.
 
 A zero renders NOTHING — not "0.00" and not "none". A zero printed here would
 read as a clearance, which is a finding, and the screen does not make findings.

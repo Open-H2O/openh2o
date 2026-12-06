@@ -10,7 +10,7 @@ a sum is the sum of each record's |volume| x its percent. Any summed record
 without a stated accuracy leaves the figure with no band: ``None``, never zero.
 
 Every expected value below is a literal worked by hand from the fixture, once
-(DESIGN.md rule 12, review question 2). Each Decimal result is also checked as
+(WRITING.md copy rule 12, review question 2). Each Decimal result is also checked as
 a string, because ``Decimal("5") == Decimal("5.0000")`` and only the string
 shows the four places the module quantizes to.
 """

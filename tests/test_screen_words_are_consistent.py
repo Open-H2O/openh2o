@@ -18,7 +18,7 @@ This module keeps those fixed. It reads screen words only: every template and
 every application Python file ``writing_shapes`` reads (``surfaces()``,
 ``template_text()``, ``email_text()``, ``python_strings()``, less
 ``NOT_SCREEN_PYTHON``), never the guides. The copy rule it keeps is "not" on the
-verb (DESIGN.md copy rule 15) and one name per thing (copy rule 4: a control
+verb (WRITING.md copy rule 15) and one name per thing (copy rule 4: a control
 or a sentence that names a page carries that page's name).
 
 1. **"No" on the object** that ``NO_FOR_NOT`` misses: "no one", "nobody", and a

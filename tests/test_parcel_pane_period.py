@@ -87,7 +87,7 @@ def dry_canal_field():
         amount_acre_feet=Decimal("-80.0000"),
         transaction_date=dt.date(2025, 1, 15), effective_date=dt.date(2025, 1, 15),
     )
-    # Newer year: paper only. An allocation is not a supply (DESIGN.md rule 12),
+    # Newer year: paper only. An allocation is not a supply (WRITING.md copy rule 12),
     # and the old default deliberately excluded it — which is why this year was
     # invisible.
     ParcelLedgerFactory(

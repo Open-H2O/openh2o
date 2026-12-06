@@ -20,7 +20,7 @@ NAMED cell. The fixture's numbers are deliberately not round and do not repeat
 each other, so a figure landing in the wrong column fails rather than passing on
 a coincidence.
 
-**What the footer is, and why it is allowed to exist at all.** DESIGN.md rule 5
+**What the footer is, and why it is allowed to exist at all.** DESIGN.md table rule 5
 permits a footer only where rows are addable. These rows are: one quantity, one
 period, every use area assigned to one account, each appearing once. The footer
 cells are the account roll-up's own context values rather than a template sum,
@@ -161,7 +161,7 @@ def test_the_leaf_headers_run_in_equation_order(page):
     """R-039. Supplies (Surface, Groundwater, Rain, Total), then use, then Balance.
 
     A reader must be able to say from the layout WHY the columns are in that
-    order (DESIGN.md rule 1). Before this plan they ran Parcel, Consumptive Use,
+    order (DESIGN.md table rule 1). Before this plan they ran Parcel, Consumptive Use,
     Surface, Groundwater, Precip, Supplies, Net -- the answer beside its own
     inputs, and the total three columns away from the parts that make it.
     """
@@ -183,7 +183,7 @@ def test_the_leaf_headers_run_in_equation_order(page):
 
 
 def test_the_supplies_group_header_brackets_exactly_four_columns(page):
-    """R-039 / DESIGN.md rule 2: structure says which columns sum, not a sentence."""
+    """R-039 / DESIGN.md table rule 2: structure says which columns sum, not a sentence."""
     html, _account, _period = page
 
     assert '<th colspan="4" class="th-group-label">Supplies</th>' in html, (
@@ -193,7 +193,7 @@ def test_the_supplies_group_header_brackets_exactly_four_columns(page):
 
 
 def test_there_is_exactly_one_vertical_rule_and_it_is_before_balance(page):
-    """DESIGN.md rule 3: one rule, where the kind of number changes.
+    """DESIGN.md table rule 3: one rule, where the kind of number changes.
 
     Balance is the only derived column on this table -- everything left of it is
     measured water. More than one rule would say the kind changes more than
@@ -213,7 +213,7 @@ def test_there_is_exactly_one_vertical_rule_and_it_is_before_balance(page):
 
 
 def test_the_unit_is_stated_once_and_never_on_a_column(page):
-    """DESIGN.md rule 4. Every numeric column here is acre-feet."""
+    """DESIGN.md table rule 4. Every numeric column here is acre-feet."""
     html, _account, _period = page
 
     assert "All figures in acre-feet (AF)." in html
@@ -223,7 +223,7 @@ def test_the_unit_is_stated_once_and_never_on_a_column(page):
     )
 
 
-# -- One name per thing (DESIGN.md rule 6, copy rule 12) ---------------------
+# -- One name per thing (DESIGN.md table rule 6, WRITING.md copy rule 12) ---------------------
 
 
 def test_the_card_says_effective_precipitation_and_balance_not_precip_and_net(page):
@@ -286,7 +286,7 @@ def test_each_use_area_row_carries_its_own_figures_in_the_right_columns(page):
 
 
 def test_the_footer_label_says_what_makes_the_rows_addable(page):
-    """DESIGN.md rule 5. "All 3 assigned use areas" -- one period, each once."""
+    """DESIGN.md table rule 5. "All 3 assigned use areas" -- one period, each once."""
     html, _account, _period = page
 
     assert '<td class="tfoot-total">All 3 assigned use areas</td>' in html, (

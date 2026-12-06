@@ -237,7 +237,7 @@ class TestLedgerFooter:
     The footer used to add allocation paper to delivered water and print one
     signed net, which stated WY 2025-2026 at -1,504.32 AF beside a dashboard
     reading +1,249.07 AF over the same rows. Paper and water are not addable
-    (DESIGN.md rule 12, review question 3), so the net is gone and the two
+    (WRITING.md copy rule 12, review question 3), so the net is gone and the two
     subtotals say what they are.
     """
 

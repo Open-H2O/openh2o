@@ -2,7 +2,7 @@
 """The dashboard's groundwater budget is spent by groundwater use (136-01, ISS-151).
 
 Three value-asserting tests, written RED against the gross-ET basis before the
-view changed, in the shape DESIGN.md rule 12's three review questions demand:
+view changed, in the shape WRITING.md copy rule 12's three review questions demand:
 every expected number is a literal worked out by hand from the fixture and
 written beside its arithmetic, never ``> 0`` and never the view's own formula.
 
@@ -179,7 +179,7 @@ def test_the_budget_columns_say_groundwater_budget():
     to "Groundwater budget" -- the budget now spends a calculated row's stamped
     extraction estimate, not the consumed figure the Supplies "Groundwater"
     column beside it shows, and "budget" alone no longer said which of the
-    two the group meant (136-01, DESIGN.md rule 12; the group header replaced
+    two the group meant (136-01, WRITING.md copy rule 12; the group header replaced
     the per-column "GW allocation (AF)" in 142-01)."""
     period, _zone, _parcel, _account = _basin()
 

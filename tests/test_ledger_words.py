@@ -11,7 +11,7 @@ Two things this module owes a reader, pinned here:
 2. Every sentence a reader sees scans clean under the two vocabulary gates
    this codebase already runs against templates: `tests/test_domain_vocabulary
    .py::scan` (never define the water) and `core/water_vocabulary.py`'s
-   `load_rules` (DESIGN.md's one-name-per-quantity table). A sentence
+   `load_rules` (WRITING.md's one-name-per-quantity table). A sentence
    written once, here, and read from templates thereafter has to pass both
    the same as any template would.
 """
@@ -162,7 +162,7 @@ def test_every_sentence_constant_scans_clean_under_the_domain_gate(name):
 
 @pytest.mark.parametrize("name", _public_word_constants())
 def test_every_sentence_constant_carries_no_gated_phrase(name):
-    """DESIGN.md's vocabulary table (rule 12), read live, no cosmetic copy.
+    """WRITING.md's vocabulary table (rule 12), read live, no cosmetic copy.
 
     The scope checked is the one template that renders these sentences.
     """
@@ -172,7 +172,7 @@ def test_every_sentence_constant_carries_no_gated_phrase(name):
     from core.water_vocabulary import load_rules
 
     location = "templates/accounting/partials/_ledger_list_results.html"
-    rules = load_rules(Path(__file__).resolve().parent.parent / "DESIGN.md")
+    rules = load_rules(Path(__file__).resolve().parent.parent / "WRITING.md")
     text = getattr(lw, name)
     hits = [rule for rule in rules if rule.applies_to(location) and rule.pattern.search(text)]
     assert hits == [], (name, text, hits)

@@ -175,7 +175,7 @@ def test_the_amount_column_says_what_a_negative_means(field_with_two_years):
     facts at 14px; the wording is carried VERBATIM from the Use Ledger's own
     facts line (``_ledger_list_results.html``, ``.ledger-card-head``) rather
     than reworded here -- one quantity, one wording, on every screen that
-    shows it (DESIGN.md copy rule 12). The old 30-word sentence must be gone
+    shows it (WRITING.md copy rule 12). The old 30-word sentence must be gone
     from this page too, not just shortened elsewhere.
     """
     parcel, older, _newer, _empty = field_with_two_years

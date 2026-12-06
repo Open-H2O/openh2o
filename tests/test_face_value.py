@@ -13,7 +13,7 @@ fixture, worked by hand once:
         total 80.00; 100.00 - 80.00 = 20.00 remaining.
 
 Every expected figure below is that pasted literal, never the function's own
-arithmetic run a second time (DESIGN.md rule 12).
+arithmetic run a second time (WRITING.md copy rule 12).
 """
 from datetime import date
 from decimal import Decimal

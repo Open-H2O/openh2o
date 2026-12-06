@@ -195,7 +195,7 @@ class TestAllocationsFooter:
         assert "11,171.46" in response.content.decode()
 
     def test_a_period_with_no_allocations_prints_no_footer(self, auth_client):
-        """An empty state states the fact and stops (DESIGN.md copy rule 8)."""
+        """An empty state states the fact and stops (WRITING.md copy rule 8)."""
         period = ReportingPeriodFactory(
             name="WY 2026-2027",
             start_date=date(2026, 10, 1),

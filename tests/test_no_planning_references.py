@@ -8,7 +8,7 @@ The reason belongs in the comment itself, and the history belongs in git.
 This test scans the product code (Python, templates, CSS, JavaScript, shell
 scripts, the Makefile, Dockerfile, Caddyfile, crontab.txt, docker-compose.yml,
 entrypoint.sh) and the programmer
-documents beside it (DESIGN.md, CLAUDE.md, ARCHITECTURE.md, scripts/README.md
+documents beside it (DESIGN.md, WRITING.md, CLAUDE.md, ARCHITECTURE.md, scripts/README.md
 and the README files under data/) for five shapes:
 
 - an issue number: ``ISS-`` followed by digits;
@@ -84,7 +84,7 @@ AUTHOR_LINE_FILES = {"templates/about.html"}
 
 SUFFIXES = {".py", ".html", ".js", ".css", ".sh"}
 NAMED_FILES = {"Makefile", "docker-compose.yml", "entrypoint.sh", "Dockerfile", "Caddyfile", "crontab.txt"}
-DOCUMENTS = {"DESIGN.md", "CLAUDE.md", "ARCHITECTURE.md", "scripts/README.md"}
+DOCUMENTS = {"DESIGN.md", "WRITING.md", "CLAUDE.md", "ARCHITECTURE.md", "scripts/README.md"}
 
 # Folders that hold no hand-written source: generated output, local data, caches.
 SKIP_DIRS = {

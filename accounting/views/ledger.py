@@ -313,8 +313,8 @@ def _ledger_footer_totals(queryset: QuerySet[ParcelLedger]) -> dict[str, Decimal
     """The credits and water subtotals over the whole filtered set."""
     # Two subtotals over the WHOLE filtered set (every matching row, not just the
     # visible page), named by kind and never netted. Credits
-    # are the allocation and recharge rows, paper or banked water (DESIGN.md
-    # rule 12, "Credit"). The water figure is every other source type: canal
+    # are the allocation and recharge rows, paper or banked water (WRITING.md
+    # copy rule 12, "Credit"). The water figure is every other source type: canal
     # deliveries, pumping and the corrections an operator makes to them,
     # stored negative by the ledger's convention and handed to the template as
     # a positive magnitude. The two are told apart by SOURCE TYPE,
@@ -323,8 +323,8 @@ def _ledger_footer_totals(queryset: QuerySet[ParcelLedger]) -> dict[str, Decimal
     # deliberately unconstrained in sign (parcels/models.py), so a sign says
     # nothing about which kind a row is. The two are not addable, so there is
     # no net: a net would disagree with the dashboard, which calls a
-    # delivery a supply where this footer would call it a debit (DESIGN.md
-    # rule 12, review question 3). Re-filter by PK to drop
+    # delivery a supply where this footer would call it a debit (WRITING.md
+    # copy rule 12, review question 3). Re-filter by PK to drop
     # the zone M2M join, whose row duplication (a parcel in N zones) would
     # otherwise multiply amounts in SUM.
     #

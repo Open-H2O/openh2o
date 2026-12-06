@@ -238,7 +238,7 @@ def test_rediverted_from_defaults_none():
 # diversion_type. Until 136-01 the column was headed "Consumptive Use (AF)" and
 # a to_storage record fell through both return-flow branches to a bare number,
 # so the El Nido recharge intake reported 877.47 AF consumed on water spread
-# into a basin to percolate. DESIGN.md rule 12 gates the old heading in
+# into a basin to percolate. WRITING.md copy rule 12 gates the old heading in
 # templates/surface/; these tests pin the words a reader sees, with the values
 # the fixture produces.
 
@@ -282,7 +282,7 @@ def test_a_to_storage_record_renders_to_storage_and_never_consumptive_use():
     assert "877.47" in html
     assert "Consumptive Use" not in html, (
         "the diversion table still calls retained water consumptive use; a "
-        "to_storage record is banked, not consumed (ISS-153, DESIGN.md rule 12)"
+        "to_storage record is banked, not consumed (ISS-153, WRITING.md copy rule 12)"
     )
 
 

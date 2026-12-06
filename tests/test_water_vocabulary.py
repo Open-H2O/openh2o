@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """The vocabulary gate: every screen names each water quantity once, the same way.
 
-``DESIGN.md`` copy rule 12 is the definitions table, ``core/water_vocabulary.py``
+``WRITING.md`` copy rule 12 is the definitions table, ``core/water_vocabulary.py``
 reads it, and this file is what makes it bite. It is the third gate in a family:
 ``tests/test_operator_vocabulary.py`` says *define the infrastructure term
 before you use it*; ``tests/test_domain_vocabulary.py`` says *never define the
@@ -54,10 +54,10 @@ from pathlib import Path
 from core.water_vocabulary import NO_GATED_PHRASE, load_rules
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-DESIGN_MD = REPO_ROOT / "DESIGN.md"
+WRITING_MD = REPO_ROOT / "WRITING.md"
 TEMPLATES = REPO_ROOT / "templates"
 
-RULES = load_rules(DESIGN_MD)
+RULES = load_rules(WRITING_MD)
 
 
 # -- Reducing a template to the words a reader sees --------------------------
@@ -227,9 +227,9 @@ def test_no_screen_uses_a_phrase_the_vocabulary_forbids():
         by_rule.setdefault((hit.phrase, hit.term), []).append(hit)
 
     assert not hits, (
-        f"{len(hits)} site(s) call a water quantity by a name DESIGN.md copy "
+        f"{len(hits)} site(s) call a water quantity by a name WRITING.md copy "
         "rule 12 forbids. Name each quantity once and the same way on every "
-        "screen; the table between the vocabulary markers in DESIGN.md is the "
+        "screen; the table between the vocabulary markers in WRITING.md is the "
         "one list of names. Sites:\n  "
         + "\n  ".join(str(hit) for hit in hits)
     )
@@ -242,7 +242,7 @@ def test_every_rule_scopes_a_directory_that_exists():
         if rule.scope is not None and not (REPO_ROOT / rule.scope).is_dir()
     ]
     assert not missing, (
-        "these DESIGN.md rule 12 entries name a template directory that does "
+        "these WRITING.md copy rule 12 entries name a template directory that does "
         "not exist, so the gate scans nothing for them: " + "; ".join(missing)
     )
 
@@ -261,7 +261,7 @@ def test_the_table_gates_the_four_sites_phase_136_measured():
         ("Allocation minus estimated consumptive use", None),
     ):
         assert expected in gated, (
-            f"DESIGN.md rule 12 no longer gates {expected[0]!r} "
+            f"WRITING.md copy rule 12 no longer gates {expected[0]!r} "
             f"{'anywhere' if expected[1] is None else 'in ' + expected[1]}. That "
             "phrase was one of the four Phase 136 measured red; restore the entry."
         )

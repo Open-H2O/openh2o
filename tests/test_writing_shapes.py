@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """The struck sentence shapes a machine can see may only go down.
 
-Since 2026-10-09 the shapes struck in review are fixed everywhere. DESIGN.md copy rule 15 names seven. ``scripts/writing_shapes.py``
+Since 2026-10-09 the shapes struck in review are fixed everywhere. WRITING.md copy rule 15 names seven. ``scripts/writing_shapes.py``
 counts the four a pattern can find: an em dash or a double hyphen between two
 words, the filler words (actually, genuinely, really, simply), a heading made
 of two clauses joined by ", and what", and a heading ending in ", by what". It
@@ -243,10 +243,10 @@ def _unexcused():
 _ADVICE = (
     "An em dash or double hyphen becomes a colon, a comma, a full stop or "
     "parentheses. A filler word comes out. A heading in two clauses becomes one "
-    "plain question or one plain statement (DESIGN.md copy rule 15). A district "
+    "plain question or one plain statement (WRITING.md copy rule 15). A district "
     "reader is rewritten as a whole sentence about the thing itself (\"the land "
     "your records cover\"), not by putting an actor in front of the old words; a "
-    "general \"California\" says the general thing (DESIGN.md copy rule 11). "
+    "general \"California\" says the general thing (WRITING.md copy rule 11). "
     "\"X can instead ...\" names the choices instead. \"No\" on the object "
     "becomes \"not\" on the verb (\"does not send email\")."
 )

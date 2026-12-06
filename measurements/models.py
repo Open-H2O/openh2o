@@ -27,7 +27,7 @@ QUALITY_CHOICES = [
 
 #: The reasons a hand measurement of depth to water was not made, in DWR's
 #: order. Each value is DWR's wording exactly (a published identifier keeps
-#: the publisher's casing, DESIGN.md copy rule 2), so a DWR file imports
+#: the publisher's casing, WRITING.md copy rule 2), so a DWR file imports
 #: without translation.
 NO_MEASUREMENT_REASONS = [
     (reason, reason)

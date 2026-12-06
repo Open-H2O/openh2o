@@ -112,7 +112,7 @@ def _describe(facility):
 
     This does not attach a sentence saying what the facility physically is
     ("A drilled well. Water comes up out of the ground here."): the reader is a water district operator and the panel
-    heading already carries EPA's own label. DESIGN.md copy rule 11.
+    heading already carries EPA's own label. WRITING.md copy rule 11.
     """
     # EPA's name is often just the type again ("DISTRIBUTION SYSTEM" on a
     # facility already typed Distribution System). Showing both produced the

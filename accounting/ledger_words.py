@@ -138,7 +138,7 @@ def ledger_row_words(entry):
     filled the basin, and the words are settled as
     written); "{Water type} allocation credit" names the type because a
     groundwater allocation and a surface allocation are managed by
-    different agencies under different law (DESIGN.md's Allocation entry)
+    different agencies under different law (WRITING.md's Allocation entry)
     and a reader needs to tell them apart at a glance.
     """
     source_type = entry.source_type

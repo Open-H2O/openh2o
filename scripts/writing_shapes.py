@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Count the sentence shapes struck in review that a machine can see.
 
-Since 2026-10-09 the shapes struck in review are fixed everywhere. Seven shapes are named in DESIGN.md copy rule 15. Four of
+Since 2026-10-09 the shapes struck in review are fixed everywhere. Seven shapes are named in WRITING.md copy rule 15. Four of
 them can be found by pattern, and this script counts those four:
 
 - an em dash between two words, and a double hyphen used as one;
@@ -94,7 +94,7 @@ NOT_SCREEN_PYTHON: tuple = (
      "pages against; no view or template imports it."),
     ("core/operator_vocabulary.py", "the term list tests/test_operator_vocabulary.py checks the "
      "operator documents against; no view or template imports it."),
-    ("core/water_vocabulary.py", "reads DESIGN.md's vocabulary table for "
+    ("core/water_vocabulary.py", "reads WRITING.md's vocabulary table for "
      "tests/test_water_vocabulary.py; no view imports it."),
 )
 

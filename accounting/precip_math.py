@@ -39,7 +39,7 @@ from decimal import Decimal
 #: (`_methodology_steps.html`) and the calculation audit page's Detail cell
 #: (`accounting/views/calculation_runs.py::_step_detail_summary`), so the two pages can never
 #: disagree about what a config key means. The config key itself (`raw`,
-#: `fraction`, `usda_scs`) never reaches a reader-facing page (DESIGN.md copy
+#: `fraction`, `usda_scs`) never reaches a reader-facing page (WRITING.md copy
 #: rule 9); only these labels do.
 METHOD_LABELS = {
     "raw": "Raw (all precipitation)",

@@ -13,7 +13,7 @@ concepts (Allocation Ceiling, Use Area, Ledger Entry), agency and program names
 `GAC`, `DST`) all get explained, because none of those are hydrology. Water and
 hydrology terms never do: for a code, expand it and stop: "granular activated
 carbon", not "a filter that removes organic chemicals". The full statement,
-with the worked example, is copy rule 11 in `DESIGN.md`; the guard is
+with the worked example, is copy rule 11 in `WRITING.md`; the guard is
 `tests/test_domain_vocabulary.py` against the term list in
 `core/domain_vocabulary.py`. **A test may never mandate a domain description.**
 `tests/test_wording_tests_need_approval.py` fails the suite when a new test

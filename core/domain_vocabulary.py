@@ -8,7 +8,7 @@ This one says *you must not define a water term at all*, because the operator ha
 spent thirty years on groundwater and irrigation and there is no more expert
 audience alive on what a well is.
 
-The boundary is `DESIGN.md` copy rule 11: **explain the software and the data
+The boundary is `WRITING.md` copy rule 11: **explain the software and the data
 conventions; never explain the water.**
 
 **Where this list came from, and what that means.** Every term below was found
@@ -350,7 +350,7 @@ class AllowedPhrase:
     """One thing the platform may define, forever, and why.
 
     ``kind`` is the carve-out it belongs to, and the three kinds are the three
-    categories `DESIGN.md` rule 11 names:
+    categories `WRITING.md` copy rule 11 names:
 
     ``agency``
         An agency or program name. A filing convention, not hydrology.

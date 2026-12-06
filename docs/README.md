@@ -18,4 +18,5 @@ OpenH2O is, [DEPLOY.md](../DEPLOY.md) how to run it and
 | [ROADMAP.md](ROADMAP.md) | What is finished and what comes next. |
 
 The design rules for anyone changing the screens are in [DESIGN.md](../DESIGN.md),
-with the colors and sizes in `static/css/tokens.css`.
+with the colors and sizes in `static/css/tokens.css`. The rules for the words on screen are in
+[WRITING.md](../WRITING.md).
