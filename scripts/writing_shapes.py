@@ -116,8 +116,10 @@ GUIDES: tuple = (
 )
 
 #: Other documents written for a person to read: the instructions an AI coding agent loads first,
-#: the license notices and the notes on the sample Merced data. Read as the guides are.
+#: the guide to how the code fits together, the license notices and the notes on the sample
+#: Merced data. Read as the guides are.
 DOCUMENTS: tuple = (
+    "ARCHITECTURE.md",
     "CLAUDE.md",
     "THIRD-PARTY-NOTICES.md",
     "data/merced/README.md",
