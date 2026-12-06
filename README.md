@@ -164,7 +164,40 @@ Backups sit on the same disk as the database, so one failed disk takes both. The
 
 Later, the organization can ask the agent to look at the site again. The guide gives the agent the fix for each health check on the server, the schedule and OpenH2O's stored data. The card for a check on the organization's own records links to the page showing those records when that check finds a problem.
 
-## Data standards & interoperability
+## Cost to run
+
+| Item | Cost |
+|---|---|
+| OpenH2O | Free software under the GNU AGPL, version 3 or later |
+| Computer | An office computer, a rented server or your organization's own data center. The software is designed for 2 to 4 GB of memory. |
+| CDEC, USGS and the two DWR groundwater-level sources | No key. The DWR sources read DWR's periodic groundwater-level measurements on the state Natural Resources Agency's open data portal, one for all wells and one for SGMA monitoring wells. |
+| USGS key (optional) | Free. Set as `USGS_API_KEY`, it raises the USGS request limit. |
+| CIMIS and NOAA's Climate Data Online | A key each, set in `.env` |
+| OpenET | A key for the default setting, free from etdata.org |
+| Google Earth Engine (optional) | A Google service-account key file, with charges billed to a Google Cloud project linked to a billing account. The Limited plan has no plan fee and charges only for computing time, at $0.40 per EECU-hour (an hour of computing time). Other plans start at $500 a month. |
+| Password-reset email | A mail server from any SMTP provider |
+
+[DEPLOY.md](DEPLOY.md) covers setting the keys and the email.
+
+### OpenET's free allowance
+
+OpenET's free account allowed 100 requests a month in November 2026, with 100 fields in each request. Your account's status page shows its current figures.
+
+The monthly OpenET run on the default setting asks for every OpenET field that overlaps a use area, at 99 fields to a request. A first run also spends requests finding and outlining those fields. The next run continues where it stopped if the allowance runs out.
+
+### Google Earth Engine
+
+Google Earth Engine is optional. It reads OpenET's crop ET and gridMET rainfall with a Google service-account key file, and its reads do not count against the OpenET allowance. Earth Engine's paid version is required for any business, such as a farm, and for government use outside a few exceptions, so a water agency or district running OpenH2O needs it.
+
+The Limited plan would cost an estimated 26 cents for a year of monthly ET for 50,000 parcels of about 70 acres under Google's terms as of December 2026. That figure covers reading the ET only, and recalculating past months adds a few dollars a year. Google offers the Limited plan to self-serve customers whose work is occasional and not business-critical, so a public agency should ask Google which plan applies. See [docs/earth-engine-tier-setup.md](docs/earth-engine-tier-setup.md).
+
+### Months with no rain on record
+
+Some months have no rain on record without Earth Engine. OpenET does not send rain on the `api` and `gee` settings, so every use area gets its rain only through Earth Engine. A use area not matched to OpenET's fields gets its rain only through Earth Engine on the default `fields` setting.
+
+Such a month has effective precipitation of 0 without Earth Engine, and its ETAW equals its crop ET.
+
+## Data standards and interoperability
 
 OpenH2O keeps one list of the eighteen kinds of measurement it handles, such as stream discharge and depth to groundwater, each with a UCUM unit. Drinking-water lab results use their own list of substances. Parameter codes from seven outside sources and from hand-entered readings map onto that list. For example, USGS `00060`, CDEC `20` and CNRFC `streamflow` all map to stream discharge. A stored reading keeps its source's own code. The mapping is published as [docs/crosswalk.csv](docs/crosswalk.csv), and [docs/DATA-STANDARDS.md](docs/DATA-STANDARDS.md) has the details. OpenET's ET and GRIDMET's precipitation are stored as inputs to the monthly water balance and are not mapped to the list.
 
@@ -237,27 +270,6 @@ Each of the 16 Django apps has its own top-level folder and its own module entry
 | `secrets/` | Empty in git apart from a `.gitkeep`. It holds the Earth Engine key file |
 
 Core, geography, measurements and standards are always on, and the other twelve can be switched off, some only together ([ARCHITECTURE.md](ARCHITECTURE.md) has the details). Parcels and accounting go off as a pair and take wells, datasync, surface, recharge and reporting with them, and the use area model in `parcels/` is still named `Parcel`.
-
-## Cost to run
-
-| Item | Cost |
-|---|---|
-| OpenH2O | Free software under the GNU AGPL, version 3 or later |
-| Computer | An office computer, a rented server or your organization's own data center. The software is designed for 2 to 4 GB of memory. |
-| CDEC, USGS and the two DWR groundwater-level sources | No key. The DWR sources read DWR's periodic groundwater-level measurements on the state Natural Resources Agency's open data portal, one for all wells and one for SGMA monitoring wells. |
-| USGS key (optional) | Free. Set as `USGS_API_KEY`, it raises the USGS request limit. |
-| CIMIS and NOAA's Climate Data Online | A key each, set in `.env` |
-| OpenET | A key for the default setting, free from etdata.org |
-| Google Earth Engine (optional) | A Google service-account key file, with charges billed to a Google Cloud project linked to a billing account. The Limited plan has no plan fee and charges only for computing time, at $0.40 per EECU-hour (an hour of computing time). Other plans start at $500 a month. |
-| Password-reset email | A mail server from any SMTP provider |
-
-OpenET's free account allowed 100 requests a month in November 2026, with 100 fields in each request. Your account's status page shows its current figures. The monthly OpenET run on the default setting asks for every OpenET field that overlaps a use area, at 99 fields to a request. A first run also spends requests finding and outlining those fields. The next run continues where it stopped if the allowance runs out.
-
-Google Earth Engine is optional. It reads OpenET's crop ET and gridMET rainfall with a Google service-account key file, and its reads do not count against the OpenET allowance. Earth Engine's paid version is required for any business, such as a farm, and for government use outside a few exceptions, so a water agency or district running OpenH2O needs it. The Limited plan would cost an estimated 26 cents for a year of monthly ET for 50,000 parcels of about 70 acres under Google's terms as of December 2026. That figure covers reading the ET only, and recalculating past months adds a few dollars a year. Google offers the Limited plan to self-serve customers whose work is occasional and not business-critical, so a public agency should ask Google which plan applies. See [docs/earth-engine-tier-setup.md](docs/earth-engine-tier-setup.md).
-
-Some months have no rain on record without Earth Engine. OpenET does not send rain on the `api` and `gee` settings, so every use area gets its rain only through Earth Engine. A use area not matched to OpenET's fields gets its rain only through Earth Engine on the default `fields` setting. Such a month has effective precipitation of 0 without Earth Engine, and its ETAW equals its crop ET.
-
-[DEPLOY.md](DEPLOY.md) covers setting the keys and the email.
 
 ## Testing
 
