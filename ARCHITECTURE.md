@@ -28,7 +28,7 @@ The command's worker is `run()` in `core/pending_imports.py`. Each run has one `
 
 Scheduled work runs from cron. The schedule is in `crontab.txt`, and `make install-cron` installs it.
 
-Caddy is the web server in front, configured in the `Caddyfile`. It answers at the address in `OPENH2O_SITE_ADDRESS`, which it reads from `.env`. The `Caddyfile` itself needs no edit. Caddy serves port 80 at any address over plain HTTP if `OPENH2O_SITE_ADDRESS` is unset. That setup suits a site reached only from this computer or the office network, or one behind a service that handles HTTPS, such as a tunnel. Caddy gets its own certificate for that name if `OPENH2O_SITE_ADDRESS` is set to a bare domain name.
+Caddy is the web server in front, configured in the `Caddyfile`. It answers at the address in `OPENH2O_SITE_ADDRESS`, which it reads from `.env`. The `Caddyfile` itself does not need editing. Caddy serves port 80 at any address over plain HTTP if `OPENH2O_SITE_ADDRESS` is unset. That setup suits a site reached only from this computer or the office network, or one behind a service that handles HTTPS, such as a tunnel. Caddy gets its own certificate for that name if `OPENH2O_SITE_ADDRESS` is set to a bare domain name.
 
 ## How a request is served
 
