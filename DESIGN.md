@@ -7,65 +7,31 @@ Dark mode only, OKLCH color ramps. The rules for the words on screen are in
 
 ## What a finished page is (read this before any visual change)
 
-A finished page is balanced and filled out logically, so that it looks right at
-a 1,730-pixel viewport to a reader who knows nothing of the plan behind it. This
-is the acceptance test for every visual change, and it comes before every rule
-below. Three things follow from it:
+A finished page is balanced, is filled out logically, and looks right at a viewport 1,730 pixels wide to a reader who knows nothing of the plan behind it. This is the acceptance test for every visual change, and it comes before every other rule in this file. Read it before you change anything on screen.
 
-1. **The unit of acceptance is the page, not the component.** A card that sits
-   well beside a table leaves a quadrant of dead space beside a short one. Every page a change touches is judged as a page.
-2. **Pages are reviewed at 1,730 CSS pixels.**
-3. **The judge is not the author.** Before a page ships, a reader who did not
-   build it and knows nothing of the plan looks at every touched page at 1,730 and answers *would you put this
-   in front of a client?* A "no" is a design task. Probes, measurements and tests stay as regression
-   checks; none of them shows that a page looks right.
+1. The page is the unit of acceptance. A component that sits well on its own can still leave its page wrong. For example, a card that sits well beside a table leaves a quadrant of dead space beside a short one. Judge every page your change touches as a whole page.
+2. Pages are reviewed at 1,730 CSS pixels.
+3. The judge is someone other than the author: a reader who did not build the page and knows nothing of the plan. That reader looks at every page the change touches at 1,730 before it ships and answers one question: "would you put this in front of a client?" A "no" is a design task. Probes, measurements and tests stay as regression checks, but only a reader's look at the page can tell whether the page looks right.
 
 ### A screen explains itself
 
-A screen also has to say what its numbers mean. The test has two readers. A
-reader who does not work in water can say what the screen is about and what the
-biggest number on it means. A water professional (an engineer, a grower, a
-ditch tender) can find the figure they came for without reading the page. Each
-kind of surface has one job:
+A screen also has to say what its numbers mean. Two readers apply this test. A reader outside water can say what the screen is about and what its biggest number means. A water professional, such as an engineer, a grower or a ditch tender, finds the figure they came for without reading the page. Each kind of surface has one job, listed below.
 
-- **A data table:** the reader finds one row, reads one figure across it and
-  compares it with its neighbours. The header row shows which columns belong
-  together and which one they make, a derived column is visibly derived, and a
-  column from a different framework sits apart from the measured ones.
-- **A stat row or budget panel:** the reader reads the figure the page leads with
-  and sees the two or three figures that make it.
-- **A page head** (breadcrumb, title, description and actions): the reader
-  confirms which screen this is, what its numbers are and where to act.
-- **A filter bar:** the reader narrows a list to the rows they came for and sees
-  what it is narrowed to.
-- **A map:** the reader finds a record by where it is and opens it.
-- **The sidebar:** the reader finds the section they need and knows which page
-  they are on.
-- **Body prose** (help pages, About and the explainers on data pages): the reader
-  learns in a paragraph what a screen or figure is and how OpenH2O arrived at it.
+- A data table lets the reader find one row, read one figure across it and compare it with its neighbours. The header row shows which columns belong together and which column they make. A derived column looks derived. A column from a different framework sits apart from the measured columns.
+- A stat row or a budget panel lets the reader read the figure the page leads with and see the two or three figures that make it.
+- A page head, with its breadcrumb, title, description and actions, lets the reader confirm which screen this is, what its numbers are and where to act.
+- A filter bar lets the reader narrow a list to the rows they came for and see what the list is narrowed to.
+- A map lets the reader find a record by where it is and open it.
+- The sidebar lets the reader find the section they need and know which page they are on.
+- Body prose covers the help pages, the About page and the explainers on data pages. It lets the reader learn in a paragraph what a screen or figure is and how OpenH2O arrived at it.
 
 ### Kinds of page
 
-Every list of records takes one of three layouts. Code comments call them
-Bucket 1, 2 and 3.
+Every list of records in OpenH2O takes one of three layouts, which code comments call Bucket 1, Bucket 2 and Bucket 3.
 
-- **Bucket 1, master-detail workspace.** For many records, each with a
-  medium-sized story, where the reader compares and switches often: a searchable
-  list on the left and the selected record's detail on the right, with a map at
-  the top of the detail when the record has a location. Clicking a row swaps the
-  detail in place and the list stays put; a heavy detail offers a link to its
-  full page. Below about 720 px the layout becomes Bucket 3. Use areas, wells
-  and water accounts.
-- **Bucket 2, dense data table.** For many records that are data, with little
-  to say about each one: the whole screen is one table, with filters across the
-  top, sortable columns, a sticky header and totals at the foot. There is no
-  detail pane; a row may link to a related record. The use ledger and
-  allocations.
-- **Bucket 3, overview then full detail page.** For few records, each with a lot
-  to show: a wide map of all of them over full-width rows, and each record opens
-  on its own full-width page. A record with no location of its own (a water
-  right) has no overview map, and its page shows the places it relates to. Zones,
-  recharge, water rights, surface diversions and monitoring stations.
+- Bucket 1 is the master-detail workspace. It suits many records that each have a medium-sized story, where the reader compares and switches often. A searchable list sits on the left and the selected record's detail on the right, with a map at the top of the detail when the record has a location. Clicking a row swaps the detail in place and the list stays put, and a heavy detail offers a link to its full page. Below about 720 px the layout becomes Bucket 3. Use areas, wells and water accounts use it.
+- Bucket 2 is the dense data table. It suits many records that are data, with little to say about each one. The whole screen is one table, with filters across the top, sortable columns, a sticky header and totals at the foot. There is no detail pane, though a row may link to a related record. The use ledger and allocations use it.
+- Bucket 3 is an overview followed by a full detail page. It suits few records that each have a lot to show. A wide map of all the records sits over full-width rows, and each record has its own full-width page. A record with no location of its own, such as a water right, has no overview map, and its page shows the places it relates to. Zones, recharge, water rights, surface diversions and monitoring stations use it.
 
 ## Colors
 
@@ -317,81 +283,29 @@ the Use area card, zones and wells.
 
 ### Tables that explain their numbers
 
-The dashboard's tables are the worked example (`templates/accounting/partials/_dashboard_content.html`,
-`.data-table--grouped` in `app.css`). The test is *can a reader say from the layout what the numbers mean*. Every rule
-below was judged on the whole page, not a table in isolation, and they apply to every other table.
+The worked example is the dashboard's tables, in `templates/accounting/partials/_dashboard_content.html`, styled by the class `.data-table--grouped` in `app.css`. The test for a table is that a reader can say from the layout what the numbers mean. Judge every rule on the whole page, with the table in it, not on the table alone. Rules 1 to 9 apply to every other table too.
 
-1. **Columns run in the order of the equation the page states.** Supplies (Surface, Groundwater, Rain,
-   Total) → Consumptive use → Balance, then the groundwater budget. A reader must be able to say why the
-   columns are in that order.
-2. **Where columns sum, a group header names the sum** and its underline brackets exactly its own columns
-   (`.th-group-label`). Structure, not a caption sentence.
-3. **One vertical rule where the kind of number changes** (`.col-sep`), and only there. The groundwater
-   budget is paper from a different framework; the rule keeps a reader from reading across it as one row of
-   like quantities. No rule before Balance; the Supplies bracket already marks where measured water ends.
-4. **A unit is stated once per single-unit table**, in the card's subtitle ("All figures in acre-feet
-   (AF)."), never on each column. A table mixing units keeps the unit on each column. Short leaf headers
-   are also what makes a nine-column table fit a 1440-pixel window.
-5. **A footer only where rows are addable**, and its label says what makes them addable ("All 11 active
-   accounts": one quantity, one period, every active account). The Zones table has none, because a parcel
-   can lie in more than one zone, and its subtitle says so. A footer sits on a tinted band with the header's
-   accent rule and a header-styled label (`.tfoot-total`).
-6. **One name per thing, matching the panel above:** Balance, not Net; Rain, not Precip; Total under the
-   Supplies group. The word *groundwater* stays beside the budget columns, in the group header.
-7. **Two kinds of row are said once**, with a divider row (`tr.row-group`) left-aligned over the names,
-   not a note repeated on five rows. The divider names the condition (a groundwater budget exists for the
-   period), never the deployment's zone types.
-8. **The lead panel names the thing, not the operation** ("District water balance"), leads with its result
-   at the only large size (`.budget-seg--result`), captions each figure with where the platform got it,
-   breaks a total down "by source" beside it, and names its population in a foot line when the total is not
-   the whole basin.
-9. **Two-word headers that wrap stack the second word centred under the first** (`.th-stack`), and the same
-   word has the same shape on every table. **A header cell that spans both rows is bottom-aligned**, so
-   every leaf-level word sits on one line; a spanning cell otherwise centres over the two-row height and
-   floats half a line above its neighbours.
+1. Columns run in the order of the equation the page states. That order on the dashboard is the Supplies group, the Uses group, Balance, then the Groundwater budget group. A reader can say why the columns are in that order.
+2. A group header names the sum of the columns that sum, and its underline brackets exactly its own columns (`.th-group-label`). The structure says it, with no caption sentence at all.
+3. A table has one vertical rule (`.col-sep`), placed where the kind of number changes, and only there. The groundwater budget on the dashboard is an allocation on paper, from a different framework, and the rule keeps a reader from reading across it as one row of like quantities. Balance has no rule before it.
+4. A single-unit table states its unit once, in the card's subtitle, and on no column. The dashboard's subtitles say the figures are acre-feet (AF) for the water year. A table that mixes units keeps the unit on each column. Short leaf headers are what let the dashboard's ten-column tables fit a 1,440-pixel window.
+5. A table has a footer only where its rows are addable, and the footer's label says what makes them addable. The accounts table's label, All N active accounts, says one quantity, one period, every active account. The Zones table has no footer, because a use area can lie in more than one zone, and its subtitle says so. The footer is a tinted band with an accent rule along its top and a label styled like a header (`.tfoot-total`).
+6. Use one name per thing, and make each name match the panel above the table: Balance, never Net, and Total under the Supplies group. The word groundwater stays beside the budget columns, in their group header, Groundwater budget.
+7. A table that holds two kinds of row says so once, with a divider row (`tr.row-group`) left-aligned over the names. One divider takes the place of a note repeated on each row. The divider names the condition (a groundwater budget exists for the water year), and the site's zone types stay out of it.
+8. A lead panel takes the name of the thing it sums up (Water balance), and the operation that made it stays out of the name. It leads with its result at the only large size (`.budget-seg--result`). The title's pop-out says where the platform got the supplies (the Use ledger entries) and the effective precipitation and crop ET (the calculation runs). A total's breakdown "by source" sits under its figure (Supplies by source). A foot line names the population (Totals across the N active water accounts below) when the total covers less than the whole basin.
+9. A two-word header that wraps stacks its second word centred under the first (`.th-stack`), and the same word has the same shape on every table. A header cell that spans both header rows is bottom-aligned, so every leaf-level word sits on one line. A spanning cell left centred sits half a line above its neighbours.
 10. Retired.
 
-Rules 11 to 21 hold on every page that copies these shapes:
+Rule 10 keeps its number. Rules 11 to 21 hold on every page that copies these shapes.
 
-11. **A lead panel never holds one lone figure.** Where the page's figure is a sum with nothing
-    to set it against, the row carries its peers: the figure, what it is made of (the same rows the table
-    below prints), and the period before it (a peer, never added). `templates/recharge/partials/_detail_pane.html`;
-    guard `tests/test_recharge_site_page.py`.
-12. **A breakdown whose labels are names goes under the equation row**, full width, ruled off
-    (`.budget-breakdown-group--under`). Word labels ("Allocation",
-    "Carried forward") stay in the segment. `templates/surface/partials/_water_right_detail_pane.html`.
-13. **Two grouped tables side by side keep step by structure.** The same rows per water year on both
-    (group header, the rows, a closing row), their head lines in one subgrid row (`.history-grid`), and the
-    closing label on one line. A closing row on a levels table prints the year's net change, never a sum of
-    closes; the Close cell stays empty. `templates/wells/partials/_detail_pane.html`; guard
-    `tests/test_wells_measurement_history.py::test_each_water_year_of_the_depth_digest_closes_on_its_net_change`.
-14. **A column header is the thing, in a word a reader would use.** The meter's column is **Pumped** (the read less the previous read, said once in the head
-    line); the level column is **Change**. Never a Greek letter, an abbreviation, or an engine's own word.
-15. **A map on a form page is a landscape band above the form**, the record pages' 380px, the form's cards
-    two across under it. A map beside a form at the form's height is portrait and mostly out of view.
-    `templates/infrastructure/add.html`; guard `tests/test_views.py::test_add_page_map_is_a_landscape_band_above_the_form`.
-16. **Water-year group headers stand out**: primary text at 700 on a fuller band, ruled above and below
-    (`tr.row-group td`, platform-wide).
-17. **A card's subtitle is a noun phrase, not a sentence with a story in it.** "What came through the meter,
-    and what the water table did beneath it" became "Meter reads and depth to water, by water year."
-18. **A grouped table's bracket header sits centred over its bracket.** The bracket is the group's extent and the word balances it from the middle. `.data-table--grouped
-    th.th-group-label`, platform-wide; guard
-    `tests/test_template_hygiene.py::TestGroupedTableBracketHeaderIsCentred`.
-19. **A map's marks are named on the map and keyed above it; the map follows its list.** Every overview
-    map sits under a card head that counts what the list counts with the key on the same line
-    (`partials/_map_card_head.html`, `.map-card-head`), carries an always-on label per mark that
-    yields when it collides (never `text-allow-overlap`: seven names painted over one another read as
-    none), and filters to the list's pks on every swap (`OH2O.followResults`, which keeps each layer's
-    own geometry filter). A typed coordinate is never rewritten under the cursor. Guards
-    `tests/test_overview_map_card.py`.
-20. **A line listed under a row is `tr.row-listed`**: its first cell is indented one `--space-xl` and its name is secondary text, and it takes its month's stripe (the stripe counts month rows only). The production year table lists a facility's record under a month whose source holds several.
-21. **A table with a column rule is one even grid, and the rule stands in the middle of its gap.** Every column
-    hugs its content; the width left over becomes equal gaps between neighbouring columns; the nearest figure on
-    each side of the rule is the same distance from it (never under 12 px); a bracket's underline spans exactly the
-    figures it brackets and its label is centred on it; a `.th-stack` header stays stacked at every width. Set no
-    column widths on such a table: `static/js/table-rule.js` measures what CSS cannot (the spare width, how far a
-    header overhangs its figures, where a bracket's figures start and end) and writes each cell's padding. A pinned
-    header draws its lines inside its cells (an inset shadow, and the rule as a `::before` that straddles the column
-    edge like the collapsed border below it), because a collapsed border stays put while a sticky cell moves.
-    Measured by `scripts/table_balance.js`; `make table-check` runs it on
-    every page at 1,024, 1,440 and 1,730 px, and `tests/test_table_balance_check.py` keeps it wired.
+11. A lead panel holds more than one figure. The row carries its peers when the page's figure is a sum with nothing to set against it: the figure; what it is made of, which is the same rows the table below prints; and the most recent earlier water year that holds events, labelled Earlier water year, which is a peer and is never added in. The recharge site page does this in `templates/recharge/partials/_water_recharged.html`, included in `templates/recharge/partials/_detail_pane.html`, and `tests/test_recharge_site_page.py` guards it.
+12. A breakdown whose labels are names goes under the equation row, full width and ruled off (`.budget-breakdown-group--under`), as the water right page does with Recorded, by point of diversion in `templates/surface/partials/_water_right_detail_pane.html`. Word labels (Allocation, Carried forward) stay in the segment, as on the zone page (Available by source).
+13. Two grouped tables side by side keep step by structure. Each water year has the same rows on both: a group header, the rows, and a closing row. Their head lines sit in one subgrid row (`.history-grid`), and the closing label stays on one line. A levels table's closing row prints the year's net change, and because a sum of closes is meaningless, the Close cell stays empty. The well page does this in `templates/wells/partials/_measurement_history.html`, included in `templates/wells/partials/_detail_pane.html`, and `tests/test_wells_measurement_history.py::test_each_water_year_of_the_depth_digest_closes_on_its_net_change` guards it.
+14. A column header names the thing, in a word a reader would use. The meter's column is Pumped, and its meaning is said once, in the meter's facts line above the table (pumped is the change from the previous read). The level column is Change. Greek letters, abbreviations and an engine's own words stay out of headers.
+15. The map on a form page is a landscape band above the form, at the record pages' 380px, with the form's cards two across under it. A map beside a form, at the form's height, comes out portrait and mostly out of view. `templates/infrastructure/add.html` follows this, and `tests/test_views.py::TestAccountGridOnWellsAndAddPage::test_add_page_map_is_a_landscape_band_above_the_form` guards it.
+16. Water-year group headers stand out on every page, with primary text at weight 700, a fuller band, and a rule above and below (`tr.row-group td`).
+17. A card's subtitle is one short sentence saying what the card holds, without a story. The well page's history card says "Meter reads and depth to water are grouped by water year." This agrees with copy rule 15 in `WRITING.md`.
+18. A grouped table's bracket header sits centred over its bracket, on every page (`.data-table--grouped th.th-group-label`). The bracket is the group's extent, and the word balances it from the middle. `tests/test_template_hygiene.py::TestGroupedTableBracketHeaderIsCentred` guards this.
+19. Every overview map sits under a card head (`partials/_map_card_head.html`, `.map-card-head`) that counts what the list counts, with the key on the same line, and `tests/test_overview_map_card.py` guards it. Each mark on the map carries an always-on label that yields when it collides. `text-allow-overlap` stays off for these labels, because seven names painted over one another read as none. The map follows the list: `OH2O.followResults` filters it to the list's pks on every swap and keeps each layer's own geometry filter, and a coordinate the reader types stays as typed under the cursor.
+20. A line listed under a row is `tr.row-listed`. Its first cell is indented one `--space-xl`, its name is in secondary text, and it takes its month's stripe, because the stripe counts month rows only. The production year table lists a facility's record this way under a month whose source holds several.
+21. A ruled table is one even grid, with the rule in the middle of its gap. Every column hugs its content, and the width left over becomes equal gaps between neighbouring columns. The nearest figure on each side of the rule sits the same distance from it, at least 12 px. A bracket's underline spans exactly the figures it brackets, with its label centred on it, and a `.th-stack` header stays stacked at every width. Leave column widths to the CSS and `static/js/table-rule.js`, apart from the few already in the code: the first column's minimum of 146px on the dashboard tables, the shared supply check's first column at 50%, the canal headers' 9rem, and the CSS's `width: 1px` on number columns, so they hug their figures. `static/js/table-rule.js` measures what CSS cannot (the spare width, how far a header overhangs its figures, and where a bracket's figures start and end) and writes each cell's padding. A pinned header draws its lines inside its cells, as an inset shadow and with the rule as a `::before` straddling the column edge like the collapsed border below it, because a collapsed border stays put while a sticky cell moves. `scripts/table_balance.js` measures the balance. `make table-check` runs it at 1,024, 1,440 and 1,730 px on a running site, over the pages it reaches by GET: one page per URL shape, up to 15 for a shape with a column rule, and 400 pages at most. It needs `BASE`, `LOGIN` and `TABLE_CHECK_PASSWORD`, and playwright on the host, and `tests/test_table_balance_check.py` keeps it wired.
