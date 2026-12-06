@@ -2,35 +2,25 @@
 
 ## Project overview
 
-OpenH2O keeps wells and meters, surface-water diversions, water rights, recharge, drinking-water quality and production, and the use ledger. OpenH2O is for anyone who keeps water records, anywhere in the United States. That includes engineers and managers at water agencies and districts, growers, ditch tenders and drinking-water system operators. Each site keeps one organization's records. The goal is that an organization installs and runs OpenH2O itself, with or without an AI agent. This file is for working inside the code. Start at [docs/AI-OPERATOR-GUIDE.md](docs/AI-OPERATOR-GUIDE.md) to set up a site with an AI agent.
+OpenH2O keeps water records: wells and meters, surface-water diversions, water rights, recharge, drinking-water quality and production, and the use ledger. OpenH2O is for anyone who keeps water records, anywhere in the United States. That includes engineers and managers at water agencies and districts, growers, ditch tenders and drinking-water system operators. Each site keeps one organization's records. The goal is that an organization installs and runs OpenH2O itself, with or without an AI agent.
 
 ### Reporting does not file
 
-The reporting module is optional and off by default. It writes the figures OpenH2O calculates as CSV files in the layouts of GEARS and CalWATRS, two State Water Board systems. Neither system can take its file today, because each needs work on its own side that has not been done. OpenH2O does not submit reports to the state.
+The reporting module is optional and off by default. It writes CSV files in the layouts of GEARS and CalWATRS, two State Water Board systems. OpenH2O calculates the figures and writes them in those layouts. It does not submit them. Each system would need work on its own side before it could take a file from OpenH2O. That work has not been done, so neither system can take its file today. OpenH2O does not submit reports to the state.
 
-No document or screen may imply a way to file. Never write "ready-to-file" or "prepares the filing," and never tell a reader to upload a file to GEARS, CalWATRS or the state. A reader-facing mention of either system says, in those words, that OpenH2O does not submit reports to the state. `tests/test_no_filing_path_claim.py` guards only five phrase shapes, so the rule reaches further than the test.
+No document or screen may imply a way to file. Any reader-facing mention of GEARS or CalWATRS must say plainly, in that wording, that OpenH2O does not submit reports to the state. Never write "ready-to-file" or "prepares the filing", and never tell a reader to upload a file to GEARS, CalWATRS or the state. `tests/test_no_filing_path_claim.py` checks the HTML templates, the Markdown files under `docs/`, `README.md` and `DEPLOY.md` for those phrases and for a few upload instructions. The test catches only five phrase shapes. The rule covers every document and screen, including anything the test misses.
 
 ### What the screens explain
 
-Screens explain three kinds of term:
-
-- OpenH2O's own concepts, such as Allocation Ceiling, Use Area and Ledger Entry
-- agency and program names, such as GEARS, SGMA and CDEC
-- codes inside data that OpenH2O did not author, such as EPA's STBY, GAC and DST
-
-Screens do not explain water or hydrology terms, because the readers know water. A code gets its expansion and stops there: "granular activated carbon," with no description of what the filter removes. Copy rule 11 in [WRITING.md](WRITING.md) holds the rule, a worked example and the one exception, which is four sentences on two Help pages. `tests/test_domain_vocabulary.py` guards the rule, and the term list is in `core/domain_vocabulary.py`.
+Screens explain OpenH2O's own concepts (Allocation Ceiling, Use Area, Ledger Entry), agency and program names (GEARS, SGMA, CDEC), and codes inside data OpenH2O did not author (EPA's STBY, GAC, DST). They do not explain water or hydrology terms, because the readers already know water. A code gets its expansion and nothing more: "granular activated carbon", with no description of what the filter removes. The rule is copy rule 11 in [WRITING.md](WRITING.md). That rule has a worked example and names the one exception, four sentences on two Help pages. `tests/test_domain_vocabulary.py` guards the rule, and the term list is in `core/domain_vocabulary.py`.
 
 ### Tests and wording
 
-A test never requires a description of water on a page. A new test fails `tests/test_wording_tests_need_approval.py` if every check in it is an exact sentence. Check the fact the page must show instead: a number, a name or a status.
-
-Keep the test and add the following note with the approval date if the maintainer approved the exact words. Put the note inside the test, or within the two lines above the `def` or its first decorator: `# Default wording, approved by the maintainer on <date>. To change the wording, update this test in the same commit.`
-
-Mark a literal `# not wording:` and give the reason if no person reads it.
+A test never requires a description of water on a page. A new test whose checks are all exact sentences fails `tests/test_wording_tests_need_approval.py`. Check the fact the page must show instead, such as a number, a name or a status. Keep the test if the maintainer approved the exact words. Put this note inside the test, or within the two lines above the `def` or its first decorator, with the date of the approval in place of `<date>`: `# Default wording, approved by the maintainer on <date>. To change the wording, update this test in the same commit.` Use a `# not wording:` note, with the reason, for a literal that no person reads.
 
 ### Where it runs
 
-The same code and the same guides serve any hardware: an office computer, a rented server or government-scale infrastructure. No file in this repository may refuse, downgrade or label a deployment as a trial because of its hardware. Only one thing changes the configuration: who can reach the site. The answer is this computer alone, the office network or the public internet. Phase 2 of [docs/AI-OPERATOR-GUIDE.md](docs/AI-OPERATOR-GUIDE.md) sets the site's address and HTTPS from that answer.
+Every kind of hardware gets the same code and the same guides: an office computer, a rented server or government-scale infrastructure. Nothing in this repository may refuse a deployment, downgrade it or label it a trial because of its hardware. The security settings depend on one thing only, which is who can reach the site: only this computer, the office network or the public internet. Phase 2 of [docs/AI-OPERATOR-GUIDE.md](docs/AI-OPERATOR-GUIDE.md) uses that answer to set the site's address and HTTPS. This file covers working inside the code. Start at that guide to set up a site with an AI agent. It takes an agent from a computer with Docker to a running site.
 
 ## Tech stack
 
@@ -210,33 +200,27 @@ Workers run test files in orders a serial run never does, so every test must han
 
 ## Module composition rule
 
-An organization runs the water domains it has and leaves the rest out. `OPENH2O_MODULES` names the modules a site runs. `core`, `geography`, `measurements` and `standards` are always on, and the other twelve modules can be left out. Two rules keep that working. The code and its tests call them rule 1 and rule 2.
+An organization runs the water domains it has and leaves the rest out. `OPENH2O_MODULES` names the modules a site runs. `core`, `geography`, `measurements` and `standards` are always on. The other twelve modules can be left out. Two rules keep that working:
 
-1. A required or schema-resident module does not hold a database reference into a module that can be left out. The rule covers foreign keys, one-to-one fields, many-to-many fields and migration dependencies. Leaving that module out otherwise leaves a dangling reference, and `migrate` fails while building the migration graph, before any table exists.
-2. Every real dependency between modules is declared in the dependent module's `requires` tuple in `core/modules.py`. An undeclared dependency stays hidden until it breaks a deployment.
+1. A module every site runs does not hold a database reference into a module that can be left out. That covers a foreign key, one-to-one, many-to-many or migration dependency. Otherwise, leaving that module out leaves a dangling reference, and `migrate` fails while building the migration graph, before any table exists.
+2. Every other reference between modules either is declared in the holder's `requires` tuple in `core/modules.py`, so the holder leaves with its target, or is excused by a record. An undeclared reference stays hidden until a deployment breaks on it.
 
-`tests/test_composition_rule.py` holds both rules. The build fails on any of these:
+`tests/test_composition_rule.py` holds both rules. It fails the build in three cases: a dependency neither declared in `requires` nor excused by a record, a record whose target is not a module every site keeps the tables of, and a record that no longer matches the code. It reads the edges from Django's live app registry and the migration graph, never from grep. Grep has already missed a reverse accessor and a field declared over several lines.
 
-- a dependency that is neither declared in `requires` nor excused by a record
-- a record whose target is not a module every site keeps the tables of
-- a record that no longer matches the code
+Ten older references are tolerated. Each is a record in `SCHEMA_EXCEPTIONS` in `core/modules.py` saying why it stands and what turning it around would cost. Six start in a module every site runs; these are the rule 1 cases. Four join two optional modules. Every record points into a module whose tables every site keeps, either a required module or a schema-resident one. A record pointing into a module that can be uninstalled fails the test.
 
-The test reads the edges from Django's live app registry and the migration graph, never from grep. Grep has already missed a reverse accessor and a field declared over several lines.
+A module is left out in one of two ways. The schema-resident optional modules are `wells`, `datasync`, `parcels` and `accounting`. Schema-exception records point into them. Such a module's app stays in `INSTALLED_APPS`, its migrations run and its tables stay when it is left out. A table of a schema-resident module is never removed. A table a migration fills, such as `parcels_irrigationmethod`, has rows on every site. The other tables hold only what the site entered while it ran the module. The left-out module does not add routes, sidebar links, dashboard cards or seed commands. The optional modules that are not schema-resident, such as `recharge`, `surface` and `drinking`, leave `INSTALLED_APPS`.
 
-Ten older references are tolerated. Each one is a record in `SCHEMA_EXCEPTIONS` in `core/modules.py` that says why it stands and what turning it around would cost.
+`parcels` and `accounting` each require the other, so leaving either out means leaving out both. A list naming only one is refused at start-up with `ImproperlyConfigured`. `wells`, `datasync`, `surface`, `recharge` and `reporting` also go when the pair is off, because each requires `parcels` or `accounting`. What is left is sign-in, the map, Drinking Water and the site tools: a drinking-water utility's site, on the same code.
 
-A module is left out in one of two ways. The schema-resident optional modules are `wells`, `datasync`, `parcels` and `accounting`. Schema-exception records point into them, and a table of a schema-resident module is never removed. A schema-resident module that is left out keeps its app in `INSTALLED_APPS`, its migrations still run, and its tables stay. A table that a migration fills, such as `parcels_irrigationmethod`, has rows on every site. The other tables hold only what the site entered while it ran the module. The module does not give routes, sidebar links, dashboard cards or seed commands. The optional modules that are not schema-resident, such as `recharge`, `surface` and `drinking`, leave `INSTALLED_APPS`.
-
-`parcels` and `accounting` each require the other, so leaving either one out means leaving out both. A list that names only one of them is refused at start-up with `ImproperlyConfigured`. `wells`, `datasync`, `surface`, `recharge` and `reporting` go too when the pair is off, because each requires `parcels` or `accounting`. What is left is sign-in, the map, Drinking Water and the site tools: a drinking-water utility's site, on the same code.
-
-A schema-resident module that is switched off breaks nothing at import time, so `manage.py check` stays clean and proves nothing. What breaks is what an operator sees: routes, sidebar links, seed commands, counts and text. `make test-droppable` is the test that looks. See [`tests/droppability/README.md`](tests/droppability/README.md). It is the only test that starts a process without the module, so routes, `INSTALLED_APPS` and tables are the real ones. Other tests check page text and the sidebar with `OPENH2O_MODULES` changed inside one process. `make test-droppable` renders kept pages against one seeded row per kept domain. It runs the empty-state and vocabulary checks against an empty database. It never tests an organization's own records. Its fixture seeds only the modules that are on, so a site that ran a module and then switched it off is never tested. Write a test with rows present for any view you change that reads rows from an optional module.
+A schema-resident module switched off breaks nothing at import time, so `manage.py check` stays clean and proves nothing. What breaks is what an operator sees: routes, sidebar links, seed commands, counts and text. `make test-droppable` is the test that looks. It starts a process without each optional module in turn, so routes, `INSTALLED_APPS` and tables are the real ones. A few other tests start such a process for a single case. Others check page text and the sidebar with `OPENH2O_MODULES` changed inside one process. Kept pages are rendered against one seeded row per kept domain. The empty-state and vocabulary checks run against an empty database. No check sees an organization's own records. The fixture seeds only the modules that are on, so a site that ran a module and then switched it off is never tested. Write a test with rows present for any view you change that reads rows from an optional module. See [tests/droppability/README.md](tests/droppability/README.md).
 
 ## Key constraints
 
-- No Node.js. Tailwind is the standalone binary, and HTMX and MapLibre load from a CDN.
-- No Celery or Redis. The target is a small server with 2 to 4 GB of memory. Gunicorn runs 3 workers of 4 threads by default.
+- No Node.js build. Tailwind is the standalone binary. HTMX and MapLibre load from a CDN.
+- No Celery or Redis. OpenH2O runs on a small server with 2 to 4 GB of memory, with 3 Gunicorn workers of 4 threads by default.
 - Caddy, not nginx, is the web server in front. It gets the HTTPS certificate by itself when the site address is a domain name. Otherwise it serves plain HTTP on port 80.
-- `AUTH_USER_MODEL` is `core.User` and is set from the first migration. Never change it after migrations have run.
+- `AUTH_USER_MODEL` is `core.User`, set from the first migration. Never change it after migrations have run.
 - PostGIS: every geographic model uses spatial fields.
 - One organization per site. Serving several organizations from one site is outside the design.
-- The license is AGPL-3.0-or-later. Whoever changes OpenH2O and runs it for others offers its users the source. See `NOTICE`.
+- The license is AGPL-3.0-or-later. Whoever changes OpenH2O and runs it for others offers its users the source. See `LICENSE` and `NOTICE`.
