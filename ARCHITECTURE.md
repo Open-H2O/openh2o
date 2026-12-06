@@ -28,7 +28,7 @@ The command's worker is `run()` in `core/pending_imports.py`. Each run has one `
 
 Scheduled work runs from cron. The schedule is in `crontab.txt`, and `make install-cron` installs it.
 
-Caddy is the web server in front, configured in the `Caddyfile`. It answers at the address in `OPENH2O_SITE_ADDRESS`, which it reads from `.env`. Leave the `Caddyfile` itself unedited. Caddy serves port 80 at any address over plain HTTP if `OPENH2O_SITE_ADDRESS` is unset. That setup suits a site reached only from this computer or the office network, or one behind a service that handles HTTPS, such as a tunnel. Caddy gets its own certificate for that name if `OPENH2O_SITE_ADDRESS` is set to a bare domain name.
+Caddy is the web server in front, configured in the `Caddyfile`. It answers at the address in `OPENH2O_SITE_ADDRESS`, which it reads from `.env`. The `Caddyfile` itself needs no edit. Caddy serves port 80 at any address over plain HTTP if `OPENH2O_SITE_ADDRESS` is unset. That setup suits a site reached only from this computer or the office network, or one behind a service that handles HTTPS, such as a tunnel. Caddy gets its own certificate for that name if `OPENH2O_SITE_ADDRESS` is set to a bare domain name.
 
 ## How a request is served
 
@@ -177,97 +177,81 @@ A point with no field to serve keeps the water left after canal losses. That wat
 
 ## Change history
 
-Every change to a tracked record is kept. `track_changes` in `core/history.py` decorates every tracked model and installs django-pghistory database triggers. The triggers run in the database, so they record a change however it was written: a form save, `bulk_create`, `QuerySet.update()`, the admin, a management command or raw SQL. Geometry columns and `updated_at` are left out of history. Who made a change comes from context. `pghistory.middleware.HistoryMiddleware`, listed in `MIDDLEWARE` in `config/settings/base.py`, records the signed-in user for a web request. `command_context()` in `core/history.py` names a management command that makes a change. The few commands in `UNATTRIBUTED_COMMANDS` (`migrate`, for example) go unnamed. `change_note()` adds a reason to a change. The Change history page at `/changes/` is `change_history` in `core/views.py`, and it reads the records back through `core/changes.py`.
+Every tracked model is decorated with `track_changes` from `core/history.py`, which installs django-pghistory database triggers on its table. A change is recorded however it was written (a form save, `bulk_create`, `QuerySet.update()`, the admin, a management command or raw SQL) because a trigger does the recording. Geometry columns and `updated_at` are left out of history. The record of who made a change comes from context. `pghistory.middleware.HistoryMiddleware`, set in `config/settings/base.py`, records the signed-in user for a web request. `command_context()` in `core/history.py` names the management command. The few commands in `UNATTRIBUTED_COMMANDS`, such as `migrate`, go unnamed. `change_note()` adds a reason to a change. The Change history page at `/changes/` is `change_history` in `core/views.py`, and it reads the records back through `core/changes.py`.
 
 ### The event tables
 
-The event tables are append-only, and history is never pruned. There are two exceptions: `forget_events` for the demonstration, and `clear_change_history --golden-build`. `track_changes` passes `append_only=True` to `pghistory.track`, which puts a pgtrigger `Protect` trigger named `append_only` on every event table. That trigger refuses every UPDATE and DELETE that runs while it is in force, whether the write comes from a form, the shell, `/admin/` or raw SQL. Inserts are untouched by the lock, so recording works as before. A new tracked model is locked once its migration is made and applied, and there is no list to keep up.
+The event tables are append-only, and history is never pruned. `track_changes` passes `append_only=True` to `pghistory.track`, and that puts a pgtrigger `Protect` trigger named `append_only` on every event table. The trigger refuses every UPDATE and DELETE while it is in force, whether the write comes from a form, the shell, `/admin/` or raw SQL. Inserts are untouched, so recording works as before. A new tracked model is locked once its migration is made and applied, so there is no list to keep up.
 
-There are four ways past the lock:
+The lock can be passed four ways:
 
-- code that names the trigger in `pgtrigger.ignore`;
-- a SQL session that sets `pgtrigger.ignore`;
-- the owner of the tables;
-- a TRUNCATE, which fires zero row triggers.
+- Code that names the trigger in `pgtrigger.ignore`.
+- A SQL session that sets `pgtrigger.ignore`.
+- The owner of the tables.
+- A TRUNCATE, which fires zero row triggers.
 
-`clear_change_history --golden-build`, in `core/management/commands/clear_change_history.py`, uses TRUNCATE to empty the tables for the demonstration's golden build. The command refuses to run without that flag.
+The `pghistory_context` table records who made a change. It refuses DELETE only. Its lock is a pgtrigger `Protect` trigger on `core.models.ChangeContext`. That model is a proxy of pghistory's model, so the trigger has a migration in core. Its URI is `core.history.CONTEXT_LOCK_URI`. UPDATE stays open on this table because pghistory updates a context row when a nested context adds metadata, as `change_note()` does, and a lock on UPDATE would refuse the note. This leaves one gap: anyone who can write to the database can still change who a change is attributed to, though they cannot remove the row.
 
-The `pghistory_context` table says who made a change. It refuses DELETE only. Its lock is a pgtrigger `Protect` trigger on `core.models.ChangeContext`. `ChangeContext` is a proxy of pghistory's model, so the trigger has a migration in core. The trigger's URI is `core.history.CONTEXT_LOCK_URI`. UPDATE on the context table stays open because pghistory updates a context row when a nested context adds metadata, which is what `change_note()` does. A lock on UPDATE would refuse the note. That leaves one gap: anyone who can write to the database can still change who a change is attributed to, but they cannot remove the row.
-
-`forget_events` in `core/demonstration.py` is the only code that deletes single history rows past the lock. `clear_change_history --golden-build` empties whole tables. `forget_events` deletes the history entries written by the demonstration's load steps and by its removal, and it does so inside `pgtrigger.ignore(*history_lock_uris())`. `history_lock_uris` builds the URIs from the registered event models, so every URI is generated and none is typed by hand. The history context stays outside the ignore, as it does in `override` in `accounting/locks.py` (django-pghistory issue #237). The delete of the context row runs inside `pgtrigger.ignore(CONTEXT_LOCK_URI)`.
+History has two exceptions to the rule that it is never pruned. The first is `clear_change_history --golden-build`, in `core/management/commands/clear_change_history.py`. It uses TRUNCATE to empty the tables for the demonstration's golden build, and the command refuses to run without that flag. The second is `forget_events` in `core/demonstration.py`, the only code that deletes single history rows past the lock. It deletes the history entries written by the demonstration's load steps and by its removal, inside `pgtrigger.ignore(*history_lock_uris())`. `history_lock_uris` builds the URIs from the registered event models, so every URI is generated and none is typed by hand. The history context stays outside the ignore, as it does in `override` in `accounting/locks.py` (django-pghistory issue #237). The delete of the context row runs inside `pgtrigger.ignore(CONTEXT_LOCK_URI)`.
 
 ### Voided records
 
-A wrong record is voided, and the voided row is kept. `core/corrections.py` holds the rule. It covers eleven correctable kinds: the records a person enters that a figure or a list reads. They are:
+A wrong record is voided and kept. `core/corrections.py` holds the rule. Eleven kinds can be corrected. They are the records a person enters that a figure or a list reads: meter readings, water levels, ledger entries, fallow periods, use areas, diversion records, recharge events and measurements, lab results, production records, and typed station readings. All eleven inherit the abstract `CorrectableRecord`, which adds the columns `voided_at`, `voided_by`, `void_reason`, `replaces`, `change_reason` and `replaced_at`.
 
-- meter readings;
-- water levels;
-- ledger entries;
-- fallow periods;
-- use areas;
-- diversion records;
-- recharge events and measurements;
-- lab results;
-- production records;
-- typed station readings.
+`CorrectableQuerySet` is the default manager of these kinds. Its `current()` keeps only the rows that are neither voided nor replaced. A model's `current_through` names relations on the model, and `current()` applies the same two conditions through each one. A ledger row is therefore current only while its use area is current. The following all read through `current()`, so a voided record can be entered again correctly:
 
-The eleven kinds inherit the abstract `CorrectableRecord`, which adds the columns `voided_at`, `voided_by`, `void_reason`, `replaces`, `change_reason` and `replaced_at`. `replaces` is a one-to-one link to the row a correction replaces, and its reverse name is `replaced_by`. The reason for an edit goes into the Change history note through `change_note()`.
+- Every calculation.
+- Every total of a figure.
+- The duplicate checks of the forms and imports.
+- The map layers.
 
-`CorrectableQuerySet` is the default manager of these kinds. Its `current()` keeps the rows that are neither voided nor replaced. A model's `current_through` names relations, and `current()` applies the same two conditions through each of them. This is why a ledger row (`ParcelLedger` in `parcels/models.py`) is current only while its use area is current.
+In two places a voided record still counts. A use area keeps its number, so a new use area cannot take it. The counts of records on file, on the home page and on the Use Areas list, also include it. A page that lists records reads every row and draws a voided one struck through, with one line under it, using `templates/partials/_record_marks.html`.
 
-These parts of the code read through `current()`:
+`tests/test_current_records_01.py` guards the rule. It reads the source of the calculation and reporting code. It fails on any read of a covered model that does not use `.current()` and is not on the test's list of page reads, where each entry gives its reason.
 
-- every calculation;
-- every total of a figure;
-- the duplicate checks of the forms and imports;
-- the map layers.
-
-A voided record can be entered again correctly, because the duplicate checks skip voided rows. A voided record still counts in two places. A use area keeps its number, so a new use area cannot take it. The counts of records on file, shown on the home page and the Use Areas list, include voided records. A page that lists records reads every row and draws a voided one struck, with one line under it. That drawing is in `templates/partials/_record_marks.html`.
-
-`tests/test_current_records_01.py` guards this rule. It reads the source of the calculation and reporting code and fails on any read of a covered model that does not use `current()` and is not on the test's list of page reads. Each page read on that list has its reason.
-
-The `KINDS` registry in `core/corrections.py` sets three things for each kind: the words its pages use, the months a void recalculates, and `can_void`. `can_void` keeps the rows OpenH2O writes itself unvoidable, because the next run would write them again. The void and correct view is `core/corrections_views.py`. It opens from the ... menu at the end of a row, and it requests the recalculation.
+The `KINDS` registry has one entry per kind, each with about a dozen hooks. These include each kind's page words, the months a void recalculates, `can_void` and `correct_fields`. Rows that OpenH2O writes itself stay unvoidable through `can_void`, because the next run would write them again. The void and correct view is in `core/corrections_views.py`. A person reaches it from the ... menu at the end of a row, and it requests the recalculation.
 
 ### Corrected records
 
-A wrong figure is corrected with a new record. The old row is kept as it was, and `replaced_at` is its only change. `correct()` in `core/corrections.py` copies the old row and applies the changed fields that the kind's `correct_fields` allows. It sets `replaces` and `change_reason` on the new row and writes only `replaced_at` on the old one. The old row stays struck on its page, with one line naming what replaced it.
+A wrong figure gets a new record. The old row is kept as it was, and `replaced_at` is its only change. `correct()` in `core/corrections.py` does the work in four steps:
 
-The old row carries `replaced_at` because two kinds keep one current row per key with a partial unique index. Diversion records (`DiversionRecord` in `surface/models.py`) keep one per point, month and type, and production records (`SystemProduction` in `drinking/models.py`) keep one per key. An index reads only its own row, so the mark has to be on the old row.
+- It copies the old row.
+- It applies the changed fields that the kind's `correct_fields` allows.
+- It sets `replaces` and `change_reason` on the new row.
+- It writes only `replaced_at` on the old row.
 
-Only the newest row of a chain can be corrected or voided. A use area is kept out of `correct()`. Its number is unique, and every ledger row, link and calculation points at its own row, so a change to its acres is an edit with a reason. A correction to a meter read refigures the next read, and a void does the same.
+The `replaces` column is a one-to-one link to the row that a correction replaces, and its reverse name is `replaced_by`. The reason for an edit goes into the Change history note through `change_note()`. The old row stays visible on its page, struck through, with one line naming what replaced it.
 
-A correction may carry one photo or PDF as a `core.RecordAttachment`. The file is stored under `MEDIA_ROOT/corrections/` with a random name. `core/record_attachments.py` handles attachments and serves them only to a signed-in person, through the core:record_attachment route in `core/urls.py`.
+Two kinds keep one current row per key with a partial unique index: diversion records per point, month and type, and production records per key. An index reads only its own row, so the old row carries `replaced_at` itself.
+
+Corrections form chains, and only the newest row of a chain can be corrected or voided. Use areas are kept out of `correct()`. A use area's number is unique, and every ledger row, link and calculation points at its own row, so a use area's acres are edited with a reason instead. A correction to a meter read refigures the next read, and so does a void.
+
+A correction may carry one photo or PDF as a `core.RecordAttachment`. The file is stored under `MEDIA_ROOT/corrections/` with a random name, and `core/record_attachments.py` stores and checks it. `record_attachment` in `core/corrections_views.py`, at the `core:record_attachment` route, serves an attachment only to a signed-in person.
 
 ### A finalized year
 
-Only an administrator can correct or void a record inside a finalized water year. The view in `core/corrections_views.py` opens `accounting.locks.override(reason)` with the reason the administrator typed, both around the write and around the recalculation request. The request carries that reason in `CalculationRequest`'s `override_reason` (`accounting/models.py`). `run_accounting --request`, in `accounting/engine_run.py`, opens the same override for those months. Every change made under the override carries `override=True` and the reason in Change history.
+Only an administrator can correct or void a record inside a finalized water year. The view opens `accounting.locks.override(reason)` with the reason the administrator typed, around both the write and the recalculation request. The request stores that reason in the `override_reason` field of `CalculationRequest`. `run_accounting --request` (`accounting/management/commands/run_accounting.py`) runs the request, and `_run` in `accounting/engine_run.py` opens the same override for those months. Every resulting change shows `override=True` and the reason in Change history.
 
-Two other places open the override:
+Two other paths open the override:
 
-- the Load and Remove buttons on the Demonstration data page (`core/demonstration.py`);
-- an administrator accepting OpenET's newer crop ET figure in a finalized year (`crop_et_accept` in `accounting/views/calculation_runs.py`).
+- The Load and Remove buttons on the Demonstration data page.
+- An administrator accepting OpenET's newer crop ET figure in a finalized year, through `crop_et_accept` in `accounting/views/calculation_runs.py`.
 
 The nightly run and Run the calculation still refuse a finalized year.
 
-`override_open()` is true inside the override. The Python-side refusals then stand aside, as the database lock does. They include `refuse_if_finalized`, `refuse_if_period_finalized`, and the finalized-year row errors of the water level, lab result and production imports. The diversion and ledger imports (`surface/diversion_import.py` and `accounting/ledger_import.py`) refuse a finalized-year row even inside the override.
+`override_open()` is true inside the override. The Python-side refusals then stand aside, as the database lock does. These include `refuse_if_finalized`, `refuse_if_period_finalized`, and the finalized-year row errors of the water level, lab result and production imports. The diversion and ledger imports, `surface/diversion_import.py` and `accounting/ledger_import.py`, refuse a finalized-year row even inside the override.
 
-The lock itself is `LOCKED_MODELS` in `accounting/locks.py`, and it covers nineteen tables:
+The lock itself is `LOCKED_MODELS` in `accounting/locks.py`. It covers nineteen tables:
 
-- the ledger, allocations, credits and calculation results;
-- every kind of record a person enters that feeds a figure, except use areas;
-- the two tables of filed figures.
+- The ledger, allocations, credits and calculation results.
+- Every kind of record a person enters that feeds a figure, except use areas.
+- The two tables of filed figures.
 
-The stored OpenET figures and settings such as irrigation methods are left unlocked. The recorded crop ET, `datasync.CropETFigure`, is locked the same way. A month's first row may still be added in a finalized year, through `FIRST_ROW_OPEN_MODELS`.
+The stored OpenET figures are left unlocked, and so are settings such as irrigation methods. The recorded crop ET, `datasync.CropETFigure`, is locked the same way. A month's first row may still be added in a finalized year for the models in `FIRST_ROW_OPEN_MODELS`.
 
-The lock reads a date other than the row's own for some kinds:
+Three kinds take the lock's date from somewhere other than a single date column. A lab result reads its sample event's date. A production record reads its own year and month columns. A fallow period counts in every month its span covers, and a running fallow period can still be ended after the year.
 
-- a lab result: its sample's date;
-- a production record: its year and month;
-- a fallow period: the months it covers.
-
-A running fallow period can still be ended after the year.
-
-The lock reads a date-and-time column as the site's calendar day. Each Django connection sets the session setting `openh2o.time_zone` to `TIME_ZONE`, and the trigger reads it. The function that sets it, `accounting.locks.set_session_time_zone`, is connected in `core/apps.py`. As a result, the lock follows the site's own zone with zero migrations. A session that never set it, such as psql run by hand, reads America/Los_Angeles.
+The lock reads date-and-time columns as the site's calendar day. Each Django connection sets the session setting `openh2o.time_zone` to `TIME_ZONE`, and the trigger reads it. The setter is `accounting.locks.set_session_time_zone`, connected in `core/apps.py`, so the lock follows the site's own zone with zero migrations. A session that never set the value, such as `psql` run by hand, reads America/Los_Angeles.
 
 ### Figures as filed
 
