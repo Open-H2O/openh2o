@@ -299,6 +299,6 @@ Libraries OpenH2O depends on carry their own licenses, and three of them are und
 
 ## Acknowledgments
 
-OpenH2O independently reimplements the methodology of the Groundwater Accounting Platform. It is original code, written from scratch in Python, which is a different language and stack from the platform's. The Groundwater Accounting Platform is stewarded by the California Water Data Consortium and developed by ESA. OpenH2O's design most closely parallels the platform's Qanat community release. It also draws on the earlier Rio implementation (Rosedale-Rio Bravo) and on the Zybach sibling deployment (Natural Resources Districts, Nebraska).
+OpenH2O independently reimplements the methodology of the Groundwater Accounting Platform. It is original code, written from scratch in Python. The Groundwater Accounting Platform is stewarded by the California Water Data Consortium and developed by ESA. OpenH2O's design most closely parallels the platform's Qanat community release. It also draws on the earlier Rio implementation (Rosedale-Rio Bravo) and on the Zybach sibling deployment (Natural Resources Districts, Nebraska).
 
 Thanks to ESA and the California Water Data Consortium for their work on the Groundwater Accounting Platform.
