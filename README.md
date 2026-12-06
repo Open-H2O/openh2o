@@ -4,7 +4,9 @@
 
 # OpenH2O (Open Water Accounting Platform)
 
-OpenH2O stores a water manager's records: wells and meters, surface-water diversions, water rights, recharge, drinking-water quality and production, and the use ledger. Every month it calculates the water balance of each [use area](#a-note-on-terms) from meter readings, diversion records, the month's rainfall and OpenET's crop evapotranspiration. Meter readings belong to a meter and count under the well that meter is linked to. Each well's water is divided among the use areas it serves by the share entered for each, or evenly where none is entered. Diversion records belong to a point of diversion and count only with the surface water module on. Each point divides its water among the use areas it serves by its own method: by the shares entered, by acreage where none is entered, or by crop ET, which caps each use area and lists the rest as not divided.
+OpenH2O stores a water manager's records: wells and meters, surface-water diversions, water rights, recharge, drinking-water quality and production, and the use ledger. Every month it calculates the water balance of each [use area](#a-note-on-terms) from meter readings, diversion records, the month's rainfall and OpenET's crop evapotranspiration.
+
+Meter readings belong to a meter and count under the well that meter is linked to. Each well's water is divided among the use areas it serves by the share entered for each, or evenly where none is entered. Diversion records belong to a point of diversion and count only with the surface water module on. Each point divides its water among the use areas it serves by its own method: by the shares entered, by acreage where none is entered, or by crop ET, which caps each use area and lists the rest as not divided.
 
 OpenH2O is open source under the GNU Affero General Public License, version 3 or later. It runs on an office computer, on an organization's own servers or on a rented server. Three guides cover installation:
 
@@ -37,13 +39,83 @@ The basin and parcel downloads cover California only, so a site elsewhere loads 
 
 - **Use area**: OpenH2O's record of one parcel's land or one named field. It holds the parcel number, owner, area in acres and outline on the map. Outlines that share a parcel number in an imported file become one use area, so one use area can cover several pieces of land. The Import use areas screen makes each name the use area's number if a Google Earth file's outlines carry only names.
 
+## What it does
+
+OpenH2O is built from modules: use areas, the water accounting, wells, surface water, recharge, drinking water, data from public sources, reporting, Site Health and others. The `OPENH2O_MODULES` setting names the modules a site runs. The site runs every module except reporting if the setting is unset.
+
+### The calculation and when it runs
+
+The calculation works through each use area's month as a chain of steps. It starts from crop water use, subtracts effective rain, subtracts surface water delivered times the use area's irrigation efficiency, and then applies a floor, which is zero unless an administrator sets another.
+
+The Methodology Settings page turns steps on and off, sets their order and edits the settings of the effective rain and floor steps.
+
+The calculation runs every night for each reporting period that is not finalized. It is queued again when a ledger entry, meter reading, diversion record or fallow period is saved, voided or corrected, and when a use area is voided.
+
+### Voiding, correcting and Change history
+
+A record that a person enters and a figure reads is voided, not deleted, on the site's pages. These records are meter readings, water levels, hand-entered ledger entries, fallow periods, use areas, diversion records, recharge events, lab results, production records and station readings typed by hand.
+
+- Every kind except a use area can also be corrected: a correction writes a new record that replaces the old one.
+- A voided or corrected-away record is shown struck through.
+- A voided use area keeps its page, with a line under its name saying who voided it and why.
+- Calculated ledger rows cannot be voided.
+
+Diversion records, recharge events and a use area's acres can also be edited in place. Every void and each of those edits asks for a reason.
+
+Change history keeps that reason. It logs each change to tracked records, with the user or command that made the change where known, and no scheduled job prunes its entries.
+
+### Finalized water years
+
+The nightly run and the Run the calculation button both refuse a finalized water year. Only an administrator corrects or voids a record in that year when access control is on, as it is by default, and the administrator must type a reason that Change history keeps.
+
+### Data from public sources
+
+OpenH2O reads USGS, CDEC and two DWR groundwater-level sources without a key. Both DWR sources read DWR's periodic groundwater-level measurements on the state Natural Resources Agency's open data portal: one covers all wells and the other covers SGMA monitoring wells.
+
+- CIMIS, NOAA and OpenET's monthly crop ET each sync once their key is set.
+- CNRFC is switched off because it publishes forecasts, not readings.
+- Readings for a station the organization measures itself, such as a staff gauge, are typed by hand.
+
+### Drinking water
+
+A site keeps the records of one water system.
+
+The Add a water system page looks up the system's PWSID in EPA's Envirofacts records and saves the system and its facilities. It skips any facility without a state facility ID. You can add such a facility by hand on Add facility, using the facility ID the state issued.
+
+OpenH2O imports lab results, monthly production and the Division of Drinking Water's sampling schedule from the files described in [docs/DATA-IMPORT.md](docs/DATA-IMPORT.md).
+
+### Reporting
+
+Reporting is under development and off by default. It writes CSV files in California's reporting format for GEARS and CalWATRS. OpenH2O does not submit reports to the state.
+
+### Site Health
+
+Site Health runs 16 checks every 6 hours. They cover the database, disk space, the HTTPS certificate, migrations, backups, the calculation, how current the syncing data sources are and the records themselves.
+
+## What it looks like
+
+These screenshots show the demonstration that runs at [openh2o.com](https://openh2o.com). Every page built on the main page layout carries a banner while the demonstration is loaded: "This demo mixes invented sample data with real published records."
+
+**The dashboard** shows the water year's recorded supplies and uses by account and zone. Its water balance panel gives supplies by source and marks surface water and groundwater as metered, estimated or unknown. It gives uses as crop ET, which is OpenET's satellite estimate, and pumped water not consumed. The balance is supplies minus uses. The panel counts the accounts in surplus and in deficit once the year's calculation has run.
+
+![The demonstration banner above the water balance panel for one water year: supplies from surface water, groundwater and effective precipitation; uses as crop ET and pumped water not consumed; the balance, supplies minus uses; and accounts in surplus, in deficit and balanced.](docs/screenshots/dashboard.png)
+
+**The map** opens on aerial imagery. Its Layers panel groups the layers as Areas, Waterways, Crop ET, Records and Monitoring stations. Use areas, wells, points of diversion, recharge sites and drinking-water facilities each have a layer and a page of their own. Clicking one on the map gives a link to its page. By default the map requires signing in. The map does not require it where `ACCESS_CONTROL_ENFORCED` is off, and openh2o.com runs with it off.
+
+![Aerial imagery with a basin boundary, rivers, streams, canals and ditches, and record points, beside the map toolbar and the Layers panel showing its Areas, Waterways, Crop ET and Records groups.](docs/screenshots/map.jpg)
+
+**The Water systems page** is under Drinking water. It shows each public water system on the site with its PWSID, status, system type, state classification, owner type, primary source, regulating agency, population served and service connections. The identity and population sections are labeled "Source: EPA Envirofacts (SDWIS)". A regulating agency filled in from a lab file is labeled as coming from that file.
+
+![One public water system: its PWSID, status, system type, state classification, owner type and primary source; its regulating agency, labeled as from an imported lab file; its population served and service connections; and sections labeled "Source: EPA Envirofacts (SDWIS)".](docs/screenshots/drinking-water.png)
+
 ## Ways to install
 
 Follow one of these guides to install OpenH2O for an organization.
 
 | Route | Guide | What the guide gives | Who can reach the site |
 |---|---|---|---|
-| With Docker | [docs/AI-OPERATOR-GUIDE.md](docs/AI-OPERATOR-GUIDE.md)<br>[DEPLOY.md](DEPLOY.md) | What to ask the organization, what to choose and in what order to work; for an AI agent or the person directing one.<br>Every command, the reference for each step; for an AI agent or a person. | The computer itself, an office network or the public internet |
+| With Docker | [docs/AI-OPERATOR-GUIDE.md](docs/AI-OPERATOR-GUIDE.md) | What to ask the organization, what to choose and in what order to work; for an AI agent or the person directing one. | The computer itself, an office network or the public internet |
+| With Docker | [DEPLOY.md](DEPLOY.md) | Every command, the reference for each step; for an AI agent or a person. | The computer itself, an office network or the public internet |
 | Without Docker | [docs/INSTALL-WITHOUT-DOCKER.md](docs/INSTALL-WITHOUT-DOCKER.md) | Installs OpenH2O directly on a Linux computer, with commands written for Ubuntu 24.04 LTS. | That computer or an office network; not people outside the office |
 
 Every route except the install without Docker runs OpenH2O in three Docker containers: the database, the web application and Caddy. Only a site on the public internet needs a domain name and HTTPS. The shipped docker-compose.yml opens the site's ports on every network the computer is connected to, so anything that can reach the computer can reach the site.
@@ -86,37 +158,11 @@ docker compose exec web python manage.py remove_demonstration
 
 The agent reads the organization's files and asks how its records are kept before loading any records. OpenH2O is built to import records in the organization's current form, though the agent converts a few first, such as deliveries in miner's inches. [docs/DATA-IMPORT.md](docs/DATA-IMPORT.md) describes each import.
 
-During setup the agent installs a schedule that runs without it. Each night the schedule calculates every reporting period not yet finalized and backs up the database and uploaded files. Every 6 hours it runs the health checks. It also syncs the monitoring stations that are switched on, and it syncs CIMIS and NOAA once their keys are set. On Windows it runs only while the account that installed it is signed in. Backups sit on the same disk as the database, so one failed disk takes both. The agent asks where a second copy should live, such as another disk or computer, and sets it up.
+During setup the agent installs a schedule that runs without it. Each night the schedule calculates every reporting period not yet finalized and backs up the database and uploaded files. Every 6 hours it runs the health checks. It also syncs the monitoring stations that are switched on, and it syncs CIMIS and NOAA once their keys are set. On Windows it runs only while the account that installed it is signed in.
+
+Backups sit on the same disk as the database, so one failed disk takes both. The agent asks where a second copy should live, such as another disk or computer, and sets it up.
 
 Later, the organization can ask the agent to look at the site again. The guide gives the agent the fix for each health check on the server, the schedule and OpenH2O's stored data. The card for a check on the organization's own records links to the page showing those records when that check finds a problem.
-
-## What it looks like
-
-These screenshots show the demonstration that runs at [openh2o.com](https://openh2o.com). Every page built on the main page layout carries a banner while the demonstration is loaded: "This demo mixes invented sample data with real published records."
-
-**The dashboard** shows the water year's recorded supplies and uses by account and zone. Its water balance panel gives supplies by source and marks surface water and groundwater as metered, estimated or unknown. It gives uses as crop ET, which is OpenET's satellite estimate, and pumped water not consumed. The balance is supplies minus uses. The panel counts the accounts in surplus and in deficit once the year's calculation has run.
-
-![The demonstration banner above the water balance panel for one water year: supplies from surface water, groundwater and effective precipitation; uses as crop ET and pumped water not consumed; the balance, supplies minus uses; and accounts in surplus, in deficit and balanced.](docs/screenshots/dashboard.png)
-
-**The map** opens on aerial imagery. Its Layers panel groups the layers as Areas, Waterways, Crop ET, Records and Monitoring stations. Use areas, wells, points of diversion, recharge sites and drinking-water facilities each have a layer and a page of their own. Clicking one on the map gives a link to its page. By default the map requires signing in. The map does not require it where `ACCESS_CONTROL_ENFORCED` is off, and openh2o.com runs with it off.
-
-![Aerial imagery with a basin boundary, rivers, streams, canals and ditches, and record points, beside the map toolbar and the Layers panel showing its Areas, Waterways, Crop ET and Records groups.](docs/screenshots/map.jpg)
-
-**The Water systems page** is under Drinking water. It shows each public water system on the site with its PWSID, status, system type, state classification, owner type, primary source, regulating agency, population served and service connections. The identity and population sections are labeled "Source: EPA Envirofacts (SDWIS)". A regulating agency filled in from a lab file is labeled as coming from that file.
-
-![One public water system: its PWSID, status, system type, state classification, owner type and primary source; its regulating agency, labeled as from an imported lab file; its population served and service connections; and sections labeled "Source: EPA Envirofacts (SDWIS)".](docs/screenshots/drinking-water.png)
-
-## What it does
-
-OpenH2O is built from modules: use areas, the water accounting, wells, surface water, recharge, drinking water, data from public sources, reporting, Site Health and others. The `OPENH2O_MODULES` setting names the modules a site runs. The site runs every module except reporting if the setting is unset.
-
-- The calculation works through each use area's month as a chain of steps. It starts from crop water use, subtracts effective rain, subtracts surface water delivered times the use area's irrigation efficiency, and then applies a floor, which is zero unless an administrator sets another. The Methodology Settings page turns steps on and off, sets their order and edits the settings of the effective rain and floor steps. The calculation runs every night for each reporting period that is not finalized. It is queued again when a ledger entry, meter reading, diversion record or fallow period is saved, voided or corrected, and when a use area is voided.
-- A record that a person enters and a figure reads is voided, not deleted, on the site's pages. These records are meter readings, water levels, hand-entered ledger entries, fallow periods, use areas, diversion records, recharge events, lab results, production records and station readings typed by hand. Every kind except a use area can also be corrected: a correction writes a new record that replaces the old one. A voided or corrected-away record is shown struck through. A voided use area keeps its page, with a line under its name saying who voided it and why. Calculated ledger rows cannot be voided. Diversion records, recharge events and a use area's acres can also be edited in place. Every void and each of those edits asks for a reason. Change history keeps that reason. It logs each change to tracked records, with the user or command that made the change where known, and no scheduled job prunes its entries.
-- The nightly run and the Run the calculation button both refuse a finalized water year. Only an administrator corrects or voids a record in that year when access control is on, as it is by default, and the administrator must type a reason that Change history keeps.
-- OpenH2O reads USGS, CDEC and two DWR groundwater-level sources without a key. Both DWR sources read DWR's periodic groundwater-level measurements on the state Natural Resources Agency's open data portal: one covers all wells and the other covers SGMA monitoring wells. CIMIS, NOAA and OpenET's monthly crop ET each sync once their key is set. CNRFC is switched off because it publishes forecasts, not readings. Readings for a station the organization measures itself, such as a staff gauge, are typed by hand.
-- A site keeps the records of one water system. The Add a water system page looks up the system's PWSID in EPA's Envirofacts records and saves the system and its facilities. It skips any facility without a state facility ID. You can add such a facility by hand on Add facility, using the facility ID the state issued. OpenH2O imports lab results, monthly production and the Division of Drinking Water's sampling schedule from the files described in [docs/DATA-IMPORT.md](docs/DATA-IMPORT.md).
-- Reporting is under development and off by default. It writes CSV files in California's reporting format for GEARS and CalWATRS. OpenH2O does not submit reports to the state.
-- Site Health runs 16 checks every 6 hours. They cover the database, disk space, the HTTPS certificate, migrations, backups, the calculation, how current the syncing data sources are and the records themselves.
 
 ## Data standards & interoperability
 
