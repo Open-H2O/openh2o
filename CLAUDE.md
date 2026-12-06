@@ -1,38 +1,32 @@
 # OpenH2O
 
-## Project Overview
+## Project overview
 
-OpenH2O is for anyone who keeps water records, anywhere in the United States: engineers and managers at water agencies and districts, growers, ditch tenders and drinking-water system operators. Each OpenH2O site keeps the water records of one organization: a district, an agency, a farm or a ditch company. It manages that organization's water data: measurements, deliveries, wells, surface diversions, mixed-use accounting, and managed aquifer recharge. Where an organization files with a state, it can generate the data for the required reports (California's GEARS CSV and CalWATRS CSV today); reporting is an optional feature, not the platform's purpose.
+OpenH2O keeps records of wells and meters, surface-water diversions, water rights, recharge, drinking-water quality and production, and the use ledger. OpenH2O is for anyone who keeps water records, anywhere in the United States. That includes engineers and managers at water agencies and districts, growers, ditch tenders and drinking-water system operators. Each site keeps one organization's records. The goal is that the organization installs and runs OpenH2O itself, with or without an AI agent.
 
-**There is no working filing path, and no document or screen may imply one.** GEARS and CalWATRS are large state platforms that would each need work on their own side before they could accept data from this system, and that work has not been done. OpenH2O calculates the figures and writes them out in those systems' layouts; it cannot submit them, and neither system can currently take a file it produces. "Ready-to-file", "prepares the filing" and any upload instruction are all overclaims: every reader-facing mention must say plainly that OpenH2O does not submit to either system, in professional wording ("OpenH2O does not submit reports to the state"), never "wanted and not built".
+### Reporting does not file
 
-**Explain the software and the data conventions; never explain the water.**
-OpenH2O's readers all know water. This platform's own coined
-concepts (Allocation Ceiling, Use Area, Ledger Entry), agency and program names
-(GEARS, SGMA, CDEC), and codes inside data it did not author (EPA's `STBY`,
-`GAC`, `DST`) all get explained, because none of those are hydrology. Water and
-hydrology terms never do: for a code, expand it and stop: "granular activated
-carbon", not "a filter that removes organic chemicals". The full statement,
-with the worked example, is copy rule 11 in `WRITING.md`; the guard is
-`tests/test_domain_vocabulary.py` against the term list in
-`core/domain_vocabulary.py`. **A test may never mandate a domain description.**
-`tests/test_wording_tests_need_approval.py` fails the suite when a new test
-asserts nothing but exact sentences. Instead, check the fact the page must show,
-such as a number, a name or a status. If the maintainer approved a sentence word
-for word, keep the test and add `# Default wording, approved by the maintainer on <date>. To change
-the wording, update this test in the same commit.` above it, with the date of the approval.
+Reporting is an optional module, off by default. It writes the figures OpenH2O calculates as CSV files in the layouts of GEARS and CalWATRS, two State Water Board systems. OpenH2O does not submit reports to the state. Neither system can take its file today. Each would first need work on its own side, and that work has not been done. Never write "ready-to-file" or "prepares the filing", and never tell a reader to upload a file to GEARS, CalWATRS or the state. `tests/test_no_filing_path_claim.py` catches those phrases and some upload instructions in the HTML templates, the Markdown under `docs/`, `README.md` and `DEPLOY.md`.
 
-The goal is that an organization can install and run OpenH2O itself, with or without an AI agent.
+### What the screens explain
 
-**Where it runs must not matter.** The same code, the same
-documentation and the same deployment path must serve an office computer, a
-rented server, and government-scale infrastructure alike. Nothing in this
-repository may refuse, downgrade or treat as a "trial" a deployment because of the hardware it sits on. The variable that legitimately
-changes the configuration is **who can reach the instance** (one computer / a
-local network / the public internet), and that is what `docs/AI-OPERATOR-GUIDE.md`
-Phase 2 branches on.
+Screens explain three kinds of term. The first is OpenH2O's own concepts, such as Allocation Ceiling, Use Area and Ledger Entry. The second is agency and program names, such as GEARS, SGMA and CDEC. The third is codes inside data OpenH2O did not author, such as EPA's STBY, GAC and DST. Screens do not explain water or hydrology terms, because the readers know water, and no test may require such a description on a page. A code is expanded and nothing is added: GAC becomes "granular activated carbon", with no word on what the filter removes. Copy rule 11 in [WRITING.md](WRITING.md) holds the rule, a worked example and the one exception, which is four sentences on two Help pages. The guard test is `tests/test_domain_vocabulary.py`, and the term list is `core/domain_vocabulary.py`.
 
-## Tech Stack
+### Tests check facts, not wording
+
+A new test whose every check is an exact sentence fails `tests/test_wording_tests_need_approval.py`. Check the fact the page must show instead, such as a number, a name or a status. The test stays if the maintainer approved the exact words, and it carries this note, with the approval date in place of `<date>`:
+
+`# Default wording, approved by the maintainer on <date>. To change the wording, update this test in the same commit.`
+
+Put the note inside the test, or within the two lines above its `def` or its first decorator. Mark a test with `# not wording:` and a reason instead if it checks a literal that no person reads.
+
+### Where it runs
+
+The same code and the same guides serve any hardware: an office computer, a rented server or government-scale infrastructure. Nothing refuses to run, downgrades or shows a trial label because of the hardware. The configuration depends on who can reach the site: this computer alone, the office network or the public internet. Phase 2 of [docs/AI-OPERATOR-GUIDE.md](docs/AI-OPERATOR-GUIDE.md) sets the site's address and HTTPS from that answer.
+
+This file is for working inside the code. Start at [docs/AI-OPERATOR-GUIDE.md](docs/AI-OPERATOR-GUIDE.md) to set up a site with an AI agent; the guide takes an agent from a computer with Docker to a running site.
+
+## Tech stack
 
 | Component | Technology |
 |-----------|------------|
@@ -46,7 +40,7 @@ Phase 2 branches on.
 | Containerization | Docker Compose |
 | Design System | `static/css/tokens.css` (OKLCH color ramps) |
 
-## Project Structure
+## Project structure
 
 ```
 openh2o/
@@ -89,16 +83,9 @@ openh2o/
 └── CLAUDE.md                # This file
 ```
 
-> **Deploying this platform with an AI agent?** Start with
-> [docs/AI-OPERATOR-GUIDE.md](docs/AI-OPERATOR-GUIDE.md): it walks a fresh
-> agent from a bare server to a running, seeded instance. This file is for
-> working *inside* the codebase once it is running.
+## Development commands
 
-## Development Commands
-
-All commands run on the server where Docker is running.
-
-A `Makefile` provides shortcuts for common operations. Run `make help` to see all targets.
+Run these on the computer where Docker runs the site. `make help` lists each `Makefile` shortcut with its description.
 
 ```bash
 # Makefile shortcuts
@@ -122,12 +109,10 @@ docker compose exec web python manage.py collectstatic --noinput
 docker compose exec db psql -U openh2o -d openh2o
 ```
 
-## Design System
+## Design system
 
-OpenH2O is dark mode only.
+OpenH2O is dark mode only. `static/css/tokens.css` holds the design tokens and is the authority; the list below mirrors it. [`DESIGN.md`](DESIGN.md) gives the reasons, and [`WRITING.md`](WRITING.md) holds the rules for words on screen.
 
-Design tokens live in `static/css/tokens.css`, which is the authority: the list
-below mirrors it and `DESIGN.md` explains the reasoning:
 - Surface ladder: base (#090E14), nav (#0B121B), tile (#111A24), card (#141E2A), inset (#0E1620), elevated (#1A2633), hover (#22303F)
 - Accent: Water Teal (#46B3C4): logo, links, active states, everyday emphasis. Gold (#E0A446): primary CTAs only. Pacific Blue (#1B7FAF / bright #3DB4E0) is parcels and links out to water data.
 - Text: primary (#E7EEF2), secondary (#8FA3AE), tertiary (#7E93A4)
@@ -135,63 +120,38 @@ below mirrors it and `DESIGN.md` explains the reasoning:
 - OKLCH tonal ramps for data visualization (furnace-orange, reservoir-blue, forest-teal)
 - Typography: Public Sans sitewide (one typeface; numeric columns use `tabular-nums`)
 
-**Never hardcode a colour.** `scripts/check_colour_literals.py` and
-`tests/test_template_hygiene.py` fail the build when the old palette's colors
-spread. The one documented exception is
-`--color-entity-*` in tokens.css, the map layer palette by role (frame, water, the site's records, outside data, crop ET; DESIGN.md "Map symbols").
+Never hardcode a colour. Use a token, `var(--color-...)`, in CSS and in templates. Two checks enforce this. `scripts/check_colour_literals.py` fails CI when one of six colours from the palette before Deep-Water spreads to a new file or grows in a file it lists. `tests/test_template_hygiene.py` fails on the old gold in `app.css` and in templates other than the map ones. The one exception is the map layer palette, `--color-entity-*` in `tokens.css`, which assigns colours by role: frame, water, the site's records, outside data and crop ET. `DESIGN.md` explains the map layer palette under "Map symbols".
 
-Tailwind config extends the default theme with these tokens. CSS is compiled by the Tailwind standalone binary during Docker build (no Node.js required).
+The Tailwind standalone binary compiles the CSS during the Docker build; the project has no Node.js.
 
 ### Before a visual change
 
-This site has a written design system and a named component vocabulary. Follow
-it: do not eyeball a new look.
-
-1. **Read `DESIGN.md` first**, then find the existing component before writing CSS.
-   The house "concept" components live in `static/css/app.css` and are catalogued
-   in `DESIGN.md` → *House "concept" components*: `.budget-panel`, `.step-card`,
-   `.card-raised`/`.card-inset`. The same idea must
-   always look the same: reuse the component, don't reinvent it.
-2. **Emphasize prose with the site's own panel, never a bespoke accent box.**
-   Body and intro text is plain left-aligned prose at a 65–75ch measure (see
-   `.about-purpose`, Help page bodies). To lift a passage, wrap it in a plain
-   `.card-raised` (the same panel the Help "short version"
-   blocks use) with **no colored left-stripe**.
-3. **Accent discipline (authority: `static/css/tokens.css`).** Teal
-   (`--color-accent`, `#46B3C4`) is the primary accent and OpenH2O's identity:
-   logo, title, links, active states, everyday emphasis. Gold (`--color-gold`,
-   `#E0A446`) is for primary CTAs only, used sparingly; do not use
-   it as general emphasis. Pacific Blue (`--color-blue`, `#1B7FAF`) is parcels
-   and links to water data.
-4. **Casing:** section headers, eyebrows, and labels are sentence case (the two
-   exceptions are data-table column headers and map/legend labels).
-5. **Preview it running and screenshot before calling it done.** Compare against
-   the surrounding page, not in isolation.
-
-   Reach your instance over **HTTPS on 443**, not over the container's internal
-   Caddy port. Django's production settings force `SECURE_SSL_REDIRECT` /
-   `SESSION_COOKIE_SECURE` / `CSRF_COOKIE_SECURE`, so over plain HTTP the browser
-   drops the secure cookies and **login fails with a CSRF 403**: pages you can
-   reach without logging in still render.
+1. Read [`DESIGN.md`](DESIGN.md).
+2. Find the existing component before you write CSS, and reuse it: one idea, one look. The house components `.budget-panel`, `.step-card`, `.card-raised` and `.card-inset` are all defined in `static/css/app.css`.
+3. Keep prose on a page plain and left-aligned, at a measure of 65 to 75ch, as in `.about-purpose` and the Help page bodies.
+4. Lift a passage with a plain `.card-raised`, as the Help pages and the demonstration banner do. Do not add a coloured stripe down its left edge or make an accent box for one page.
+5. Use teal (`--color-accent`) for everyday emphasis. Use gold (`--color-gold`) only for primary calls to action and the single figure a page produces, and never for general emphasis. Use Pacific Blue (`--color-blue`) for parcels and links to water data.
+6. Write section headers, eyebrows, labels and data-table column headers in sentence case; CSS sets the column headers in capitals. The exceptions are map and legend labels, breadcrumbs and Back links, which name a page in Title Case, and a filter's default option, also in Title Case. See "Casing convention" in [`WRITING.md`](WRITING.md).
+7. Run the site and open it over HTTPS on port 443, never through Caddy's internal port in the container. Production settings turn on `SECURE_SSL_REDIRECT`, `SESSION_COOKIE_SECURE` and `CSRF_COOKIE_SECURE` by default. The browser drops the secure cookies when those settings are on over plain HTTP, and sign-in fails with a CSRF 403, while pages that do not need sign-in still render. A plain-HTTP site on a private network turns the settings off in `.env`.
+8. Take a screenshot and compare it with the page around your change. Judge the whole page.
 
 ## Commit messages
 
-Commit messages carry a type prefix (`fix:`), what changed and why, and no person's name or outside issue, plan, phase or decision number; `#123`, `Test-Change:` and `Fix-Test:` lines with plain reasons are fine. If a hook refuses, rewrite the message or commit the `Test-Change:` lines the pre-push hook prints. See CONTRIBUTING.md, Ground rules.
+Start with a type prefix such as `feat:` or `fix:`, then say what changed and why ([CONTRIBUTING.md](CONTRIBUTING.md)). The commit list on GitHub is public and reads as the change log. A message therefore does not name a person or cite an issue, plan, phase or decision number from outside the repository. The hook refuses the maintainer's first name and any word in your clone's `.git/info/commit-words`. A message may include full dates such as 2026-12-03, versions, commit hashes, file and test names, this repository's own issue and pull request numbers such as #123, and `Test-Change:` or `Fix-Test:` lines with a plain reason.
 
-## Staging & production access
+Run `make hooks` once after cloning. The `commit-msg` hook then runs `scripts/check_commit_message.py` before the commit exists, and the tests workflow checks the messages of each push to `main`.
 
-The maintainer's own deployments (openh2o.com and its staging copy) are
-documented outside this repository, because none of it applies to anyone
-running their own instance. For that, [DEPLOY.md](DEPLOY.md) is the whole story.
+The `pre-push` hook prints the missing `Test-Change:` lines when it refuses a push. You need one for each older test file you changed or deleted. You also need one for each older test file that names a changed or deleted test file. Commit the lines, each with its reason, then push again. `ruff` can also refuse a push.
 
-**Never invent access to a shared environment.** If a login does not work the
-answer is written down: read it. Creating an account or generating a password
-by hand is undocumented drift in the one place whose value is being reproducible
-from config.
+## Staging and production access
+
+openh2o.com and its staging copy are the maintainer's own sites and are documented outside this repository. Follow [DEPLOY.md](DEPLOY.md) instead if you run your own site.
+
+Read a shared site's notes if a login fails on it, because the answer is written there. Never make an account or a password by hand on that site. A rebuild from the configuration would not make that account.
 
 ## Testing
 
-The suite uses pytest + pytest-django + factory_boy and lives in `tests/`.
+The suite uses pytest, pytest-django and factory_boy, and lives in `tests/`. Add tests with any new model, view or data adapter.
 
 ```bash
 make test            # runs pytest pinned to local settings
@@ -199,95 +159,67 @@ make test-release    # only the tests marked release (many minutes each)
 make test-droppable  # prove every optional module can still be dropped
 ```
 
-A test that takes many minutes is marked `release`. `make test` and `tests.yml` leave
-it out. `deploy-checks.yml` runs it before a release and every week. Prove the same
-fact on a few records in the every-change suite, as
-`tests/test_engine_writes_only_changes.py` does for the demonstration test.
+`make test` runs every test not marked `release`. It passes `config.settings.local` through `--ds`. Leave that pin in place, because the production settings refuse to start with an empty or stock database password or an empty `ALLOWED_HOSTS`.
 
-A change to the accounting can move a figure the demonstration prints, and the release test `tests/test_year_reading_demonstration.py` then fails until the stored file `tests/data/demonstration_figures_before.json` matches. The stored file is the before.
+### Slow tests
 
-1. Run `make figures-moved` once, after your change. In a few minutes it lists every value where the figures the test just wrote (`figures-now.json`) differ from the stored file, or from it at `BASE=<commit>`. `figures-now.json` in the working folder now holds the new figures.
-2. You made the change, so you say whether the move is intended. Any other move is a fault to find, not a file to rewrite.
-3. If the move is intended, rewrite the stored file with `cp figures-now.json tests/data/demonstration_figures_before.json` in a commit that says which figures moved.
-4. Then add, in a new commit, the missing `Test-Change:` lines that the pre-push hook prints.
+A test that takes many minutes is marked `release`. `make test` and `tests.yml` leave it out. `deploy-checks.yml` runs it before a release and once a week. Give every slow test a fast twin that proves the same fact on a few records, in the suite that runs on every change. A small copy of the demonstration's shape runs in seconds in `tests/test_engine_writes_only_changes.py`, and the full demonstration version is marked `release`.
 
-`make test-droppable` boots a Django process per optional module with that
-module left out of `OPENH2O_MODULES` and asserts the kept pages still render,
-the dropped routes 404 and the sidebar carries no dead links. It is part of
-`make test` too. See
-[tests/droppability/README.md](tests/droppability/README.md).
+### When a change moves a demonstration figure
 
-The suite runs in parallel (pytest-xdist): `make test` starts one worker per CPU
-the container sees, each with its own test database, and `--dist loadfile` keeps
-every test file on one worker. `make test TEST_WORKERS=0` runs serially, for
-debugging a failure; a run that names a single file in `T` is serial by default.
-Parallel workers run files in an order a serial run never does, so a test must
-leave the database as it found it. Three rules follow from that. A
-test id may not be random: workers must collect the same ids, so no `uuid4()` in
-`parametrize`. A `transaction=True` test must also set `serialized_rollback=True`:
-its closing flush empties the rows data migrations seed, and `conftest.py` can
-only put them back from that snapshot. A fixture that commits rows outside a
-test's transaction (through `django_db_blocker`) must delete every row it
-committed, not only the one it cares about, as `tests/test_merced_drinking_seed.py`
-does.
+`tests/data/demonstration_figures_before.json` holds the figures the demonstration's year pages print, as they were before a change. The release test `tests/test_year_reading_demonstration.py` compares every printed figure with that file. An accounting change can move a figure, and the test then fails until the file matches.
 
-Tests are pinned to `config.settings.local` via `--ds` because the production
-settings refuse to boot without a strong DB password and a real ALLOWED_HOSTS.
-Add tests alongside any new model, view, or data adapter.
+1. Run `make figures-moved` once after the change. In a few minutes it lists every value where the new figures differ from the stored file, or from the file at `BASE=<commit>`. It also leaves the new figures in `figures-now.json` in the working folder.
+2. The person who made the change decides whether each move is intended. Any unintended move is a fault to find. Leave the stored file unchanged while you look for the fault.
+3. Run `cp figures-now.json tests/data/demonstration_figures_before.json` for an intended move, and commit the result with a message that says which figures moved.
+4. The pre-push hook (`scripts/git-hooks/pre-push`) prints any missing `Test-Change:` lines when you push. Add those lines in a new commit.
+
+### Optional modules
+
+`make test-droppable` starts one Django process per optional module. Each process removes its module from `OPENH2O_MODULES`, along with every module that depends on the removed one. A final process removes every optional module, for twelve processes in all. Each process checks that the kept pages render, that the dropped routes return 404 and that the sidebar has no dead links. `make test` runs these checks too. [tests/droppability/README.md](tests/droppability/README.md) explains the mechanism.
+
+### Running in parallel
+
+`make test` uses pytest-xdist and starts one worker per CPU the container sees, each with its own test database. `--dist loadfile` keeps each test file on one worker, except the droppability file, which is dealt one test at a time. Run serially with `make test TEST_WORKERS=0` to debug a failure. A run that names one file in `T` is also serial unless you set `TEST_WORKERS`.
+
+Workers run files in orders a serial run never does. Every test must therefore return the database to the state it had before the test ran. Three rules follow:
+
+- **Test ids are never random.** Every worker must collect the same ids, so do not put `uuid4()` in `parametrize`.
+- **`transaction=True` needs `serialized_rollback=True`.** The flush at the end of a transactional test empties the rows that data migrations seed, and `conftest.py` puts those rows back from the serialized snapshot.
+- **Rows committed outside a test must be cleaned up.** A fixture that commits through `django_db_blocker` deletes every row it committed. `tests/test_merced_drinking_seed.py` follows this rule.
 
 ## Module composition rule
 
-An agency runs the water domains it has and leaves the rest out. Two rules keep
-that promise true, and `tests/test_composition_rule.py` fails the build on
-either violation:
+OpenH2O lets an organization run the water domains it has and leave the rest out. `OPENH2O_MODULES` names the modules a site runs. `core`, `geography`, `measurements` and `standards` are always on. The other twelve modules can be left out. Two rules, set out in the docstring of `core/modules.py`, keep that promise.
 
-1. **A module everybody gets may not point at a module they might not have.** A
-   standard or schema-resident module may never hold a database reference (FK,
-   O2O, M2M, or a migration dependency) into a truly-optional one. Omitting the
-   optional module would leave a dangling reference and `migrate` dies building
-   the migration graph, before creating a single table.
-2. **Every real cross-module dependency must appear in that module's `requires`
-   tuple** in `core/modules.py`. An undeclared edge is a dependency nobody can
-   see until a deployment breaks on it.
+1. A required or schema-resident module does not hold a database reference into a module that can be left out and that leaves `INSTALLED_APPS`. This covers foreign keys, one-to-one fields, many-to-many fields and migration dependencies. A reference like that dangles once the module is left out, and `migrate` fails while it builds the migration graph, before any table exists.
+2. Every real dependency between modules is declared in that module's `requires` tuple in `core/modules.py`. A dependency missing from `requires` stays hidden until a deployment breaks.
 
-Ten pre-existing violations are tolerated, and only as the reasoned records in
-`core/modules.py::SCHEMA_EXCEPTIONS`: each naming why it stands and what
-turning it around would cost. The tripwire fails on an eleventh, and equally on a
-record that no longer matches real code. It derives the graph from Django's live
-app registry, never from grep.
+`tests/test_composition_rule.py` enforces both rules. It fails the build on any of these:
 
-**Every water domain is optional, and is left out in one of two ways.** `recharge` and `surface` are truly
-removable: their apps leave `INSTALLED_APPS` and their tables go. `wells` and
-`datasync`, `parcels` and `accounting` are
-`schema_resident=True`: switched off, they keep their apps and their empty
-tables, because schema-exception records point into them and would otherwise
-dangle.
+- a dependency that is neither declared in `requires` nor excused by a record;
+- a record whose target is not a module whose tables every site keeps;
+- a record that no longer matches the code.
 
-`parcels` and `accounting` are an **inseparable pair**, enforced by a
-requires-cycle: turning either off turns both off, and the one-sided
-configuration is refused at boot with `ImproperlyConfigured`. Switching the pair
-off takes five more sections with it (`wells`, `datasync`, `surface`,
-`recharge`, `reporting`), leaving a login, a map and Drinking Water: the
-drinking-water utility flavor, running this same code. No table belonging to a
-schema-resident module is ever removed.
+The test reads the edges from Django's live app registry and the migration graph, never from grep. Grep has already missed a reverse accessor and a field declared over several lines.
 
-The practical consequence: switching a schema-resident module off breaks **nothing** at import time,
-so `manage.py check` staying clean proves nothing. What breaks is what the
-operator can see (routes, nav links, seed commands, counts and prose) and
-`make test-droppable` is the only thing that looks.
+Ten older relationships are tolerated. Each one is a record in `SCHEMA_EXCEPTIONS` in `core/modules.py` that says why it stands and what turning it around would cost. Six of them break rule 1, and four join two optional modules.
 
-**Know what even that cannot see: it renders against an empty database.**
-A pass proves a reduced deployment works for a brand-new agency
-with no data; it says nothing about an agency that has been *using* the platform
-and then switches a module off. If you touch a view that reads rows from an
-optional module, test it with rows present.
+A module is left out in one of two ways:
 
-## Key Constraints
+- **Schema-resident modules** (`wells`, `datasync`, `parcels` and `accounting`) keep their app in `INSTALLED_APPS` when left out. Schema-exception records point into these modules. Their migrations run and their tables stay, empty unless the site once ran the module. They do not give routes, sidebar links, dashboard cards or seed commands. A table of a schema-resident module is never removed.
+- **Other optional modules**, such as `recharge`, `surface` and `drinking`, leave `INSTALLED_APPS`.
 
-- **No Node.js.** Tailwind uses the standalone binary. HTMX and MapLibre load from CDN.
-- **No Celery or Redis.** The platform targets 2-4GB RAM on a small server.
-- **Caddy, not nginx.** Auto-HTTPS.
-- **AUTH_USER_MODEL = 'core.User'** is set from day one. Never change this after migrations run.
-- **PostGIS from day one.** All geographic models use spatial fields.
-- **Single-tenant.** Each OpenH2O site keeps the water records of one organization: a district, an agency, a farm or a ditch company. Multi-tenancy is out of scope by design.
-- **License: AGPL-3.0-or-later.** If you modify and host it, you must offer users the source (see NOTICE).
+`parcels` and `accounting` each require the other, so leaving either one out means leaving out both. A module list that names only one of them is refused at start-up with `ImproperlyConfigured`. `wells`, `datasync`, `surface`, `recharge` and `reporting` go with the pair, because each of them requires `parcels` or `accounting`. What is left is sign-in, the map, Drinking Water and the site tools. The result is a drinking-water utility's site, on the same code.
+
+Switching off a schema-resident module breaks nothing at import time, so `manage.py check` stays clean and proves nothing. What breaks is what an operator sees: routes, sidebar links, seed commands, counts and text. `make test-droppable` is the test that checks these. See [tests/droppability/README.md](tests/droppability/README.md). It renders the kept pages against one seeded row per kept domain, and it runs the empty-state and vocabulary checks against an empty database. It never uses an organization's own records. So whoever changes a view that reads rows from an optional module writes a test of that view with rows present.
+
+## Key constraints
+
+- No Node.js build. Tailwind is the standalone binary, and HTMX and MapLibre load from a CDN.
+- No Celery or Redis. OpenH2O runs on a small server with 2 to 4 GB of memory. By default it runs 3 Gunicorn workers of 4 threads each.
+- Caddy, not nginx, is the web server in front. Caddy gets the HTTPS certificate by itself when the site address is a domain name. Otherwise it serves plain HTTP on port 80.
+- `AUTH_USER_MODEL` is `core.User` and has been set since the first migration. Never change it after migrations have run.
+- PostGIS: every geographic model uses spatial fields.
+- One organization per site. Serving several organizations from one site is outside the design.
+- The license is AGPL-3.0-or-later. Whoever changes OpenH2O and runs it for others offers its users the source. See `LICENSE` and `NOTICE`.
