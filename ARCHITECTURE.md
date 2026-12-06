@@ -215,9 +215,9 @@ The `KINDS` registry has one entry per kind, each with about a dozen hooks. Thes
 
 A wrong figure gets a new record. The old row is kept as it was, and `replaced_at` is its only change. `correct()` in `core/corrections.py` does the work in four steps:
 
-- It writes `replaced_at` on the old row first, because the one-current-row unique index reads that column.
 - It copies the old row.
 - It applies the changed fields that the kind's `correct_fields` allows.
+- It writes `replaced_at` on the old row before the new row is saved, because the one-current-row unique index reads that column.
 - It sets `replaces` and `change_reason` on the new row, saves it and runs the kind's `on_correct`.
 
 The `replaces` column is a one-to-one link to the row that a correction replaces, and its reverse name is `replaced_by`. The reason for an edit goes into the Change history note through `change_note()`. The old row stays visible on its page, struck through, with one line naming what replaced it.
