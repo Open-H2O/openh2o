@@ -25,7 +25,7 @@ These are the house rules for the words on screen. A rule belongs here only when
 
 Tests hold them:
 
-- `tests/test_platform_readability.py` checks three things. It checks American spelling and looks for a bare lowercase id or a PS code written lowercase on every template and every rendered page. It checks the comment tag on every template. It checks for a page description on the rendered list and detail pages.
+- `tests/test_platform_readability.py` checks three things. It checks American spelling and looks for a bare lowercase id or "PS code" on every `.html` template and on every page it can render without a record's ID. It checks the comment tag on every `.html` template. It checks that those rendered pages carry a page description, apart from a listed few.
 - `tests/test_drinking_readability.py` holds the drinking module's own checks.
 
 Each rule keeps its number and heading, because other files and tests cite them as "copy rule 9" and the like.
@@ -42,11 +42,11 @@ The source file decides the spelling. California's SDWIS4 file, `data/merced/dri
 
 The same holds for PWSID, ELAP and MCL.
 
-ID is capitalized in prose and in labels. `tests/test_platform_readability.py` checks it on every template and every rendered page.
+ID is capitalized in prose and in labels. `tests/test_platform_readability.py` checks it on every `.html` template and every page it renders.
 
 ### 3. American spelling in anything a reader sees
 
-American spelling binds rendered text only. That covers page copy, labels, `help_text` and the strings in `drinking/provenance.py` and `drinking/glossary.py`. Template comments and code comments fall outside the rule.
+American spelling binds rendered text only. That covers page copy, labels, `help_text` and the strings in Python that reach a screen, such as those in `drinking/provenance.py` and `drinking/glossary.py`. Template comments and code comments fall outside the rule.
 
 ### 4. One name per thing, module-wide
 
@@ -72,7 +72,7 @@ Take out the intensifier and keep the fact. "…arrives with no coordinates at a
 
 ### 8. An empty state states the fact and stops
 
-An empty state says what the thing is and what to do next. It names a cause only after you have counted the rows the cause holds for.
+An empty state may say what the thing is and what to do next. It names a cause only after you have counted the rows the cause holds for.
 
 ### 9. A message an operator reads may not name a database column
 
@@ -80,9 +80,9 @@ An error or status string that reaches a screen is copy. Every rule above binds 
 
 Field names, model attributes and payload keys are developer vocabulary. They belong in a log line, an exception attribute or a docstring.
 
-Such a string may be raised in Python, outside any template. Add its code file to rule 3's list of files that hold copy when it is raised that way.
+Such a string may be raised in Python, outside any template. Rule 3 binds it there too.
 
-Cover each such message with one test that requires the readable wording and forbids the field name.
+A test that checks such a message requires the readable wording and forbids the field name.
 
 Each message has two audiences. `str(exc)` is the operator's sentence, and an attribute and the log line carry the key. `UnmappableFacility` in `drinking/envirofacts_mapping.py` does this. Its message says "state-assigned facility ID", and its field attribute holds "state_facility_id". A single message written for both audiences serves the reader it was not written for.
 
@@ -90,7 +90,7 @@ Each message has two audiences. `str(exc)` is the operator's sentence, and an at
 
 A template comment longer than one line uses `{% comment %}`. An HTML comment, `<!-- -->`, ships to the browser. A `{# #}` comment closes at the end of its line, so its second line onward renders as page text.
 
-`tests/test_template_hygiene.py` and `tests/test_platform_readability.py` check every template for this. `test_no_template_syntax_leaks_into_the_page` checks the rendered drinking pages.
+`tests/test_template_hygiene.py` and `tests/test_platform_readability.py` check every `.html` template for this. `test_no_template_syntax_leaks_into_the_page` checks six rendered drinking pages.
 
 ### 11. Explain the software and the data conventions, never the water
 
@@ -110,7 +110,7 @@ All three kinds are listed in `ALLOWED` in `core/domain_vocabulary.py`.
 
 Explain a code by expanding it and describing nothing about the thing it names. GAC expands to "Granular activated carbon." A made-up line such as "A filter that removes organic chemicals" shows the fault, because it explains treatment to the person who runs it. Codes for regulations and filings follow the same rule, and the decoding stops at the name with no exceptions. LCR is "Lead and Copper Rule." and nothing comes after it. A clause on what the regulation makes a system sample is cut too. The rule has no exceptions because anyone can follow one rule and a test can hold it. The next contributor makes the call differently when each entry is a judgment call.
 
-Here is a worked example. `FACILITY_TYPE_CHOICES` in `drinking/models.py` carries EPA's label for all 22 facility type codes, and the facility panel shows "Well" from it. The fault is a second line under that label:
+Here is a worked example. `FACILITY_TYPE_CHOICES` in `drinking/models.py` carries the Division of Drinking Water's label for all 22 facility type codes (EPA's for WH), and the facility panel shows "Well" from it. The fault is a second line under that label:
 
 > Well
 >
@@ -124,7 +124,7 @@ A second gate mirrors the first. `tests/test_operator_vocabulary.py`, with `core
 
 ### 12. One vocabulary of water
 
-Each water quantity has one name, and every screen uses that same name. The table below holds one row per quantity, in four columns: Term, Means, Computed as, Never called.
+Each water quantity has one name, and every screen uses that same name. The table below holds one row per quantity or group of related quantities, in four columns: Term, Means, Computed as, Never called.
 
 Every test that touches a figure must answer three review questions:
 
@@ -144,7 +144,7 @@ Matching is case-sensitive, exact and word-bounded. `Surplus`, a badge word, is 
 
 The Computed as cell names the function or field that already produces the number. The table never asks for a new calculation.
 
-A second test also reads the table. `tests/test_ledger_words.py` reads the same table to check the ledger's sentences.
+Two more tests read the table. `tests/test_ledger_words.py` checks the ledger's word constants against it, and `tests/test_glossary_words.py` checks nine glossary entries.
 
 <!-- vocabulary: begin -->
 | Term | Means | Computed as | Never called |
@@ -188,13 +188,13 @@ A demand-weighted split divides a delivery among use areas in proportion to each
 
 The five stored sentences:
 
-- Every demand-weighted split uses these words, from `DELIVERY_SHARE_BY_USE`: "Share of 214.58 AF delivered from Stevinson Diversion Canal Headgate, divided up from the canal total in proportion to each use area's ETAW".
+- Every demand-weighted split reads like this, ending with the words in `DELIVERY_SHARE_BY_USE`: "Share of 214.58 AF delivered from Stevinson Diversion Canal Headgate, divided up from the canal total in proportion to each use area's ETAW".
 - The same split, made by each use area's share of the canal on file, ends with these words from `DELIVERY_SHARE_BY_FIXED` and `DELIVERY_SHARE_SOURCE`: "…, divided up from the canal total by this use area's share of the canal on file, 20%, taken from the shares entered for the canal, or from each use area's acreage where none were entered".
 - The pumping estimate, `PUMPING_ESTIMATE_WORDS`, reads: "ETAW met by groundwater (estimated): ETAW − ETAW met by surface water."
 - A month with zero groundwater extraction, `NO_PUMPING_DERIVED_WORDS`, reads: "Groundwater did not meet any of this month's ETAW, so the estimated groundwater extraction is zero."
-- A well's meter share, `WELL_METER_SHARE_WORDS`, reads: "`From the well's meter: <well> pumped <volume> AF this month, this use area's share is <share>`". The calculation and the GEARS file both find these rows by their first words.
+- A well's meter share starts with `WELL_METER_SHARE_WORDS`, and `well_share_words()` writes the rest: "`From the well's meter: <well> pumped <volume> AF this month, this use area's share is <share>`". The calculation and the GEARS file both find these rows by their first words.
 
-The figure in a share sentence is the total the shares add up to, `consumed_acre_feet()`. It is never the diverted volume. The sentence adds a clause that names both figures when water is partly returned. Print the figure to two decimals with a thousands separator, the precision of the Amount column. Never print the four decimals the model stores.
+The figure in a canal share sentence is the record's consumed volume, `consumed_acre_feet()`: the diverted volume less the water returned. The sentence adds a clause that names both figures when water is partly returned, and one that names the canal losses when the point has them. Print the figure to two decimals with a thousands separator, the precision of the Amount column. Never print the four decimals the model stores.
 
 The headgate's name goes through `core.map_labels.map_label`, the same helper the overview maps use. The stored `MER-POD-…` code never appears in a sentence.
 
@@ -234,7 +234,7 @@ A short line that says what one field or one glossary word means may stay in dic
 
 The test `tests/test_writing_shapes.py` runs `scripts/writing_shapes.py`. A file may not gain a shape. A line that has to keep a shape is listed in the test's `EXCEPTIONS` with its reason.
 
-The check reads every template, `.html` and `.txt` file. It reads the string literals of every application Python file, except docstrings, logger arguments and listed exclusions. It also reads `static/js/`, the guides and the listed documents, and the GitHub issue forms and `config.yml`. It reads workflow, job and step names, and it reads the outage page.
+The check reads every template, `.html` and `.txt` file. It reads the string literals of every application Python file, except docstrings, logger arguments, the migrations, management, settings and tests folders, and listed files. It also reads `static/js/`, the guides and the listed documents, and the GitHub issue forms and `config.yml`. It reads workflow, job and step names, and it reads the outage page.
 
 The check counts thirteen shapes, which are listed in `SHAPES` in `scripts/writing_shapes.py`. They include the em dash, the double hyphen and the four filler words. They also include a paired heading, which has ", and" before what, who, how, where, why, when or which, and a trailing heading, which has ", by what" or ", by which". `SHAPES` lists eight more.
 
