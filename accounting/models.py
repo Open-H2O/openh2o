@@ -55,6 +55,8 @@ class ReportingPeriod(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
+        verbose_name = "water year"
+        verbose_name_plural = "water years"
         ordering = ["-start_date"]
         constraints = [
             models.CheckConstraint(
@@ -130,6 +132,7 @@ class WaterAccount(models.Model):
     # this field, and any future bulk-import path that does not set it) but
     # REQUIRED on the create/edit forms (WaterAccountForm.__init__).
     unit_kind = models.CharField(
+        "account type",
         max_length=20,
         choices=UNIT_KIND_CHOICES,
         null=True,
@@ -218,6 +221,8 @@ class WaterAccountParcel(models.Model):
     removed_date = models.DateField(null=True, blank=True)
 
     class Meta:
+        verbose_name = "account use area"
+        verbose_name_plural = "account use areas"
         unique_together = [("water_account", "parcel", "reporting_period")]
         # A finalized water year is closed to change (accounting/locks.py).
         triggers = [finalized_period_lock(period_column="reporting_period_id")]
@@ -274,11 +279,11 @@ class AllocationPlan(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
+        verbose_name = "allocation"
+        verbose_name_plural = "allocations"
         unique_together = [("zone", "water_type", "reporting_period")]
         # A finalized water year is closed to change (accounting/locks.py).
         triggers = [finalized_period_lock(period_column="reporting_period_id")]
-        verbose_name = "Allocation Plan"
-        verbose_name_plural = "Allocation Plans"
 
     def default_name(self):
         """"<zone> <water type>, <water year>", cut to the column's length."""
@@ -960,6 +965,28 @@ class PeriodStatement(models.Model):
         return f"{self.period.name}, {self.get_kind_display().lower()} {self.taken_at:%Y-%m-%d}"
 
 
+#: Every figure a statement keeps: ``(key, the words a screen prints)``. One fixed tuple; a
+#: row's ``figure`` is one of these keys. A credit's words are its own description, kept on
+#: the row (``detail``).
+STATEMENT_FIGURES = (
+    ("crop_et", "Crop ET"),
+    ("surface_delivered", "Surface water delivered"),
+    ("groundwater_extraction", "Groundwater extraction"),
+    ("effective_precipitation", "Effective precipitation"),
+    ("supplies", "Supplies"),
+    ("uses", "Uses"),
+    ("water_not_consumed", "Pumped water not consumed"),
+    ("balance", "Balance"),
+    ("allocation", "Allocation"),
+    ("carryover", "Carry-over"),
+    ("available", "Available"),
+    ("credit", "Credit"),
+    ("used", "Groundwater budget used"),
+    ("remaining", "Groundwater budget remaining"),
+    ("delivered", "Delivered"),
+)
+
+
 @track_changes()
 class PeriodStatementRow(models.Model):
     """One figure of a :class:`PeriodStatement`: a place, a month or the year, a figure and its value.
@@ -994,7 +1021,7 @@ class PeriodStatementRow(models.Model):
     scope_id = models.PositiveBigIntegerField("place number", null=True, blank=True)
     scope_name = models.CharField("place name", max_length=300, blank=True)
     month = models.DateField("month it covers", null=True, blank=True)
-    figure = models.CharField("kind of figure", max_length=40)
+    figure = models.CharField("kind of figure", max_length=40, choices=STATEMENT_FIGURES)
     value = models.DecimalField(
         "amount (AF)", max_digits=12, decimal_places=4, null=True, blank=True
     )
@@ -1012,4 +1039,4 @@ class PeriodStatementRow(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.scope_name or self.scope} {self.figure} {self.value}"
+        return f"{self.scope_name or self.get_scope_display()}: {self.get_figure_display()}"

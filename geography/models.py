@@ -37,7 +37,7 @@ class Boundary(models.Model):
     name = models.CharField(max_length=200)
     description = models.TextField(blank=True)
     geometry = gis_models.MultiPolygonField(srid=4326)
-    area_sq_miles = models.FloatField(null=True, blank=True)
+    area_sq_miles = models.FloatField("area (square miles)", null=True, blank=True)
     # DWR Bulletin 118 basin/subbasin identity — the basin code WaDE and AB1755
     # expect for cross-agency reconciliation.
     # The basin identity WaDE/AB1755 expect.
@@ -48,6 +48,7 @@ class Boundary(models.Model):
         "(Merced Subbasin).",
     )
     huc = models.CharField(
+        "HUC",
         max_length=20,
         blank=True,
         help_text="Optional USGS Hydrologic Unit Code (HUC) for the area.",

@@ -69,7 +69,7 @@ def test_the_labels_are_the_approved_words():
 
     assert groups["unallocated"]["lead"] + groups["unallocated"]["rest"] == (
         "Headgate water left after each use area received its ETAW divided by its "
-        "irrigation efficiency. Listed on Site Health under Unallocated Delivery."
+        "irrigation efficiency. Listed on Site Health under Unallocated delivery."
     )
     assert groups["evaporation"]["lead"] == (
         "Canal evaporation subtracted from the water diverted"
@@ -95,7 +95,7 @@ def test_note_lines_prints_a_group_as_its_label_and_one_line_per_point():
 
     assert note_lines(left) == [
         "Headgate water left after each use area received its ETAW divided by its "
-        "irrigation efficiency. Listed on Site Health under Unallocated Delivery.",
+        "irrigation efficiency. Listed on Site Health under Unallocated delivery.",
         "    Crocker: 27.35 AF",
         "    Stevinson: 16.05 AF",
         "    Total: 43.40 AF",

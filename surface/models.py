@@ -48,7 +48,7 @@ class WaterRight(models.Model):
     holder_name = models.CharField(max_length=200)
     priority_date = models.DateField(null=True, blank=True)
     face_value_acre_feet = models.DecimalField(
-        max_digits=12, decimal_places=4, null=True, blank=True
+        "face value", max_digits=12, decimal_places=4, null=True, blank=True
     )
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="active")
     source_name = models.CharField(max_length=200, blank=True)
@@ -553,6 +553,10 @@ class PointOfDiversion(models.Model):
         """The record's own page (the /id/ address 303s here)."""
         return reverse("surface:pod_detail", args=[self.pk])
 
+    class Meta:
+        verbose_name = "point of diversion"
+        verbose_name_plural = "points of diversion"
+
 
 @track_changes()
 class PointOfDiversionParcel(models.Model):
@@ -867,6 +871,7 @@ class DiversionRecord(CorrectableRecord):
         "method is 'a measuring device'.",
     )
     data_state = models.CharField(
+        "data status",
         max_length=20,
         choices=DATA_STATE_CHOICES,
         default="provisional",

@@ -648,7 +648,7 @@ def test_pressing_import_writes_the_rows_and_says_row_51_and_row_52(auth_client,
     shown = words(screen_import(auth_client, text))
     assert ROW_51.format(n=2, m=2) in shown
     assert ROW_52.format(n=2) in shown
-    assert "Back to the schedule" in shown
+    assert "Back to Schedule" in shown
     assert SamplingSchedule.objects.count() == len(rows) + 2
     assert SamplingSchedule.objects.get(pk=rows["A"].pk).frequency == "quarterly"
     assert SamplingSchedule.objects.get(pk=rows["A"].pk).notes == "keep me exactly"

@@ -79,6 +79,10 @@ class Parcel(CorrectableRecord):
         """Whether the field is fallow in the current month."""
         return self.is_fallow_in(timezone.localdate())
 
+    class Meta:
+        verbose_name = "use area"
+        verbose_name_plural = "use areas"
+
 
 # Sign is semantic, not cosmetic: the ledger nets to a balance, so a sign-flipped
 # row does not look wrong — it quietly moves the balance by twice its magnitude.
@@ -105,10 +109,10 @@ class ParcelLedger(CorrectableRecord):
     current_through = ("parcel",)
 
     SOURCE_TYPE_CHOICES = [
-        ("meter_reading", "Meter Reading"),
-        ("manual_entry", "Manual Entry"),
-        ("csv_import", "CSV Import"),
-        ("surface_diversion", "Surface Diversion"),
+        ("meter_reading", "Meter reading"),
+        ("manual_entry", "Manual entry"),
+        ("csv_import", "CSV import"),
+        ("surface_diversion", "Surface diversion"),
         ("recharge", "Recharge"),
         ("allocation", "Allocation"),
         ("adjustment", "Adjustment"),
@@ -163,6 +167,8 @@ class ParcelLedger(CorrectableRecord):
     NON_POSITIVE_SOURCE_TYPES = NON_POSITIVE_SOURCE_TYPES  # noqa: F821
 
     class Meta:
+        verbose_name = "ledger entry"
+        verbose_name_plural = "ledger entries"
         ordering = ["-effective_date", "-created_at"]
         constraints = [
             models.CheckConstraint(

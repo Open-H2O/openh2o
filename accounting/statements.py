@@ -42,6 +42,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounting.models import (
+    STATEMENT_FIGURES,
     AllocationPlan,
     CalculationRequest,
     CalculationRun,
@@ -59,26 +60,9 @@ from core.modules import is_enabled
 
 # -- The figures -----------------------------------------------------------------------
 
-#: Every figure a statement keeps: ``(key, the words a screen prints)``. One fixed
-#: tuple; a row's ``figure`` is one of these keys. A credit's words are its own
-#: description, kept on the row (``detail``).
-FIGURES = (
-    ("crop_et", "Crop ET"),
-    ("surface_delivered", "Surface water delivered"),
-    ("groundwater_extraction", "Groundwater extraction"),
-    ("effective_precipitation", "Effective precipitation"),
-    ("supplies", "Supplies"),
-    ("uses", "Uses"),
-    ("water_not_consumed", "Pumped water not consumed"),
-    ("balance", "Balance"),
-    ("allocation", "Allocation"),
-    ("carryover", "Carry-over"),
-    ("available", "Available"),
-    ("credit", "Credit"),
-    ("used", "Groundwater budget used"),
-    ("remaining", "Groundwater budget remaining"),
-    ("delivered", "Delivered"),
-)
+#: Every figure a statement keeps, ``(key, the words a screen prints)``: kept beside the
+#: row's model, whose ``figure`` field takes them as its choices.
+FIGURES = STATEMENT_FIGURES
 FIGURE_LABELS = dict(FIGURES)
 FIGURE_KEYS = tuple(key for key, _ in FIGURES)
 

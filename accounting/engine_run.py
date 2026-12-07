@@ -78,7 +78,7 @@ import pghistory
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.db import DEFAULT_DB_ALIAS, connections, transaction
-from django.utils import timezone
+from django.utils import dateformat, timezone
 
 from accounting.locks import finalized_message, lock_error_message, override
 from accounting.models import CalculationPlan, CalculationRequest, ReportingPeriod
@@ -312,7 +312,7 @@ def _unexplained_sentence(unexplained: dict[str, Decimal]) -> str:
     return (
         f"{_amount(total)} AF of headgate water was left after each use area "
         f"received its ETAW divided by its irrigation efficiency ({each}). "
-        f"OpenH2O lists it on Site Health under Unallocated Delivery."
+        f"OpenH2O lists it on Site Health under Unallocated delivery."
     )
 
 
@@ -402,7 +402,7 @@ _TABLE_LABELS = {
     "unallocated": (
         "Headgate water left after each use area received its ETAW divided by its "
         "irrigation efficiency.",
-        " Listed on Site Health under Unallocated Delivery.",
+        " Listed on Site Health under Unallocated delivery.",
     ),
     "evaporation": ("Canal evaporation subtracted from the water diverted", ""),
     "spill": ("Canal spill subtracted from the water diverted", ""),
@@ -779,8 +779,9 @@ def _end_interrupted(pks):
     now = timezone.now()
     for row in CalculationRequest.objects.filter(pk__in=pks, status="running"):
         detail = (
-            f"No worker held the calculation lock at {now.isoformat()}; the run "
-            f"had committed {row.months_done or 0} of {len(row.months or [])} "
+            f"No calculation was running for this request at "
+            f"{dateformat.format(timezone.localtime(now), 'M j, Y, g:i A')}; the run "
+            f"had saved {row.months_done or 0} of {len(row.months or [])} "
             f"months. Its process ended without writing how the run went "
             f"(a restart or an upgrade of the web container stops it)."
         )

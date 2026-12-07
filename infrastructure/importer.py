@@ -421,12 +421,12 @@ _DECIMAL_FIELDS = {
 #: removable module this file may not import at load time;
 #: tests/test_infrastructure_import_defaults.py holds the two lists equal.
 SITE_TYPE_CHOICES = [
-    ("spreading_basin", "Spreading Basin"),
-    ("injection_well", "Injection Well"),
+    ("spreading_basin", "Spreading basin"),
+    ("injection_well", "Injection well"),
     ("streambed", "Streambed"),
-    ("asr_well", "ASR Well"),
-    ("storage_pond", "Storage Pond"),
-    ("storage_tank", "Storage Tank"),
+    ("asr_well", "ASR well"),
+    ("storage_pond", "Storage pond"),
+    ("storage_tank", "Storage tank"),
 ]
 
 _CHOICE_FIELDS = {

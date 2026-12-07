@@ -277,5 +277,5 @@ class TestWellTypeValuesAreDefined:
 
     def test_the_glossary_defines_well_type(self, writer):
         html = writer.get(reverse("glossary")).content.decode()
-        assert "Well Type" in html
+        assert "Well type" in html
         assert "Not recorded means no well type was entered." in html

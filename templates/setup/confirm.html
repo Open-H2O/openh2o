@@ -104,22 +104,22 @@
         </thead>
         <tbody>
           <tr>
-            <td class="col-name">Groundwater Basins</td>
+            <td class="col-name">Groundwater basins</td>
             <td>Department of Water Resources (DWR) Bulletin 118 subbasins that cross this boundary</td>
             <td>Zones, one per subbasin</td>
           </tr>
           {% if 'parcels' in enabled_modules %}<tr>
-            <td class="col-name">Parcel Boundaries</td>
+            <td class="col-name">Parcel boundaries</td>
             <td>DWR&rsquo;s California parcel map</td>
             <td>A use area and its acreage for each Assessor Parcel Number (APN)</td>
           </tr>{% endif %}
           <tr>
             <td class="col-name">Flowlines</td>
             <td>USGS 3D Hydrography Program (3DHP)</td>
-            <td>Two layers on the Map, Rivers &amp; Streams and Canals &amp; Ditches</td>
+            <td>Two layers on the Map, Rivers and streams and Canals and ditches</td>
           </tr>
           {% if 'datasync' in enabled_modules %}<tr>
-            <td class="col-name">Monitoring Stations</td>
+            <td class="col-name">Monitoring stations</td>
             <td>USGS, CDEC, DWR, CIMIS and NOAA station lists near this boundary; CIMIS and NOAA need an API key</td>
             <td>Monitoring stations, not synced until you switch them on</td>
           </tr>{% endif %}

@@ -34,17 +34,20 @@ class ObservedProperty(models.Model):
         "to Groundwater.",
     )
     usgs_pcode = models.CharField(
+        "USGS parameter code",
         max_length=10,
         blank=True,
         help_text="5-digit USGS parameter code, for example 72019. Blank where no "
         "USGS code with the concept's unit exists (reservoir flows, ET).",
     )
     wqx_characteristic_name = models.CharField(
+        "WQX characteristic name",
         max_length=255,
         blank=True,
         help_text="EPA WQX CharacteristicName.",
     )
     ucum_unit = models.CharField(
+        "UCUM unit",
         max_length=50,
         blank=True,
         help_text="UCUM unit code (unitsofmeasure.org), for example [cft_i]/s, [ft_i] "

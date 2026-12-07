@@ -861,9 +861,9 @@ result, including each card's JSON details. `--category` runs a single check. A 
 that needs work is marked Attention needed or Action required.
 
 The table gives the fix for the ten cards about the server, the schedule and
-OpenH2O's stored data. The other six cards are Ledger Integrity, Use areas without
-an account, Point of diversion shares, Unallocated Delivery, Period Alignment and
-ET / Meter Agreement. They concern the organization's records. When one of them needs
+OpenH2O's stored data. The other six cards are Ledger integrity, Use areas without
+an account, Point of diversion shares, Unallocated delivery, Period alignment and
+ET / meter agreement. They concern the organization's records. When one of them needs
 work, it links to the page that shows the records it concerns.
 
 | Site health card | What it means, and the fix |
@@ -873,13 +873,13 @@ work, it links to the page that shows the records it concerns.
 | Database name | OpenH2O is connected to a database other than the one its settings name. With Docker, the database's name comes from `POSTGRES_DB` in `.env`, and the compose file builds the connection from it. Check `POSTGRES_DB`, then run `docker compose up -d`. Without Docker, the name comes from `DATABASE_URL` in `.env`. |
 | SSL | The certificate expires in under 30 days, or OpenH2O cannot read it. Where `OPENH2O_SITE_ADDRESS` names the domain, Caddy renews the certificate on its own, so a warning here means the renewal is failing. Check that the domain's A record still points at this computer and that ports 80 and 443 are open, then read `docker compose logs caddy`. Where a tunnel or the organization's own proxy handles the encryption, renew the certificate there. On a site with no public domain, the card says there is no certificate to check, and nothing needs fixing. |
 | Migrations | The database is missing updates this version of OpenH2O needs. Run `docker compose exec web python manage.py migrate`. |
-| Sync Freshness | A data source with a station turned on has not synced for more than 48 hours. After 7 days, or when it has never synced, the card changes to Action required. See **Sync Freshness** below the table. |
+| Sync freshness | A data source with a station turned on has not synced for more than 48 hours. After 7 days, or when it has never synced, the card changes to Action required. See **Sync freshness** below the table. |
 | Calculation | A calculation has waited more than 15 minutes to start, or it stopped before it finished. The card also shows Attention needed when a water year is open and no calculation has finished in 48 hours. See **Calculation** below the table. |
 | Backup | The card shows Attention needed or Action required when OpenH2O cannot find the backups folder or read the record of the last backup, or when the last backup failed, ran 36 hours ago or more, or is missing tables. See **Backup** below the table. |
 | Waiting for OpenET | A use area's month still has no crop ET from OpenET more than two months after it ended. Read `openet.log` in the log folder for the last monthly request, on the 8th at 4:15: it may have stopped on the month's OpenET allowance, been refused, or not run. Run `crontab -l` to check that the schedule is installed, then run `docker compose exec web python manage.py sync_openet_parcels` once and read what it prints. |
-| Cache Duplication | OpenH2O holds two OpenET estimates for the same months at some use areas. No figure changes, because each month uses its recorded figure. Report it as a bug at github.com/Open-H2O/openh2o/issues and attach the card's JSON details. |
+| Cache duplication | OpenH2O holds two OpenET estimates for the same months at some use areas. No figure changes, because each month uses its recorded figure. Report it as a bug at github.com/Open-H2O/openh2o/issues and attach the card's JSON details. |
 
-**Sync Freshness**
+**Sync freshness**
 
 1. Run `crontab -l` to check that the schedule is installed.
 2. Run `docker compose exec web python manage.py sync_source` with the source's code,

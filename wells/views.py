@@ -45,13 +45,13 @@ from wells.models import (
 
 EDITABLE_FIELDS = {
     "name": {"label": "Name", "type": "text", "max_length": 200},
-    "owner_name": {"label": "Owner Name", "type": "text", "max_length": 200},
+    "owner_name": {"label": "Owner name", "type": "text", "max_length": 200},
     "wcr_number": {"label": "WCR number (DWR)", "type": "text", "max_length": 50},
-    "state_well_number": {"label": "State Well Number (DWR)", "type": "text", "max_length": 50},
+    "state_well_number": {"label": "State well number (DWR)", "type": "text", "max_length": 50},
     "status": {"label": "Status", "type": "select", "choices": Well.STATUS_CHOICES},
     "capacity_gpm": {"label": "Capacity (gpm)", "type": "number", "step": "0.01", "min_value": 0},
     "year_pumping_began": {
-        "label": "Year Pumping Began", "type": "number", "step": "1", "integer": True,
+        "label": "Year pumping began", "type": "number", "step": "1", "integer": True,
         "min_value": 1850, "max_is_current_year": True,
     },
     # `measurement_method` is deliberately NOT here: the well page used to carry it with its
@@ -69,24 +69,24 @@ EDITABLE_FIELDS = {
     # that. Each carries a blank option so the row can be cleared, unlike
     # measurement_method's old editor, which was never given one.
     "dwr_extraction_method": {
-        "label": "Extraction Method (DWR)", "type": "select",
+        "label": "Extraction method (DWR)", "type": "select",
         "choices": [("", "Not stated")] + DWR_EXTRACTION_METHOD_CHOICES,
     },
     "dwr_direct_or_estimate": {
-        "label": "Direct or Estimate", "type": "select",
+        "label": "Direct or estimate", "type": "select",
         "choices": [("", "Not stated")] + DWR_DIRECT_OR_ESTIMATE_CHOICES,
     },
     "accuracy_band": {
-        "label": "Accuracy Band", "type": "select",
+        "label": "Accuracy band", "type": "select",
         "choices": [("", "Not stated")] + ACCURACY_BAND_CHOICES,
     },
     "depth_ft": {"label": "Depth (ft)", "type": "number", "step": "0.01", "min_value": 0},
-    "casing_diameter_in": {"label": "Casing Diameter (in)", "type": "number", "step": "0.01", "min_value": 0},
-    "casing_material": {"label": "Casing Material", "type": "text", "max_length": 50},
-    "screen_top_ft": {"label": "Screen Top (ft)", "type": "number", "step": "0.01", "min_value": 0},
-    "screen_bottom_ft": {"label": "Screen Bottom (ft)", "type": "number", "step": "0.01", "min_value": 0},
-    "tested_yield_gpm": {"label": "Tested Yield (gpm)", "type": "number", "step": "0.01", "min_value": 0},
-    "pump_type": {"label": "Pump Type", "type": "select", "choices": PUMP_TYPE_CHOICES},
+    "casing_diameter_in": {"label": "Casing diameter (in)", "type": "number", "step": "0.01", "min_value": 0},
+    "casing_material": {"label": "Casing material", "type": "text", "max_length": 50},
+    "screen_top_ft": {"label": "Screen top (ft)", "type": "number", "step": "0.01", "min_value": 0},
+    "screen_bottom_ft": {"label": "Screen bottom (ft)", "type": "number", "step": "0.01", "min_value": 0},
+    "tested_yield_gpm": {"label": "Tested yield (gpm)", "type": "number", "step": "0.01", "min_value": 0},
+    "pump_type": {"label": "Pump type", "type": "select", "choices": PUMP_TYPE_CHOICES},
     "notes": {"label": "Notes", "type": "textarea"},
 }
 
@@ -102,7 +102,7 @@ def _editable_fields():
     """
     fields = dict(EDITABLE_FIELDS)
     fields["well_type"] = {
-        "label": "Well Type", "type": "select", "fk": True,
+        "label": "Well type", "type": "select", "fk": True,
         "choices": [("", "Not set")]
         + [(str(wt.pk), wt.name) for wt in WellType.objects.order_by("name")],
     }

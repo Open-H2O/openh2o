@@ -23,7 +23,7 @@
   nobody has measured.
 
   A reader with no project history cannot tell what
-  "1 period to close", "25 stations down" or "37 fields ..." count. Each row
+  "1 water year to finalize", "25 stations down" or "37 fields ..." count. Each row
   says, in one sentence under its words, the rule the view counts by, and
   links to the list it counts: the water years list, the station list
   filtered to the stations the view calls down (`?reporting=dead`, the same
@@ -38,7 +38,7 @@
   {% if periods_to_close %}
   <a href="{% url 'accounting:periods_list' %}" class="attention-row">
     <span class="attention-count attention-count--warn">{{ periods_to_close }}</span>
-    <span class="attention-row-text">period{{ periods_to_close|pluralize }} to close<span class="block text-tertiary text-xs">This counts each water year whose end date has passed and that is not yet finalized.</span></span>
+    <span class="attention-row-text">water year{{ periods_to_close|pluralize }} to finalize<span class="block text-tertiary text-xs">This counts each water year whose end date has passed and that is not yet finalized.</span></span>
   </a>
   {% endif %}
 
@@ -52,7 +52,7 @@
   {% if accounts_over_budget %}
   <a href="#active-accounts" class="attention-row">
     <span class="attention-count attention-count--over">{{ accounts_over_budget }}</span>
-    <span class="attention-row-text">account{{ accounts_over_budget|pluralize }} over groundwater budget<span class="block text-tertiary text-xs">This counts each active account whose pumping this water year has passed its groundwater allocation.</span></span>
+    <span class="attention-row-text">account{{ accounts_over_budget|pluralize }} over groundwater budget<span class="block text-tertiary text-xs">This counts each active account whose pumping this water year has passed its groundwater budget.</span></span>
   </a>
   {% endif %}
 

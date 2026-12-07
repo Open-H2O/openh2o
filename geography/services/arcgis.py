@@ -100,7 +100,7 @@ class ArcGISTraversalError(RuntimeError):
     def __init__(self, message: str, last_oid: int | None = None) -> None:
         self.last_oid = last_oid
         if last_oid is not None:
-            message = f"{message} — resume with --resume-from {last_oid}"
+            message = f"{message}; resume with --resume-from {last_oid}"
         super().__init__(message)
 
 

@@ -21,18 +21,18 @@ class HealthCheckResult(models.Model):
     CATEGORY_CHOICES = [
         ("database", "Database"),
         ("disk", "Disk"),
-        ("sync_freshness", "Sync Freshness"),
-        ("ledger_integrity", "Ledger Integrity"),
+        ("sync_freshness", "Sync freshness"),
+        ("ledger_integrity", "Ledger integrity"),
         ("orphans", "Use areas without an account"),
         # Added by the 2026-07-18 math evaluation. These four checks shipped
         # earlier the same day writing categories that were never listed here —
         # harmless at the DB level (choices are not enforced by Postgres) but
         # full_clean() rejects them and the admin dropdown cannot show them.
-        ("cache_duplication", "Cache Duplication"),
+        ("cache_duplication", "Cache duplication"),
         ("pod_fractions", "Point of diversion shares"),
-        ("unallocated_delivery", "Unallocated Delivery"),
-        ("period_alignment", "Period Alignment"),
-        ("et_meter_agreement", "ET / Meter Agreement"),
+        ("unallocated_delivery", "Unallocated delivery"),
+        ("period_alignment", "Period alignment"),
+        ("et_meter_agreement", "ET / meter agreement"),
         ("ssl", "SSL"),
         # The check reads the
         # database's name; the stored key stays "docker".
@@ -43,9 +43,9 @@ class HealthCheckResult(models.Model):
         ("openet_waiting", "Waiting for OpenET"),
     ]
     STATUS_CHOICES = [
-        ("green", "Green"),
-        ("yellow", "Yellow"),
-        ("red", "Red"),
+        ("green", "Healthy"),
+        ("yellow", "Attention needed"),
+        ("red", "Action required"),
         # A check whose whole subject belongs to a module this deployment does
         # not run. Its own alarm level, not a shade of green: counting a skipped
         # check as healthy let switching modules off RAISE the reported score.

@@ -110,6 +110,9 @@ RECORD_TYPE_NAMES = {
     "parcels.FallowPeriod": "Fallow period",
     "core.SiteConfig": "Site settings",
     "drinking.SamplingSchedule": "Sampling schedule row",
+    "accounting.ReportingPeriod": "Water year",
+    "datasync.OpenETFieldMonth": "OpenET field month",
+    "datasync.CropETFigure": "Recorded crop ET figure",
 }
 
 

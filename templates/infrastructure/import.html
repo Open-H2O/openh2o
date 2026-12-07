@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 
-{% block title %}Bulk import · OpenH2O{% endblock %}
-{% block page_title %}Bulk import{% endblock %}
+{% block title %}Import {{ record_noun }} records · OpenH2O{% endblock %}
+{% block page_title %}Import {{ record_noun }} records{% endblock %}
 {% block page_head_class %}page-head--medium{% endblock %}
 
 {% block breadcrumbs %}
@@ -10,7 +10,7 @@
     {% include "partials/_crumb_root.html" %}
     <a href="{{ back_url }}">{{ back_label }}</a>
     <span class="breadcrumb-separator">/</span>
-    <span class="breadcrumb-current">Bulk Import</span>
+    <span class="breadcrumb-current">Import Records</span>
   </nav>
   <p class="page-description">This page imports {{ record_noun }} records from a CSV file, a zipped shapefile, a GeoJSON file or a KML file.</p>
   {% if other_import_types %}
@@ -25,7 +25,7 @@
   <a href="{{ back_url }}" class="back-link">&larr; Back to {{ back_label }}</a>
 
   <div class="card-raised">
-    {% comment %} The heading is the type alone, the remainder after the title "Bulk import" (copy rule 13). {% endcomment %}
+    {% comment %} The heading is the type alone, the remainder after the title "Import ... records" (copy rule 13). {% endcomment %}
     <h2 class="card-header-ruled">{{ infra_label }}</h2>
     <p class="text-base text-secondary mt-md">OpenH2O saves nothing until you press Create.</p>
     <p class="text-base text-secondary mt-sm">{% if infra_type == "well" %}OpenH2O skips a row whose name or registration ID is already on file or appears earlier in the file.{% else %}OpenH2O skips a row whose name is already on file or appears earlier in the file.{% endif %}</p>

@@ -36,7 +36,7 @@ class DataSource(models.Model):
 
     name = models.CharField(max_length=100, unique=True)
     code = models.CharField(max_length=20, unique=True)
-    url = models.CharField(max_length=500, blank=True)
+    url = models.CharField("URL", max_length=500, blank=True)
     auth_type = models.CharField(
         max_length=50, choices=AUTH_TYPE_CHOICES, default="none"
     )
@@ -64,12 +64,14 @@ class MonitoredStation(models.Model):
     # Partner cross-walk identifiers — the same station seen in the federal/
     # state systems, so a self-published series can line up with theirs.
     usgs_site_id = models.CharField(
+        "USGS site ID",
         max_length=50,
         blank=True,
         help_text="USGS NWIS site number (waterdata.usgs.gov), if this station "
         "is also a USGS site.",
     )
     wqx_monitoring_location_id = models.CharField(
+        "WQX monitoring location ID",
         max_length=50,
         blank=True,
         help_text="EPA WQX MonitoringLocationIdentifier (Water Quality Portal).",

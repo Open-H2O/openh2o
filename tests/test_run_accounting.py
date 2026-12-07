@@ -537,7 +537,7 @@ def test_canal_water_beyond_what_the_crops_could_use_is_one_plain_note(world):
         "Headgate water left after each use area received its ETAW divided by its "
         "irrigation efficiency."
     )
-    assert group["rest"] == " Listed on Site Health under Unallocated Delivery."
+    assert group["rest"] == " Listed on Site Health under Unallocated delivery."
     assert group["rows"] == [
         {"af": f"{surplus.amount_acre_feet:,.2f}", "where": "Test Canal Headgate"}
     ]

@@ -501,7 +501,7 @@ class TestDashboardAttentionStrip:
         html = response.content.decode()
         assert response.status_code == 200
         assert "Needs attention" in html
-        assert "to close" in html
+        assert "to finalize" in html
         assert reverse("accounting:periods_list") in html
 
     def test_strip_flags_down_station(self, auth_client):

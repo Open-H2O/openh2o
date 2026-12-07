@@ -72,7 +72,7 @@
     </div>
     <div class="card-raised card-inset stat-card">
       <div class="stat-card-label">Most recent sample</div>
-      <div class="stat-card-value-sm">{% if summary.latest_sample_date %}<a href="{% url 'drinking:results' %}" class="data-table-link">{{ summary.latest_sample_date|date:"Y-m-d" }}</a>{% else %}{{ summary.latest_sample_date|blank }}{% endif %}</div>
+      <div class="stat-card-value-sm">{% if summary.latest_sample_date %}<a href="{% url 'drinking:results' %}" class="data-table-link">{{ summary.latest_sample_date|date:"M j, Y" }}</a>{% else %}{{ summary.latest_sample_date|blank }}{% endif %}</div>
     </div>
   </div>
 

@@ -71,7 +71,7 @@ class Feedback(models.Model):
         verbose_name_plural = "feedback"
 
     def __str__(self):
-        return f"#{self.pk} {self.get_category_display()} — {self.message[:60]}"
+        return f"#{self.pk} {self.get_category_display()}: {self.message[:60]}"
 
 
 class FeedbackAttachment(models.Model):

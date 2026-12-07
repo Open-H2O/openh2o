@@ -19,10 +19,10 @@ logger = logging.getLogger(__name__)
 
 # Step registry: matches the OrderedDict in auto_populate.Command
 WIZARD_STEPS = [
-    ("basins", "Groundwater Basins", "DWR Bulletin 118 subbasins"),
-    ("parcels", "Parcel Boundaries", "DWR's California parcel map"),
+    ("basins", "Groundwater basins", "DWR Bulletin 118 subbasins"),
+    ("parcels", "Parcel boundaries", "DWR's California parcel map"),
     ("flowlines", "Flowlines", "USGS 3DHP hydrography"),
-    ("stations", "Monitoring Stations", "USGS, CDEC, DWR, CIMIS and NOAA station lists near your boundary"),
+    ("stations", "Monitoring stations", "USGS, CDEC, DWR, CIMIS and NOAA station lists near your boundary"),
 ]
 
 #: Which module each wizard step fills, declared rather than derived — the same

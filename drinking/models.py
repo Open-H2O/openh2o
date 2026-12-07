@@ -273,7 +273,7 @@ class WaterSystem(models.Model):
 
     class Meta:
         ordering = ["pwsid"]
-        verbose_name = "Water System"
+        verbose_name = "water system"
 
     def __str__(self):
         return f"{self.name} ({self.pwsid})"
@@ -371,11 +371,11 @@ class SystemFacility(models.Model):
     class Meta:
         ordering = ["system", "facility_id"]
         unique_together = [("system", "facility_id")]
-        verbose_name = "System Facility"
-        verbose_name_plural = "System Facilities"
+        verbose_name = "system facility"
+        verbose_name_plural = "system facilities"
 
     def __str__(self):
-        return f"{self.facility_id} — {self.name or self.get_facility_type_display()}"
+        return f"{self.name or self.get_facility_type_display()} ({self.facility_id})"
 
     def get_absolute_url(self):
         """The record's own page (the /id/ address 303s here)."""
@@ -390,6 +390,7 @@ class SamplingPoint(models.Model):
 
     # {pwsid}_{facility_id}_{point_number}. Stored verbatim, never derived on read.
     ps_code = models.CharField(
+        "PS Code",
         max_length=60,
         unique=True,
         help_text="Primary Station Code. Lab file imports match on this exact code; "
@@ -412,10 +413,10 @@ class SamplingPoint(models.Model):
 
     class Meta:
         ordering = ["ps_code"]
-        verbose_name = "Sampling Point"
+        verbose_name = "sampling point"
 
     def __str__(self):
-        return f"{self.ps_code}{f' — {self.name}' if self.name else ''}"
+        return f"{self.ps_code}{f' ({self.name})' if self.name else ''}"
 
     def get_absolute_url(self):
         """The record's own page (the /id/ address 303s here)."""
@@ -428,6 +429,7 @@ class Analyte(models.Model):
 
     # Never fabricate one.
     ddw_code = models.CharField(
+        "DDW code",
         max_length=4,
         unique=True,
         null=True,
@@ -437,6 +439,7 @@ class Analyte(models.Model):
     )
     name = models.CharField(max_length=200, unique=True)
     storet_code = models.CharField(
+        "STORET code",
         max_length=10, blank=True, help_text="Legacy STORET code (historical files)."
     )
     observed_property = models.ForeignKey(
@@ -483,7 +486,7 @@ class RegulatoryLimit(models.Model):
 
     class Meta:
         ordering = ["analyte", "limit_type", "jurisdiction", "-effective_start"]
-        verbose_name = "Regulatory Limit"
+        verbose_name = "regulatory limit"
 
     def __str__(self):
         return (
@@ -540,7 +543,7 @@ class SampleEvent(models.Model):
 
     class Meta:
         ordering = ["-sample_date", "sampling_point"]
-        verbose_name = "Sample Event"
+        verbose_name = "sample event"
 
     def __str__(self):
         return f"{self.sampling_point.ps_code} @ {self.sample_date}"
@@ -630,7 +633,7 @@ class SampleResult(CorrectableRecord):
 
     class Meta:
         ordering = ["-event__sample_date", "analyte"]
-        verbose_name = "Sample Result"
+        verbose_name = "sample result"
         # A finalized water year is closed to change (accounting/locks.py): a
         # result has no date of its own, its event does.
         triggers = [
@@ -708,7 +711,7 @@ class EnvirofactsCache(models.Model):
     claim about how often the federal data changes.
     """
 
-    pwsid = models.CharField(max_length=20, db_index=True)
+    pwsid = models.CharField("PWSID", max_length=20, db_index=True)
     table_name = models.CharField(
         max_length=40,
         help_text="WATER_SYSTEM | WATER_SYSTEM_FACILITY | GEOGRAPHIC_AREA",

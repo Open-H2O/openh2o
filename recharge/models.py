@@ -22,12 +22,12 @@ from core.history import track_changes
 @track_changes()
 class RechargeSite(models.Model):
     SITE_TYPE_CHOICES = [
-        ("spreading_basin", "Spreading Basin"),
-        ("injection_well", "Injection Well"),
+        ("spreading_basin", "Spreading basin"),
+        ("injection_well", "Injection well"),
         ("streambed", "Streambed"),
-        ("asr_well", "ASR Well"),
-        ("storage_pond", "Storage Pond"),
-        ("storage_tank", "Storage Tank"),
+        ("asr_well", "ASR well"),
+        ("storage_pond", "Storage pond"),
+        ("storage_tank", "Storage tank"),
     ]
     STATUS_CHOICES = [
         ("active", "Active"),
@@ -131,10 +131,10 @@ class RechargeEvent(CorrectableRecord):
 @track_changes()
 class RechargeMeasurement(CorrectableRecord):
     MEASUREMENT_TYPE_CHOICES = [
-        ("water_level", "Water Level"),
-        ("flow_rate", "Flow Rate"),
-        ("water_quality", "Water Quality"),
-        ("infiltration_rate", "Infiltration Rate"),
+        ("water_level", "Water level"),
+        ("flow_rate", "Flow rate"),
+        ("water_quality", "Water quality"),
+        ("infiltration_rate", "Infiltration rate"),
     ]
 
     recharge_site = models.ForeignKey(RechargeSite, on_delete=models.CASCADE)
