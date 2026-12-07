@@ -1,4 +1,4 @@
-name: tests
+name: Tests
 
 # Runs the lint check and the full pytest suite on every push and pull request.
 # The two jobs in clean-install.yml prove what a fresh install and the demo

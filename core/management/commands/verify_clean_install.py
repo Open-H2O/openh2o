@@ -5,7 +5,7 @@ code, runs migrations + `seed_data` (reference/lookup data every install needs),
 and gets an EMPTY instance ready for their own watershed. The fictional
 demonstration (`load_demonstration`) is opt-in and the public never runs it.
 
-The CI `clean-install-guard` workflow runs this after `seed_data` and fails the
+The Clean install workflow (`clean-install.yml`) runs this after `seed_data` and fails the
 build if a single row of agency/demo content is present — making it impossible
 to accidentally publish the software pre-loaded with sample data. Operators can
 also run it locally (`make verify-clean`) to confirm a deployment is pristine

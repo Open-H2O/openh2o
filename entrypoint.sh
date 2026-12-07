@@ -15,7 +15,7 @@ set -e
 # that command as the app user and exit — do NOT fall through to the server boot.
 # Without this the entrypoint ignored its arguments and always exec'd gunicorn,
 # so every `docker compose run web <cmd>` silently started the web server and hung
-# forever. That is what wedged the clean-install-guard CI (makemigrations --check
+# forever. That is what wedged the Clean install workflow (clean-install.yml) (makemigrations --check
 # never ran; the job just timed out). The no-argument path below is unchanged, so
 # production `docker compose up` still boots and serves exactly as before.
 if [ "$#" -gt 0 ]; then

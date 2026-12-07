@@ -1,4 +1,4 @@
-name: clean-install-guard
+name: Clean install
 
 # Proves the public software always ships clean: a fresh database + migrations +
 # reference data only (`seed_data`) must contain ZERO demo/agency content. If a
