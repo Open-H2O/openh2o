@@ -1,262 +1,230 @@
-# Droppability acceptance harness
+# The droppability test
 
-Run it: `make test-droppable`
+`OPENH2O_MODULES` names the modules a site runs, and a site may leave any optional module out. This test proves that a site still works when it does.
 
-## What this proves
+OpenH2O has sixteen modules. Four are always on: `core`, `geography`, `measurements` and `standards`. The other twelve are optional.
 
-`OPENH2O_MODULES` promises that a deployment can leave a module out. This harness
-is what makes that a tested promise rather than a claim in a docstring. For every
-module in `OPTIONAL_MODULE_NAMES` — and once more with all of them gone at the
-same time — it boots a Django process that never had the module and asserts:
+The test is spread over four files:
 
-**For every dropped module, whichever class it is in:**
+- `tests/test_droppability_acceptance.py` starts one process per case.
+- `tests/droppability/checks.py` holds the checks that run inside each process.
+- `tests/droppability/crawl.py` is the link crawl.
+- `tests/droppability/fixture.py` seeds the rows.
 
-- its nav `url_name`s raise `NoReverseMatch` and its URL prefix returns **404**,
-  not a 500 and not a redirect to login (a dropped module is *absent*, not
-  *protected*);
-- the rendered sidebar carries no `href` into the dropped module's prefix;
-- every page a deployment *keeps* still renders 200 — in three database states:
-  pristine, configured-but-empty, and populated;
-- a detail page renders too (`/surface/diversion/<pk>/`), because detail panes
-  reach into other modules in ways no list page does;
-- **nothing a person can click their way to returns 5xx** — the crawl below
-  follows every in-app link out of every kept page, and asserts `status < 500`
-  on all of it (Plan 90-02);
-- **the sidebar and the Settings page render.** The sidebar has one shape (the
-  Operations/Admin switch is gone), so the crawl runs once. The settings
-  entries (Methodology, Delivery Settings, Users, Site Health, Setup Wizard)
-  are rows of the Settings page, which is a kept page in every configuration,
-  so the crawl follows their links from there and a dropped module takes its
-  row away;
-- **the Drinking water group follows the deployment.** With water accounting
-  dropped, the group renders `open` on Home with no cookie, the sidebar has no
-  "Water accounting" heading, and Zones sits in the unlabelled top block with
-  Home and Map. With water accounting kept, the group starts closed on Home.
+## Running it
 
-The 5xx bar is deliberately narrow. A **404 stays legal**: a dropped module's
-route is supposed to 404 and a permission wall is supposed to 403, and both are
-proven elsewhere in this file's assertions. Zero 5xx is the one bar no
-deliberately-kept feature can conflict with, which is why widening it would be a
-regression rather than an improvement.
+Run every case with:
 
-## Two assertion sets, chosen by the registry
+```
+make test-droppable
+```
 
-Everything above is the half of the promise that is identical for every dropped
-module: **what the operator can see is gone**. What happens to the *schema*
-depends on which class the module is in, so the harness carries two sets and
-picks per module from `spec.schema_resident` — declared by the owner, never
-derived, the same discipline as the page table below.
+`make test` also runs it, because `tests/test_droppability_acceptance.py` matches `test_*.py`. The tests workflow on GitHub runs it as two of its parallel jobs.
 
-| | Truly removed (`schema_resident=False`) | Schema-resident (`schema_resident=True`) |
-|---|---|---|
-| App in the registry | **absent** | **present** |
-| Its database tables | **absent** | **present and empty** |
-| Seed commands | not run | not run |
-| Routes / nav / pages | gone | gone |
+Put a case's id inside the brackets to run that one case. One case takes about a minute:
 
-Schema-residency is how a module gets switched off without breaking the
-relationships that point *into* it — the eight recorded in
-`core/modules.py::SCHEMA_EXCEPTIONS`. Its tables have to keep existing or those
-references dangle and `migrate` dies building the migration graph.
+```
+make test T='tests/test_droppability_acceptance.py::test_module_can_be_dropped[without-surface+recharge]'
+```
 
-**The second set is dormant today.** No module is both optional and
-schema-resident, so it collects zero cases — and rather than reporting that as
-silent success, `test_schema_resident_coverage_is_declared` skips with a message
-saying so. Phase 88 is its first real user, when `wells` and `datasync` are
-demoted model-only.
+Build the web container from your working tree first:
 
-## Cases are dependency-closure-aware
+```
+docker compose up -d --build web
+```
 
-A case does not drop one module; it drops that module's **requires-closure** —
-the module plus every *optional* module that transitively requires it. Dropping
-X while something that needs X stays enabled is not a droppability test at all:
-the child would die in `validate_module_names` before rendering a page, and the
-harness would be testing the validator while looking like a gate.
-`test_case_is_the_exact_requires_closure_and_validates` pins exactly that, per
-case.
+`make test` refuses to run against a stale image.
 
-Today every closure is a single module, so the generated cases are identical to
-the pre-closure ones. **Phase 87 is what changes it**: `recharge` declares
-`requires=(..., "surface")`, so the day `surface` becomes optional, dropping it
-validly takes `recharge` with it — and the harness generates that configuration
-with no edit to any test file. `drop_closure()` carries a visited set because
-`requires` may contain cycles (`measurements` and `standards` genuinely
-reference each other).
+## The cases
 
-## The page list is owner-declared
+There is one case for each optional module. Each case drops its module together with every optional module that requires it, either directly or through another module. This set is the module's requires-closure.
 
-`checks.py` does not carry a flat list of pages. It carries `_PAGES`, where every
-path is paired with the module that **owns** it, and `KEPT_PAGES` is that table
-filtered down to the modules the current process actually booted with:
+A case has to drop the whole closure. `validate_module_names` would refuse the module list at start-up if the case dropped a module while a module that needs it stayed on, and the case would only test the refusal.
 
-    _PAGES = (
-        ("/",          None),        # no module owns it — must render always
-        ("/map/",      "geography"),
-        ("/recharge/", "recharge"),
-        ...
-    )
+`parcels` and `accounting` require each other, so they share one case. That case drops both of them, together with `wells`, `datasync`, `surface`, `recharge` and `reporting`. The `surface` case takes `recharge` with it in the same way.
 
-That filter is what lets a module join the gate by flag alone. Before it existed,
-`/recharge/` was demanded unconditionally — so the moment `recharge` became
-optional, the harness would have insisted a dropped module's own page return 200.
+That gives eleven distinct cases. A twelfth case drops every optional module at once.
 
-The owner is **declared, not derived from `url_prefix`**. Prefix matching happens
-to work today (every prefix in `core/modules.py` is unique), but it holds by luck
-rather than by construction — it breaks silently the day two modules share a
-prefix or a module serves a page outside its own. One declared line per page
-cannot mis-attribute.
+Case ids take the form `without-<module>`. A case that drops more than one module lists every module it drops, joined by `+`, for example `without-surface+recharge`. The twelfth case is `all-optional-dropped`.
 
-**To add a page: append a row.** Never edit the test logic below the table.
+Two tests guard the cases themselves:
 
-## Three database states, and the vocabulary gate wants the empty one
+- `test_case_is_the_exact_requires_closure_and_validates` checks that each case drops exactly its closure and that its module list passes `validate_module_names`.
+- `TestDropClosure.test_todays_registry_closes_over_single_modules` lists the closures larger than one module. A change to `requires` that changes those closures makes it fail.
 
-Until Plan 90-01 this harness rendered every page against an **empty** database.
-That is not a detail. 89-03 pointed a reduced module set at a copy of the real
-demo database and found **eight live HTTP 500s** three phases of green gates had
-missed: a CalWATRS `ReportSubmission` row outlives the `surface` module, and
-`reporting/views.py` branches on the report *type* rather than on whether the
-module is there. No row, no crash, no finding (ISS-091).
+## Reading a failure
 
-So the harness now runs on **two fixtures, deliberately**, and which one an
-assertion gets is a decision rather than an accident:
+A failing case starts with `Dropping <case id> broke the platform.`. Next comes the case's `OPENH2O_MODULES`, and after that the child process's full output.
 
-| Assertion family | Fixture | Why that one |
-|---|---|---|
-| Route / 404 / nav-link / render (`test_kept_page_renders_on_a_populated_instance`, the list- and detail-page cases) | **seeded** — `seed_droppable_fixture()` | A code path that only runs when a row exists is the path nothing had ever executed. |
-| The pristine and configured-but-empty render cases | **empty** | Their subject *is* the empty state — the two branches of `_empty_onboarding.html`. Seeding them deletes the case rather than strengthening it. |
-| Vocabulary (`test_kept_pages_never_name_a_dropped_module`, its anonymous twin, and the hidden-explainer gate) | **empty** | Reads page prose. On a populated database it would fire on text that is CORRECT — see below. |
+Near the end of the child's output is its own pytest summary, with one `FAILED` line for each failing check. The exception and its traceback appear above that summary.
 
-**The vocabulary gate runs empty on purpose, and the reasons are recorded in
-code.** `checks.py::_DATA_DEPENDENT_TEXT_OUT_OF_SCOPE` carries two pages where a
-populated pass would fail on true sentences: `/drinking/`'s "Well" column header,
-which the design deliberately keeps with `wells` demoted, and `/health/`'s "Not
-applicable — needs the 'parcels' module", whose entire job is to name the absent
-module. A gate that cried wolf there would get weakened, and a weakened
-`_FORBIDDEN_VOCABULARY` is the failure that file's own comment warns about.
-`test_the_fixture_axis_is_what_we_think` fails if seeding ever leaks into the
-vocabulary tier, so the split cannot quietly collapse into one.
+A crawl failure names the path, its status, the page that linked to it and the exception raised.
 
-`tests/droppability/fixture.py` seeds **one row per surviving domain** — a
-`Boundary` so `needs_setup` is False, one row behind each kept list page, and one
-CalWATRS submission when `reporting` and `accounting` both survive. It asks
-`core.modules.is_enabled` per block rather than carrying a module list, makes
-**zero network calls**, and uses fixed dates and explicit identifiers so two runs
-produce the same rows. It runs 12 times per `make test-droppable`; that is why it
-is a small purpose-built fixture and not the demo data.
+A vocabulary failure names the page, the word and the text around it.
 
-**The real demo database is a second, separate tier** — Plan 90-03's staging
-gate. `seed_merced` reaches external APIs, so a gate built on it would depend on
-the network. Reading a green run here: it proves a reduced deployment survives
-*a* row in every domain, not that it survives *Merced's* rows.
+Here is an example. Take `templates/wells/list.html`'s Import wells link to `infrastructure:import` and remove its `'infrastructure' in enabled_modules` guard. Then run `make test-droppable`, and the `without-infrastructure` case fails. Six checks fail:
 
-## It follows the links now, not just the declared pages
+- the wells page in all three database states,
+- the wells page with rows,
+- the crawl,
+- the check that no kept page links into `infrastructure`.
 
-`_PAGES` is a list of front doors. Until Plan 90-02 the harness opened those
-doors and inspected the sidebar's `href`s for dead links — but it never *walked
-through* one. That is the reach half of ISS-091, and it is not academic: the two
-views that crashed on staging sit **two hops** past a declared page
-(`/reporting/reports/` → `report_detail` → `calwatrs_worksheet` /
-`report_prefill`). No one-hop check could ever have reached them.
+Each of these raises `NoReverseMatch: 'infrastructure' is not a registered namespace`. The output below is from that run.
 
-`tests/droppability/crawl.py` walks the app the way a person clicking through it
-does. From every `KEPT_PAGES` seed it follows each in-app `<a href>`, then every
-link on those pages, to **frontier exhaustion** — a `seen` set and a queue, not a
-depth limit, because "depth 2" would stop being right the day a view moves one
-link further out.
+```
+FAILED tests/droppability/checks.py::test_kept_page_renders_on_a_fresh_instance[/wells/]
+FAILED tests/droppability/checks.py::test_kept_page_renders_on_a_configured_but_empty_instance[/wells/]
+FAILED tests/droppability/checks.py::test_kept_page_renders_on_a_populated_instance[/wells/]
+FAILED tests/droppability/checks.py::test_kept_list_page_renders_with_rows[/wells/-WellFactory]
+FAILED tests/droppability/checks.py::test_no_kept_page_reachable_by_a_link_returns_5xx
+FAILED tests/droppability/checks.py::test_nav_carries_no_link_into_a_dropped_module[infrastructure]
 
-Measured on a full 16-module deployment with the 90-01 fixture (2026-07-22): 33
-seeds reach **59 paths**, all 200, in about 0.6 s. Two consecutive runs visit the
-same set — the queue drains in sorted order precisely so that stays true.
+django.urls.exceptions.NoReverseMatch: 'infrastructure' is not a registered namespace
+```
 
-**What it deliberately does not open**, each row carrying its reason in
-`crawl.py`'s `SKIPPED_*` tables:
+## What every case checks
 
-| Skipped | Why |
-|---|---|
-| `/admin/` | Django's own admin renders from `ModelAdmin`, not these templates — and its delete confirmations sit one form-post from the fixture the rest of the crawl is reading. |
-| `/accounts/logout/` | Ends the crawl's own session. Every later page becomes a redirect to the login wall, and the run still finishes green having proved nothing. |
-| `*/export/`, `*/download/`, `*/template/` | Stream bytes rather than render a template, so they answer nothing about whether a page renders. |
+`test_this_run_has_something_to_prove` fails when a run drops nothing.
 
-**Two stated limits.** The crawl is GET-only — it never issues a POST, so a form
-is proven to render and not to submit. And it dedupes by path, so query strings
-collapse: `/accounting/ledger/?period=3` and `/accounting/ledger/` are one visit.
-One view in this codebase genuinely branches on its query
-(`reporting.views.report_generate` reads `?type=`), so that branch is crawled in
-one of its two shapes. Widening to capped query variants is a real option; it was
-not taken because the bar this feeds is zero 5xx and the collapsed shape reaches
-every view.
+For each dropped module:
 
-**The bound is printed, never silent.** `crawl()` takes `max_pages` (default 400)
-and returns the unvisited remainder alongside the visited set — and prints it. A
-crawl that stopped early must never read like a crawl that finished; that is the
-same failure shape as the empty database this phase exists to fix.
+- its navigation URL names do not reverse,
+- its URL prefix returns 404,
+- it never returns a 500 or a redirect to the login page, because a dropped module is absent, not protected.
 
-`crawl()` **returns rather than asserts**, so the assertion can live in
-`checks.py` and the function stays reusable — Plan 90-03 points it at a copy of
-the real demo database, where the bar is the same and the fixture is not.
+The markup of a kept page must not carry an `href` into a dropped module's prefix. A label that is hidden but still has its link in the markup fails this check.
 
-## Why it spawns a subprocess
+Three signed-out pages are checked: `/`, `/about/` and `/health/`. Each must render 200 without a session, and must not link to or name a dropped module.
 
-`OPENH2O_MODULES` is read from the environment at settings *import* time and
-composes `INSTALLED_APPS`. Django populates its app registry exactly once, at
-startup, and builds the URLconf from whatever was installed then. By the time a
-test body runs, the apps are loaded, the routes are registered and the tables
-exist — `override_settings(INSTALLED_APPS=...)` changes a value nothing reads
-again.
+The sidebar must have no Settings section and no mode switch.
 
-So the only honest way to prove a module can be dropped is to boot a process that
-never had it. **Do not "simplify" this into an in-process test.** It would stay
-green and stop proving anything.
+The Settings page must list every row of the modules that are kept. Nothing on it may link into a dropped prefix.
 
-## The two files
+No kept page may name a Help page that the configuration hides.
 
-| File | Role | Collected by `pytest tests/`? |
-|---|---|---|
-| `tests/test_droppability_acceptance.py` | The spawner. One case per optional module, plus all-dropped. | **Yes** — it matches `test_*.py`, so `make test` carries it. |
-| `tests/droppability/checks.py` | The body of the proof. Runs *inside* the reduced process. | **No** — `checks.py` matches none of `pyproject.toml`'s `python_files` patterns. |
+The Drinking water sidebar has its own checks:
 
-That asymmetry is deliberate. Run with every module enabled, `checks.py` has
-nothing to assert; if the default suite collected it, it would be a permanently
-green no-op that looks like coverage. A guard test inside it fails loudly if the
-dropped set turns out to be empty.
+- The Drinking water group is open on Home, there is no "Water accounting" heading, and Home, Map and Zones sit in the top block when `drinking` is kept and `accounting` is dropped.
+- The group starts closed when both modules are kept.
 
-## Adding a module to the gate (Phases 87-89)
+Some modules are removed entirely when dropped. These are the modules with `schema_resident=False`: `surface`, `recharge`, `reporting`, `health`, `setup`, `infrastructure`, `feedback` and `drinking`. A removed module must be absent from Django's app registry, and its tables must be gone from the database.
 
-To bring a newly decoupled module under this harness, flip `required=False` in
-`core/modules.py` — and, if it is being demoted rather than removed,
-`schema_resident=True` alongside it. The harness reads `OPTIONAL_MODULE_NAMES`
-and `spec.schema_resident` and picks the module up with no edit to any assertion
-here. If it owns a page the gate does not yet cover, append one row to `_PAGES`
-with the module as its owner. That is the whole extension point.
+The other optional modules are schema-resident: `wells`, `datasync`, `parcels` and `accounting`. When one of these is dropped:
 
-**Two registry pins have to move with the flag, not one.**
-`tests/test_modules.py::TestDroppabilityPromise` and
-`tests/test_module_template_guards.py::test_optional_module_names_is_what_we_think`
-both hold the droppable set. Phase 82 updated only the first and the second went
-red on the flip.
+- its app stays installed,
+- its tables are present and empty,
+- its seed commands do not run.
 
-Two things to carry with you when you do:
+Their tables stay because references from kept modules point into them. Those references are recorded in `SCHEMA_EXCEPTIONS` in `core/modules.py`. The references would dangle without the tables, and `migrate` would fail.
 
-- **Move that module's factories in `tests/factories.py` behind an
-  `is_enabled()` guard.** A `DjangoModelFactory` resolves its `Meta.model` string
-  through the app registry at class-definition time, so an unguarded factory for
-  a dropped module turns `import tests.factories` itself into an error and takes
-  down every check at once. The `drinking` block at the bottom of that file is
-  the pattern.
-- **Read the red output; do not re-baseline it.** The spawner puts the child's
-  full stdout and stderr into the assertion message precisely so a failure tells
-  you which page broke and which URL could not reverse.
+One table is filled by its migration: `parcels_irrigationmethod`. It has rows on every site and is listed in `MIGRATION_SEEDED_TABLES`. Every other table of a switched-off module stays empty.
 
-## What a real failure looks like
+## The pages it opens
 
-Moving one `{% url 'infrastructure:import' %}` outside its
-`{% if 'infrastructure' in enabled_modules %}` guard produces:
+The page table is `_PAGES` in `tests/droppability/checks.py`. Each row pairs a path with the module that owns it:
 
-    FAILED tests/droppability/checks.py::test_kept_page_renders_on_a_fresh_instance[/wells/]
-    FAILED tests/droppability/checks.py::test_kept_page_renders_on_a_configured_but_empty_instance[/wells/]
-    FAILED tests/droppability/checks.py::test_kept_list_page_renders_with_rows[/wells/-WellFactory]
-    FAILED tests/droppability/checks.py::test_nav_carries_no_link_into_a_dropped_module[infrastructure]
+- `None` marks a page that every site serves.
+- A tuple marks a page that is served only when every module in the tuple runs.
 
-    django.urls.exceptions.NoReverseMatch: 'infrastructure' is not a registered namespace
+`KEPT_PAGES` holds the rows whose owner this case runs.
 
-The page and the namespace are both named, which is the whole point.
+The owner is written in the row. It is never worked out from the URL prefix, because a prefix match breaks as soon as two modules share a prefix or a module serves a page outside its prefix.
+
+A page without a row gets no 200 render check and no vocabulary read. The crawl can still open it from a link, but checks it only for a 5xx. Every page the sidebar can reach needs a row for this reason.
+
+Every kept page must render 200 in each of three database states:
+
+1. A fresh database, which shows the setup wizard's branch of `_empty_onboarding.html`.
+2. A configured but empty database with a `Boundary` row, which shows the other branch.
+3. A database with rows.
+
+`test_both_empty_state_branches_are_actually_reached` checks that the two empty states render different branches.
+
+`_LIST_PAGES` pairs each list page with the factory that puts a row on it. Each list page must render 200 with that row in place.
+
+One detail page is also opened with a row: the diversion detail page at `/surface/diversion/<pk>/`, which links into other modules.
+
+The crawl runs on the database with rows. It follows every in-app link on every kept page, then every link on each page it reaches, until every link has been followed. It sends GET requests only and visits the same pages in the same order on every run.
+
+Any 5xx response fails the crawl, while 404 and 403 are allowed. A dropped route should return 404, and a permission wall should return 403.
+
+The crawl skips these paths:
+
+- `/admin/`.
+- `/accounts/logout/`, which would end the crawl's own session.
+- Paths ending in `/export/`, `/download/` or `/template/`, which stream files.
+
+The crawl stops after 400 pages. It prints the paths it did not visit if it stops early.
+
+## Words a kept page may not say
+
+`_FORBIDDEN_VOCABULARY` in `tests/droppability/checks.py` lists, for each module, the words a kept page may not say when that module is dropped. For example:
+
+- `wells` forbids "well", "wells", "groundwater extraction" and "GEARS".
+- `datasync` forbids "monitoring station".
+- `recharge` forbids "recharge" and "recharge basins".
+- `drinking` forbids "drinking water" and "PWSID".
+
+Matching works on whole words and ignores capitals. The check reads the page's visible text and its prose attributes, and leaves out scripts, styles and HTML comments.
+
+`_IDIOMS` holds English phrases such as "as well as" and "injection well", whose words mean something other than a dropped domain. An idiom is never an excuse for a real mention.
+
+`/help/glossary/` is exempt from this check. It defines water terms and claims nothing about the site.
+
+Every optional module needs a row in the table, and `test_every_dropped_module_declares_a_vocabulary` fails without one. The row may be empty.
+
+The words are checked on the empty database, so the check reads prose only. Table headers, row labels and counts go unread.
+
+Two things are out of scope:
+
+- The "Well" column on `/drinking/`, which the design keeps when `wells` is off.
+- The message on `/health/` saying that a check does not apply, which names the missing module.
+
+`test_the_fixture_axis_is_what_we_think` keeps this split in place by failing if rows reach the vocabulary checks.
+
+## The rows it seeds
+
+`seed_droppable_fixture()` in `tests/droppability/fixture.py` seeds:
+
+- a few rows for each kept domain,
+- a `Boundary`,
+- a row behind each kept list page,
+- one CalWATRS submission when the site runs `reporting` and `accounting`.
+
+Each block is guarded by `core.modules.is_enabled`, so a switched-off schema-resident module stays empty. The fixture does not use the network. It seeds the same rows on every run, using fixed dates and explicit identifiers.
+
+## What it does not check
+
+The test sends GET requests only. A form is shown to render but is never submitted.
+
+Query strings are dropped, so `/accounting/ledger/?period=3` and `/accounting/ledger/` count as one visit. `reporting.views.report_generate` reads `?type=`, so only one of its two shapes is crawled.
+
+The test uses a few seeded rows per domain, never an organization's own records. It never tests a site that ran a module and then switched it off.
+
+A view that reads rows from an optional module needs its own test with those rows present.
+
+## Usual fixes
+
+- A link or tag: wrap it in `{% if '<module>' in enabled_modules %}`, as `templates/wells/list.html` does for its import link.
+- A word: change the page's words. Do not add a new idiom entry for a real mention.
+- A new page: add one row to `_PAGES` with its owner. Do not edit the checks below the table.
+- Any failure: read the child's output, which names the page and the route that would not reverse. Do not re-baseline it.
+
+## Adding an optional module
+
+1. Register the module in `core/modules.py` with `required=False`. Add `schema_resident=True` as well if its tables must stay. The cases come from `OPTIONAL_MODULE_NAMES`, so nothing here needs editing.
+2. Give each of its pages a row in `_PAGES`, and each list page a row in `_LIST_PAGES`. Give the module a row in `_FORBIDDEN_VOCABULARY`.
+3. Update `tests/test_modules.py::TestDroppabilityPromise` and `tests/test_module_template_guards.py::test_optional_module_names_is_what_we_think`. Both list the optional modules, so both change with the flag.
+4. Put its factories in `tests/factories.py` behind an `is_enabled()` block if the module is removed when dropped, as `surface`, `recharge` and `drinking` do. A schema-resident module's model stays installed, so its factories do not need a guard.
+
+The guard on the factories matters because a factory resolves its model through the app registry when the class is defined. An unguarded factory for a removed module breaks `import tests.factories`, and every check fails with it.
+
+## Why each case is a separate process
+
+`OPENH2O_MODULES` is read when settings are imported, and it composes `INSTALLED_APPS`. Django builds its app registry and URLs once, at start-up. `override_settings` would only change a value that nothing reads again.
+
+So `test_module_can_be_dropped` starts `python -m pytest tests/droppability/checks.py` for each case. The child process gets the case's `OPENH2O_MODULES` and its own database, `test_openh2o_drop_<case>`. Each case is allowed 300 seconds.
+
+`checks.py` matches no `python_files` pattern in `pyproject.toml`, so pytest does not collect it directly. It would have nothing to check with every module on.
+
+Keep the separate processes. An in-process version would stay green and prove nothing.

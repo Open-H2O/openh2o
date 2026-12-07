@@ -751,7 +751,7 @@ def test_unread_lists_a_public_file_no_surface_reads(tmp_path):
         "app/tests/test_x.py": "x = 1\n",
         "tests/test_y.py": "x = 1\n",
         "tests/golden/page.html": "<p>x</p>\n",
-        "tests/droppability/README.md": "Notes.\n",
+        "tests/harness/README.md": "Notes.\n",
         "tests/fixtures/maps/README.md": "Notes.\n",
         "app/fixtures/page.html": "<p>An outside page.</p>\n",
         "static/css/app.css": "/* x */\n",
@@ -766,8 +766,8 @@ def test_unread_lists_a_public_file_no_surface_reads(tmp_path):
     (tmp_path / ".planning").mkdir()
     (tmp_path / ".planning" / "PLAN.md").write_text("Private.\n")
     assert shapes.unread(tmp_path) == [
-        "DESIGN.md", "Makefile", "docs/new-guide.md", "tests/droppability/README.md",
-        "tests/fixtures/maps/README.md"]
+        "DESIGN.md", "Makefile", "docs/new-guide.md", "tests/fixtures/maps/README.md",
+        "tests/harness/README.md"]
 
 
 def test_every_not_read_entry_gives_a_reason_and_matches_a_tracked_file():

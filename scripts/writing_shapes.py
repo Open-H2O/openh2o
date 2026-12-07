@@ -116,8 +116,8 @@ GUIDES: tuple = (
 )
 
 #: Other documents written for a person to read: the instructions an AI coding agent loads first,
-#: the guide to how the code fits together, the license notices and the notes on the sample
-#: Merced data. Read as the guides are.
+#: the guide to how the code fits together, the license notices, the notes on the sample
+#: Merced data, the guide to the scripts and the notes beside two test folders. Read as the guides are.
 DOCUMENTS: tuple = (
     "ARCHITECTURE.md",
     "CLAUDE.md",
@@ -127,6 +127,9 @@ DOCUMENTS: tuple = (
     "data/merced/basin_selection/README.md",
     "data/merced/drinking/README.md",
     "data/merced/parcel_selection/README.md",
+    "scripts/README.md",
+    "tests/droppability/README.md",
+    "tests/fixtures/real_map_files/README.md",
 )
 
 #: Tracked files no surface reads, each with its reason (decided 2026-12-04: every page and message
@@ -241,6 +244,7 @@ CALIFORNIA_NAMES: tuple = (
     (r"California.s Electronic\s+Annual\s+Report", "the eAR is California's report (2026-10-14)"),
     (r"so the wizard finds none outside California", "the Setup Wizard's subbasin and parcel sources cover one state (2026-10-18)"),
     (r"California-format PS Code", "the same: the source label of a PS Code OpenH2O composed in California's format (drinking/provenance.py)"),
+    (r"California zone 3", "the State Plane zone of EPSG 2227 (NAD83 / California zone 3, US feet), the projection of two sample map files"),
     (r"California Albers", "the name EPSG gives the projection numbered 3310, in which the Merced data's acres were measured"),
     (r"California water system", "a PS Code is built from the PWSID only in California's format; another state's code is typed as the lab file has it"),
     (r"California PS Code", "the same: only California's PS Codes begin with the PWSID"),
