@@ -50,12 +50,15 @@ jobs:
       # fall. Standard library only, so it needs nothing installed.
       - name: Colour literals
         run: python scripts/check_colour_literals.py
-      # scripts/test_reasons.py reads git, and the web image has no git, so its tests skip in the
-      # suite below; here, on the runner, they run. Its own tests make their own repositories.
+      # scripts/test_reasons.py and the writing check's every-file test read git, and the web image
+      # has no git, so they skip in the suite below; here, on the runner, they run. test_reasons.py's
+      # own tests make their own repositories; the every-file test reads this checkout.
       - name: Git-only script tests
         run: |
           pip install pytest==9.1.1
-          python -m pytest tests/test_test_reasons.py -q -p no:cacheprovider -p no:django --noconftest
+          python -m pytest tests/test_test_reasons.py \
+            tests/test_writing_shapes.py::test_every_public_file_is_read_or_has_a_reason \
+            -q -p no:cacheprovider -p no:django --noconftest
       # The commit-message rule (CONTRIBUTING.md, Ground rules). A pushed commit is never rewritten,
       # so a red step here only means a clone committed without `make hooks`. Commits from before the
       # rule began (RULE_START, the commit that added its test, and its ancestors) are not read.

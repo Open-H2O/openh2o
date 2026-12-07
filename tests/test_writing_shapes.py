@@ -882,6 +882,9 @@ def _assert_every_file_read(root):
         "scripts/writing_shapes.py, or to NOT_READ with its reason):\n  " + "\n  ".join(left))
 
 
+@pytest.mark.skipif(not (shapes.REPO_ROOT / ".git").exists(),
+                    reason="the web image has no git, and a walk of its tree also finds untracked and built files; "
+                           "the lint job in tests.yml runs this on the checkout")
 def test_every_public_file_is_read_or_has_a_reason():
     _assert_every_file_read(shapes.REPO_ROOT)
 
@@ -895,3 +898,4 @@ def test_a_new_markdown_file_no_surface_reads_fails_the_every_file_check(tmp_pat
     (tmp_path / "docs" / "a-new-note.md").write_text("A note nobody reads.\n")
     with pytest.raises(AssertionError, match="docs/a-new-note.md"):
         _assert_every_file_read(tmp_path)
+

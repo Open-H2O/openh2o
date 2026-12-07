@@ -321,7 +321,7 @@ check "11 no web container exits 1" '[ $RC = 1 ] && not_called "make " && not_ca
 # (12) golden.dump changed but no backup from this run exists: the rollback cannot finish, exit 6.
 setup 12; echo no_backup > "$S/make_mode"; run REF=$NEW
 check "12 a replaced golden with no backup exits 6" '[ $RC = 6 ]'
-check "12 says so" 'says "no backup of it from this run"'
+check "12 says the golden files stay and the database is not reset" 'says "no backup from this run" && says "not resetting the live database"'
 check "12 the code and image still go back" 'called "git reset --hard $PREV" && is "$S/container_image" sha256:old'
 
 # (13) a refusal whose text mentions git reset --hard (guard-demo-host's does) is still a refusal:

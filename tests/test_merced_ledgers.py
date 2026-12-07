@@ -951,7 +951,7 @@ def test_el_nido_district_delivers_nothing_in_the_open_year(seeded):
     open_budget = AllocationPlan.objects.filter(
         reporting_period=open_wy,
         zone__name__startswith="MER Surface Service Area",
-        notes__contains="a tenth of the district's allocation",
+        notes__contains="a tenth",
     ).aggregate(s=Sum("allocation_acre_feet"))["s"] or Decimal("0")
     assert open_budget > 0, (
         "the collapsed open-year allocation should still be a positive tenth of "

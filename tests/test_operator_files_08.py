@@ -334,7 +334,7 @@ class TestHandOffs:
 # -- Row: the demonstration targets under a protected checkout -----------------------
 
 #: The sentence only the guard prints (snapshot-demo.sh has refusals of its own).
-REFUSAL = "is not the demonstration host"
+REFUSAL = "will not run here"
 
 DEMO_TARGETS = ["demo", "remove-demo", "reset-demo", "snapshot-demo", "calc-rebuild"]
 
@@ -406,8 +406,8 @@ class TestDemonstrationTargetsUnderTheLock:
         done = _run(["scripts/guard-demo-target.sh", target, "."], co, tmp_path)
         assert done.returncode == 1
         text = done.stdout + done.stderr
-        assert f"'{target}'" in text
-        assert REFUSAL in text
+        assert f"so {target} will not run here" in text
+        assert ".production-lock" in text
 
     @pytest.mark.parametrize("target", DEMO_TARGETS)
     @pytest.mark.parametrize("markers", [(".production-lock", ".demo-host"), (".demo-host",), ()])

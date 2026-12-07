@@ -35,6 +35,7 @@ def test_the_old_names_move_and_no_other_template_does():
     assert own.name == before
 
 
+# not wording: "Our diversions" stands for a name a site gave its own template; the test checks the migration leaves it.
 def test_a_name_the_site_changed_is_kept():
     ReportTemplate.objects.filter(report_type="calwatrs_a1").delete()
     renamed = ReportTemplate.objects.create(name="Our diversions", report_type="calwatrs_a1")
