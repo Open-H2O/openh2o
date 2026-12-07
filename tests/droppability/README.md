@@ -41,7 +41,7 @@ There is one case for each optional module. Each case drops its module together 
 
 A case has to drop the whole closure. `validate_module_names` would refuse the module list at start-up if the case dropped a module while a module that needs it stayed on, and the case would only test the refusal.
 
-`parcels` and `accounting` require each other, so they share one case. That case drops both of them, together with `wells`, `datasync`, `surface`, `recharge` and `reporting`. The `surface` case takes `recharge` with it in the same way.
+`parcels` and `accounting` require each other, so they share one case. That case drops both of them, together with `wells`, `datasync`, `surface`, `recharge` and `reporting`. Dropping `surface` also drops `recharge`, which requires it.
 
 That gives eleven distinct cases. A twelfth case drops every optional module at once.
 
@@ -69,7 +69,7 @@ Here is an example. Take `templates/wells/list.html`'s Import wells link to `inf
 - the crawl,
 - the check that no kept page links into `infrastructure`.
 
-Each of these raises `NoReverseMatch: 'infrastructure' is not a registered namespace`. The output below is from that run.
+Each failure reports `NoReverseMatch: 'infrastructure' is not a registered namespace`. The output below is from that run.
 
 ```
 FAILED tests/droppability/checks.py::test_kept_page_renders_on_a_fresh_instance[/wells/]
@@ -89,8 +89,7 @@ django.urls.exceptions.NoReverseMatch: 'infrastructure' is not a registered name
 For each dropped module:
 
 - its navigation URL names do not reverse,
-- its URL prefix returns 404,
-- it never returns a 500 or a redirect to the login page, because a dropped module is absent, not protected.
+- its URL prefix returns 404, because a dropped module is absent, not protected.
 
 The markup of a kept page must not carry an `href` into a dropped module's prefix. A label that is hidden but still has its link in the markup fails this check.
 
@@ -208,7 +207,7 @@ A view that reads rows from an optional module needs its own test with those row
 - A link or tag: wrap it in `{% if '<module>' in enabled_modules %}`, as `templates/wells/list.html` does for its import link.
 - A word: change the page's words. Do not add a new idiom entry for a real mention.
 - A new page: add one row to `_PAGES` with its owner. Do not edit the checks below the table.
-- Any failure: read the child's output, which names the page and the route that would not reverse. Do not re-baseline it.
+- Any failure: read the child's output, which names what failed. Do not re-baseline it.
 
 ## Adding an optional module
 
@@ -223,7 +222,7 @@ The guard on the factories matters because a factory resolves its model through 
 
 `OPENH2O_MODULES` is read when settings are imported, and it composes `INSTALLED_APPS`. Django builds its app registry and URLs once, at start-up. `override_settings` would only change a value that nothing reads again.
 
-So `test_module_can_be_dropped` starts `python -m pytest tests/droppability/checks.py` for each case. The child process gets the case's `OPENH2O_MODULES` and its own database, `test_openh2o_drop_<case>`. Each case is allowed 300 seconds.
+So `test_module_can_be_dropped` starts `python -m pytest tests/droppability/checks.py` for each case. The child process gets the case's `OPENH2O_MODULES` and its own test database. Each case is allowed 300 seconds.
 
 `checks.py` matches no `python_files` pattern in `pyproject.toml`, so pytest does not collect it directly. It would have nothing to check with every module on.
 

@@ -12,7 +12,7 @@ These scripts back the site up, restore it, upgrade it, and put its scheduled jo
 
 `scripts/backup.sh` backs up the database and the uploaded files. It reads the database dump back after writing it. A dump that cannot be listed, or that holds too few tables, fails the run. More in DEPLOY.md section 11, "Backups and restore".
 
-It writes everything to `backups/` in the checkout:
+It writes these files to `backups/` in the checkout:
 
 - `openh2o-<stamp>.dump`, the database
 - `media-<stamp>.tar.gz`, the uploaded files
@@ -70,7 +70,7 @@ The upgrade goes through these steps in order:
 3. It updates the checkout by fast-forward only. The upgrade stops before anything is rebuilt if the branch cannot fast-forward. It then rebuilds the whole stack and restarts Caddy.
 4. It waits for the website to report healthy. It prints the last 50 log lines on a timeout and names the backup to restore from.
 5. It runs the health checks and prints the old version, the new version and the backup file name.
-6. It refreshes the installed schedule after a good upgrade if `make install-cron` wrote it. It prints one sentence that names `make install-cron` if that command did not write it.
+6. It refreshes the installed schedule after a good upgrade if `make install-cron` wrote it. It names `make install-cron` if that command did not write it.
 
 ### Putting the scheduled jobs in place
 
@@ -139,7 +139,7 @@ These tools are for people who change OpenH2O itself.
 
 Two scripts work together. `scripts/shape_stack.sh` stands up one of six deployment shapes on a fresh instance. `scripts/walk.py` then walks that shape through its real screens.
 
-The module lists for the six shapes are in `scripts/shape_stack.sh`. Shape 2 is drinking water only. Shape 6 has all sixteen modules.
+The module lists for the six shapes are in `scripts/shape_stack.sh`. Shape 2 is drinking water only. Shape 6 runs the default modules.
 
 This command builds, starts, checks, seeds and verifies shape 1, then prints its `OPENH2O_MODULES`:
 
@@ -179,7 +179,7 @@ The flags:
 
 - `--since BASE` names the commit. Every run uses it.
 - `--drawing FILES` reads the words in a mock-up.
-- `--rows FILES` exits 1 on any line that is in no Proposed, Fixed or Draft column of an approved table.
+- `--rows FILES` exits 1 on any line those files do not approve.
 
 It runs on the host and needs only git and the standard library. The script's header has the rest.
 
@@ -189,7 +189,7 @@ It runs on the host and needs only git and the standard library. The script's he
 scripts/check_commit_message.py <message file>
 ```
 
-This check refuses two kinds of commit message: one that names the maintainer, and one that cites an issue, plan, phase or decision number from outside the repository. It prints each refused line with its reason and exits 1.
+This check refuses a commit message that names the maintainer or points at the maintainer's private planning record. It prints each refused line with its reason and exits 1.
 
 The patterns come from `tests/test_no_planning_references.py`. A clone can add more words in `.git/info/commit-words`. That file is never committed.
 
@@ -207,7 +207,7 @@ To install the hooks:
 make hooks
 ```
 
-This runs `scripts/install-hooks.sh`, which installs `scripts/git-hooks/commit-msg` and `scripts/git-hooks/pre-push`. The commit-msg hook runs the check above. A hook already in either place is kept as `<name>.before-openh2o` and still runs first.
+This runs `scripts/install-hooks.sh`, which installs `scripts/git-hooks/commit-msg` and `scripts/git-hooks/pre-push`. The commit-msg hook runs the check above.
 
 The pre-push hook runs `scripts/test_reasons.py check`. It refuses a push while a `Test-Change:` line is missing.
 
@@ -217,7 +217,7 @@ The pre-push hook runs `scripts/test_reasons.py check`. It refuses a push while 
 scripts/test_reasons.py check
 ```
 
-This lists the `Test-Change:` lines that the release check will ask for. It works from git alone and does not run any tests.
+This lists the `Test-Change:` lines that the release check will ask for. It does not run any tests.
 
 It asks for one line per old test file that the range changed or deleted. It also asks for one line per old test that names a changed file under `tests/`. Write each line in the commit that changes the test, while the reason is still known.
 
