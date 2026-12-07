@@ -2042,7 +2042,7 @@ checked_at = "3a340c75"
 
 [[section]]
 document = "docs/earth-engine-tier-setup.md"
-heading = "Earth Engine tier setup"
+heading = "Setting up Google Earth Engine"
 files = [
   "config/settings/base.py",
   "datasync/adapters/__init__.py",
@@ -2092,7 +2092,7 @@ checked_at = "e720eb19"
 
 [[section]]
 document = "docs/earth-engine-tier-setup.md"
-heading = "4. Put the key on the server and switch OpenH2O to the Earth Engine tier"
+heading = "4. Put the key on the server and switch OpenH2O to the Earth Engine setting"
 files = [
   ".gitignore",
   "docker-compose.yml",
