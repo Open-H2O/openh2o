@@ -454,10 +454,9 @@ class Command(BaseCommand):
                 lines.append(f"... and {len(findings) - len(shown)} more")
             raise CommandError(
                 f"{len(findings)} real agency, district, farm or owner name(s) found on "
-                "invented demonstration data. The About page on demonstration data says this "
-                "data is made up and does not represent any real water district, and while "
-                "these names are here that statement is false. Fix the data, or the seed "
-                "command that writes it.\n  "
+                "invented demonstration data. The Demonstration data sources page says the "
+                "demonstration's water accounting data is made up and does not represent any "
+                "real water district. Fix the data, or the seed command that writes it.\n  "
                 + "\n  ".join(lines)
                 + f"\nPolicy: {policy_path}"
             )

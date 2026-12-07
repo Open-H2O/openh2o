@@ -264,7 +264,7 @@ class Command(BaseCommand):
                 "priority_date": RECHARGE_RIGHT_PRIORITY_DATE,
                 "face_value_acre_feet": RECHARGE_RIGHT_FACE_VALUE_AF,
                 "notes": (
-                    f"Recharge right for the El Nido storm intake on {line.name}, held "
+                    f"Recharge right for the El Nido storm intake on the {line.name}, held "
                     "by Halvern Irrigation District. Water is diverted from the canal during "
                     "high-flow events and taken to storage in the El Nido spreading basins. "
                     "It is recharge, not use, so it stays off every parcel's account. The "

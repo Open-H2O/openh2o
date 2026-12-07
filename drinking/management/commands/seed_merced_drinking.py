@@ -466,7 +466,7 @@ class Command(BaseCommand):
             rows = list(reader)
 
         if not rows:
-            raise CommandError(f"The lab results file {path} is empty.")
+            raise CommandError(f"The lab results file {path} holds zero data rows.")
         return rows, columns
 
     def _seed_results(self, rows, columns):

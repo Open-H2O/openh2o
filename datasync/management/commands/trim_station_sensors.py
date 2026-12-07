@@ -36,8 +36,9 @@ from datasync.models import DataRecordStaging, DataSource, MonitoredStation
 class Command(BaseCommand):
     help = (
         "For each active station, drop the sensors that have no published readings at that "
-        "station from the list of sensors a sync asks for. The order of the list is kept. A "
-        "station with no published readings yet keeps its list as it is."
+        "station from the list of sensors a sync asks for, keeping the list's order. When every "
+        "listed sensor lacks readings, the list becomes the sensors that have them. A station "
+        "with no published readings yet keeps its list as it is."
     )
 
     def add_arguments(self, parser):

@@ -374,7 +374,7 @@ def main(argv: list | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--since", required=True, help="the plan's base commit")
     parser.add_argument("--until", help="a later commit; the working tree when left out")
-    parser.add_argument("--drawing", nargs="+", default=[], help="List the words in a mock-up's HTML files that appear nowhere at the base commit. The working tree is left unread.")
+    parser.add_argument("--drawing", nargs="+", default=[], help="List the words in a mock-up's HTML files that the templates, guides and screen code at the base commit do not hold. The working tree is left unread.")
     parser.add_argument("--rows", nargs="+", default=[], help="Markdown files holding the approved rows")
     parser.add_argument("--only", choices=("screens", "guides"), help="one side of the list")
     parser.add_argument("--batches", help="a folder for a reader's batches")

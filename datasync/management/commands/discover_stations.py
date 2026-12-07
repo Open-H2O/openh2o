@@ -30,7 +30,7 @@ class Command(BaseCommand):
         )
         parser.add_argument(
             "--mock", action="store_true",
-            help="List the stations in datasync/fixtures/<source code>.json, a file in the code, "
+            help="Read the station list from datasync/fixtures/<source code>.json, a file in the code, "
             "without asking the source's own service.",
         )
 

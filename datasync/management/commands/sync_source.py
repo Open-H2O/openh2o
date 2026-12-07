@@ -40,7 +40,7 @@ stays a date range.
 
 ``--station`` syncs that one station over the same default window, and ``--log``
 writes into an existing ``DataSyncLog`` row instead of creating one and closes
-it when the run ends. The station page's Fetch readings now button starts the
+it when the run ends. The station page's Update readings now button starts the
 command this way (datasync/fetch_now.py).
 """
 
@@ -176,7 +176,7 @@ class Command(BaseCommand):
             "--log", type=int, default=None,
             help=(
                 "Number of an existing sync log record. The run writes into that record and "
-                "closes it when the run ends. The station page's Fetch readings now button "
+                "closes it when the run ends. The station page's Update readings now button "
                 "passes this option with --station."
             ),
         )

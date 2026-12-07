@@ -244,8 +244,8 @@ def main():
         print("  RENDER CRAWL COULD NOT AUTHENTICATE.", file=sys.stderr)
         print(
             f"    After signing in, /profile/ answered {probe.status_code} or showed the "
-            "sign-in page. Every page is the sign-in page when there is no session, and the "
-            "crawl would report that one page clean.",
+            "sign-in page. Every page that needs a sign-in is the sign-in page when there is no "
+            "session, and the crawl would count it clean each time.",
             file=sys.stderr,
         )
         return 1
