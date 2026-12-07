@@ -788,6 +788,161 @@ def guide_text(source: str) -> tuple:
     return [block for block in blocks if block], headings
 
 
+# -- The terminal: shell scripts and the Makefile ---------------------------------
+
+#: The commands that print a line for a person in the shell scripts and the Makefile: ``echo``,
+#: ``printf`` and the scripts' own helpers that pass their words to one of them (``say``,
+#: ``log``, ``fail`` and the rest, each defined in the script that calls it).
+PRINT_COMMANDS = frozenset({
+    "echo", "printf", "say", "log", "fail", "refuse", "stopped", "alert", "fail_gate", "die", "warn"})
+#: A ``make help`` line: a target, then ``## `` and the words ``make help`` prints for it.
+_MAKE_HELP = re.compile(r"^[a-zA-Z_-]+:.*##")
+#: A here-document's opening: ``<<WORD``, ``<<-WORD``, ``<<'WORD'`` or ``<<"WORD"``.
+_HEREDOC = re.compile(r"<<-?\s*(['\"]?)([A-Za-z_]\w*)\1")
+#: Words a statement may start with before its command.
+_SHELL_LEAD = frozenset({"then", "else", "do", "{", "(", "!", "@", "-", "@-", "-@"})
+
+
+def _shell_statements(line: str) -> list:
+    """The statements of one shell line, split at unquoted ``;``, ``&&``, ``||``, ``|`` and ``&``,
+    and cut at an unquoted ``#`` that starts a word. Each is a list of words with their quotes
+    removed; a redirection is its own word, starting with ``>`` or ``<``."""
+    statements, words, word, quote, i, started = [], [], [], None, 0, False
+    depth = 0
+
+    def end_word():
+        nonlocal started
+        if started:
+            words.append("".join(word))
+        word.clear()
+        started = False
+
+    def end_statement():
+        end_word()
+        if words:
+            statements.append(words[:])
+        words.clear()
+
+    while i < len(line):
+        ch = line[i]
+        if quote:
+            if ch == quote:
+                quote = None
+            elif ch == "\\" and quote == '"' and i + 1 < len(line):
+                i += 1
+                word.append(line[i])
+            else:
+                word.append(ch)
+            i += 1
+            continue
+        if ch in "'\"":
+            quote, started = ch, True
+        elif ch == "$" and line[i + 1:i + 2] == "(":
+            depth += 1
+            word.append("$(")
+            started = True
+            i += 1
+        elif ch == ")" and depth:
+            depth -= 1
+            word.append(ch)
+        elif depth:
+            word.append(ch)
+        elif ch == "#" and not started:
+            break
+        elif ch.isspace():
+            end_word()
+        elif ch in ";|&":
+            if ch == "&" and word and word[-1] in "<>":
+                word.append(ch)
+            else:
+                end_statement()
+                while i + 1 < len(line) and line[i + 1] in ";|&":
+                    i += 1
+        elif ch in "<>":
+            if not (word and set(word) <= set("<>&0123456789")):
+                end_word()
+            word.append(ch)
+            started = True
+        elif ch == "\\" and i + 1 < len(line):
+            i += 1
+            word.append(line[i])
+            started = True
+        else:
+            word.append(ch)
+            started = True
+        i += 1
+    end_statement()
+    return statements
+
+
+def _printed(words: list) -> str:
+    """The words a print statement shows, or ``""`` when it is not one."""
+    while words and words[0] in _SHELL_LEAD | {"if", "elif", "while", "until"}:
+        words = words[1:]
+    if words and words[0].startswith("@"):
+        words = [words[0].lstrip("@-")] + words[1:]
+    if not words or words[0] not in PRINT_COMMANDS:
+        return ""
+    shown, skip_next = [], False
+    for word in words[1:]:
+        if skip_next:
+            skip_next = False
+            continue
+        if word[:1] in "<>" or re.match(r"^[0-9&]>", word):
+            skip_next = word in (">", ">>", "<", "<<", "2>", "1>", "&>", "2>>", "&>>")
+            continue
+        if not shown and words[0] == "echo" and re.fullmatch(r"-[neE]+", word):
+            continue
+        shown.append(word)
+    return " ".join(shown).strip()
+
+
+def shell_words(source: str, makefile: bool = False) -> tuple:
+    """``(runs, [])`` for a shell script or the Makefile: the words each print statement shows
+    (``PRINT_COMMANDS``), the body of a here-document passed to ``cat`` for the terminal, and in
+    the Makefile the words ``make help`` prints after ``## ``. Comments, commands, a
+    here-document written to a file and a program fed to another interpreter are not read."""
+    runs, lines, heredoc = [], source.splitlines(), None
+    joined, pending = [], ""
+    for line in lines:
+        if heredoc is None and line.endswith("\\") and not line.endswith("\\\\"):
+            pending += line[:-1] + " "
+            continue
+        joined.append(pending + line)
+        pending = ""
+    if pending:
+        joined.append(pending)
+    for line in joined:
+        if heredoc is not None:
+            word, shown, shell = heredoc
+            if line.strip() == word:
+                heredoc = None
+            elif shown:
+                runs.append(line.strip())
+            elif shell:
+                runs.extend(r for r in (_printed(s) for s in _shell_statements(line)) if r)
+            continue
+        if makefile:
+            if _MAKE_HELP.match(line):
+                runs.append(line.rsplit("## ", 1)[-1].strip())
+                continue
+            if not line.startswith("\t"):
+                continue
+            line = line.lstrip("\t ")
+        opening = _HEREDOC.search(line)
+        if opening:
+            command = line[:opening.start()]
+            words = (_shell_statements(command) or [[]])[-1]
+            to_file = any(w[:1] == ">" and w not in (">&2", ">&1") for w in words)
+            shown = bool(words) and words[0].lstrip("@") == "cat" and not to_file
+            shell = bool(words) and words[0] in ("bash", "sh", "ssh")
+            heredoc = (opening.group(2), shown, shell)
+        if line.lstrip().startswith("#"):
+            continue
+        runs.extend(r for r in (_printed(s) for s in _shell_statements(line)) if r)
+    return [run for run in runs if run], []
+
+
 # -- GitHub's forms and workflow names ------------------------------------------
 
 #: The keys of an issue form, or of the chooser's ``config.yml``, whose values GitHub shows a
@@ -926,6 +1081,10 @@ def file_text(rel: str, source: str) -> tuple:
         return yaml_words(source, WORKFLOW_KEYS if "/workflows/" in rel else FORM_KEYS)
     if rel.endswith(".js"):
         return [run for _line, _kind, words in static_script_words(source)[0] for run in words], []
+    if rel.endswith(".sh"):
+        return shell_words(source)
+    if rel == "Makefile":
+        return shell_words(source, makefile=True)
     raise ValueError(f"no surface reads {rel}")
 
 

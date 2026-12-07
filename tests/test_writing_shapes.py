@@ -775,3 +775,81 @@ def test_every_not_read_entry_gives_a_reason_and_matches_a_tracked_file():
     for pattern, reason in shapes.NOT_READ:
         assert len(reason) > 20, pattern
         assert any(re.search(pattern, rel) for rel in tracked), f"NOT_READ matches no file: {pattern}"
+
+
+# -- The terminal --------------------------------------------------------------
+
+_COMMAND = '''"""Load the planted records — a docstring for the programmer."""
+from django.core.management.base import BaseCommand, CommandError
+import logging
+
+logger = logging.getLogger(__name__)
+
+
+class Command(BaseCommand):
+    help = "Load the planted records — one help line."
+
+    def add_arguments(self, parser):
+        parser.add_argument("--dry-run", action="store_true", help="Show the rows, simply without saving.")
+
+    def handle(self, *args, **options):
+        logger.info("A log line — for the container log.")
+        if not options["dry_run"]:
+            raise CommandError("No file — give the path.")
+        self.stdout.write(self.style.SUCCESS("Loaded 4 rows — done."))
+'''
+
+
+def test_a_commands_printed_words_are_read_and_its_docstring_and_log_lines_are_not():
+    """help, an argument's help, a CommandError and stdout.write are what an operator reads."""
+    runs, _ = shapes.file_text("app/management/commands/planted.py", _COMMAND)
+    assert not [run for run in runs if "docstring" in run or "container log" in run]
+    counts = shapes.count_file("app/management/commands/planted.py", _COMMAND)
+    assert (counts["em dash"], counts["filler"]) == (3, 1)
+
+
+_SHELL = """#!/usr/bin/env bash
+# A note for the programmer — really, not printed.
+set -eu
+say() { echo "release: $*"; }   # prints a line — a comment
+[ -f "$1" ] || { echo >&2 "No backup file — give a path."; exit 2; }
+printf '%s\\n' "Restored the database — check the site." >> "$LOG"
+say "Backed up, simply."
+if true; then fail dump "pg_dump failed — the disk is full"; fi
+cat >&2 <<MSG
+This host is the demonstration — really.
+MSG
+cat > "$path" <<EOF
+services: written to a file — not printed
+EOF
+python3 - <<'PY'
+print("a Python line — not read")
+PY
+"""
+
+
+def test_a_shell_scripts_printed_words_are_read_and_its_comments_are_not():
+    runs, _ = shapes.file_text("scripts/planted.sh", _SHELL)
+    assert not [run for run in runs if "programmer" in run or "comment" in run
+                or "written to a file" in run or "Python line" in run]
+    counts = shapes.count_file("scripts/planted.sh", _SHELL)
+    assert (counts["em dash"], counts["filler"]) == (4, 2)
+
+
+_MAKEFILE = """# The targets — a comment for whoever edits this file.
+help: ## Show this help message
+\t@grep -E '^[a-zA-Z_-]+:.*##' $(MAKEFILE_LIST)
+
+deploy: guard ## Resets the code — and replaces the database
+\t@echo "  Restored over your live database — stop."; \\
+\t\techo "  If this simply IS the demonstration host, create the marker"; \\
+\t\texit 1
+"""
+
+
+def test_the_makefiles_help_lines_and_echo_lines_are_read_and_its_comments_are_not():
+    runs, _ = shapes.file_text("Makefile", _MAKEFILE)
+    assert "Show this help message" in runs
+    assert not [run for run in runs if "whoever edits" in run or "grep" in run]
+    counts = shapes.count_file("Makefile", _MAKEFILE)
+    assert (counts["em dash"], counts["filler"]) == (2, 1)
