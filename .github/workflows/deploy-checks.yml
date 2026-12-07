@@ -177,7 +177,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           wc -l < "$RUNNER_TEMP/release-deselect.txt"
 
-      - name: The engine and the suite script
+      - name: Fetch regress.py and write the suite script
         run: |
           git show "$GITHUB_SHA:scripts/regress.py" > "$RUNNER_TEMP/regress.py"
           printf '%s\n' SECRET_KEY=ci-tests-not-a-secret DJANGO_SETTINGS_MODULE=config.settings.local \
@@ -260,7 +260,7 @@ jobs:
           ref: ${{ needs.plan.outputs.head }}
           fetch-depth: 0
 
-      - name: The engine and the suite script
+      - name: Fetch regress.py and write the suite script
         run: |
           git show "$GITHUB_SHA:scripts/regress.py" > "$RUNNER_TEMP/regress.py"
           printf '%s\n' SECRET_KEY=ci-tests-not-a-secret DJANGO_SETTINGS_MODULE=config.settings.local \

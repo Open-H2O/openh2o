@@ -27,6 +27,9 @@ Per-parcel annual model (fixed per-field cost + area cost):
 
 A 50,000-parcel district at ~70-acre fields => ~0.63 EECU-hours/yr => ~$0.25/yr.
 
+The batch export writes to Google Drive, so the project needs the Drive API:
+`gcloud services enable drive.googleapis.com` (after the Earth Engine guide's step 1).
+
 Usage: gee_eecu_bench.py <label> <n_replicas> <filterbounds:0|1> [year]
   GEOM_MODE=real|tiny|big controls field size (isolates the area component).
 """

@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
-# Earth Engine tier setup
+# Setting up Google Earth Engine
 
 OpenH2O reads crop ET in one of three ways. `OPENET_MODE` in `.env` names the one in
 use.
@@ -13,7 +13,7 @@ use.
 2. **One request for each use area** (`OPENET_MODE=api`). OpenH2O asks OpenET for each
    use area's crop ET with the same key. On this setting `sync_precip_parcels` reads the
    rain from Earth Engine.
-3. **Earth Engine tier** (`OPENET_MODE=gee`, this guide). OpenH2O reads OpenET's monthly
+3. **Earth Engine** (`OPENET_MODE=gee`, this guide). OpenH2O reads OpenET's monthly
    Ensemble data for every use area from Earth Engine in one job, and
    `sync_precip_parcels` reads the rain there too. Reading from Earth Engine does not
    count against the OpenET allowance.
@@ -29,7 +29,7 @@ millimeters from the dataset's `et_ensemble_mad` band.
 
 As of December 2026, Google gives Earth Engine away for research, teaching, journalism and some nonprofit work. A government agency can use it free only if it is in one of the United Nations' Least Developed Countries, is part of a recognized Indigenous government, or is using it for scholarly research. Google requires a paid license for any other government use, including testing and prototyping, and for any business, such as a farm. A water agency or district running OpenH2O therefore needs the paid version. A nonprofit ditch company or mutual water company should ask Google whether it qualifies before relying on the free version.
 
-The paid version has two charges: a monthly plan fee and a charge for computing time. Google measures computing time in EECU-hours and, as of December 2026, charges $0.40 an hour. (EECU stands for Earth Engine Compute Unit.) `scripts/benchmarks/gee_eecu_bench.py` measured the computing time on 76 real crop parcels and on copies of them, up to 7,600. Extended from those runs, a year of monthly ET for 50,000 parcels of about 70 acres uses about 0.65 EECU-hours, which costs about 26 cents. These figures cover the ET reading only: the monthly job also reads the spread between OpenET's models, and `sync_precip_parcels` reads the rain, and neither was measured. Allow a few dollars a year for recalculating past months when new data arrives.
+The paid version has two charges: a monthly plan fee and a charge for computing time. Google measures computing time in EECU-hours and, as of December 2026, charges $0.40 an hour. (EECU stands for Earth Engine Compute Unit.) `scripts/benchmarks/gee_eecu_bench.py` measured the computing time on 76 real crop parcels and on copies of them, up to 7,600. Extended from those runs, a year of monthly ET for 50,000 parcels of about 70 acres uses about 0.65 EECU-hours, which costs about 26 cents. These figures cover the ET reading only: the monthly job also reads the spread between OpenET's models, and `sync_precip_parcels` reads the rain, and neither was measured.
 
 The plan fee is most of the bill. As of December 2026, Google's Limited plan has no plan fee: you pay only for computing time. Google offers it to self-serve customers whose work is occasional and not business-critical, and says it is not meant for enterprise customers. The other plans start at $500 a month. A small organization that matches the Limited plan's description can choose it. A public agency should ask Google which plan applies before it registers.
 
@@ -44,9 +44,8 @@ To estimate your own computing time, use the measured rate. Each parcel uses
 | 5,000      | 0.065           | about $0.03       |
 | 50,000     | 0.65            | about $0.26       |
 
-If Google changes its price, multiply the EECU-hours by the new price. Only
-`scripts/benchmarks/gee_eecu_bench.py` needs the Drive API. To run that script,
-also run `gcloud services enable drive.googleapis.com` after step 1.
+If Google changes its price, multiply the EECU-hours by the new price. Setting up
+Earth Engine for OpenH2O does not need the Drive API.
 
 ---
 
@@ -134,7 +133,7 @@ The last command saves the key as `gee-key.json` in the folder where you ran it.
 Google can take a few minutes to apply new roles. If the test in step 4 fails with
 a permission error, wait and run it again.
 
-### 4. Put the key on the server and switch OpenH2O to the Earth Engine tier
+### 4. Put the key on the server and switch OpenH2O to the Earth Engine setting
 
 Copy `gee-key.json` to the server, into the `secrets/` folder of the OpenH2O
 installation (create the folder if it is not there). Inside the web container,
@@ -155,7 +154,7 @@ GEE_SERVICE_ACCOUNT_KEY_FILE=/run/secrets/gee-key.json
 Restart the web container to load the new values:
 
 ```bash
-docker compose up -d --build web
+docker compose up -d
 ```
 
 Then run the test command below. It needs use areas already loaded in OpenH2O. It
@@ -166,13 +165,13 @@ docker compose exec web python manage.py prove_gee_auth --limit 5
 ```
 
 If the command prints a table of ET and no sign-in error, the key and the project work.
-The command does not read `OPENET_MODE`. Once the tier is on, `sync_openet_parcels`
+The command does not read `OPENET_MODE`. Once `OPENET_MODE` is `gee`, `sync_openet_parcels`
 prints `OPENET_MODE=gee -> GEEOpenETAdapter` at the start of its first line. To go back
 to the default field list, set `OPENET_MODE=fields` and restart the web container.
 
 ### 5. Get ET for every use area
 
-On the Earth Engine tier, `--start-date` and `--end-date` are optional for
+On the `gee` setting, `--start-date` and `--end-date` are optional for
 `sync_openet_parcels`. Without them, the command asks for every month from the first day
 of the earliest water year not finalized to the end of last month. To ask for one
 period, give its first and last day:
@@ -187,8 +186,8 @@ Then ask Earth Engine for the rain over the same period:
 docker compose exec web python manage.py sync_precip_parcels --start-date 2024-10-01 --end-date 2025-09-30
 ```
 
-The monthly scheduled job runs `sync_openet_parcels` on this tier and asks for the same
-months as a run without dates. On this tier the job signs in to Google Earth Engine with
+The monthly scheduled job runs `sync_openet_parcels` on this setting and asks for the same
+months as a run without dates. On this setting the job signs in to Google Earth Engine with
 its own key file. The job does not run `sync_precip_parcels`, so run
 `sync_precip_parcels` by hand for each new period, with `--start-date` and `--end-date`.
 

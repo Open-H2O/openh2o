@@ -68,7 +68,7 @@ jobs:
           -e DJANGO_SETTINGS_MODULE -e SECRET_KEY
           web python manage.py migrate --noinput
 
-      - name: Seed REFERENCE data only (never demo data)
+      - name: Seed the reference lists only
         run: >-
           docker compose run --rm
           -e DJANGO_SETTINGS_MODULE -e SECRET_KEY
@@ -165,7 +165,7 @@ jobs:
           -e DJANGO_SETTINGS_MODULE -e SECRET_KEY
           web python manage.py loaddata data/merced/flowlines.json
 
-      - name: Seed the FULL demo, offline
+      - name: Seed the full demonstration, offline
         run: >-
           docker compose run --rm
           -e DJANGO_SETTINGS_MODULE -e SECRET_KEY

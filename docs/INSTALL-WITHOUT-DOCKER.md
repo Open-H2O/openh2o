@@ -526,7 +526,7 @@ office-network choice opens the site to everyone on that network.
 | The office network | `0.0.0.0:80` | this computer's address on the network, such as `192.168.1.40` |
 | People outside the office | This guide does not cover it. | |
 
-⚠ On a rented server, keep `--bind 127.0.0.1:80`. A rented server is on the public
+Warning: on a rented server, keep `--bind 127.0.0.1:80`. A rented server is on the public
 internet, so `0.0.0.0:80` puts the site there over plain HTTP, and passwords then
 travel unencrypted. To use the site from your own computer, open an SSH tunnel to
 the server with `ssh -L 8080:localhost:80` followed by your sign-in for the server,

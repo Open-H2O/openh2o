@@ -6,8 +6,6 @@
 
 OpenH2O stores a water manager's records: wells and meters, surface-water diversions, water rights, recharge, drinking-water quality and production, and the use ledger. Every month it calculates the water balance of each [use area](#a-note-on-terms) from meter readings, diversion records, the month's rainfall and OpenET's crop evapotranspiration.
 
-Meter readings belong to a meter and count under the well that meter is linked to. Each well's water is divided among the use areas it serves by the share entered for each, or evenly where none is entered. Diversion records belong to a point of diversion and count only with the surface water module on. Each point divides its water among the use areas it serves by its own method: by the shares entered, by acreage where none is entered, or by crop ET, which caps each use area and lists the rest as not divided.
-
 OpenH2O is open source under the GNU Affero General Public License, version 3 or later. It runs on an office computer, on an organization's own servers or on a rented server. Three guides cover installation:
 
 - [docs/AI-OPERATOR-GUIDE.md](docs/AI-OPERATOR-GUIDE.md) is for an AI agent or the person directing one. It says what to ask the organization and in what order to work.
@@ -22,7 +20,7 @@ Some parts cover California only. Among them are the following:
 
 - the basin and parcel downloads in setup
 - the CIMIS and CDEC station sources
-- two groundwater-level sources from the California Department of Water Resources (DWR), one for all wells and one for SGMA monitoring wells; both read DWR's periodic groundwater-level measurements on the state Natural Resources Agency's open data portal
+- two groundwater-level sources from the California Department of Water Resources (DWR), one for all wells and one for SGMA monitoring wells
 - DWR's groundwater-level export on the water-level import
 - California's eWRIMS water-rights import
 - California's Water Use Reported export on the diversion import
@@ -37,7 +35,7 @@ The basin and parcel downloads cover California only, so a site elsewhere loads 
 
 ### A note on terms
 
-- **Use area**: OpenH2O's record of one parcel's land or one named field. It holds the parcel number, owner, area in acres and outline on the map. Outlines that share a parcel number in an imported file become one use area, so one use area can cover several pieces of land. The Import use areas screen makes each name the use area's number if a Google Earth file's outlines carry only names.
+- **Use area**: OpenH2O's record of one parcel's land or one named field. It holds the parcel number, owner, area in acres and outline on the map. Outlines that share a parcel number in an imported file become one use area, so one use area can cover several pieces of land.
 
 ## What it does
 
@@ -46,6 +44,8 @@ OpenH2O is built from modules: use areas, the water accounting, wells, surface w
 ### The calculation and when it runs
 
 The calculation works through each use area's month as a chain of steps. It starts from crop water use, subtracts effective rain, subtracts surface water delivered times the use area's irrigation efficiency, and then applies a floor, which is zero unless an administrator sets another.
+
+Meter readings belong to a meter and count under the well that meter is linked to. Each well's water is divided among the use areas it serves by the share entered for each, or evenly where none is entered. Diversion records belong to a point of diversion and count only with the surface water module on. Each point divides its water among the use areas it serves by its own method: by the shares entered, by acreage where none is entered, or by crop ET, which caps each use area and lists the rest as not divided.
 
 The Methodology Settings page turns steps on and off, sets their order and edits the settings of the effective rain and floor steps.
 
@@ -104,7 +104,7 @@ These screenshots show the demonstration that runs at [openh2o.com](https://open
 
 ![Aerial imagery with a basin boundary, rivers, streams, canals and ditches, and record points, beside the map toolbar and the Layers panel showing its Areas, Waterways, Crop ET and Records groups.](docs/screenshots/map.jpg)
 
-**The Water systems page** is under Drinking water. It shows each public water system on the site with its PWSID, status, system type, state classification, owner type, primary source, regulating agency, population served and service connections. The identity and population sections are labeled "Source: EPA Envirofacts (SDWIS)". A regulating agency filled in from a lab file is labeled as coming from that file.
+**The Water systems page** is under Drinking water. It shows the site's public water system with its PWSID, status, system type, state classification, owner type, primary source, regulating agency, population served and service connections. The identity and population sections are labeled "Source: EPA Envirofacts (SDWIS)". A regulating agency filled in from a lab file is labeled as coming from that file.
 
 ![One public water system: its PWSID, status, system type, state classification, owner type and primary source; its regulating agency, labeled as from an imported lab file; its population served and service connections; and sections labeled "Source: EPA Envirofacts (SDWIS)".](docs/screenshots/drinking-water.png)
 
@@ -170,7 +170,7 @@ Later, the organization can ask the agent to look at the site again. The guide g
 |---|---|
 | OpenH2O | Free software under the GNU AGPL, version 3 or later |
 | Computer | An office computer, a rented server or your organization's own data center. The software is designed for 2 to 4 GB of memory. |
-| CDEC, USGS and the two DWR groundwater-level sources | No key. The DWR sources read DWR's periodic groundwater-level measurements on the state Natural Resources Agency's open data portal, one for all wells and one for SGMA monitoring wells. |
+| CDEC, USGS and the two DWR groundwater-level sources | No key. |
 | USGS key (optional) | Free. Set as `USGS_API_KEY`, it raises the USGS request limit. |
 | CIMIS and NOAA's Climate Data Online | A key each, set in `.env` |
 | OpenET | A key for the default setting, free from etdata.org |
@@ -189,7 +189,7 @@ The monthly OpenET run on the default setting asks for every OpenET field that o
 
 Google Earth Engine is optional. It reads OpenET's crop ET and gridMET rainfall with a Google service-account key file, and its reads do not count against the OpenET allowance. Earth Engine's paid version is required for any business, such as a farm, and for government use outside a few exceptions, so a water agency or district running OpenH2O needs it.
 
-The Limited plan would cost an estimated 26 cents for a year of monthly ET for 50,000 parcels of about 70 acres under Google's terms as of December 2026. That figure covers reading the ET only, and recalculating past months adds a few dollars a year. Google offers the Limited plan to self-serve customers whose work is occasional and not business-critical, so a public agency should ask Google which plan applies. See [docs/earth-engine-tier-setup.md](docs/earth-engine-tier-setup.md).
+The Limited plan would cost an estimated 26 cents for a year of monthly ET for 50,000 parcels of about 70 acres under Google's terms as of December 2026. That figure covers reading the ET only. Google offers the Limited plan to self-serve customers whose work is occasional and not business-critical, so a public agency should ask Google which plan applies. See [docs/earth-engine-tier-setup.md](docs/earth-engine-tier-setup.md).
 
 ### Months with no rain on record
 
@@ -199,7 +199,7 @@ Such a month has effective precipitation of 0 without Earth Engine, and its ETAW
 
 ## Data standards and interoperability
 
-OpenH2O keeps one list of the eighteen kinds of measurement it handles, such as stream discharge and depth to groundwater, each with a UCUM unit. Drinking-water lab results use their own list of substances. Parameter codes from seven outside sources and from hand-entered readings map onto that list. For example, USGS `00060`, CDEC `20` and CNRFC `streamflow` all map to stream discharge. A stored reading keeps its source's own code. The mapping is published as [docs/crosswalk.csv](docs/crosswalk.csv), and [docs/DATA-STANDARDS.md](docs/DATA-STANDARDS.md) has the details. OpenET's ET and GRIDMET's precipitation are stored as inputs to the monthly water balance and are not mapped to the list.
+OpenH2O keeps one list of the eighteen kinds of measurement it handles, such as stream discharge and depth to groundwater, each with a UCUM unit. Drinking-water lab results use their own list of substances. Parameter codes from seven outside sources and from hand-entered readings map onto that list. For example, USGS `00060`, CDEC `20` and CNRFC `streamflow` all map to stream discharge. A stored reading keeps its source's own code. The mapping is published as [docs/crosswalk.csv](docs/crosswalk.csv), and [docs/DATA-STANDARDS.md](docs/DATA-STANDARDS.md) has the details. OpenET's ET and gridMET's precipitation are stored as inputs to the monthly water balance and are not mapped to the list.
 
 Meter readings and sensor measurements carry a quality flag: provisional, approved or estimated. Hand-entered water levels and synced station readings carry none. A groundwater well's vertical datum, when entered, is NAVD88 or NGVD29. A meter reading, sensor measurement or water measurement can be stored with no kind.
 

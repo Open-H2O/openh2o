@@ -3,7 +3,7 @@ contact_links:
   - name: Security vulnerability (do not open a public issue)
     url: https://github.com/Open-H2O/openh2o/security/advisories/new
     about: Report security issues privately through GitHub's advisory form. See SECURITY.md.
-  - name: A number in my deployment looks wrong
+  - name: A number on my site looks wrong
     url: https://github.com/Open-H2O/openh2o/blob/main/CONTRIBUTING.md#reporting-bugs-and-ideas
     about: A wrong number on a running site is that site's data, for whoever runs the site to check. Use the site's "Send feedback" link, if it is turned on, or tell whoever runs the site.
   - name: Question or "how do I…"

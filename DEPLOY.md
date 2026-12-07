@@ -39,6 +39,9 @@ OpenH2O runs as three *containers*: the website, the database and Caddy.
 | cron | any recent version (`sudo apt-get install -y cron`). Cron is the standard Linux scheduler, and section 11 installs OpenH2O's jobs in it |
 | Domain name | Needed only when people outside the office network must reach the site. Phase 2 of the [AI operator guide](docs/AI-OPERATOR-GUIDE.md) explains the choice. |
 
+<!-- defines: terminal -->A *terminal* is the window where you type a command for the computer
+to run. Type each command in this guide into a terminal.
+
 Check that Docker is installed:
 
 ```bash
@@ -55,9 +58,6 @@ If Docker is not installed, install it and add your account to the `docker` grou
 curl -fsSL https://get.docker.com | sh
 sudo usermod -aG docker $USER
 ```
-
-<!-- defines: terminal -->A *terminal* is the window where you type a command for the computer
-to run. Type each command in this guide into a terminal.
 
 The second command takes effect at your next sign-in. Linux reads your groups only
 when you sign in, so a `docker` command in the same terminal still fails with
@@ -185,7 +185,7 @@ Caddy is a *reverse proxy*: a program that receives the traffic arriving
 from outside and passes it to the website behind it. Its settings are in the file
 named `Caddyfile`. Some organizations already run a proxy of their own in front of
 their servers. In that case the organization's proxy passes traffic to Caddy, and
-Caddy passes it to OpenH2O. OpenH2O supports this setup.
+Caddy passes it to OpenH2O.
 
 *HTTPS* is the encrypted connection a browser marks with a
 padlock. It depends on a *certificate*, a file that proves the address belongs to this
@@ -732,7 +732,7 @@ and parcel downloads cover California only.
 An *API key* is a long password that lets OpenH2O fetch data from another
 organization's service without a person signing in. Keep each key secret.
 
-CDEC (the California Data Exchange Center), USGS and the Department of Water
+CDEC (the California Data Exchange Center), USGS and the California Department of Water
 Resources' Water Data Library and SGMA Portal do not need a key. Three sources need a key.
 Set each key in `.env`, then run `docker compose up -d`:
 
@@ -910,8 +910,8 @@ OpenH2O lines (`OPENH2O_DIR`, `OPENH2O_LOG_DIR` and every job), and run
 <!-- defines: google_earth_engine -->Google Earth Engine is Google's service for
 analyzing satellite imagery.
 
-The OpenET job runs each month on all three settings in section 12: `fields`, `api` and
-`gee`. The job does not pass dates, so it asks for every month from the first day of the
+The OpenET job runs each month on every value of `OPENET_MODE` in section 12: `fields`,
+`api` and `gee`. The job does not pass dates, so it asks for every month from the first day of the
 earliest water year not finalized to the end of last month. On `fields` and `api`, the
 job skips with one line in its log and does not send a request until `OPENET_API_KEY` is
 set. The OpenET job writes its errors to `openet.log` and does not send an alert.
@@ -1296,7 +1296,7 @@ Two terms in the tables need explaining:
 | `OPENH2O_SITE_ADDRESS` | No | `:80` | The address Caddy answers at. With a bare domain such as `water.example.org`, Caddy obtains a certificate (section 4, Branch B). Caddy reads the setting when its container starts, so run `docker compose up -d` after a change |
 | `OPENH2O_FORWARDED_PROTO` | No | `https` | Caddy passes each request to OpenH2O as HTTPS unless this setting is `http`. Set it to `http` for Branch A in section 4. Leave it unset for Branches B and C. Caddy reads the setting when its container starts. Run `docker compose up -d` after changing it |
 | `OPENH2O_MODULES` | No | every module except `reporting` | The modules of OpenH2O the site runs, separated by commas, or `all`. The list must include `core`, `geography`, `measurements` and `standards`. A list that leaves out a module another module needs stops the site at start with an error that names the missing module. The demonstration needs every module in the default |
-| `SOURCE_CODE_URL` | No | `https://github.com/Open-H2O/openh2o` | The address the Source code link at the foot of every page points at. An organization that runs a changed copy of OpenH2O for its users sets this to where it publishes its changes (the AGPL, section 13). The site ignores a value that does not start with `http://` or `https://`, logs a warning at start and keeps the default link |
+| `SOURCE_CODE_URL` | No | `https://github.com/Open-H2O/openh2o` | The address the Source code link at the foot of every page points at. An organization that runs a changed copy of OpenH2O for its users sets this to where it publishes its changes (section 13 of the AGPL). The site ignores a value that does not start with `http://` or `https://`, logs a warning at start and keeps the default link |
 | `TIME_ZONE` | No | `America/Los_Angeles` | The site's time zone |
 | `LOG_DIR` | No | `/app/logs` | The folder for the error log, `openh2o.log`. The log rotates at 10 MB and keeps five older files beside the live one. Inside Docker it is on the `logs_data` volume |
 | `SENTRY_DSN` | No | empty | The address of a Sentry or GlitchTip server that receives a report when a page fails with a server error. Blank sends nothing. A report holds the error's type and the lines of code it passed through, not its message or anything a person typed. `python manage.py error_report_test_event` sends a test report |
@@ -1433,8 +1433,7 @@ address.** On its own, this is no sign of an attack. Every computer on a network
 a numeric *IP address*, and some ranges of them, such as `192.168.…`, work only
 inside one building or one provider's private network. A request addressed by number
 is refused because the number is not in `ALLOWED_HOSTS`, and Django writes a line
-about a disallowed host each time. That is the check doing its job, and nothing
-needs fixing. If a tool you run yourself, such as a monitor, addresses the site by
+about a disallowed host each time. Nothing needs fixing. If a tool you run yourself, such as a monitor, addresses the site by
 number and should be let in, add its number to `ALLOWED_HOSTS` in `.env` and run
 `docker compose up -d`. Do not add a number only to quiet the log.
 

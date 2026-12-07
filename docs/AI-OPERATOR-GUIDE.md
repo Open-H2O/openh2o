@@ -16,8 +16,7 @@ the person you are working for before you go on.
 ## What you need before you start
 
 OpenH2O runs the same way on an office computer, on a rented server and in an
-organization's own data center. OpenH2O supports all three,
-and this guide covers each of them. The security settings depend only on who needs
+organization's own data center. This guide covers all three. The security settings depend only on who needs
 to reach the site, and Phase 2 sets them from the answer.
 
 Ask the person for three things.
@@ -167,7 +166,7 @@ Start the containers and load the reference lists:
 
 ```bash
 docker compose up -d --build
-docker compose exec web python manage.py seed_data   # reference lists; safe to run again
+docker compose exec web python manage.py seed_data   # reference lists; a rerun resets them (DEPLOY.md section 8)
 ```
 
 <!-- defines: docker_compose -->
@@ -181,7 +180,7 @@ program that receives requests from outside and passes them to the website behin
 it. Caddy can also obtain the site's certificate by itself (Phase 2). Some
 organizations already run a proxy of their own in front of their servers. In that
 case the organization's proxy sits in front of this computer, Caddy sits behind it
-in front of OpenH2O, and OpenH2O works normally.
+in front of OpenH2O.
 
 <!-- defines: migrations -->
 Each time the website container starts, it runs the *migrations*, which create or
@@ -260,9 +259,7 @@ warns about them. If it does, switch the site to the production settings.
    After you change `.env`, run `docker compose up -d` so the website container reads
    the new values. In every setup, keep `DEBUG` off, keep `ALLOWED_HOSTS` set to the
    site's own address, keep the strong database password and leave sign-up closed.
-   People then get their accounts from an administrator (Phase 5). Who can reach the
-   site decides the HTTPS settings. The size and kind of computer leave them
-   unchanged.
+   People then get their accounts from an administrator (Phase 5).
 
 4. **Limit who can reach the site on the network.** <!-- defines: port --> A *port*
    is a numbered entry point on a computer for one kind of network traffic. Port 80
@@ -465,7 +462,7 @@ place the table gives:
 | Which facility each name in the organization's files means | The facility's local name, on its add or edit page under Drinking water > Facilities. |
 | Whether any laboratory results exist only on paper | Type the results into a CSV file with the lab import's columns. Import the file with `import_lab_results` or at `/drinking/import/`. |
 | Which meter feeds which water source | A production file gives figures for the whole system by type of water. The file does not name a meter. Before the import, add the meters for one type of water together into one figure a month. |
-| Whether the organization wants OpenH2O to hold its sampling schedule | The Schedule page under Drinking water. Import the state's Last and Next Sample Report with **Import the state's schedule** or `import_schedule`. Add any other row with **+ Add to schedule**. |
+| Whether the organization wants OpenH2O to hold its sampling schedule | The Schedule page under Drinking water. Import the Last and Next Sample Report from California's Division of Drinking Water with **Import the state's schedule** or `import_schedule`. Add any other row with **+ Add to schedule**. |
 
 **Linking use areas to points of diversion**
 
@@ -613,8 +610,8 @@ docker compose exec web python manage.py sync_openet_parcels --dry-run
 docker compose exec web python manage.py sync_openet_parcels
 ```
 
-For `sync_openet_parcels`, `--start-date` and `--end-date` are optional on all three
-settings in section 12 of DEPLOY.md. `sync_precip_parcels` still requires both dates. A
+For `sync_openet_parcels`, `--start-date` and `--end-date` are optional on every value
+of `OPENET_MODE` in section 12 of DEPLOY.md. `sync_precip_parcels` still requires both dates. A
 run of `sync_openet_parcels` without the dates asks for the months the monthly job asks
 for: every month from the first day of the earliest water year not finalized to the end
 of last month. With `--dry-run`, the command prints what it would ask OpenET for and
@@ -981,7 +978,7 @@ them, so an error that names one of them means the build went wrong.
 - **Do not** weaken the production checks to get the site to start. Correct the
   setting that the message names.
 - **Keep** the link that offers users the source code. If the organization changes
-  OpenH2O's code and runs it for its users, the AGPL (section 13), the license
+  OpenH2O's code and runs it for its users, section 13 of the AGPL, the license
   OpenH2O is published under, requires the site to offer those users the changed
   source code. The Source code link at the foot of every page points at
   github.com/Open-H2O/openh2o. Set `SOURCE_CODE_URL` in `.env` to wherever the
