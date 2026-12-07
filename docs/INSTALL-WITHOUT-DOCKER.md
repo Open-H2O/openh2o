@@ -11,10 +11,15 @@ part needs. [DEPLOY.md](../DEPLOY.md) and the
 installs the same parts as ordinary programs on the computer. It ends with a running
 site that starts again by itself after the computer restarts.
 
-A site installed this way is a complete OpenH2O installation. As with the Docker
-installation, the settings depend on who needs to reach the site. This guide covers
-a site that only this computer can reach and a site that everyone on the office
-network can reach.
+A site installed this way includes the database, the map libraries, the Python
+packages, the styling and a web server kept running in the background. It also runs
+the same timed jobs as the Docker site, at the same times, except the nightly backup.
+You set the backup up by hand in section 11, and until you do, the Site health Backup
+card reports it cannot find the backups folder. This path also leaves out the
+encrypted connection that people outside the office need, and this guide does not give
+steps for it, though the Docker installation does. As with the Docker installation,
+the settings depend on who needs to reach the site. This guide covers a site that only
+this computer can reach and a site that everyone on the office network can reach.
 
 Nobody has yet followed this guide from start to finish on a fresh computer with the
 production settings and `LOG_DIR` in place.
@@ -42,7 +47,7 @@ Install it as section 1 of DEPLOY.md describes, or follow this guide.
 
 ### The organization prefers not to install Docker
 
-Choose this path when the organization does not want Docker installed.
+Follow this guide as written, step by step.
 
 ### What is different on this path
 

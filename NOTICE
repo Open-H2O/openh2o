@@ -44,8 +44,8 @@ repository.
 
 Third-party components
 
-OpenH2O depends on open-source libraries that carry their own licenses,
-including two under the GNU Lesser General Public License: psycopg (LGPL-3.0)
-and GEOS (LGPL-2.1). These are acknowledged, with pointers to their license
-texts, in THIRD-PARTY-NOTICES.md in this repository, which the running
-application also links from its About page.
+The Docker image includes three libraries licensed under the LGPL: psycopg,
+the PostgreSQL adapter (LGPL-3.0-only); GEOS, the geometry engine
+(LGPL-2.1-or-later); and the runtime of GNU gettext (LGPL-2.1-or-later).
+THIRD-PARTY-NOTICES.md in the repository acknowledges them and points to their
+license texts. OpenH2O's About page links to it.

@@ -16,7 +16,7 @@ body:
     id: problem
     attributes:
       label: What problem would this solve?
-      description: The need or pain point behind the request, not just the proposed solution.
+      description: Describe the problem itself; the next box, which is optional, is for how you would solve it.
     validations:
       required: true
   - type: textarea
@@ -29,14 +29,21 @@ body:
   - type: dropdown
     id: area
     attributes:
-      label: Which part of the platform?
+      label: Which part of OpenH2O is this about?
       options:
-        - Accounting / ledger
-        - Reporting (GEARS / CalWATRS)
-        - Data sync / adapters
-        - Maps / monitoring
-        - Standards / interoperability
-        - Deployment / ops
+        - Use areas
+        - Water accounting
+        - Wells
+        - Surface water
+        - Recharge
+        - Drinking water
+        - Data from public sources
+        - Reporting (off by default)
+        - Site Health
+        - Map and zones
+        - Data standards
+        - Setup Wizard
+        - Installing and running a site
         - Other
     validations:
       required: false

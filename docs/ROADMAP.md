@@ -12,48 +12,40 @@ and switched off by default. OpenH2O does not submit reports to the state.
 
 ## Finished
 
-These parts of OpenH2O are built and tested. Each one ends with a link to its code.
+These parts are built and tested, and each item ends with links to its code.
 
-- **The monthly calculation.** For each field and month, OpenH2O starts from OpenET's
-  satellite estimate of crop water use, or 0 in a month the field is marked fallow,
-  and subtracts the rain and the canal water the crop could use. On a field with a
-  well and no meter volume for the month, what is left is the groundwater consumed
-  that month. Where a well's meter volume for the month is on the ledger, OpenH2O uses
-  that volume. The code is in [`accounting/steps.py`](../accounting/steps.py),
-  [`accounting/calculation.py`](../accounting/calculation.py) and
+- **Monthly water balance.** OpenH2O takes the crop ET (0 in a fallow month) for each use
+  area and month, subtracts effective rain and the surface water delivered times the
+  irrigation efficiency, and stops at a floor, 0 unless changed. What is left is
+  OpenH2O's estimate of the ETAW (evapotranspiration of applied water) met by groundwater
+  on a use area with a well and no meter reading. The meter reading counts where there is
+  one. Code:
+  [`accounting/steps.py`](../accounting/steps.py),
+  [`accounting/calculation.py`](../accounting/calculation.py),
   [`accounting/services.py`](../accounting/services.py).
-- **Carry-over between water years.** At the end of a water year, OpenH2O carries each
-  zone's unused groundwater allocation, and each water account's own remainder, into
-  the next water year as a credit. An administrator can set unused allocation to
-  expire on the Delivery Settings page or on a zone's own page, and a zone's own
-  choice overrides Delivery Settings. OpenH2O always carries an overdrawn allocation
-  into the next water year as a debt, whichever choice is set. The code is in
-  [`accounting/models.py`](../accounting/models.py),
-  [`accounting/carryover_math.py`](../accounting/carryover_math.py) and
+- **Carry-over.** Unused allocation carries into the next water year as a credit. The
+  credit can be set to expire on Delivery Settings or on a zone's page. An overdraft
+  always carries as a debt. Code: [`accounting/models.py`](../accounting/models.py),
+  [`accounting/carryover_math.py`](../accounting/carryover_math.py),
   [`accounting/management/commands/rollover_allocations.py`](../accounting/management/commands/rollover_allocations.py).
-- **Dividing a canal delivery among fields.** OpenH2O keeps each headgate's delivery
-  as one monthly total. It subtracts any canal losses and the deliveries recorded for
-  individual fields, then divides the rest among the other fields by the shares set on
-  the point of diversion, or by acreage where no shares are set. A field marked fallow
-  that month does not get a share. For a headgate set to divide by crop ET, OpenH2O
-  divides in proportion to each field's ETAW (Evapotranspiration of Applied Water:
-  crop ET minus effective precipitation for the month), caps each field at its ETAW
-  divided by its irrigation efficiency and records any water left over against the
-  headgate. In a month when no field has ETAW, it uses the shares. A point of
-  diversion that does not serve a field shows the water left after canal losses as
-  delivered to the recharge site it feeds, or to no field, and OpenH2O does not credit
-  it to any account. The code is in
-  [`accounting/allocation_math.py`](../accounting/allocation_math.py) and
+- **Dividing an unmetered district's deliveries.** Each point of diversion has one monthly
+  delivery total. Canal losses come off first, then the use areas' own recorded
+  deliveries. The rest is divided among the other use areas by the shares entered, by
+  acreage where none are entered, or by crop ET, with each use area capped at its ETAW
+  divided by its irrigation efficiency. A fallow use area is left out of that month's
+  division, and division by crop ET uses the shares in a month with no ETAW. Water left
+  over after the caps is recorded against the point of diversion, in its own column on
+  its page. What is left after canal losses at a point of diversion that does not serve
+  any use area is recorded on its page and shown as delivered to the recharge site it
+  feeds or as undelivered; that water is not credited to any account or written to the
+  ledger. Code: [`accounting/allocation_math.py`](../accounting/allocation_math.py),
   [`surface/services.py`](../surface/services.py).
-- **A web address for each record.** Each boundary, zone, use area, well,
-  point of diversion, recharge site, monitoring station, water system, facility,
-  sampling point and water right has a web address on its OpenH2O site ending in
-  `/id/<kind>/<number>/`, such as `/id/well/12/`. A browser that opens the address shows the record's
-  page. Another program that requests the same address receives the record's
-  details as JSON-LD, a machine-readable format. Geoconnex, the Internet of Water's
-  national index of water features, can list these addresses once an organization
-  registers them, and [DATA-STANDARDS.md](DATA-STANDARDS.md) gives the steps. The
-  code is in [`core/identifiers.py`](../core/identifiers.py).
+- **Record addresses.** Eleven kinds of record each have an address ending
+  `/id/<kind>/<number>/`, such as `/id/well/12/`. A browser gets the record's page after
+  sign-in, or the map for a boundary, and a program gets JSON-LD. A site on the public
+  internet can register with Geoconnex, the Internet of Water's index, which then lists
+  the addresses of its records that have a location. DATA-STANDARDS.md gives the steps.
+  Code: [`core/identifiers.py`](../core/identifiers.py).
 
 ## Planned: monthly volumes from meter readings
 

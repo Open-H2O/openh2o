@@ -24,10 +24,8 @@ A weak `.env` file, an open database port or another flaw in one site's own setu
 
 Security fixes are made on `main`, and the supported version is a recent `main`. Every push to `main` runs a clean-install check and the test suite, less its release and network tests, on GitHub.
 
-Tags mark milestones, not security baselines.
+Most of the tags `v1.0` to `v3.1` mark the end of a named development milestone, such as "v1.10 Consumptive-Use Accounting Core". `make upgrade` moves a site to the newest commit of its branch, not to a tag.
 
 A site that holds an organization's records moves to a recent `main` with `make upgrade`. The command checks for local edits the new version would change, backs up the database and uploaded files, moves the code to the newest commit, rebuilds and runs the health checks. A failed backup, code update, rebuild or health check stops the upgrade, as does finding such edits. See section 11 of [DEPLOY.md](DEPLOY.md).
-
-The public demonstration at openh2o.com is released one commit at a time, by default the newest on `main`, once its tests run and deploy checks on GitHub are green. If its home page then fails a check, the previous release goes back.
 
 The footer of a site built through `make` or `make upgrade`, openh2o.com's included, shows which commit the site was built from, in the form `git describe` gives. It begins with the most recent tag before that commit, which is not always the latest tag. If the commit is past that tag, the footer adds the number of commits since the tag and the commit itself. On December 3, 2026, openh2o.com showed `v3.1-163-gf7c256bf`: tag v3.1, 163 commits later, commit f7c256bf.

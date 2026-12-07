@@ -5,7 +5,7 @@ contact_links:
     about: Report security issues privately through GitHub's advisory form. See SECURITY.md.
   - name: A number on my site looks wrong
     url: https://github.com/Open-H2O/openh2o/blob/main/CONTRIBUTING.md#reporting-bugs-and-ideas
-    about: A wrong number on a running site is that site's data, for whoever runs the site to check. Use the site's "Send feedback" link, if it is turned on, or tell whoever runs the site.
+    about: A number on a running site comes from that site's own data, so whoever runs the site checks it first. Use Send feedback in the site's sidebar, which goes to that site's operator. Tell whoever runs the site if there is no such button. This tracker is for problems in the OpenH2O software itself.
   - name: Question or "how do I…"
     url: https://github.com/Open-H2O/openh2o/discussions
     about: Ask in Discussions so the answer stays searchable for the next person.

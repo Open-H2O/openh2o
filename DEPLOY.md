@@ -16,9 +16,10 @@ in what order to do the work. This guide is the reference for each step.
 <!-- defines: docker_compose --><!-- defines: sudo --><!-- defines: reverse_proxy --><!-- defines: cron -->
 OpenH2O runs as three *containers*: the website, the database and Caddy.
 
-- A container is a package that holds one part of a program and everything that
-  part needs, so it runs the same way on any computer, and Docker is the software
-  that runs containers.
+- A container is a package that holds one part of a program plus everything that part
+  needs, so it runs the same way on any computer. Docker is the software that builds
+  and runs containers; OpenH2O's three are `db`, `web` and `caddy`, set out in
+  `docker-compose.yml`.
 - Caddy receives web traffic and handles the encryption (section 4).
 - Docker Compose comes with Docker. It starts, stops and rebuilds the three
   containers together from one file, `docker-compose.yml`, and every command in this
@@ -481,15 +482,17 @@ To run one of them on its own:
 docker compose exec web python manage.py seed_water_types
 ```
 
-Running `seed_data` again adds nothing twice. It does reset three things to their seeded values: whether each data source is on or off, the federal drinking-water limits, and each kind of measurement and each source code's mapping. It overwrites any change made to them by hand.
+Running `seed_data` a second time resets or rewrites three of the lists it writes: the data sources, the federal drinking-water limits and the measured properties. Each data source goes back to its seeded on or off setting, with OpenET and CNRFC off and every other source on, CIMIS included, so a source you switched off by hand comes back on and needs switching off again; the sources' other details are left alone. Each drinking-water limit's value and unit are rewritten and its end date cleared, and each measured property's name, USGS code, WQX name and unit are rewritten, along with each source code's mapping to a property. The rerun does not create duplicates, because each seed command looks a row up before writing it. Water types, well types, water-right types, report templates and analyte names that already exist are kept as they are.
 
 ---
 
 ## 9. Load the demonstration dataset (optional)
 
-The demonstration covers a real groundwater basin. It combines the basin's
-published records with invented sample data, and it gives the organization a
-complete site to explore.
+The demonstration dataset loads public records for the Merced Subbasin in the San
+Joaquin Valley (Bulletin 118 basin 5-022.04, 800.9 square miles) beside made-up water
+accounting. The accounting does not describe a real water district, and the load names
+the site Halvern Valley GSA. The site's page /about/demonstration-data/ lists each
+public record and its publisher.
 
 ```bash
 docker compose exec web python manage.py load_demonstration
@@ -540,11 +543,12 @@ guide describes.
 ### Loading it again
 
 <!-- defines: idempotent -->
-`load_demonstration` runs `seed_merced` as one of its steps, and `seed_merced` is
-*idempotent*: running it again gives the same result as running it once. On a site with
-the production settings, a second run stops at its operations step, because that step
-rebuilds the demonstration's use area and well shapes. The message names
-`--allow-prod-clobber`. To rebuild the demonstration, remove it and load it again.
+Under the development settings a second run of `seed_merced` is idempotent, ending with
+the same result as the first: it deletes and recreates the demonstration's water rights,
+points of diversion, use areas and wells, and changes made to them by hand are lost. It
+stops under the production settings at its operations step, the step that rebuilds the
+use area and well outlines, with a message naming `--allow-prod-clobber`. Rebuild the
+demonstration by removing it, then loading it again with `load_demonstration`.
 
 ### The calculation plan
 
@@ -858,9 +862,16 @@ docker compose exec web python manage.py check_conformance
 
 #### The nightly calculation
 
-`run_accounting` never changes a finalized period. Only an administrator's correction or
-void does, in the months each covers. `run_calculations --force` also overwrites a
-finalized month's figures. Each run's record shows on the period's page and on Site health.
+The nightly `run_accounting --open-periods` skips finalized periods, so it leaves a
+finalized month's figures as they are, but those figures can still change. An
+administrator's correction or void of a record inside a finalized water year
+recalculates the months that record covers, for most kinds of record, and the
+administrator's reason is recorded. `run_calculations --force` recalculates one month at
+a time and overwrites the month's figures that differ. It prints a warning, and the
+change history records "--force on a finalized period". `run_calculations` without
+`--force` refuses a month inside a finalized water year unless it is a dry run. An
+administrator can also reopen a finalized year, with a reason, after which the nightly
+calculation may change it.
 
 You can also run the calculation by hand, for one water year or one month:
 `docker compose exec web python manage.py run_accounting --period "WY 2025-2026"` or
@@ -947,9 +958,13 @@ which ends "or more" until the lookups are answered.
 
 The site counts a request when it sends it and takes it off the count if OpenET refuses it or
 cannot be reached. Its month starts at 00:00 UTC on the 1st, as OpenET's does. When the count
-reaches `OPENET_MONTHLY_BUDGET`, the run stops. Only another `--whole-area` run continues the
-boundary lookups and those fields' outlines and figures. Any run, the monthly job included,
-continues the use areas' own requests.
+reaches `OPENET_MONTHLY_BUDGET`, the run stops.
+Any later run of `sync_openet_parcels`, the monthly job on the 8th included, continues the
+use areas' own lookups, their fields' outlines and those fields' monthly figures. It skips
+lookups already answered and outlines already stored. Only another `--whole-area` run
+continues the rest, as the stopped run's message says: the boundary's lookups not yet
+answered, the outlines of fields that only those lookups listed, and those fields' missing
+months of figures.
 
 ### Handing a site over
 

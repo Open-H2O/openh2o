@@ -53,7 +53,7 @@ The calculation runs every night for each reporting period that is not finalized
 
 ### Voiding, correcting and Change history
 
-A record that a person enters and a figure reads is voided, not deleted, on the site's pages. These records are meter readings, water levels, hand-entered ledger entries, fallow periods, use areas, diversion records, recharge events, lab results, production records and station readings typed by hand.
+On the site's pages, a record that a person entered or imported is voided, not deleted: it stays, marked void with who voided it and when, and every calculation and total leaves it out. These records are meter readings, water levels, hand-entered ledger entries, fallow periods, use areas, diversion records, recharge events, lab results, production records and station readings typed by hand.
 
 - Every kind except a use area can also be corrected: a correction writes a new record that replaces the old one.
 - A voided or corrected-away record is shown struck through.
@@ -187,29 +187,29 @@ The monthly OpenET run on the default setting asks for every OpenET field that o
 
 ### Google Earth Engine
 
-Google Earth Engine is optional. It reads OpenET's crop ET and gridMET rainfall with a Google service-account key file, and its reads do not count against the OpenET allowance. Earth Engine's paid version is required for any business, such as a farm, and for government use outside a few exceptions, so a water agency or district running OpenH2O needs it.
+Google Earth Engine is optional. It reads OpenET's crop ET and gridMET rainfall with a Google service-account key file, and its reads do not count against the OpenET allowance. A site that leaves Earth Engine off has no Google charge. Google's free use covers research, teaching, some nonprofit work and a government agency only in a few cases, so a public agency or a business that turns Earth Engine on needs Google's paid version.
 
 The Limited plan would cost an estimated 26 cents for a year of monthly ET for 50,000 parcels of about 70 acres under Google's terms as of December 2026. That figure covers reading the ET only. Google offers the Limited plan to self-serve customers whose work is occasional and not business-critical, so a public agency should ask Google which plan applies. See [docs/earth-engine-tier-setup.md](docs/earth-engine-tier-setup.md).
 
 ### Months with no rain on record
 
-Some months have no rain on record without Earth Engine. OpenET does not send rain on the `api` and `gee` settings, so every use area gets its rain only through Earth Engine. A use area not matched to OpenET's fields gets its rain only through Earth Engine on the default `fields` setting.
+`OPENET_MODE` in `.env` has three values, `fields` (the default), `api` and `gee` ([DEPLOY.md section 12](DEPLOY.md#12-environment-variables-reference)), and decides where a use area's rain comes from. A use area matched to OpenET's fields takes the monthly rain OpenET sends for each of them under `fields`, and in that mode land outside OpenET's fields, or a field whose month of rain is missing, adds 0 rain. A use area not matched to OpenET's fields, and every use area under `api` or `gee`, takes its rain only from Earth Engine through `sync_precip_parcels`. That command needs the Earth Engine settings and is not on the schedule, so run it by hand for each new period.
 
-Such a month has effective precipitation of 0 without Earth Engine, and its ETAW equals its crop ET.
+A month with no rain on record is still calculated, with effective precipitation 0, so its ETAW (evapotranspiration of applied water: crop ET minus effective precipitation) equals its crop ET. The month's calculation page for a use area with a well and no meter reading marks the month's rain as missing. The water year's page lists these months, and also the months with rain for only some fields.
 
 ## Data standards and interoperability
 
 OpenH2O keeps one list of the eighteen kinds of measurement it handles, such as stream discharge and depth to groundwater, each with a UCUM unit. Drinking-water lab results use their own list of substances. Parameter codes from seven outside sources and from hand-entered readings map onto that list. For example, USGS `00060`, CDEC `20` and CNRFC `streamflow` all map to stream discharge. A stored reading keeps its source's own code. The mapping is published as [docs/crosswalk.csv](docs/crosswalk.csv), and [docs/DATA-STANDARDS.md](docs/DATA-STANDARDS.md) has the details. OpenET's ET and gridMET's precipitation are stored as inputs to the monthly water balance and are not mapped to the list.
 
-Meter readings and sensor measurements carry a quality flag: provisional, approved or estimated. Hand-entered water levels and synced station readings carry none. A groundwater well's vertical datum, when entered, is NAVD88 or NGVD29. A meter reading, sensor measurement or water measurement can be stored with no kind.
+Meter readings and sensor measurements carry a quality flag: provisional, approved or estimated. Hand-entered water levels and synced station readings carry none. A groundwater well's vertical datum, when entered, is NAVD88 or NGVD29. The kind of measurement is optional on a meter reading, a sensor measurement and a water measurement.
 
 Eleven types of record, among them use areas, wells, points of diversion and water systems, have addresses ending in `/id/<kind>/<number>/`. That ending stays fixed. The start comes from the "Where your record addresses are published" setting, or is the site's own address when that setting is blank. A browser that opens an address goes to the record's page, which needs a sign-in, or to the map for a boundary. A program that asks for JSON-LD receives the record as schema.org JSON-LD. A site on the public internet can register its records that have a location with the Internet of Water's Geoconnex index.
 
 Planned but not built: publishing through the OGC SensorThings API, as a Frictionless Data Package and in WaDE 2.0.
 
-`check_conformance` exits with an error when a kind of measurement lacks a UCUM unit. The test suite runs it on every push to main and every pull request, but the shipped schedule does not run it. A test fails when a source's code maps to no kind.
+`check_conformance` exits with an error when a kind of measurement lacks a UCUM unit. The test suite runs it on every push to main and every pull request, but the shipped schedule does not run it. The test `test_every_adapter_code_resolves` in `tests/test_standards_registry.py` requires every parameter code from the seven sources and from hand-entered readings to map to a kind, and it runs on every push to `main` and every pull request.
 
-Another water-data platform can copy the design: one list of kinds, a mapping of outside codes onto it, and a check that every kind has a unit and every code has a key. The `standards/` folder is a working example. Its code is reusable under the AGPL but depends on OpenH2O's `datasync`, `measurements` and `wells` apps.
+The design can be copied into another system: one list of kinds, a mapping of each outside source's codes onto it, a command that checks every kind has a unit, and a test that every source code maps to a kind. The `standards/` folder is a working example. Its code is reusable under the AGPL but depends on OpenH2O's `datasync`, `measurements` and `wells` apps.
 
 ## Tech stack
 
@@ -269,7 +269,7 @@ Each of the 16 Django apps has its own top-level folder and its own module entry
 | `backups/` | Empty in git apart from a `.gitkeep`. It receives the nightly backups from `scripts/backup.sh` once the schedule is installed, and it holds the backup record Site Health reads |
 | `secrets/` | Empty in git apart from a `.gitkeep`. It holds the Earth Engine key file |
 
-Core, geography, measurements and standards are always on, and the other twelve can be switched off, some only together ([ARCHITECTURE.md](ARCHITECTURE.md) has the details). Parcels and accounting go off as a pair and take wells, datasync, surface, recharge and reporting with them, and the use area model in `parcels/` is still named `Parcel`.
+Core, geography, measurements and standards are always on, and the other twelve can be switched off, some only together ([ARCHITECTURE.md](ARCHITECTURE.md) has the details). `parcels` (use areas) and `accounting` require each other and go off only together, and `wells`, `datasync`, `surface`, `recharge` and `reporting` go off with them. `recharge` needs `surface`, so turning `surface` off turns `recharge` off, while `health`, `setup`, `infrastructure`, `feedback` and `drinking` can go off alone. A combination that breaks these rules stops the site from starting, with an error that names the missing module. The use area model's class in `parcels/` is named `Parcel`.
 
 ## Testing
 

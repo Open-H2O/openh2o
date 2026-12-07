@@ -411,15 +411,17 @@ When the organization is ready for its own records, remove the demonstration fir
 docker compose exec web python manage.py remove_demonstration
 ```
 
-The removal deletes every record the site holds and keeps the users and the reference
-lists. While the site still carries the demonstration's name, its settings came from
-the load, so the removal deletes them, and any setting changed while the demonstration
-was on the site goes back to its default. Otherwise the removal keeps the settings and
-turns Demonstration mode off. Either way the site is as it was before the load. The
-Demonstration data page offers the same removal and first lists how many records of
-each kind it deletes and how many of them people added since the load, so nobody
-deletes their own work unawares. To rebuild the demonstration, remove it and load it
-again.
+The removal deletes every row of every table that holds the site's own records,
+including records people added after the load. It keeps users, Site health records,
+feedback reports, files waiting to import and the record of OpenET requests sent. It
+also keeps the reference lists, apart from what the load added. It clears the DDW
+codes the load gave analytes, and it deletes the analytes it added that have no limits
+and the well types it added. The site's settings are deleted and the defaults return
+if the site is still named Halvern Valley GSA. The settings stay and Demonstration
+mode is turned off if the site has another name. The Demonstration data page offers
+the same removal and first lists how many records of each kind it deletes and how many
+of them people added since the load, so nobody deletes their own work unawares. To
+rebuild the demonstration, remove it and load it again.
 
 ### Look at the organization's records first
 
@@ -738,8 +740,16 @@ which stations report, keep those, and remove the rest before you hand the site 
    docker compose exec web python manage.py sync_source noaa     --start 2020-06-01
    ```
 
-   Note each station that returns nothing; it has stopped publishing, and its settings
-   stay as they are.
+   The `cdec`, `dwr_sgma` and `dwr_wdl` sources cover California only: the California
+   Data Exchange Center and the California Department of Water Resources' datasets. A
+   site in another state leaves out their lines.
+
+   A station that does not return readings stays switched on, and the sync does not
+   change it. The empty result does not show the station has stopped publishing; it may
+   have no reading in the period asked, or post only event readings. Step 3 deletes every
+   switched-on station with fewer than 2 published readings, except stations entered by
+   hand, so run step 3 with `--dry-run` first. It lists each station it would delete and
+   its count of readings.
 
    Later syncs compare each reading a source sends with the one OpenH2O holds. A
    different value becomes the reading, and the earlier value stays on the station's
@@ -885,8 +895,8 @@ as a sync of its source.
 - For a calculation that waited or stopped, run it with
   `docker compose exec web python manage.py run_accounting --request` and the request
   number from the card's JSON details, or ask the organization to run it again from the
-  water year's page. In a finalized water year the page refuses the run; an
-  administrator instead corrects again the record the last correction created, and that
+  water year's page. In a finalized water year the page refuses the run;
+  an administrator corrects the record's newest correction instead, and saving that
   correction starts the calculation.
 - When no calculation has finished in 48 hours, run `crontab -l` to check that the
   schedule is installed, and read `calculation.log` in the log folder.

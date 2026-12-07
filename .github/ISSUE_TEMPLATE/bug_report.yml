@@ -8,9 +8,10 @@ body:
       value: |
         Thanks for reporting a bug. This tracker is for the **OpenH2O software** itself.
 
-        If a *number* on a running OpenH2O site looks wrong, that is the site's data,
-        for whoever runs the site to check. Use that site's **Send feedback** link,
-        if the site has it turned on, or tell whoever runs the site.
+        A number on a running site comes from that site's own data, so whoever runs the
+        site checks it first. Use Send feedback in the site's sidebar, which goes to
+        that site's operator. Tell whoever runs the site if there is no such button.
+        This tracker is for problems in the OpenH2O software itself.
   - type: textarea
     id: what-happened
     attributes:
@@ -35,9 +36,10 @@ body:
     attributes:
       label: How are you running it?
       options:
-        - Local trial (docker compose on my machine)
-        - Production deployment (real server + domain)
-        - Just reading the code
+        - Used only from the one computer it runs on
+        - On an office network
+        - Reachable from the public internet, with a domain and HTTPS
+        - Not running it; reading the code only
     validations:
       required: false
   - type: textarea
