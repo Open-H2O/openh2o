@@ -464,7 +464,7 @@ place the table gives:
 | Which facility each name in the organization's files means | The facility's local name, on its add or edit page under Drinking water > Facilities. |
 | Whether any laboratory results exist only on paper | Type the results into a CSV file with the lab import's columns. Import the file with `import_lab_results` or at `/drinking/import/`. |
 | Which meter feeds which water source | A production file gives figures for the whole system by type of water. The file does not name a meter. Before the import, add the meters for one type of water together into one figure a month. |
-| Whether the organization wants OpenH2O to hold its sampling schedule | The Schedule page under Drinking water. Import the Last and Next Sample Report from California's Division of Drinking Water with **Import the state's schedule** or `import_schedule`. Add any other row with **+ Add to schedule**. |
+| Whether the organization wants OpenH2O to hold its sampling schedule | The Schedule page under Drinking water. Import the state's Last and Next Sample Report with **Import the state's schedule** or `import_schedule`. Add any other row with **+ Add to schedule**. |
 
 **Linking use areas to points of diversion**
 

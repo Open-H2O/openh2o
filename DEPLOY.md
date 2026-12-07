@@ -869,7 +869,7 @@ recalculates the months that record covers, for most kinds of record, and the
 administrator's reason is recorded. `run_calculations --force` recalculates one month at
 a time and overwrites the month's figures that differ. It prints a warning, and the
 change history records "--force on a finalized period". `run_calculations` without
-`--force` refuses a month inside a finalized water year unless it is a dry run. An
+`--force` refuses a month inside a finalized water year. An
 administrator can also reopen a finalized year, with a reason, after which the nightly
 calculation may change it.
 
