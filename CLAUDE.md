@@ -12,7 +12,7 @@ No document or screen may imply a way to file. Any reader-facing mention of GEAR
 
 ### What the screens explain
 
-Screens explain OpenH2O's own concepts (Allocation Ceiling, Use Area, Ledger Entry), agency and program names (GEARS, SGMA, CDEC), and codes inside data OpenH2O did not author (EPA's STBY, GAC, DST). They do not explain water or hydrology terms, because the readers already know water. A code gets its expansion and nothing more: "granular activated carbon", with no description of what the filter removes. The rule is copy rule 11 in [WRITING.md](WRITING.md). That rule has a worked example and names the one exception, four sentences on two Help pages. `tests/test_domain_vocabulary.py` guards the rule, and the term list is in `core/domain_vocabulary.py`.
+Screens explain OpenH2O's own concepts (Allocation Ceiling, Use Area, Ledger Entry), agency and program names (GEARS, SGMA, CDEC), and codes inside data OpenH2O did not author (EPA's STBY, GAC, DST). They do not explain water or hydrology terms, because the readers already know water. A code gets its expansion and nothing more: "granular activated carbon", with no description of what the filter removes. The rule is copy rule 11 in [WRITING.md](WRITING.md). That rule has a worked example. `tests/test_domain_vocabulary.py` guards the rule, and the term list is in `core/domain_vocabulary.py`.
 
 ### Tests and wording
 

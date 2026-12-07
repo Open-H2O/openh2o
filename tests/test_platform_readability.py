@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """The copy rules bind the platform, not one module.
 
-``WRITING.md``'s *Copy rules* section says so in its own words — "They are stated
-for the platform, not for one module. The drinking module is where they were
-first enforced" — and until this file existed that sentence was aspirational.
+``WRITING.md``'s *Copy rules* section says so in its own words, "The rules hold
+for the whole platform, in every module.", and until this file existed that
+sentence was aspirational.
 ``tests/test_drinking_readability.py`` pinned the mechanical rules for ten
 drinking surfaces and twenty-two drinking templates; the platform's other
 seventy-three pages were ungoverned, and **every copy defect this platform has
