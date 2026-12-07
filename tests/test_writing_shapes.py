@@ -828,6 +828,23 @@ PY
 """
 
 
+_FSTRING = '''from django.core.management.base import BaseCommand, CommandError
+
+
+class Command(BaseCommand):
+    def handle(self, *args, **options):
+        found = 3
+        raise CommandError(f"SCAN FAILED — {found} real names on the rows.")
+'''
+
+
+def test_an_f_strings_words_are_read_whole_across_its_placeholders():
+    """A dash just before a placeholder sits between two words once the line is printed."""
+    runs, _ = shapes.file_text("app/management/commands/planted.py", _FSTRING)
+    assert any(run.startswith("SCAN FAILED") and run.endswith("real names on the rows.") for run in runs)
+    assert shapes.count_file("app/management/commands/planted.py", _FSTRING)["em dash"] == 1
+
+
 def test_a_shell_scripts_printed_words_are_read_and_its_comments_are_not():
     runs, _ = shapes.file_text("scripts/planted.sh", _SHELL)
     assert not [run for run in runs if "programmer" in run or "comment" in run

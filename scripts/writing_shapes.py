@@ -715,8 +715,11 @@ def email_text(source: str) -> tuple:
 _LOGGERS = {"logger", "log", "logging", "LOGGER", "_logger", "_log"}
 
 
-def python_strings(source: str) -> list:
-    """String literals in a Python source, without docstrings or logger arguments."""
+def python_strings(source: str, whole_fstrings: bool = False) -> list:
+    """String literals in a Python source, without docstrings or logger arguments.
+
+    With ``whole_fstrings`` an f-string is read as one run, as the terminal prints it.
+    """
     tree = ast.parse(source)
     skip = set()
     for node in ast.walk(tree):
@@ -728,9 +731,18 @@ def python_strings(source: str) -> list:
                 and isinstance(node.func.value, ast.Name) and node.func.value.id in _LOGGERS):
             for inner in ast.walk(node):
                 skip.add(id(inner))
+    # An f-string is one line once printed: its parts are read together, each placeholder
+    # standing as "{}", so a dash just before a placeholder still sits between two words.
+    joined = []
+    for node in ast.walk(tree) if whole_fstrings else ():
+        if isinstance(node, ast.JoinedStr) and id(node) not in skip:
+            for inner in ast.walk(node):
+                skip.add(id(inner))
+            joined.append("".join(part.value if isinstance(part, ast.Constant) else "{}"
+                                  for part in node.values))
     return [node.value for node in ast.walk(tree)
             if isinstance(node, ast.Constant) and isinstance(node.value, str)
-            and id(node) not in skip]
+            and id(node) not in skip] + joined
 
 
 # -- Guides -------------------------------------------------------------------
@@ -1067,6 +1079,11 @@ def count(runs: list, headings: list) -> dict:
     }
 
 
+def is_terminal_python(rel: str) -> bool:
+    """Whether a Python file's words are read in a terminal: a management command or a script."""
+    return "/management/" in f"/{rel}" or rel.startswith(("scripts/", "data/merced/"))
+
+
 def file_text(rel: str, source: str) -> tuple:
     """``(runs, headings)`` for one file's source, read as the surface its path names."""
     if rel.endswith(".html"):
@@ -1074,7 +1091,7 @@ def file_text(rel: str, source: str) -> tuple:
     if rel.endswith(".txt"):
         return email_text(source)
     if rel.endswith(".py"):
-        return python_strings(source), []
+        return python_strings(source, whole_fstrings=is_terminal_python(rel)), []
     if rel.endswith(".md"):
         return guide_text(source)
     if rel.startswith(".github/") and rel.endswith((".yml", ".yaml")):
