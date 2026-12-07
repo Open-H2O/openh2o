@@ -251,8 +251,8 @@ MONITORED_STATIONS = [
     ("CIMIS", "148", "Merced CIMIS station #148",
      -120.5067, 37.2419, None, None,
      ["ETo (in)", "Air temperature (degF)", "Precipitation (in)"], True,
-     "Merced CIMIS station #148, included in this bundle for reference ET, air temperature "
-     "and precipitation."),
+     "Merced CIMIS station #148, which records reference ET, air temperature and "
+     "precipitation."),
 ]
 
 

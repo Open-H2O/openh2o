@@ -340,8 +340,7 @@ class Command(BaseCommand):
 
         self.stdout.write(
             self.style.WARNING(
-                "\nThese steps are outside seed_merced. The dashboard shows consumptive use "
-                "as zero, and its balance counts supplies only, until they run:"
+                "\nThese steps are outside seed_merced:"
             )
         )
         for line in missing:
