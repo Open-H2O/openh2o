@@ -127,7 +127,7 @@ class Command(BaseCommand):
         if missing:
             self.stderr.write(
                 self.style.ERROR(
-                    f"ReportingPeriod(s) not found: {', '.join(missing)} — run "
+                    f"ReportingPeriod(s) not found: {', '.join(missing)}. Run "
                     f"seed_merced_ledgers first."
                 )
             )
@@ -141,7 +141,7 @@ class Command(BaseCommand):
         if not basins:
             self.stderr.write(
                 self.style.ERROR(
-                    "No Merced recharge areas found — run "
+                    "No Merced recharge areas found. Run "
                     "seed_merced_basins_from_selection first."
                 )
             )
@@ -195,7 +195,7 @@ class Command(BaseCommand):
             if zone is None:
                 self.stderr.write(
                     self.style.WARNING(
-                        f"  {basin.name}: no containing GSA zone — skipped"
+                        f"  {basin.name}: no containing GSA zone; skipped"
                     )
                 )
                 continue

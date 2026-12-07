@@ -350,18 +350,17 @@ class Command(BaseCommand):
         )
         parser.add_argument(
             "--journey-only", action="store_true",
-            help="Seed ONLY the diversion-reach journey (a hydro "
-            "passthrough + a downstream re-diversion on the Merced River, serving "
-            "no parcels). Touches no parcels/wells/links/other rights — safe to "
-            "run against a live seeded instance without clobbering real geometry.",
+            help="Seed only the diversion-reach journey on the Merced River: a hydro "
+            "passthrough and a downstream re-diversion. Parcels, wells, other water rights "
+            "and their links stay unchanged. Runs whatever DEBUG is.",
         )
         parser.add_argument(
             "--allow-prod-clobber", action="store_true",
-            help="Override the production safety guard and allow the full "
-            "(non --journey-only) seed to run when DEBUG is False. Required only "
-            "for an intentional first-time setup or rebuild on a production "
-            "instance; the full seed DELETES and regenerates parcel/well geometry, "
-            "destroying any hand-drawn QGIS shapes on the live demo.",
+            help="Run the full seed even when DEBUG is False and this site already holds "
+            "MER- parcels, wells or water rights. The seed overwrites those records and their "
+            "diversion points, outlines included. It deletes and recreates them with --flush, "
+            "which seed_merced passes, so changes made to them on this site are lost. A first "
+            "seed, with no MER- rows yet, runs without this option.",
         )
 
     @demonstration_seed
@@ -398,18 +397,16 @@ class Command(BaseCommand):
             existing = self._clobberable_row_count()
             if existing:
                 raise CommandError(
-                    "Refusing to run the full Merced operations seed on a "
-                    "production instance (DEBUG=False): it deletes and "
-                    "regenerates parcel/well geometry, destroying any hand-drawn "
-                    f"QGIS shapes on the live demo ({existing} MER- demo rows "
-                    "would be rebuilt).\n"
-                    "  • To add the diversion-reach journey to a live demo, use "
-                    "--journey-only (safe, touches no parcels).\n"
-                    "  • For an intentional first-time setup or rebuild, re-run "
-                    "with --allow-prod-clobber."
+                    "Refusing the full seed: DEBUG is False and this site already holds "
+                    f"{existing} MER- parcels, wells and water rights, which the seed would "
+                    "overwrite with their outlines (with --flush, delete and recreate), "
+                    "losing changes made to them here. Nothing was changed.\n"
+                    "  • --journey-only adds only the diversion-reach journey and leaves "
+                    "parcels unchanged.\n"
+                    "  • --allow-prod-clobber runs the full seed anyway."
                 )
             self.stdout.write(
-                "No MER- parcels, wells or water rights exist yet — nothing to "
+                "No MER- parcels, wells or water rights exist yet: nothing to "
                 "clobber, so the production guard does not apply to this "
                 "first-time seed."
             )
@@ -443,12 +440,12 @@ class Command(BaseCommand):
 
         if not n_lower_canals:
             raise CommandError(
-                f'"{LOWER_BOUNDARY}" has zero "{CANAL}" flowlines — its base '
+                f'"{LOWER_BOUNDARY}" has zero "{CANAL}" flowlines: its base '
                 "layer is not loaded.\n" + BASE_LAYER_HINT
             )
         if not n_lower_rivers:
             raise CommandError(
-                f'"{LOWER_BOUNDARY}" has zero "{RIVER}" flowlines — its base '
+                f'"{LOWER_BOUNDARY}" has zero "{RIVER}" flowlines: its base '
                 "layer is not loaded.\n" + BASE_LAYER_HINT
             )
 

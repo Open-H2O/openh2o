@@ -368,7 +368,7 @@ class Command(BaseCommand):
         parser.add_argument(
             "--journey-only", action="store_true",
             help="Seed ONLY the diversion-reach journey records onto "
-            "the EXISTING accounting layer — no flush, no rebuild. For surgical "
+            "the EXISTING accounting layer: no flush, no rebuild. For surgical "
             "live seeding that cannot perturb the whole-basin closure.",
         )
 
@@ -382,7 +382,7 @@ class Command(BaseCommand):
                 name__in=DEMO_PERIOD_NAMES).order_by("start_date"))
             if not journey_periods:
                 self.stdout.write(self.style.ERROR(
-                    "Neither demonstration reporting period found — run the full "
+                    "Neither demonstration reporting period found. Run the full "
                     "seed_merced_ledgers first."
                 ))
                 return
@@ -468,7 +468,7 @@ class Command(BaseCommand):
         if not parcels:
             self.stdout.write(self.style.WARNING(
                 "No MER- parcels found. Run seed_merced_parcels_from_selection "
-                "(or `make merced`) first — nothing to build accounting on."
+                "(or `make merced`) first; nothing to build accounting on."
             ))
             return
 
@@ -633,8 +633,10 @@ class Command(BaseCommand):
                     "zone_type": "custom",
                     "description": (
                         f"Surface-water service area for {right.holder_name} "
-                        f"({right.right_id}). Synthesized to carry the district's "
-                        "Surface Allocation (a district is a right, not a zone)."
+                        f"({right.right_id}). The outline joins the fields this right serves. "
+                        "OpenH2O records a surface district as the holder of a water right, and an "
+                        "allocation needs a zone, so this zone carries the holder's Surface "
+                        "Allocation."
                     ),
                 },
             )
@@ -707,8 +709,9 @@ class Command(BaseCommand):
                 if dry and rp is open_wy:
                     amount = _q(prior_amount.get(right_id, Decimal("0")) * EL_NIDO_OPEN_YEAR_FRACTION)
                     note = (
-                        "Surface allocation for the demonstration: a tenth of the "
-                        f"district's allocation for {periods[0].name}."
+                        "Surface allocation for the demonstration: a tenth of the zone's "
+                        f"allocation for {periods[0].name}. Its canal delivers nothing this "
+                        "water year, and its allocation was cut."
                     )
                 else:
                     delivered = abs(
@@ -721,8 +724,8 @@ class Command(BaseCommand):
                     )
                     amount = _q(delivered * (1 + SURFACE_ALLOCATION_MARGIN))
                     note = (
-                        f"Surface allocation for the demonstration: the water "
-                        f"delivered to the district's fields in {rp.name} plus "
+                        "Surface allocation for the demonstration: the water delivered to "
+                        f"the zone's fields in {rp.name}, plus "
                         f"{SURFACE_ALLOCATION_MARGIN * 100:.0f}%."
                     )
                 prior_amount[right_id] = amount
@@ -1277,7 +1280,7 @@ class Command(BaseCommand):
             name=JOURNEY_DOWNSTREAM_POD).first()
         if upstream is None or downstream is None:
             self.stdout.write(self.style.WARNING(
-                "    diversion-reach journey PODs not found — run "
+                "    diversion-reach journey PODs not found. Run "
                 "seed_merced_operations first; skipping journey records."
             ))
             return
@@ -1387,7 +1390,7 @@ class Command(BaseCommand):
         )
         if not sites:
             self.stdout.write(self.style.WARNING(
-                "    recharge intake diversions: no recharge areas found — run "
+                "    recharge intake diversions: no recharge areas found. Run "
                 "seed_merced_basins_from_selection first; skipping."
             ))
             return

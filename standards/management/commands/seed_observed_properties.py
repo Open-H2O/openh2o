@@ -156,7 +156,7 @@ class Command(BaseCommand):
                 self.stderr.write(
                     self.style.WARNING(
                         f"  no ObservedProperty for {source_code}:{parameter_code} "
-                        f"({info.get('name', '')}) — skipped"
+                        f"({info.get('name', '')}): skipped"
                     )
                 )
                 continue

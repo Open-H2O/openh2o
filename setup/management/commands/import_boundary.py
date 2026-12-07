@@ -68,7 +68,7 @@ class Command(BaseCommand):
             default=None,
             help=(
                 "Name for the Boundary. Defaults to the name inside the "
-                "file, or the filename if the file carries none — the same "
+                "file, or the filename if the file carries none. This is the same "
                 "precedence the Setup Wizard uses."
             ),
         )
@@ -142,15 +142,15 @@ class Command(BaseCommand):
             return boundary_from_geojson_text(raw, fallback_name=fallback_name)
         except UnicodeDecodeError:
             raise CommandError(
-                "That file couldn't be read as text. A GeoJSON file is a "
-                "plain-text file — make sure you exported GeoJSON, not a "
-                "shapefile or a zip archive."
+                "This file could not be read as GeoJSON: its contents are not UTF-8 "
+                "text. Any file not named .zip or .kml is read as GeoJSON. Name a "
+                "zipped shapefile .zip and a KML file .kml."
             )
         except json.JSONDecodeError:
             raise CommandError(
-                "The file isn't valid JSON. A GeoJSON file is text that "
-                "starts with '{' — check you exported GeoJSON (not a "
-                "shapefile, KML, or zip)."
+                "This file could not be read as GeoJSON: it is text but not valid "
+                "JSON. GeoJSON text starts with '{'. Any file not named .zip or .kml "
+                "is read as GeoJSON."
             )
         except ValueError as exc:
             # Specific, plain-language reason from parse_geojson_boundary.

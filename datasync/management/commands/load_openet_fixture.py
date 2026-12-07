@@ -131,11 +131,11 @@ class Command(BaseCommand):
         if geometryless:
             sample = ", ".join(geometryless[:5])
             raise CommandError(
-                f"{len(geometryless)} parcel(s) named in {fixture} carry no "
-                f"geometry: {sample}"
+                f"{len(geometryless)} parcel(s) named in {fixture} have no outline: "
+                f"{sample}"
                 + (" …" if len(geometryless) > 5 else "")
-                + "\n  Nothing was written. Every cached ET draw is keyed to a "
-                "parcel polygon;\n  re-run the parcel seed before loading:\n"
+                + ". Every cached ET row is tied to a parcel outline, so nothing was "
+                "written. Re-run the parcel seed first:\n"
                 "    python manage.py seed_merced --skip-auto-populate"
             )
 

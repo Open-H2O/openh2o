@@ -579,7 +579,7 @@ def _dry_run_line(
     if is_metered:
         return "metered", (
             f"  {parcel.parcel_number}: gross {gross_af} AF -> "
-            f"net {net_af} AF (metered — ET reference run, meter "
+            f"net {net_af} AF (metered: ET reference run, meter "
             f"authoritative, no GW row){extra}"
         )
     if routes_personal:
@@ -592,7 +592,7 @@ def _dry_run_line(
     )
     return "unmet", (
         f"  {parcel.parcel_number}: gross {gross_af} AF -> "
-        f"net {net_af} AF (no well — would record {unmet_preview} AF "
+        f"net {net_af} AF (no well: would record {unmet_preview} AF "
         f"unmet demand, no GW row){extra}"
     )
 
@@ -611,7 +611,7 @@ def _live_line(
     if is_metered:
         return "metered", (
             f"  {parcel.parcel_number}: gross {gross_af} AF -> "
-            f"net {net_af} AF (metered — ET reference run, meter "
+            f"net {net_af} AF (metered: ET reference run, meter "
             f"authoritative, no GW row){extra}"
         )
     if routes_personal:
@@ -621,7 +621,7 @@ def _live_line(
         )
     return "unmet", (
         f"  {parcel.parcel_number}: gross {gross_af} AF -> "
-        f"net {net_af} AF (no well — recorded {unmet_demand_af} AF "
+        f"net {net_af} AF (no well: recorded {unmet_demand_af} AF "
         f"unmet demand, no GW row){extra}"
     )
 
@@ -842,8 +842,10 @@ class Command(BaseCommand):
         parser.add_argument(
             "--force",
             action="store_true",
-            help="Recompute even if the period's ReportingPeriod is finalized. "
-            "Overwrites a filed number — use deliberately.",
+            help="Recompute a month inside a finalized water year, which is refused without "
+            "this option. --dry-run is allowed either way. Figures that differ are overwritten, "
+            "a warning prints, and each change is recorded in the change history with the "
+            'reason "--force on a finalized period".',
         )
 
     def handle(self, *args, **options):
@@ -1005,7 +1007,7 @@ class Command(BaseCommand):
                 self.style.WARNING(
                     f"--force: OVERWRITING finalized period {period} "
                     f"('{reporting_period.name}'). A number already filed with "
-                    f"the state is being recomputed — this changes a filed figure."
+                    f"the state is being recomputed; this changes a filed figure."
                 )
             )
             # The recorded door through the finalized-period lock:

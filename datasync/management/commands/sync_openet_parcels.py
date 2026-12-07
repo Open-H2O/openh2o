@@ -80,9 +80,10 @@ class Command(BaseCommand):
             "--whole-area",
             action="store_true",
             default=False,
-            help="Fields route only: also ask for every OpenET field inside the site's boundary, "
-            "not only those overlapping a use area (the Map page's crop ET layer). The monthly "
-            "scheduled job does not pass it.",
+            help="Also ask OpenET for every field inside or crossing the site's boundary, beyond "
+            "the fields over a use area. This fills the Map page's crop ET layer. Works only when "
+            'OPENET_MODE is "fields", the default; the monthly job in crontab.txt runs without '
+            "this option, so run it by hand.",
         )
         parser.add_argument(
             "--dry-run",

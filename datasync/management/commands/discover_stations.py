@@ -30,7 +30,8 @@ class Command(BaseCommand):
         )
         parser.add_argument(
             "--mock", action="store_true",
-            help="Use fixture data instead of live API",
+            help="List the stations in datasync/fixtures/<source code>.json, a file in the code, "
+            "without asking the source's own service.",
         )
 
     def handle(self, *args, **options):

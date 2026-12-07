@@ -222,9 +222,9 @@ def main(argv=None):
         ids = read_node_ids(sys.stdin)
         if not ids:
             return _refuse(
-                f"no {DROP_FILE} node ids on stdin. Pipe in `pytest --collect-only -q "
-                f"{DROP_FILE}` run inside the web container; an empty list would "
-                "run no module-drop test and still pass."
+                f"No node ids for {DROP_FILE} on standard input. An empty list would leave "
+                "this CI job without its half of the module-drop tests. Pipe in the output of "
+                f"pytest --collect-only -q {DROP_FILE}, run inside the web container."
             )
         halves = [drop_half(ids, h) for h in (1, 2)]
         try:

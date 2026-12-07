@@ -131,7 +131,7 @@ def live_base(repo):
     url = os.environ.get("OPENH2O_SITE_URL") or DEFAULT_SITE
     try:
         desc = fetch_footer(url)
-        problem = "the footer holds no version" if not desc else ""
+        problem = "site answered; its footer lacks a version" if not desc else ""
     except Exception as exc:  # any network failure falls back to the kept answer
         desc, problem = "", f"{type(exc).__name__}: {exc}"
     if desc:
@@ -302,7 +302,7 @@ def analyse(repo, base_arg, head_arg):
     if git(repo, "merge-base", "--is-ancestor", base, head, check=False).returncode != 0:
         mb = git_text(repo, "merge-base", base, head, check=False).strip()
         if not mb:
-            raise Unreadable(f"{base[:8]} and {head[:8]} share no history")
+            raise Unreadable(f"{base[:8]} and {head[:8]} have no common ancestor")
         note = f"{base[:8]} is not an ancestor of {head[:8]}; using the merge-base {mb[:8]}"
         base = mb
 
@@ -360,7 +360,7 @@ def report(res):
         print(f"Test-Change: {p}: <reason>{hint(rows[p])}")
     if res["missing"]:
         print()
-        print("test_reasons: if each is deliberate, record why in any commit in the range (an empty commit will do):")
+        print("test_reasons: record why each change was made, in any commit in the range. An empty commit works:")
         lines = "\n".join(f"Test-Change: {p}: <reason>" for p in res["missing"])
         print("  git commit --allow-empty -m 'Recorded reasons' -m " + shlex.quote(lines))
         print("test_reasons: replace each <reason> with why the old test no longer holds, and leave the parenthesis out.")
@@ -371,7 +371,7 @@ def report(res):
             print(f"  {p}")
     if res["fix_notices"]:
         print()
-        print("test_reasons: notice, not a failure. A fix commit changed an old test and code; if its test passes on the commit before it, add Fix-Test: <sha>: <reason>:")
+        print("test_reasons: notice: a fix commit in the range changed an old test as well as code. Add Fix-Test: <sha>: <reason> lines if that test passes on the commit before the fix:")
         for n in res["fix_notices"]:
             print(f"  Fix-Test: {n['commit']}: <reason>  ({n['subject']!r}, tests: {', '.join(n['tests'])})")
 

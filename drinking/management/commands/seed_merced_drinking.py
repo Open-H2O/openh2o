@@ -182,14 +182,15 @@ class Command(BaseCommand):
         facility_rows = _load_json("envirofacts_facilities.json")
         if not system_rows:
             raise CommandError(
-                "envirofacts_water_system.json carries no system row."
+                "No water system record in "
+                "data/merced/drinking/envirofacts_water_system.json."
             )
 
         result = envirofacts_mapping.commit_system(system_rows[0], facility_rows)
 
         self.stdout.write(
             f"  {'Created' if result.created else 'Refreshed'}: "
-            f"{result.system.name} ({result.system.pwsid}) — "
+            f"{result.system.name} ({result.system.pwsid}): "
             f"{result.facilities_created} facilities created, "
             f"{result.facilities_updated} updated"
             + (f", {len(result.skipped)} skipped" if result.skipped else "")
@@ -322,7 +323,7 @@ class Command(BaseCommand):
         """
         if not is_enabled("wells"):
             self.stdout.write(
-                "  Wells module not enabled — skipping supply wells and the "
+                "  Wells module not enabled; skipping supply wells and the "
                 "facility links to them."
             )
             return
@@ -465,7 +466,7 @@ class Command(BaseCommand):
             rows = list(reader)
 
         if not rows:
-            raise CommandError(f"{path} carries no rows.")
+            raise CommandError(f"The lab results file {path} is empty.")
         return rows, columns
 
     def _seed_results(self, rows, columns):

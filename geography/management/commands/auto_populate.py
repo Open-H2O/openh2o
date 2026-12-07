@@ -172,10 +172,11 @@ class Command(BaseCommand):
                     "\nINCOMPLETE: one or more steps failed (see errors above). "
                     + (self._dry_run_incomplete(total_created) if dry_run
                        else f"{total_created} record(s) created before the failure(s). ")
-                    + "Re-running is safe — imports are idempotent, so nothing is "
-                    "duplicated. If a failure above printed a --resume-from "
-                    "hint, re-run that one step with it to carry on from where "
-                    "it stopped instead of from the beginning."
+                    + "Records created before the failure are kept. Run the command "
+                    "again: it skips records already there. Run the flowlines step again "
+                    "with --steps flowlines --resume-from <number> if a flowlines download "
+                    'printed "resume with --resume-from" and a number; it starts after the '
+                    "last record read."
                 )
             )
             raise CommandError("auto_populate did not complete: a step failed.")
@@ -812,7 +813,7 @@ class Command(BaseCommand):
             if missing_credential:
                 self.stdout.write(
                     self.style.WARNING(
-                        f"  {code.upper()}: skipped — no API key "
+                        f"  {code.upper()}: skipped (no API key "
                         f"configured ({missing_credential})."
                     )
                 )

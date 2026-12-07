@@ -94,7 +94,7 @@ class Command(BaseCommand):
             raise CommandError(
                 f"{len(missing)} station(s) named in {fixture} are not in this "
                 f"database: {shown}{more}\n"
-                "  Nothing was written. This fixture never creates a station -- "
+                "  Nothing was written. This fixture never creates a station: "
                 "load_station_fixture owns\n  that table and the rebuild runs it "
                 "first. Load the stations, then retry:\n"
                 "    python manage.py load_station_fixture"

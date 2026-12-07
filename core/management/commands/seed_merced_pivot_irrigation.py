@@ -68,8 +68,9 @@ class Command(BaseCommand):
         if not is_enabled("parcels"):
             self.stdout.write(
                 self.style.WARNING(
-                    "parcels module is off -- this deployment keeps no use "
-                    "areas. Skipping pivot classification."
+                    "Skipped: the parcels module is off. This command sets Center Pivot on "
+                    "use areas with no irrigation method yet whose outline fills at least 90% "
+                    "of their smallest enclosing circle."
                 )
             )
             return
@@ -79,8 +80,8 @@ class Command(BaseCommand):
         except IrrigationMethod.DoesNotExist:
             self.stdout.write(
                 self.style.WARNING(
-                    f"No '{CENTER_PIVOT}' row in parcels.IrrigationMethod -- "
-                    "has migration parcels 0013_irrigation_method run? Skipping."
+                    f"No '{CENTER_PIVOT}' row in parcels.IrrigationMethod. "
+                    "Has migration parcels 0013_irrigation_method run? Skipping."
                 )
             )
             return

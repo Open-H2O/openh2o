@@ -96,8 +96,8 @@ class Command(BaseCommand):
             raise CommandError(
                 f"{len(missing)} data source code(s) in {fixture} are not in "
                 f"this database: {', '.join(missing)}\n"
-                "  Nothing was written. This fixture never creates a DataSource "
-                "-- seed_data_sources owns\n  that table. Seed the sources first:\n"
+                "  Nothing was written. This fixture never creates a DataSource: "
+                "seed_data_sources owns\n  that table. Seed the sources first:\n"
                 "    python manage.py seed_data"
             )
 

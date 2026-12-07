@@ -114,7 +114,7 @@ class Command(BaseCommand):
             default=None,
             help=(
                 "Name of a ReportingPeriod to refresh (default "
-                f"'{DEFAULT_PERIOD}'). REPEATABLE — pass it once per water year "
+                f"'{DEFAULT_PERIOD}'). REPEATABLE: pass it once per water year "
                 "and the engine runs the union of their months inside a single "
                 "invocation. Two invocations would flush the first year's "
                 "supply rows; see this module's docstring."
@@ -162,15 +162,15 @@ class Command(BaseCommand):
     def _refresh(self, label, months):
         # Pass 1 — populate net_consumptive_use_af (surface-independent).
         self.stdout.write(self.style.MIGRATE_HEADING(
-            f"\n=== Pass 1/3: run_calculations — populate net consumptive use "
-            f"({len(months)} months) ==="
+            f"\n=== Pass 1/3: run_calculations (populate net consumptive use, "
+            f"{len(months)} months) ==="
         ))
         self._run_engine(months)
 
         # Pass 2 — re-allocate surface BY DEMAND now that net CU exists.
         self.stdout.write(self.style.MIGRATE_HEADING(
-            "\n=== Pass 2/3: seed_merced_ledgers — demand-weighted surface "
-            "re-allocation ==="
+            "\n=== Pass 2/3: seed_merced_ledgers (demand-weighted surface "
+            "re-allocation) ==="
         ))
         call_command("seed_merced_ledgers", stdout=self.stdout)
 
@@ -184,8 +184,8 @@ class Command(BaseCommand):
         # Pass 3 — recompute residual disposition + incidental recharge against
         # the demand-weighted surface rows, so the per-parcel books close.
         self.stdout.write(self.style.MIGRATE_HEADING(
-            f"\n=== Pass 3/3: run_calculations — recompute residual/recharge "
-            f"({len(months)} months) ==="
+            f"\n=== Pass 3/3: run_calculations (recompute residual/recharge, "
+            f"{len(months)} months) ==="
         ))
         self._run_engine(months)
 
@@ -208,7 +208,7 @@ class Command(BaseCommand):
     def _print_plan(self, label, months):
         span = f"{months[0]}..{months[-1]}" if months else "(no months)"
         self.stdout.write(self.style.MIGRATE_HEADING(
-            f"\nrefresh_merced_accounting --dry-run — planned sequence for "
+            f"\nrefresh_merced_accounting --dry-run: planned sequence for "
             f"{label} ({len(months)} months: {span})"
         ))
         self.stdout.write(
@@ -228,6 +228,6 @@ class Command(BaseCommand):
             f"(recompute residual disposition + incidental recharge)"
         )
         self.stdout.write(
-            "\nAccounting layer only — does NOT re-seed parcels/PODs/wells. "
+            "\nAccounting layer only: does NOT re-seed parcels/PODs/wells. "
             "Idempotent."
         )

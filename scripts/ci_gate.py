@@ -167,7 +167,7 @@ def main(argv=None):
     parser.add_argument("--sha", help="full 40-character commit SHA")
     parser.add_argument("--title", help="the run's exact title, in place of --sha")
     parser.add_argument("--workflow", required=True, help="workflow file name, e.g. tests.yml")
-    parser.add_argument("--fetch", action="store_true", help="ask GitHub instead of reading stdin")
+    parser.add_argument("--fetch", action="store_true", help="Ask GitHub's API for the workflow's runs, without a login. Needs --repo. The runs are read from standard input, either as the REST API's answer or as gh run list JSON, unless --fetch is given.")
     parser.add_argument("--repo", help="owner/name on GitHub; required with --fetch")
     args = parser.parse_args(argv)
 

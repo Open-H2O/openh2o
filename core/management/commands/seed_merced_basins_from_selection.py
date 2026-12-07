@@ -264,12 +264,12 @@ class Command(BaseCommand):
                 "priority_date": RECHARGE_RIGHT_PRIORITY_DATE,
                 "face_value_acre_feet": RECHARGE_RIGHT_FACE_VALUE_AF,
                 "notes": (
-                    f"The demonstration's recharge right for the El Nido storm "
-                    f"intake: water diverted from the {line.name} during "
-                    f"high-flow events is taken to storage in the El Nido "
-                    f"spreading basins, not consumed. Invented (demonstration "
-                    f"data); the priority date and face value carry no legal "
-                    f"claim. Serves no parcel."
+                    f"Recharge right for the El Nido storm intake on {line.name}, held "
+                    "by Halvern Irrigation District. Water is diverted from the canal during "
+                    "high-flow events and taken to storage in the El Nido spreading basins. "
+                    "It is recharge, not use, so it stays off every parcel's account. The "
+                    "priority date of 2016-11-15 and the face value of 3,500 acre-feet are "
+                    "invented for the demonstration and are not a legal claim."
                 ),
             },
         )
@@ -309,11 +309,9 @@ class Command(BaseCommand):
                     "operator": DEMO_OPERATOR,
                     "zone": self._gsa_for(geom, gsa_zones),
                     "notes": (
-                        f"Dual-purpose Flood-MAR recharge area on working "
-                        f"cropland served by the Merced River diversion "
-                        f"({RIVER_POD_CODE}). Normal agricultural use most of the "
-                        f"year; deliberately flooded during storm events to "
-                        f"recharge the aquifer."
+                        "Working cropland, farmed most of the year and irrigated by the "
+                        f"Merced River diversion {RIVER_POD_CODE}. The fields are flooded "
+                        "during storm events, by plan, to recharge the aquifer."
                     ),
                 },
             )

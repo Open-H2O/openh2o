@@ -65,7 +65,7 @@ for code in "$@"; do
 done
 
 if [ "${#failed[@]}" -gt 0 ]; then
-  alert "OpenH2O sync failed for: ${failed[*]} — see $LOG on $(hostname)"
+  alert "OpenH2O sync failed for: ${failed[*]}; see $LOG on $(hostname)"
   exit 1
 fi
 echo "$(ts) all sources OK: $*" >>"$LOG"

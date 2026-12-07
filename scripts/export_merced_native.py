@@ -251,7 +251,8 @@ MONITORED_STATIONS = [
     ("CIMIS", "148", "Merced CIMIS station #148",
      -120.5067, 37.2419, None, None,
      ["ETo (in)", "Air temperature (degF)", "Precipitation (in)"], True,
-     "Reference-ET station feeding the precip/ET cross-check, not the run engine."),
+     "Merced CIMIS station #148, included in this bundle for reference ET, air temperature "
+     "and precipitation."),
 ]
 
 
@@ -617,7 +618,7 @@ def build_bundle():
         for rp_name in period_names:
             allocations.append({
                 "zoneKey": z["key"], "waterTypeCode": "GW", "periodName": rp_name,
-                "name": f"{z['name']} — Groundwater {rp_name}",
+                "name": f"{z['name']}: Groundwater {rp_name}",
                 "allocationAcreFeet": q4(budget),
                 "notes": "SGMA sustainable-yield groundwater allocation (demo).",
             })
@@ -702,7 +703,7 @@ def build_bundle():
             "dataSourceCount": len(data_sources),
             "monitoredStationCount": len(monitored_stations),
             "waterYear": "WY 2024-2025",
-            "note": "ET/precip intentionally omitted; native fetches via OpenET after import.",
+            "note": "ET and precipitation are left out of this bundle.",
         },
         "waterTypes": [
             {"name": "Groundwater", "code": "GW", "detail": "Pumped groundwater"},
@@ -841,7 +842,7 @@ def build_surface(parcels, parcel_by_number, ledger, schedule):
             "podCode": HYDRO_POD, "month": day, "periodName": "WY 2024-2025",
             "volumeAcreFeet": q4(HYDRO_MONTHLY_AF), "returnedAF": q4(HYDRO_MONTHLY_AF),
             "diversionType": "direct_use",
-            "detail": "Hydroelectric passthrough — returned to stream",
+            "detail": "Hydroelectric passthrough (returned to stream)",
         })
 
     return {

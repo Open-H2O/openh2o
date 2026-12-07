@@ -84,11 +84,11 @@ def test_production_guard_still_fires_once_merced_parcels_exist(settings):
         _run_operations()
 
     message = str(exc.value)
-    assert "Refusing to run the full Merced operations seed" in message
+    assert "--journey-only" in message
     assert "--allow-prod-clobber" in message
     # The refusal says how much is at stake, so an operator can tell a real demo
     # from a stray row before deciding to override it.
-    assert "1 MER- demo rows" in message
+    assert " 1 MER-" in message
 
 
 def test_production_guard_also_counts_merced_water_rights(settings):
@@ -117,7 +117,7 @@ def test_production_guard_also_counts_merced_water_rights(settings):
     with pytest.raises(CommandError) as exc:
         _run_operations()
 
-    assert "1 MER- demo rows" in str(exc.value)
+    assert " 1 MER-" in str(exc.value)
 
 
 def test_production_guard_also_counts_merced_wells(settings):

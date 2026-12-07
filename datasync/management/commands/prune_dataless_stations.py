@@ -31,7 +31,7 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument(
             "--min-records", type=int, default=2,
-            help="Minimum published readings to stay active (default: 2 — enough to draw a sparkline)",
+            help="Minimum published readings to stay active (default: 2; enough to draw a sparkline)",
         )
         parser.add_argument(
             "--dry-run", action="store_true",
@@ -39,14 +39,14 @@ class Command(BaseCommand):
         )
         parser.add_argument(
             "--delete", action="store_true",
-            help="DELETE the dataless active stations instead of just deactivating them",
+            help="Delete the stations with fewer published readings than --min-records; without "
+            "this option they are deactivated. Their readings are deleted with them.",
         )
         parser.add_argument(
             "--purge-inactive", action="store_true",
-            help="Also DELETE every currently-inactive station (the wide discovery net). "
-                 "Inactive stations carry no published data, so this loses nothing but the roster clutter "
-                 "— but ONLY once the stations you want to keep have been activated: on a freshly "
-                 "discovered basin every station is still inactive, and this deletes all of them.",
+            help="Also delete every inactive station and its readings. Stations entered by hand "
+                 "are left alone. Discovery creates stations inactive, so on a new site this "
+                 "deletes them all; run it only after the stations to keep are activated.",
         )
 
     def handle(self, *args, **options):
@@ -99,7 +99,7 @@ class Command(BaseCommand):
                 verb = "deleted" if delete else "deactivated"
             self.stdout.write(
                 f"  {verb}: {s.data_source.code} {s.external_station_id} "
-                f"({s.station_name}) — {s.published_count} records"
+                f"({s.station_name}): {s.published_count} records"
             )
 
         if not dry_run:

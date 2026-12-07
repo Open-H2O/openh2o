@@ -21,11 +21,16 @@ checkout=${2:-$(cd "$(dirname "$0")/.." && pwd)}
 if [ -f "$checkout/.production-lock" ] && [ ! -f "$checkout/.demo-host" ]; then
   cat >&2 <<MSG
 
-  REFUSING: this checkout is protected (it carries .production-lock) and is not the demonstration host.
-  '$name' loads, removes or restores demonstration data, and a restore replaces this site's records.
-  To see the demonstration, use a separate checkout that has no .production-lock.
-  To run it here on purpose: rm .production-lock  (then recreate it after).
-
+  This checkout holds .production-lock, so $name will not run here.
+  Nothing was done.
+  This command loads, removes, restores, recomputes or snapshots the
+  demonstration data, and a restore replaces this site's records.
+  Use a separate checkout without .production-lock to see the
+  demonstration.
+  Type this first to run $name here anyway:
+      rm .production-lock
+  Then run $name, and afterwards:
+      touch .production-lock
 MSG
   exit 1
 fi

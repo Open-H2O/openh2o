@@ -59,11 +59,11 @@ BASIN_CONFIGS = [
         "capacity_acre_feet": Decimal("550.0"),
         "operator": "Halvern Irrigation District",
         "notes": (
-            "Spreading basin on open cropland in the Cressey-Winton area of "
-            "eastern Merced County, beside an irrigation canal. "
-            "~110 surface acres; flooded during storm events when water is "
-            "diverted from the canal and pooled to percolate. Footprint sized "
-            "to true acreage (area_accurate_box), not a fixed-degree box."
+            "Spreading basin of about 110 surface acres on open cropland in the "
+            "Cressey-Winton area of eastern Merced County, beside an irrigation canal and "
+            "operated by Halvern Irrigation District. Water is diverted from the canal "
+            "during storm events, pooled in the basin and left to percolate. The footprint "
+            "is drawn to the basin's true acreage."
         ),
     },
     {
@@ -74,11 +74,11 @@ BASIN_CONFIGS = [
         "capacity_acre_feet": Decimal("425.0"),
         "operator": "Halvern Irrigation District",
         "notes": (
-            "Spreading basin on open cropland in the El Nido area of the "
-            "southern Merced Subbasin, beside an irrigation canal. ~85 surface "
-            "acres; flooded during storm events when water "
-            "is diverted from the canal and pooled to percolate. Footprint "
-            "sized to true acreage (area_accurate_box), not a fixed-degree box."
+            "Spreading basin of about 85 surface acres on open cropland in the El Nido "
+            "area of the southern Merced Subbasin, beside an irrigation canal and operated "
+            "by Halvern Irrigation District. Water is diverted from the canal during storm "
+            "events, pooled in the basin and left to percolate. The footprint is drawn to "
+            "the basin's true acreage."
         ),
     },
 ]

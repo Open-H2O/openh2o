@@ -76,7 +76,7 @@ def main():
     proj = QgsProject.instance()
     proj.clear()
     proj.setCrs(QgsCoordinateReferenceSystem("EPSG:3857"))
-    proj.setTitle("Merced Basin Picker — tag the parcels that become recharge basins")
+    proj.setTitle("Merced Basin Picker: tag the parcels that become recharge basins")
 
     # --- basemap (bottom). GDAL TMS service description, NOT the wms/xyz
     # provider: the wms plugin isn't loaded headless, so an xyz layer would be
@@ -87,12 +87,12 @@ def main():
         sys.exit("FATAL: satellite (gdal TMS) invalid: " + sat.error().summary())
 
     subbasin = vlayer("subbasin", "Merced Subbasin (boundary)")
-    agri = vlayer("ag_parcels", "Ag parcels (cropland) — select for Merced River delivery")
-    canals = vlayer("canals", "Canals (feed option — read the name)")
-    rivers = vlayer("rivers", "Rivers (feed option — read the name)")
+    agri = vlayer("ag_parcels", "Ag parcels (cropland): select for Merced River delivery")
+    canals = vlayer("canals", "Canals (feed option: read the name)")
+    rivers = vlayer("rivers", "Rivers (feed option: read the name)")
     diversions = vlayer("diversions", "Diversion headgates (where surface water is pulled)")
-    existing = vlayer("existing_basins", "Existing v1.9 basins (reference — being replaced)")
-    cand = vlayer("candidate_basins", "Open non-ag parcels — CLICK TO TAG")
+    existing = vlayer("existing_basins", "Existing v1.9 basins (reference; being replaced)")
+    cand = vlayer("candidate_basins", "Open non-ag parcels: CLICK TO TAG")
 
     # --- styling ---
     sub_sym = QgsFillSymbol.createSimple(

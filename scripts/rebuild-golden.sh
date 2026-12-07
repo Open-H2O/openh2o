@@ -61,7 +61,7 @@ own_project="$(basename "$OPENH2O_DIR")"
 for reserved in "$own_project" openh2o openh2o-staging; do
   if [ "$REBUILD_PROJECT" = "$reserved" ]; then
     echo "" >&2
-    echo "rebuild-golden: REFUSING — REBUILD_PROJECT is '$REBUILD_PROJECT'." >&2
+    echo "rebuild-golden: REFUSING: REBUILD_PROJECT is '$REBUILD_PROJECT'." >&2
     echo "  A compose project name IS the volume namespace. Building under a real" >&2
     echo "  deployment's project would tear down that deployment's stack and delete" >&2
     echo "  its database volume at the end of this script." >&2
@@ -88,7 +88,7 @@ fail() {
   # not something to be woken for. (Same reasoning as reset-demo.sh.)
   demo_ntfy low "OpenH2O golden rebuild failed" \
     "rebuild-golden on $(hostname) failed. No candidate was written and nothing was promoted; the live site is unaffected."
-  echo "rebuild-golden: FAILED — scratch stack torn down, nothing promoted." >&2
+  echo "rebuild-golden: FAILED: scratch stack torn down, nothing promoted." >&2
   exit 1
 }
 trap fail ERR
@@ -97,7 +97,7 @@ version="$(git describe --tags --always --dirty 2>/dev/null || echo dev)"
 commit="$(git rev-parse HEAD 2>/dev/null || echo unknown)"
 
 echo "rebuild-golden: building $version ($commit) in scratch project '$REBUILD_PROJECT'"
-echo "rebuild-golden: candidate -> $CANDIDATE   (NOTHING is promoted by this script)"
+echo "rebuild-golden: building to $CANDIDATE only. This script never reads, writes or backs up the golden snapshot. make promote-golden promotes the candidate after the four checks pass."
 
 # shellcheck disable=SC2086
 $C build web
@@ -180,7 +180,7 @@ tmp="$(mktemp)"
 $C exec -T db sh -c 'pg_dump -Fc -U "$POSTGRES_USER" "$POSTGRES_DB"' > "$tmp"
 if [ ! -s "$tmp" ]; then
   rm -f "$tmp"
-  echo "rebuild-golden: ERROR dump was empty — keeping any previous candidate" >&2
+  echo "rebuild-golden: ERROR dump was empty; keeping any previous candidate" >&2
   fail
 fi
 mkdir -p "$(dirname "$CANDIDATE")"
@@ -214,7 +214,7 @@ row_total="$(printf '%s\n' "$counts" | demo_row_total)"
 
 metatmp="$(mktemp)"
 {
-  echo "# OpenH2O demo CANDIDATE manifest — written by rebuild-golden.sh"
+  echo "# OpenH2O demo CANDIDATE manifest (written by rebuild-golden.sh)"
   echo "# Built from the repository. NOT promoted: this is not a golden snapshot."
   echo "schema_version=$version"
   echo "source_commit=$commit"

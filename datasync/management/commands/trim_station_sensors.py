@@ -34,7 +34,11 @@ from datasync.models import DataRecordStaging, DataSource, MonitoredStation
 
 
 class Command(BaseCommand):
-    help = "Rewrite each station's queried sensor list to the sensors it actually publishes"
+    help = (
+        "For each active station, drop the sensors that have no published readings at that "
+        "station from the list of sensors a sync asks for. The order of the list is kept. A "
+        "station with no published readings yet keeps its list as it is."
+    )
 
     def add_arguments(self, parser):
         parser.add_argument(
@@ -78,7 +82,7 @@ class Command(BaseCommand):
                     skipped_empty += 1
                     after_total += len(declared)
                     self.stdout.write(
-                        f"  {src.code} {s.external_station_id}: no published data yet — "
+                        f"  {src.code} {s.external_station_id}: no published data yet; "
                         f"left as-is ({len(declared)} sensors)"
                     )
                     continue

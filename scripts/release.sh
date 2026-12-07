@@ -200,7 +200,7 @@ if [ "$cand" = "$prev_head" ] || git merge-base --is-ancestor "$cand" "$prev_hea
   say "deploy checks: $cand is live or older than live $prev_head, so there are no new tests or fixes to check"
 else
   base=$(git merge-base "$prev_head" "$cand") \
-    || { say "REFUSING: $cand and live $prev_head share no commit. Nothing changed."; finish 1; }
+    || { say "the commit to release ($cand) and the live commit ($prev_head) have no common ancestor, so there is no range to ask the deploy checks about. Nothing was changed."; finish 1; }
   [ "$base" = "$prev_head" ] || say "deploy checks: live $prev_head is not on the candidate's line; asking from the common ancestor $base"
   checks="deploy checks $cand from $base"
   say "deploy checks: asking GitHub for the newest run titled '$checks'"
@@ -239,7 +239,7 @@ rollback() {
     dump_bak=$(this_runs_backup dump "$golden_before")
     meta_bak=$(this_runs_backup meta "$meta_before")
     if [ -z "$dump_bak" ] || { [ "$meta_before" != none ] && [ -z "$meta_bak" ]; }; then
-      say "golden.dump or golden.meta was replaced by this run and there is no backup of it from this run with the sha256 it had before; both are left as they are and the live database is not reset"
+      say "golden.dump or golden.meta changed during this run and no backup from this run matches its earlier checksum. Leaving both golden files as they are and not resetting the live database. Rollback FAILED."
       bad=1
     elif put_back "$dump_bak" "$golden" "$golden_before" && { [ -z "$meta_bak" ] || put_back "$meta_bak" "$meta" "$meta_before"; }; then
       say "golden.dump and golden.meta put back from $(basename "$dump_bak")${meta_bak:+ and $(basename "$meta_bak")} (sha256 as before)"

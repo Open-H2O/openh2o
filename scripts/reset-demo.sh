@@ -78,7 +78,7 @@ cd "$OPENH2O_DIR"
 log() { echo "[$(date '+%F %T')] $*" | tee -a "$LOG"; }
 
 if [ ! -s "$SNAP" ]; then
-  log "ABORT: golden snapshot $SNAP missing or empty — run snapshot-demo.sh first"
+  log "ABORT: golden snapshot $SNAP missing or empty; run snapshot-demo.sh first"
   exit 1
 fi
 
@@ -86,11 +86,11 @@ fi
 # Staleness guard — the live schema must match what the golden was stamped at.
 # ---------------------------------------------------------------------------
 if [ "$FORCE" = "1" ]; then
-  log "reset-demo: FORCE=1 — staleness guard bypassed (expected during deploy)"
+  log "reset-demo: FORCE=1; staleness guard bypassed (expected during deploy)"
 else
   golden_fp="$(sed -n 's/^migration_fingerprint=//p' "$META" 2>/dev/null | head -1)"
   if [ -z "$golden_fp" ]; then
-    log "REFUSE: $META has no migration_fingerprint (pre-guard snapshot?) — run 'make snapshot-demo' to re-stamp. Not wiping."
+    log "REFUSE: $META has no migration_fingerprint (pre-guard snapshot?). Run 'make snapshot-demo' to re-stamp. Not wiping."
     demo_ntfy high "OpenH2O demo reset SKIPPED" \
       "Golden snapshot on $(hostname) has no fingerprint manifest. Re-stamp with 'make snapshot-demo'. Demo NOT reset."
     exit 0
@@ -98,20 +98,20 @@ else
 
   live_fp="$(demo_migration_fingerprint)"
   if [ -z "$live_fp" ]; then
-    log "REFUSE: could not read live schema fingerprint (is web up?) — not wiping on an unknown state."
+    log "REFUSE: could not read live schema fingerprint (is web up?); not wiping on an unknown state."
     demo_ntfy high "OpenH2O demo reset SKIPPED" \
       "Could not read live schema on $(hostname) (web down?). Demo NOT reset — investigate."
     exit 0
   fi
 
   if [ "$live_fp" != "$golden_fp" ]; then
-    log "REFUSE: live schema fingerprint ${live_fp:0:12}… != golden ${golden_fp:0:12}… — snapshot is stale (predates a migration)."
+    log "REFUSE: live schema fingerprint ${live_fp:0:12}… != golden ${golden_fp:0:12}… ; snapshot is stale (predates a migration)."
     log "        A legit change would be wiped. Re-run 'make snapshot-demo' to promote current state, or FORCE=1 to override."
     demo_ntfy high "OpenH2O demo reset SKIPPED — snapshot stale" \
       "Live schema on $(hostname) moved past the golden snapshot (a migration ran). Run 'make snapshot-demo' to re-stamp, then the nightly reset resumes. Demo NOT reset."
     exit 0
   fi
-  log "reset-demo: staleness guard OK — live schema matches golden (${golden_fp:0:12}…)"
+  log "reset-demo: staleness guard OK: live schema matches golden (${golden_fp:0:12}…)"
 fi
 
 # Capture the pre-wipe state (while web is still up) for the data-loss report.
@@ -136,7 +136,7 @@ if docker compose exec -T db sh -c '
   fb_saved=1
   log "reset-demo: preserved feedback ($(wc -c <"$fb_dump" | tr -d ' ') bytes) -> $fb_dump"
 else
-  log "WARN: pg_dump of feedback tables failed — feedback preservation SKIPPED this run"
+  log "WARN: pg_dump of feedback tables failed; feedback preservation SKIPPED this run"
   demo_ntfy high "OpenH2O feedback preserve FAILED" \
     "Could not dump feedback tables on $(hostname) before the demo reset; pending feedback may be lost. Check $LOG."
 fi
@@ -155,7 +155,7 @@ if ! docker compose exec -T db sh -c '
       psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d postgres \
         -c "DROP DATABASE IF EXISTS \"$POSTGRES_DB\" WITH (FORCE);" \
         -c "CREATE DATABASE \"$POSTGRES_DB\" OWNER \"$POSTGRES_USER\";"' >>"$LOG" 2>&1; then
-  log "ERROR: drop/create failed — restarting web, leaving DB as-is"
+  log "ERROR: drop/create failed; restarting web, leaving DB as-is"
   docker compose start web >/dev/null 2>&1 || true
   demo_ntfy high "OpenH2O demo reset FAILED" \
     "drop/create failed on $(hostname) — DB left as-is, web restarted. Check $LOG."
@@ -165,7 +165,7 @@ fi
 if ! docker compose exec -T db sh -c 'pg_restore --no-owner -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < "$SNAP" >>"$LOG" 2>&1; then
   # pg_restore can emit non-fatal warnings; treat a failed RESTORE as fatal only
   # if the core tables are missing. Log loudly and still bring web back.
-  log "WARN: pg_restore returned nonzero (often harmless PostGIS comment warnings) — verifying"
+  log "WARN: pg_restore returned nonzero (often harmless PostGIS comment warnings); verifying"
 fi
 
 docker compose start web >/dev/null 2>&1 || true
@@ -207,7 +207,7 @@ scan_violations="$(printf '%s' "$scan_json" | sed -n 's/.*"violations": *\([0-9]
 if [ -z "$scan_violations" ]; then
   # No parseable count: the command never produced its payload. Bad policy JSON,
   # web container not ready, image missing the command. NOT an all-clear.
-  log "IDENTITY SCAN COULD NOT RUN (exit ${scan_status}) — this is not an all-clear."
+  log "IDENTITY SCAN COULD NOT RUN (exit ${scan_status}). This is not an all-clear."
   demo_ntfy low "OpenH2O demo check did not run" \
     "The nightly check for real water-district names could not run on $(hostname) tonight.
 
@@ -215,9 +215,9 @@ The demo has been restored and is serving normally, but nothing has verified it.
 
 Details are in $LOG."
 elif [ "$scan_violations" = "0" ]; then
-  log "reset-demo: identity scan clean — no real agency/district/farm/owner name on the restored demo."
+  log "reset-demo: identity scan clean: no real agency/district/farm/owner name on the restored demo."
 else
-  log "IDENTITY SCAN FAILED — ${scan_violations} real name(s) on the restored demo:"
+  log "IDENTITY SCAN FAILED: ${scan_violations} real name(s) on the restored demo:"
   printf '%s\n' "$scan_json" >>"$LOG"
   # Build the alert body. This is read by a person on a phone, half asleep, so
   # it quotes the offending TEXT rather than naming a table and a column — the
@@ -279,9 +279,9 @@ if [ "$fb_saved" = "1" ]; then
         echo "SET session_replication_role = DEFAULT;"
       } | docker compose exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' >>"$LOG" 2>&1; then
     fb_kept="$(docker compose exec -T db sh -c 'psql -tAqc "SELECT count(*) FROM feedback_feedback" -U "$POSTGRES_USER" -d "$POSTGRES_DB"' 2>/dev/null | tr -d '[:space:]')"
-    log "reset-demo: feedback reloaded — feedback_feedback now holds ${fb_kept:-?} rows"
+    log "reset-demo: feedback reloaded: feedback_feedback now holds ${fb_kept:-?} rows"
   else
-    log "ERROR: reloading preserved feedback FAILED — dump kept at $fb_dump for manual recovery"
+    log "ERROR: reloading preserved feedback FAILED; dump kept at $fb_dump for manual recovery"
     demo_ntfy high "OpenH2O feedback reload FAILED" \
       "Preserved feedback did NOT reload on $(hostname) after the demo reset. Dump kept at $fb_dump. Restore by hand. Check $LOG."
   fi
@@ -298,7 +298,7 @@ fi
 if docker compose exec -T web python manage.py run_health_checks >>"$LOG" 2>&1; then
   log "reset-demo: health checks repopulated after restore."
 else
-  log "reset-demo: run_health_checks failed (non-fatal) — health page stays empty until the next cron tick. Check $LOG."
+  log "reset-demo: run_health_checks failed (non-fatal); health page stays empty until the next cron tick. Check $LOG."
 fi
 
 # ---------------------------------------------------------------------------
@@ -313,7 +313,7 @@ post_total="$(printf '%s\n' "$post_counts" | demo_row_total)"
 pre_parcel="$(printf '%s\n' "$pre_counts"  | sed -n 's/^parcels\.Parcel=//p' | head -1)"
 post_parcel="$(printf '%s\n' "$post_counts" | sed -n 's/^parcels\.Parcel=//p' | head -1)"
 
-log "reset-demo: done — rows ${pre_total:-?} -> ${post_total:-?}, parcels ${pre_parcel:-?} -> ${post_parcel:-?}"
+log "reset-demo: done: rows ${pre_total:-?} -> ${post_total:-?}, parcels ${pre_parcel:-?} -> ${post_parcel:-?}"
 {
   echo "--- pre-reset row counts ---";  printf '%s\n' "$pre_counts"
   echo "--- post-reset row counts ---"; printf '%s\n' "$post_counts"

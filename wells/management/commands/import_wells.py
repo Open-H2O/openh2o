@@ -90,7 +90,7 @@ DECIMAL_EXTRA_FIELDS = {"depth_ft", "casing_diameter_in", "capacity_gpm"}
 #: the container by accident. `docker compose cp` is the only way a file
 #: gets from the host into it.
 NO_BIND_MOUNT_MESSAGE = (
-    "The web container has no bind mount to your host filesystem -- a bare "
+    "The web container has no bind mount to your host filesystem; a bare "
     "path only resolves inside the container. Copy the file in first: "
     "`docker compose cp {path} web:/tmp/`, then re-run this command with "
     "the path under /tmp/ (for example `/tmp/{name}`)."
@@ -131,17 +131,19 @@ class Command(BaseCommand):
             "--reg-id-field",
             default=DEFAULT_REG_ID_FIELD,
             help=(
-                "Field name containing this agency's OWN local well "
-                f"registration id (default: {DEFAULT_REG_ID_FIELD}). Not the "
-                "state's WCR number -- see --help above."
+                "Column holding each well's Local registration ID, the site's own "
+                f"number for the well. Default: {DEFAULT_REG_ID_FIELD}. The DWR Well "
+                "Completion Report number is a different field, read only from the "
+                "column wcr_number."
             ),
         )
         parser.add_argument(
             "--skip-duplicates",
             action="store_true",
             help=(
-                "Skip a row whose well name matches an existing well, "
-                "instead of importing it as a second row."
+                "Skip any row whose well name matches a well already on this site. "
+                "The row otherwise imports as a second well with the same name, and a "
+                "warning names it."
             ),
         )
         parser.add_argument(
@@ -237,7 +239,7 @@ class Command(BaseCommand):
             if location is None:
                 self.stdout.write(
                     self.style.WARNING(
-                        f"  Record {idx}: missing coordinates -- skipped."
+                        f"  Record {idx}: missing coordinates; skipped."
                     )
                 )
                 return "error"
@@ -253,7 +255,7 @@ class Command(BaseCommand):
                 if Well.objects.filter(well_registration_id=reg_id).exists():
                     self.stdout.write(
                         self.style.WARNING(
-                            f"  {name} (reg_id={reg_id}): duplicate registration id -- skipped."
+                            f"  {name} (reg_id={reg_id}): duplicate registration id; skipped."
                         )
                     )
                     return "duplicate"
@@ -311,7 +313,7 @@ class Command(BaseCommand):
                 except InvalidOperation:
                     self.stdout.write(
                         self.style.WARNING(
-                            f"  {name}: '{field}' value '{raw}' is not a number -- left blank."
+                            f"  {name}: '{field}' value '{raw}' is not a number; left blank."
                         )
                     )
 
@@ -323,7 +325,7 @@ class Command(BaseCommand):
                 self.stdout.write(
                     self.style.WARNING(
                         f"  {name}: 'year_pumping_began' value '{raw_year}' is "
-                        "not a number -- left blank."
+                        "not a number; left blank."
                     )
                 )
 
@@ -335,7 +337,7 @@ class Command(BaseCommand):
             else:
                 self.stdout.write(
                     self.style.WARNING(
-                        f"  {name}: well type '{raw_type}' not found -- imported with no well type."
+                        f"  {name}: well type '{raw_type}' not found; imported with no well type."
                     )
                 )
 

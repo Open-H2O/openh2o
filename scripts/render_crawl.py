@@ -243,13 +243,13 @@ def main():
     if probe.status_code != 200 or b"/accounts/login/" in probe.content:
         print("  RENDER CRAWL COULD NOT AUTHENTICATE.", file=sys.stderr)
         print(
-            f"    /profile/ answered {probe.status_code} and looks like the login "
-            "wall. Everything after this point would be vacuous, so the gate "
-            "refuses rather than reporting a clean crawl of the sign-in page.",
+            f"    After signing in, /profile/ answered {probe.status_code} or showed the "
+            "sign-in page. Every page is the sign-in page when there is no session, and the "
+            "crawl would report that one page clean.",
             file=sys.stderr,
         )
         return 1
-    print(f"  authenticated as {user.username} — /profile/ answers 200")
+    print(f"  authenticated as {user.username}; /profile/ answers 200")
 
     vocab, skipped_scoped = build_vocabulary(policy)
     pattern, lookup = compile_scanner(vocab)
@@ -359,7 +359,7 @@ def main():
             print(f"    - {line}", file=sys.stderr)
         return 1
 
-    print("  PASS — frontier exhausted, zero 5xx, no banned name on any page")
+    print("  PASS: frontier exhausted, zero 5xx, no banned name on any page")
     return 0
 
 

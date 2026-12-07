@@ -131,13 +131,13 @@ SETTINGS_EXPLAINED_WORDS: dict = {
 EXCEPTIONS: tuple = (
     ("docs/AI-OPERATOR-GUIDE.md", "ADMIN_EMAIL", "a placeholder the reader replaces with the administrator's address"),
     ("docs/AI-OPERATOR-GUIDE.md", "ADMIN_PASSWORD", "a placeholder the reader replaces with the administrator's password"),
-    ("docs/AI-OPERATOR-GUIDE.md", "SERVER_NAME", "an argument of Django's test client, not a setting"),
-    ("docs/INSTALL-WITHOUT-DOCKER.md", "CAP_NET_BIND_SERVICE", "a Linux capability systemd grants, not a setting"),
+    ("docs/AI-OPERATOR-GUIDE.md", "SERVER_NAME", "an argument to Django's test client"),
+    ("docs/INSTALL-WITHOUT-DOCKER.md", "CAP_NET_BIND_SERVICE", "a Linux capability granted by systemd"),
     ("DEPLOY.md", "APP_VERSION", "the build stamps it into the image (Dockerfile ARG); nobody sets it in .env"),
     ("DEPLOY.md", "TAILWIND_VERSION", "the Dockerfile's pinned Tailwind build (ARG); a build reads it, nobody sets it in .env"),
     ("DEPLOY.md", "TAILWIND_SHA256_X64", "the Dockerfile's pinned Tailwind build (ARG); a build reads it, nobody sets it in .env"),
     ("DEPLOY.md", "TAILWIND_SHA256_ARM64", "the Dockerfile's pinned Tailwind build (ARG); a build reads it, nobody sets it in .env"),
-    ("README.md", "ISSUE_TEMPLATE", "the .github/ISSUE_TEMPLATE/ folder that holds GitHub's issue forms, not a setting"),
+    ("README.md", "ISSUE_TEMPLATE", "the .github/ISSUE_TEMPLATE/ folder of GitHub issue forms"),
 )
 
 

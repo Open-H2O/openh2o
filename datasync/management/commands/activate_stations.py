@@ -32,7 +32,10 @@ class Command(BaseCommand):
         )
         parser.add_argument(
             "--all-boundaries", action="store_true",
-            help="Activate everywhere, ignoring boundaries. Must be typed deliberately.",
+            help="Activate inactive stations wherever they are, whatever boundary they fall in, "
+            "for every source or the one --source names. Only the first boundary is used without "
+            "it, and the output names it. Use --boundary-name for one other boundary; the two "
+            "options cannot be combined.",
         )
         parser.add_argument(
             "--dry-run", action="store_true",

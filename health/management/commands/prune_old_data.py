@@ -28,13 +28,14 @@ class Command(BaseCommand):
         parser.add_argument(
             "--confirm",
             action="store_true",
-            help="Actually delete (default is dry-run)",
+            help="Delete the old records the command finds. The command is a dry run without "
+            "it: it counts what would go and deletes nothing.",
         )
         parser.add_argument(
             "--staging-days",
             type=int,
             default=365,
-            help="Days to keep published staging records (default: 365 — "
+            help="Days to keep published staging records (default: 365; "
                  "matches the station chart's 1-year range)",
         )
         parser.add_argument(

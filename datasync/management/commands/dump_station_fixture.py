@@ -107,7 +107,7 @@ def _stable_parameters(value):
 class Command(BaseCommand):
     help = (
         "Dump MonitoredStation rows to a deterministic JSON fixture keyed by "
-        "(data source code, external station id) — no timestamps, no pks, so "
+        "(data source code, external station id): no timestamps, no pks, so "
         "re-running against an unchanged database is byte-identical"
     )
 

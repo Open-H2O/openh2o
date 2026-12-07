@@ -19,15 +19,19 @@ from core import demonstration as demo
 
 class Command(BaseCommand):
     help = (
-        "Load the demonstration data (the Merced Subbasin) into this site. "
-        "Refuses unless the site holds no records of its own."
+        "Load the demonstration data into this site. The demonstration data is invented "
+        "water records over the real Merced Subbasin. The load runs in one transaction, so a "
+        "load that fails saves nothing. Refused before anything is written if the site already "
+        "holds records of its own or a module the demonstration needs is switched off."
     )
 
     def add_arguments(self, parser):
         parser.add_argument(
             "--golden-build",
             action="store_true",
-            help="Building the demonstration site itself: write no Site health record.",
+            help="Used by scripts/rebuild-golden.sh when it builds the public demonstration "
+            "site's database. The load skips the Site health record of its run, so the built "
+            "database carries none.",
         )
         parser.add_argument(
             "--record", type=int, default=None,

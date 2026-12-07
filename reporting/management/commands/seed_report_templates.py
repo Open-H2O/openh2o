@@ -43,13 +43,13 @@ REPORT_TEMPLATES = [
         "owner": REPORT_TYPE_OWNER["gears_by_et"],
     },
     {
-        "name": "CalWATRS — Direct Use",
+        "name": "CalWATRS: Direct Use",
         "report_type": "calwatrs_a1",
         "description": "Surface water diverted and put to direct use, monthly volumes",
         "owner": REPORT_TYPE_OWNER["calwatrs_a1"],
     },
     {
-        "name": "CalWATRS — To Storage",
+        "name": "CalWATRS: To Storage",
         "report_type": "calwatrs_a2",
         "description": "Surface water diverted into storage for later use, monthly volumes",
         "owner": REPORT_TYPE_OWNER["calwatrs_a2"],

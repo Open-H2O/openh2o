@@ -62,13 +62,13 @@ class Command(BaseCommand):
 
         if blocking:
             self.stderr.write(
-                self.style.ERROR("BLOCKING — ObservedProperty missing a UCUM unit:")
+                self.style.ERROR("BLOCKING: ObservedProperty missing a UCUM unit:")
             )
             for op in blocking:
                 self.stderr.write(f"  - {op.key} ({op.name})")
         if orphan_crosswalks:
             self.stderr.write(
-                self.style.ERROR("BLOCKING — SourceParameter with no observed_property:")
+                self.style.ERROR("BLOCKING: SourceParameter with no observed_property:")
             )
             for sp in orphan_crosswalks:
                 self.stderr.write(f"  - {sp.source_code}:{sp.parameter_code}")

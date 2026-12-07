@@ -159,7 +159,7 @@ class Command(BaseCommand):
         )
         self.stdout.write(
             f"  downsampled from {raw_seen} raw rows "
-            f"(ratio {raw_seen / max(len(rows), 1):.1f}:1 — real sub-daily "
+            f"(ratio {raw_seen / max(len(rows), 1):.1f}:1; real sub-daily "
             f"readings discarded, NOT duplicates)"
         )
         for code in sorted(per_source):

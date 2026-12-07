@@ -120,7 +120,7 @@ def main(argv=None):
     which.add_argument("--before", help="a figures file to compare against")
     which.add_argument("--base-commit", help="read the stored figures file as it was at this commit")
     p.add_argument("--repo", default=".", help="the repository (default: the working folder)")
-    p.add_argument("--tsv", help="write the moved values here instead of printing them")
+    p.add_argument("--tsv", help="Write each moved value's line to this file, under a header line, in place of the terminal. The summary still prints.")
     p.add_argument("now", help="a figures file the release test wrote")
     args = p.parse_args(argv)
 

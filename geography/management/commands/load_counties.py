@@ -37,7 +37,8 @@ class Command(BaseCommand):
         parser.add_argument(
             "--state",
             default="06",
-            help="State FIPS code (default: 06 for California).",
+            help="Two-digit state FIPS code of the state whose county boundaries load from "
+            "Census TIGERweb. Default: 06, California.",
         )
         parser.add_argument(
             "--dry-run",

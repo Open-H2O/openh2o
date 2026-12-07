@@ -61,7 +61,7 @@ mkdir -p "$(dirname "$SNAP")"
 # Runs FIRST, so a refusal leaves the previous snapshot and manifest untouched.
 # ---------------------------------------------------------------------------
 if [ "${FORCE:-0}" = "1" ]; then
-  echo "snapshot-demo: FORCE=1 — identity gate bypassed (nothing has checked this database)"
+  echo "snapshot-demo: FORCE=1 skips the name check (scan_demo_identity). This snapshot is written from a database not yet checked for real water-district or owner names."
 else
   scan_status=0
   scan_json="$(docker compose exec -T web python manage.py scan_demo_identity --json 2>/dev/null)" || scan_status=$?
@@ -73,16 +73,16 @@ else
   if [ -z "$scan_violations" ]; then
     # Not an all-clear. Same reasoning as the fingerprint check further down:
     # a state nothing could verify must not be frozen as the known-good one.
-    echo "snapshot-demo: REFUSING — the identity scan could not run (exit ${scan_status})." >&2
-    echo "  Nothing has checked this database for real water-district names, and an" >&2
-    echo "  unverified state must not become the golden. Previous snapshot kept." >&2
+    echo "snapshot-demo: REFUSING: the name check (scan_demo_identity) could not run. Its docker compose command exited ${scan_status} without a count." >&2
+    echo "  Nothing shows this database is free of real water-district and owner names when there is no count." >&2
+    echo "  No new snapshot was written from this run. The previous one is kept." >&2
     demo_ntfy low "OpenH2O snapshot refused — check did not run" \
       "snapshot-demo on $(hostname) refused to write a new golden snapshot because the name check could not run. The previous snapshot is untouched."
     exit 1
   fi
 
   if [ "$scan_violations" != "0" ]; then
-    echo "snapshot-demo: REFUSING — ${scan_violations} real name(s) on invented demonstration data:" >&2
+    echo "snapshot-demo: REFUSING: ${scan_violations} real name(s) on invented demonstration data:" >&2
     printf '%s' "$scan_json" | docker compose exec -T web python -c '
 import json, sys
 for f in json.load(sys.stdin).get("findings", []):
@@ -92,14 +92,14 @@ for f in json.load(sys.stdin).get("findings", []):
     print("  %s.%s pk=%s: %s" % (f["table"], f["column"], f["pk"], value))
     print("      matches banned %r" % f["matched"])
 ' >&2 2>/dev/null || true
-    echo "  A golden snapshot is permanent — production reloads it every night. Fix the" >&2
+    echo "  A golden snapshot is permanent: production reloads it every night. Fix the" >&2
     echo "  data first, then re-run. Previous snapshot kept. FORCE=1 overrides." >&2
     demo_ntfy low "OpenH2O snapshot refused — real name in the demo" \
       "snapshot-demo on $(hostname) refused to freeze this database: it is showing ${scan_violations} real name(s) where only invented ones belong. The previous snapshot is untouched and production is unaffected."
     exit 1
   fi
 
-  echo "snapshot-demo: identity gate OK — no real agency/district/farm/owner name in this database"
+  echo "snapshot-demo: identity gate OK: no real agency/district/farm/owner name in this database"
 fi
 
 tmp="$(mktemp)"
@@ -110,7 +110,7 @@ docker compose exec -T db sh -c 'pg_dump -Fc -U "$POSTGRES_USER" "$POSTGRES_DB"'
 
 # Only overwrite the live snapshot once the dump succeeded and is non-empty.
 if [ ! -s "$tmp" ]; then
-  echo "snapshot-demo: ERROR dump was empty — keeping previous snapshot" >&2
+  echo "snapshot-demo: ERROR dump was empty; keeping previous snapshot" >&2
   exit 1
 fi
 mv "$tmp" "$SNAP"
@@ -120,7 +120,7 @@ trap - EXIT
 # the load-bearing field — it's what the nightly guard compares against.
 fingerprint="$(demo_migration_fingerprint)"
 if [ -z "$fingerprint" ]; then
-  echo "snapshot-demo: ERROR could not read live schema fingerprint (is web up?) — keeping previous manifest" >&2
+  echo "snapshot-demo: ERROR could not read live schema fingerprint (is web up?); keeping previous manifest" >&2
   exit 1
 fi
 version="$(git describe --tags --always --dirty 2>/dev/null || echo dev)"
@@ -129,7 +129,7 @@ stamp="$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
 metatmp="$(mktemp)"
 trap 'rm -f "$metatmp"' EXIT
 {
-  echo "# OpenH2O demo golden-snapshot manifest — written by snapshot-demo.sh"
+  echo "# OpenH2O demo golden-snapshot manifest (written by snapshot-demo.sh)"
   echo "# reset-demo.sh refuses to wipe if the live migration_fingerprint differs."
   echo "schema_version=$version"
   echo "migration_fingerprint=$fingerprint"

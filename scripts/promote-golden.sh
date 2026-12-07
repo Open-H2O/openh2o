@@ -64,7 +64,7 @@ cd "$OPENH2O_DIR"
 
 refuse() {
   echo "" >&2
-  echo "promote-golden: REFUSED — $1" >&2
+  echo "promote-golden: REFUSED: $1" >&2
   echo "  The golden snapshot and its manifest are unchanged. The site is still" >&2
   echo "  serving what it was serving before this ran." >&2
   echo "" >&2
@@ -160,8 +160,8 @@ cp "$CAND_META" "$tmp_meta" || refuse "could not stage the manifest beside $GOLD
 
 # Re-check after the copy: a truncated staging copy installed as the golden would
 # be discovered by the nightly reset at 03:15, which is the worst possible moment.
-[ -s "$tmp_dump" ] || refuse "the staged candidate copy is empty — refusing to install it"
-[ -s "$tmp_meta" ] || refuse "the staged manifest copy is empty — refusing to install it"
+[ -s "$tmp_dump" ] || refuse "the staged candidate copy is empty; refusing to install it"
+[ -s "$tmp_meta" ] || refuse "the staged manifest copy is empty; refusing to install it"
 
 mv "$tmp_dump" "$GOLDEN"
 mv "$tmp_meta" "$GOLDEN_META"

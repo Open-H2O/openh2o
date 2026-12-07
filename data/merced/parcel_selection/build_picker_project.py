@@ -34,8 +34,8 @@ SERVED_BY = [
     {"— none (groundwater-only / unserved) —": ""},
     {"Atwater Canal (MID)": "MER-POD-004"},
     {"Le Grand Canal": "MER-POD-005"},
-    {"Stevinson — Diversion Canal": "MER-POD-006"},
-    {"Plainsburg — El Nido Canal": "MER-POD-007"},
+    {"Stevinson (Diversion Canal)": "MER-POD-006"},
+    {"Plainsburg (El Nido Canal)": "MER-POD-007"},
     {"Crocker-Huffman (Merced River)": "MER-POD-008"},
     {"Bottomlands riparian (Merced River)": "MER-POD-009"},
 ]
@@ -50,8 +50,8 @@ WATER_SOURCE = [
 HEADGATE_STYLE = [
     ("MER-POD-004", "#ff4d4d", "▣ Atwater Canal (MID)"),
     ("MER-POD-005", "#ff9e1b", "▣ Le Grand Canal"),
-    ("MER-POD-006", "#ffe14d", "▣ Stevinson — Diversion Canal"),
-    ("MER-POD-007", "#7CFC00", "▣ Plainsburg — El Nido Canal"),
+    ("MER-POD-006", "#ffe14d", "▣ Stevinson (Diversion Canal)"),
+    ("MER-POD-007", "#7CFC00", "▣ Plainsburg (El Nido Canal)"),
     ("MER-POD-008", "#23d5e0", "▣ Crocker-Huffman (Merced R.)"),
     ("MER-POD-009", "#e879f9", "▣ Bottomlands (Merced R.)"),
 ]
@@ -91,7 +91,7 @@ def main():
     proj = QgsProject.instance()
     proj.clear()
     proj.setCrs(QgsCoordinateReferenceSystem("EPSG:3857"))
-    proj.setTitle("Merced Parcel Picker — select fields each diversion serves")
+    proj.setTitle("Merced Parcel Picker: select fields each diversion serves")
 
     # --- basemap (bottom) ---
     # Use a GDAL TMS service description, NOT the 'wms'/xyz provider: the wms
@@ -108,7 +108,7 @@ def main():
     subbasin = vlayer("subbasin", "Merced Subbasin (boundary)")
     canals = vlayer("canals", "Canals & rivers")
     diversions = vlayer("diversions", "Diversion headgates")
-    fields = vlayer("crop_fields", "Crop fields — CLICK TO SELECT")
+    fields = vlayer("crop_fields", "Crop fields: CLICK TO SELECT")
 
     # --- styling ---
     sub_sym = QgsFillSymbol.createSimple(

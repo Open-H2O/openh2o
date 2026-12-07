@@ -57,8 +57,8 @@ class Command(BaseCommand):
         )
         parser.add_argument(
             "--operator-year", type=int, default=None,
-            help="Report year for an operator's-log file, which carries no "
-                 "year of its own.",
+            help="Report year for every figure in an operator's monthly log, which "
+                 "gives months without a year.",
         )
         parser.add_argument(
             "--operator-unit", type=str, default=None,
@@ -157,7 +157,10 @@ class Command(BaseCommand):
                 raise CommandError(
                     "The month column does not give a year. Pass --operator-year."
                 )
-            raise CommandError("The log carries no year; pass --operator-year.")
+            raise CommandError(
+                "Nothing was imported. This operator's monthly log gives months without a "
+                "year; run the command again with --operator-year and the report year."
+            )
 
         action = "Would create" if dry_run else "Created"
         # A log with its own headings has no layout name to print: "Columns read:"

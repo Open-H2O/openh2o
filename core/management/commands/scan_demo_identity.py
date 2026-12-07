@@ -136,10 +136,10 @@ class Command(BaseCommand):
             "--explain",
             action="store_true",
             help=(
-                "Print every protected value the scan actually SAW in live rows "
-                "and left alone. Without this, a protected entry that has "
-                "silently stopped matching anything looks identical to one that "
-                "is working."
+                "After the scan, print three lists: protected values found in this "
+                "database's rows, with their row counts; protected values that match zero "
+                "rows; and the whole columns the scan skips. A protected value that matches "
+                "nothing looks the same as one that works when the second list is missing."
             ),
         )
         parser.add_argument(
@@ -384,12 +384,12 @@ class Command(BaseCommand):
                     self.style.WARNING(f"  {entry['value']}  (scope: {', '.join(entry['scope'])})")
                 )
             self.stdout.write(
-                "  Not necessarily wrong — this database may simply not carry that "
-                "module's rows. It IS how a protection silently stops working, "
-                "which is why the list is printed rather than assumed."
+                "  Check each entry above. A protected value matches zero rows when this "
+                "database holds zero rows of its module, or when the entry has stopped "
+                "matching what it protects."
             )
         else:
-            self.stdout.write("  (none — every protected value matched at least one row)")
+            self.stdout.write("  (none: every protected value matched at least one row)")
 
         self.stdout.write("")
         self.stdout.write(
@@ -419,7 +419,7 @@ class Command(BaseCommand):
         elif findings:
             self.stderr.write(
                 self.style.ERROR(
-                    f"IDENTITY SCAN FAILED — {len(findings)} real name(s) found on "
+                    f"IDENTITY SCAN FAILED: {len(findings)} real name(s) found on "
                     "demonstration data:"
                 )
             )
@@ -453,10 +453,11 @@ class Command(BaseCommand):
             if len(findings) > len(shown):
                 lines.append(f"... and {len(findings) - len(shown)} more")
             raise CommandError(
-                f"{len(findings)} real agency/district/farm/owner name(s) are "
-                "attached to invented demonstration data. The honesty page says "
-                "this demonstration names no real water district at all — fix the "
-                "data or the page is a false statement.\n  "
+                f"{len(findings)} real agency, district, farm or owner name(s) found on "
+                "invented demonstration data. The About page on demonstration data says this "
+                "data is made up and does not represent any real water district, and while "
+                "these names are here that statement is false. Fix the data, or the seed "
+                "command that writes it.\n  "
                 + "\n  ".join(lines)
                 + f"\nPolicy: {policy_path}"
             )
@@ -464,7 +465,7 @@ class Command(BaseCommand):
         if not options["as_json"]:
             self.stdout.write(
                 self.style.SUCCESS(
-                    f"Identity scan PASSED — {len(policy['banned'])} banned and "
+                    f"Identity scan PASSED: {len(policy['banned'])} banned and "
                     f"{len(policy['protected'])} protected entries checked against "
                     "every first-party text column. No real name on invented data."
                 )

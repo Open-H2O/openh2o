@@ -36,7 +36,7 @@ class Command(BaseCommand):
         parser.add_argument(
             "--output",
             metavar="PATH",
-            help="Write CSV to this file instead of stdout.",
+            help="Write the CSV to this file. The CSV prints in the terminal without it.",
         )
 
     def handle(self, *args, **options):

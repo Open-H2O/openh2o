@@ -203,10 +203,10 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument(
             "--allow-prod-clobber", action="store_true",
-            help="Forward --allow-prod-clobber to the sub-commands that guard on "
-            "DEBUG=False. Required for a deliberate REBUILD of a production "
-            "instance that already holds MER- demo rows; a genuinely first-time "
-            "seed needs no flag, because there is nothing to clobber.",
+            help="Pass --allow-prod-clobber to seed_merced_operations, the one step that "
+            "guards when DEBUG is False. Use it only to re-run the seed on a site with DEBUG "
+            "False that already holds MER- parcels, wells or water rights. A first seed runs "
+            "without it.",
         )
         parser.add_argument(
             "--skip-auto-populate", action="store_true",
@@ -223,7 +223,7 @@ class Command(BaseCommand):
             sequence = [(cmd, kw) for cmd, kw in SEQUENCE if cmd != AUTO_POPULATE]
             self.stdout.write(
                 self.style.WARNING(
-                    f"Skipping {AUTO_POPULATE} — running offline against "
+                    f"Skipping {AUTO_POPULATE}: running offline against "
                     f"{FLOWLINES_FIXTURE}. No monitoring stations will exist; "
                     "nothing in this sequence reads them."
                 )
@@ -271,7 +271,7 @@ class Command(BaseCommand):
             self.stdout.write(
                 f'"{LOWER_BOUNDARY}" carries '
                 + ", ".join(f"{n} {kind}" for kind, n in counts.items())
-                + " flowlines — the offline base layer is loaded."
+                + " flowlines: the offline base layer is loaded."
             )
             return
 
@@ -319,8 +319,8 @@ class Command(BaseCommand):
             )
         if CalculationPlan.active() is None:
             missing.append(
-                "  • No active calculation plan. Run `seed_calculation_plan` "
-                "— without it `run_calculations` fails with `ValueError: no "
+                "  • No active calculation plan. Run `seed_calculation_plan`. "
+                "Without it, `run_calculations` fails with `ValueError: no "
                 "active CalculationPlan`."
             )
         if not CalculationRun.objects.exists():
@@ -332,7 +332,7 @@ class Command(BaseCommand):
         if not missing:
             self.stdout.write(
                 self.style.SUCCESS(
-                    "The calculation engine has output in this database — the "
+                    "The calculation engine has output in this database. The "
                     "dashboard's consumptive-use figures are real."
                 )
             )
@@ -340,9 +340,8 @@ class Command(BaseCommand):
 
         self.stdout.write(
             self.style.WARNING(
-                "\nNOT seeded by this command, by design — until these are done "
-                "the dashboard shows no consumptive use, and its balance is "
-                "supplies only:"
+                "\nThese steps are outside seed_merced. The dashboard shows consumptive use "
+                "as zero, and its balance counts supplies only, until they run:"
             )
         )
         for line in missing:

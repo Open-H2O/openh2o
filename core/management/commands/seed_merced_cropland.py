@@ -70,7 +70,7 @@ class Command(BaseCommand):
         if not parcels:
             self.stdout.write(self.style.WARNING(
                 "No MER- parcels found. Run seed_merced_parcels_from_selection "
-                "(or `make merced`) first — nothing to give land use to."
+                "(or `make merced`) first; nothing to give land use to."
             ))
             return 0, 0
 

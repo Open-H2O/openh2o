@@ -102,22 +102,21 @@ export OPENH2O_NTFY_URL
 guard-demo-host:
 	@if [ ! -f .demo-host ]; then \
 		echo ""; \
-		echo "  REFUSING: 'make deploy' is the demonstration host's target, not an upgrade path."; \
+		echo "  This command is only for the public demonstration site, and this"; \
+		echo "  checkout is not marked as that site. Nothing was done."; \
 		echo ""; \
-		echo "  If it had run here it would have thrown away every local change in this"; \
-		echo "  checkout (git reset --hard), rebuilt the canned demonstration database, and"; \
-		echo "  RESTORED THAT OVER YOUR LIVE DATABASE — replacing your agency's records with"; \
-		echo "  demonstration data. That is correct on the public demo site and catastrophic"; \
-		echo "  anywhere else, which is why this checkout has to opt in by name."; \
+		echo "  It would run git reset --hard here, losing uncommitted changes to"; \
+		echo "  tracked files, build the demonstration database and restore it over"; \
+		echo "  the live database. The records on this site would be replaced by"; \
+		echo "  demonstration data."; \
 		echo ""; \
-		echo "  TO UPGRADE AN AGENCY DEPLOYMENT, run this instead. It backs up first, then"; \
-		echo "  updates the code and the database structure and leaves your data alone:"; \
-		echo "      make upgrade"; \
-		echo "  The steps it takes are written out in DEPLOY.md, section 11"; \
-		echo "  ('Setting up and running the site' -> 'Upgrades')."; \
+		echo "  Use make upgrade, never make deploy, to upgrade a site. It backs up"; \
+		echo "  first, stops if the backup fails, updates the code and the database"; \
+		echo "  structure, and keeps your records. Steps: DEPLOY.md, section 11, Upgrades."; \
 		echo ""; \
-		echo "  If this genuinely IS the public demonstration host, create the marker file"; \
-		echo "  once: touch .demo-host"; \
+		echo "  Create the marker file once if this is the public demonstration site."; \
+		echo "  Never create it on a site that holds records:"; \
+		echo "      touch .demo-host"; \
 		echo ""; \
 		exit 1; \
 	fi
@@ -164,11 +163,11 @@ ci-gate: ## Refuse unless REF's `tests` run on GitHub passed (make deploy runs t
 	echo "$$sha" > .deploy-verified-sha; \
 	echo "ci-gate: $$sha passed its tests run; wrote .deploy-verified-sha"
 
-deploy: guard-demo-host ## REFUSES unless this checkout is the demo host (.demo-host) and REF's `tests` run passed (ci-gate) — it resets code to that commit and REPLACES THE LIVE DATABASE with the demonstration snapshot; agencies upgrade via DEPLOY.md §11
+deploy: guard-demo-host ## REFUSES unless this checkout is the demo host (.demo-host) and REF's `tests` run passed (ci-gate). It resets code to that commit and REPLACES THE LIVE DATABASE with the demonstration snapshot; agencies upgrade via DEPLOY.md §11
 	@$(MAKE) --no-print-directory ci-gate REF="$(REF)"
 	sha=$$(cat .deploy-verified-sha) && test -n "$$sha" && git reset --hard "$$sha"
 	@echo ""
-	@echo "Building the demonstration database from this commit (nothing is promoted yet)…"
+	@echo "Building the demonstration database from this commit in a temporary stack, into candidate.dump. The live database and golden snapshot are untouched until the four checks pass…"
 	bash scripts/rebuild-golden.sh
 	@echo ""
 	@echo "Running the four promotion gates. A refusal here stops the deploy with the old code and the old golden both still in place…"
@@ -193,7 +192,7 @@ deploy: guard-demo-host ## REFUSES unless this checkout is the demo host (.demo-
 # .production-lock too. scripts/upgrade.sh backs up first, stops if the backup fails, and
 # computes the new version itself AFTER it updates the code, because APP_VERSION at the top of
 # this file is worked out when make starts, before the update.
-upgrade: ## Back up, update the code, rebuild and check; stops if the backup fails (an agency's upgrade; allowed under .production-lock)
+upgrade: ## Back up this site, then update the code, rebuild and check the site is healthy. Stops if the backup fails. For a site that holds its own records; runs under .production-lock.
 	@bash scripts/upgrade.sh
 
 # `make deploy` checks before it ships and nothing after. `make release` (and deploy.sh, which
@@ -334,7 +333,7 @@ seed-water-right-types: ## Seed water right type definitions
 seed-well-types: ## Seed well type definitions
 	$(EXEC) seed_well_types
 
-demo: guard-demo-target ## Load the demonstration data (the Merced Subbasin) into a site that holds no records of its own
+demo: guard-demo-target ## Load the demonstration data for the Merced Subbasin into this site. Refused before anything is written if the site already holds its own records or a module the demonstration needs is switched off.
 	$(EXEC) load_demonstration
 
 remove-demo: guard-demo-target ## Remove the demonstration data, leaving users, reference lists and settings
@@ -384,11 +383,15 @@ promote-golden: ## Verify the candidate and, only if all four gates pass, instal
 guard-prod:
 	@if [ -f .production-lock ]; then \
 		echo ""; \
-		echo "  REFUSING: this is a PROTECTED (production) checkout."; \
-		echo "  '$(MAKECMDGOALS)' stops, rebuilds or resets this site, and a reset deletes its records."; \
-		echo "  To upgrade this site to a new version: make upgrade (it backs up first)."; \
-		echo "  For development work, use a separate checkout that has no .production-lock."; \
-		echo "  To override here on purpose: rm .production-lock  (then recreate it after)."; \
+		echo "  This checkout holds .production-lock. Nothing was done."; \
+		echo "  '$(MAKECMDGOALS)' would stop, rebuild or reset this site, and"; \
+		echo "  make fresh also deletes the database."; \
+		echo "  Run make upgrade to upgrade this site. It backs up first."; \
+		echo "  Use a separate checkout without .production-lock for development work."; \
+		echo "  Type this first to run the command here anyway:"; \
+		echo "      rm .production-lock"; \
+		echo "  Then run the command, and afterwards:"; \
+		echo "      touch .production-lock"; \
 		echo ""; \
 		exit 1; \
 	fi
@@ -415,13 +418,13 @@ fresh: guard-prod down ## Full reset: destroy volumes, rebuild, migrate, seed, M
 # path. It stamps a golden from whatever the live database happens to hold, which
 # is the photocopy habit this milestone replaced — so what it writes is temporary
 # by construction.
-snapshot-demo: guard-demo-target ## ESCAPE HATCH: stamp a golden from the LIVE database — the next `make deploy` REPLACES it (the repository is the source of truth)
+snapshot-demo: guard-demo-target ## ESCAPE HATCH: stamp a golden from the LIVE database; the next `make deploy` REPLACES it (the repository is the source of truth)
 	bash scripts/snapshot-demo.sh
 
 reset-demo: guard-demo-target ## Restore the demo DB to its golden snapshot NOW (wipes visitor-added data); the same script runs nightly via cron
 	bash scripts/reset-demo.sh
 
-calc-rebuild: guard-demo-target ## Re-run accounting calc for PERIOD=YYYY-MM and re-stamp the golden — TEMPORARY, the next deploy replaces it (durable fix = change the seed)
+calc-rebuild: guard-demo-target ## Re-run accounting calc for PERIOD=YYYY-MM and re-stamp the golden; TEMPORARY, the next deploy replaces it (durable fix = change the seed)
 	@test -n "$(PERIOD)" || { echo "Usage: make calc-rebuild PERIOD=YYYY-MM"; exit 1; }
 	$(EXEC) run_calculations --period $(PERIOD)
 	# The snapshot call stays. Without it a recalculation would survive until the

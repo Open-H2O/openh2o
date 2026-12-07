@@ -69,7 +69,7 @@ case "${1:-}" in
 esac
 
 if [ "${#FILES[@]}" -eq 0 ]; then
-  echo "assert-image-fresh: no tracked source files found — run from the repo root." >&2
+  echo "assert-image-fresh: no tracked source files found. Run from the repo root." >&2
   exit 1
 fi
 
@@ -101,7 +101,7 @@ container_digest="$(
 if [ "$host_digest" != "$container_digest" ]; then
   cat >&2 <<EOF
 
-  ✗ STALE IMAGE — the web container's source does not match your working tree.
+  ✗ STALE IMAGE: the web container's source does not match your working tree.
 
     host:      $host_digest
     container: $container_digest
@@ -114,7 +114,7 @@ if [ "$host_digest" != "$container_digest" ]; then
         $COMPOSE up -d --build web
 
     If the build itself fails (e.g. the Tailwind step on Apple silicon), fix
-    THAT first — a failed build silently keeps the old image running, which is
+    THAT first: a failed build silently keeps the old image running, which is
     the exact trap this guard exists to catch.
 
 EOF

@@ -175,20 +175,25 @@ class Command(BaseCommand):
         parser.add_argument(
             "--log", type=int, default=None,
             help=(
-                "Write into this existing sync log row instead of creating one, "
-                "and close it when the run ends."
+                "Number of an existing sync log record. The run writes into that record and "
+                "closes it when the run ends. The station page's Fetch readings now button "
+                "passes this option with --station."
             ),
         )
         parser.add_argument(
             "--mock", action="store_true",
-            help="Force mock mode (use fixture data instead of live API)",
+            help=(
+                "Read the readings in datasync/fixtures/<source code>.json, a file in the code, "
+                "without asking the source's own service. Runs even for a source that is "
+                "switched off."
+            ),
         )
         parser.add_argument(
             "--full-resolution", action="store_true",
             help=(
                 "Keep every sub-daily reading on a long backfill. By default a "
                 "range longer than 60 days is downsampled to one reading per "
-                "sensor per day (CDEC only — it is the one source publishing "
+                "sensor per day (CDEC only; it is the one source publishing "
                 "every 15 minutes). Expect ~2.3 million rows and a multi-hour "
                 "run for two water years of CDEC at full resolution."
             ),
@@ -226,7 +231,7 @@ class Command(BaseCommand):
         if not data_source.is_active and not options["mock"]:
             self.stdout.write(
                 self.style.WARNING(
-                    f"{data_source.name} is inactive — skipping (no fetch, no "
+                    f"{data_source.name} is inactive: skipping (no fetch, no "
                     "publish). Reactivate the source to sync it."
                 )
             )
@@ -438,9 +443,9 @@ class Command(BaseCommand):
         # logged "all sources OK" on top of it. USGS failed 5 of 5 stations
         # repeatedly across 2026-08-01/02 and nothing said a word.
         if sync_log.status == "failed":
-            self.stdout.write(self.style.ERROR(f"{summary} — SOURCE FAILED"))
+            self.stdout.write(self.style.ERROR(f"{summary}: SOURCE FAILED"))
         elif sync_log.status == "partial":
-            self.stdout.write(self.style.WARNING(f"{summary} — PARTIAL"))
+            self.stdout.write(self.style.WARNING(f"{summary}: PARTIAL"))
         else:
             self.stdout.write(self.style.SUCCESS(summary))
 
@@ -467,7 +472,7 @@ class Command(BaseCommand):
             if consecutive >= CONSECUTIVE_FAILURES_BEFORE_ALERT:
                 raise CommandError(
                     f"{data_source.name} has failed {consecutive} consecutive "
-                    f"syncs — every station errored on each. This is past a "
+                    f"syncs; every station errored on each. This is past a "
                     f"transient upstream outage; check the adapter, the "
                     f"credential and the provider's status page."
                 )

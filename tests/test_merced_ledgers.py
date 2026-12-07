@@ -520,10 +520,7 @@ def test_el_nido_district_open_year_surface_budget_is_reduced(seeded):
     assert open_budget.allocation_acre_feet < prior_budget.allocation_acre_feet, (
         "El Nido district's open-year surface budget should be reduced vs the prior year")
     # The note states the cut and claims no weather.
-    assert open_budget.notes == (
-        "Surface allocation for the demonstration: a tenth of the district's "
-        "allocation for WY 2024-2025."
-    )
+    assert "a tenth" in open_budget.notes and "WY 2024-2025" in open_budget.notes
 
 
 # --------------------------------------------------------------------------

@@ -144,8 +144,10 @@ class Command(BaseCommand):
             pod = PointOfDiversion.objects.filter(name__startswith=code).first()
             if pod is None:
                 raise CommandError(
-                    f"served_by '{code}' matches no PointOfDiversion. Run "
-                    "seed_merced_operations first."
+                    "A field in the selection files under data/merced/ names "
+                    f"'{code}' in served_by, but no point of diversion has a name "
+                    "starting with it. Run seed_merced_operations first; it creates the "
+                    "points of diversion."
                 )
             pods_by_code[code] = pod
 
@@ -248,7 +250,7 @@ class Command(BaseCommand):
                 union = union.union(gm)
             centroid = union.centroid
             shared = len(members) > 1
-            name = (f"Shared ag well ({key}) — {len(members)} parcels"
+            name = (f"Shared ag well ({key}): {len(members)} parcels"
                     if shared else f"Ag well on {members[0][0].parcel_number}")
             well, _ = Well.objects.update_or_create(
                 well_registration_id=f"MER-W-{well_seq:03d}",
@@ -307,9 +309,9 @@ class Command(BaseCommand):
         self.stdout.write(self.style.SUCCESS(
             f"\nMerced parcels rebuilt from QGIS selection:\n"
             f"  {len(parcels)} parcels (real DWR field geometry)\n"
-            f"  SURFACE DISTRICT — {podp} POD-parcel deliveries across "
+            f"  SURFACE DISTRICT: {podp} POD-parcel deliveries across "
             f"{len(pod_to_parcels)} diversions; {wrp} water-right-parcel links\n"
-            f"  GSA (groundwater) — {len(wells)} wells "
+            f"  GSA (groundwater): {len(wells)} wells "
             f"({sum(1 for m in well_members.values() if len(m) > 1)} shared "
             f"across multiple parcels); {gsa_links} parcels in their GSA\n"
             f"  Prune-only: kept unchanged parcels' OpenET cache; "

@@ -78,7 +78,7 @@ own_project="$(basename "$OPENH2O_DIR")"
 for reserved in "$own_project" openh2o openh2o-staging; do
   if [ "$REBUILD_PROJECT" = "$reserved" ]; then
     echo "" >&2
-    echo "verify-candidate: REFUSING — REBUILD_PROJECT is '$REBUILD_PROJECT'." >&2
+    echo "verify-candidate: REFUSING: REBUILD_PROJECT is '$REBUILD_PROJECT'." >&2
     echo "  A compose project name IS the volume namespace. Verifying under a real" >&2
     echo "  deployment's project would tear down that deployment's stack and delete" >&2
     echo "  its database volume when this script cleans up." >&2
@@ -134,7 +134,7 @@ fail_gate() {
   # $1 = gate number, $2 = what to do about it
   summary
   echo ""
-  echo "verify-candidate: GATE $1 FAILED — candidate REFUSED. Nothing was promoted." >&2
+  echo "verify-candidate: GATE $1 FAILED: candidate REFUSED. Nothing was promoted." >&2
   echo "  What to do: $2" >&2
   echo "" >&2
   exit 1
@@ -144,19 +144,19 @@ fail_gate() {
 # Pre-flight on the artifact itself.
 # ---------------------------------------------------------------------------
 if [ ! -s "$CANDIDATE" ]; then
-  echo "verify-candidate: REFUSING — candidate missing or empty: $CANDIDATE" >&2
+  echo "verify-candidate: REFUSING: candidate missing or empty: $CANDIDATE" >&2
   echo "  Build one with 'make rebuild-golden'." >&2
   exit 1
 fi
 if [ ! -s "$META" ]; then
-  echo "verify-candidate: REFUSING — manifest missing or empty: $META" >&2
+  echo "verify-candidate: REFUSING: manifest missing or empty: $META" >&2
   echo "  The manifest carries the schema fingerprint gate 3 compares against and" >&2
   echo "  the fingerprint reset-demo.sh's nightly staleness guard reads. A" >&2
   echo "  candidate with no manifest cannot be verified and must not be promoted." >&2
   exit 1
 fi
 if [ ! -s "$SHAPE" ]; then
-  echo "verify-candidate: REFUSING — expected shape file missing: $SHAPE" >&2
+  echo "verify-candidate: REFUSING: expected shape file missing: $SHAPE" >&2
   exit 1
 fi
 
@@ -182,7 +182,7 @@ $C build web
 # shellcheck disable=SC2086
 $C up -d --wait db
 if ! demo_wait_for_db 120; then
-  echo "verify-candidate: REFUSING — the scratch database never accepted a query." >&2
+  echo "verify-candidate: REFUSING: the scratch database never accepted a query." >&2
   exit 1
 fi
 
@@ -214,12 +214,12 @@ applied="$(
 )"
 if [ -z "$applied" ] || [ "$applied" = "0" ]; then
   echo "" >&2
-  echo "verify-candidate: REFUSING — the candidate did not restore." >&2
+  echo "verify-candidate: REFUSING: the candidate did not restore." >&2
   echo "  pg_restore exited $restore_status and django_migrations holds ${applied:-no readable} row(s)." >&2
   echo "  A dump that cannot be restored here would have failed on production at 03:15." >&2
   exit 1
 fi
-echo "verify-candidate: restored — $applied applied migrations in the scratch database"
+echo "verify-candidate: restored: $applied applied migrations in the scratch database"
 
 # DEMO_COMPOSE is already exported above. DEMO_WEB is `run --rm` because there is
 # no running web container on purpose — see the header on why `up web` would
@@ -268,7 +268,7 @@ fi
 
 if [ "$violations" != "0" ]; then
   g1="FAIL"; g1_note="$violations real name(s) on invented data"
-  echo "  IDENTITY SCAN FAILED — $violations finding(s):" >&2
+  echo "  IDENTITY SCAN FAILED: $violations finding(s):" >&2
   printf '%s\n' "$scan_json" | python3 -c '
 import json, sys
 data = json.load(sys.stdin)
@@ -281,13 +281,13 @@ for f in data.get("findings", []):
           % (f["table"], f["column"], f["pk"], value, f["matched"], flag))
     print("        why banned: %s" % f["reason"])
 ' >&2 || printf '%s\n' "$scan_json" >&2
-  fail_gate 1 "Fix the demonstration data (or the seed command that writes it) so no real agency, district, farm or owner name sits on invented rows. If the name is genuinely real published record, add it to the 'protected' half of data/demo/identity_policy.json with a reason."
+  fail_gate 1 "Change the demonstration data, or the seed command that writes it. Add a name to the protected half of data/demo/identity_policy.json, with a reason, if it is real and published."
 fi
 
 banned_n="$(printf '%s' "$scan_json" | sed -n 's/.*"banned_entries": *\([0-9]*\).*/\1/p' | head -1)"
 prot_n="$(printf '%s' "$scan_json" | sed -n 's/.*"protected_entries": *\([0-9]*\).*/\1/p' | head -1)"
 g1="PASS"; g1_note="0 findings (${banned_n:-?} banned / ${prot_n:-?} protected checked)"
-echo "  PASS — no real name on invented data (${banned_n:-?} banned, ${prot_n:-?} protected entries checked)"
+echo "  PASS: no real name on invented data (${banned_n:-?} banned, ${prot_n:-?} protected entries checked)"
 
 # ===========================================================================
 # GATE 2 — shape. Did the build produce the demonstration, or a fraction of it?
@@ -393,19 +393,19 @@ if failures:
         mark = "    " if verdict in ("ok", "off") else " <<<"
         print("  %-*s %8s %8s   %-8s%s" % (width, label, expected, got, verdict, mark))
     print("")
-    print("  SHAPE GATE FAILED — %d model(s):" % len(failures))
+    print("  SHAPE GATE FAILED: %d model(s):" % len(failures))
     for line in failures:
         print("    - %s" % line)
     sys.exit(1)
 
-print("  PASS — %d models, every count exactly as written down" % len(rows))
+print("  PASS: %d models, every count exactly as written down" % len(rows))
 print("  total rows: %d" % sum(v for v in actual.values()))
 PY
 
 rm -f "$counts_file"
 if [ "$shape_status" != "0" ]; then
   g2="FAIL"; g2_note="row counts do not match data/demo/expected_shape.json"
-  fail_gate 2 "If the seed genuinely changed, update data/demo/expected_shape.json in the same commit and rewrite that entry's reason to say what moved and why. If it did not, the build lost rows — find out where before promoting anything."
+  fail_gate 2 "If a seed was meant to change, update data/demo/expected_shape.json in the same commit and rewrite that entry's reason to say what moved and why. Otherwise, find what changed in the build before promoting anything."
 fi
 g2="PASS"; g2_note="all $(python3 -c "import json,sys;print(len(json.load(open(sys.argv[1]))['models']))" "$SHAPE") models exact"
 
@@ -486,13 +486,13 @@ esac
 tree_changes="$(git status --porcelain --untracked-files=no 2>/dev/null)"
 if [ -n "$tree_changes" ]; then
   g3="FAIL"; g3_note="the checkout being verified has uncommitted changes"
-  echo "  WORKING TREE IS MODIFIED — the gates just ran against code in no commit:" >&2
+  echo "  WORKING TREE IS MODIFIED: the gates just ran against code in no commit:" >&2
   printf '%s\n' "$tree_changes" >&2
-  fail_gate 3 "Commit or stash these changes and re-run. A verification that passes against uncommitted code says nothing about what will actually deploy."
+  fail_gate 3 "Commit or stash the changes to tracked files, then run again. A pass on uncommitted code says nothing about what deploys."
 fi
 
 g3="PASS"; g3_note="${live_fp:0:12}… at $meta_version"
-echo "  PASS — schema ${live_fp:0:12}… matches the manifest, built from this HEAD ($meta_version)"
+echo "  PASS: schema ${live_fp:0:12}… matches the manifest, built from this HEAD ($meta_version)"
 
 # ===========================================================================
 # GATE 4 — the authenticated render crawl. Does a person actually SEE a real
@@ -528,7 +528,7 @@ run_web python scripts/render_crawl.py \
 
 if [ "$crawl_status" != "0" ]; then
   g4="FAIL"; g4_note="see the crawl output above"
-  fail_gate 4 "A page a signed-in operator can reach either crashed, showed a real district's name, or was never reached because the crawl hit its cap. A name here is in a TEMPLATE or in data no other gate reads — gates 1-3 cannot see it."
+  fail_gate 4 "A page a signed-in operator can reach either crashed, showed a real district's name, or was never reached because the crawl hit its cap. A name here is in a TEMPLATE or in data no other gate reads; gates 1-3 cannot see it."
 fi
 g4="PASS"; g4_note="frontier exhausted, zero 5xx, no banned name rendered"
 

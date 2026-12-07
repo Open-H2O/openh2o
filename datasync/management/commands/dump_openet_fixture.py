@@ -82,7 +82,7 @@ def provenance(row):
 class Command(BaseCommand):
     help = (
         "Dump the demo's OpenETCache rows to a deterministic JSON fixture "
-        "keyed by parcel_number (no timestamps — re-running is byte-identical)"
+        "keyed by parcel_number (no timestamps; re-running is byte-identical)"
     )
 
     def add_arguments(self, parser):

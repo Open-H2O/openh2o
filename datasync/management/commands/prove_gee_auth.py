@@ -178,7 +178,7 @@ class Command(BaseCommand):
         self.stdout.write("")
         self.stdout.write(
             self.style.MIGRATE_HEADING(
-                "GEE vs REST monthly ET (mm) — polygon mean vs REST cache"
+                "GEE vs REST monthly ET (mm): polygon mean vs REST cache"
             )
         )
         header = f"{'parcel':<16}{'month':<10}{'GEE mm':>10}{'REST mm':>10}{'delta':>10}"

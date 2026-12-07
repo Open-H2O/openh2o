@@ -64,7 +64,7 @@ def _event_tables():
 class Command(BaseCommand):
     help = (
         "Truncate every pghistory event table plus pghistory_context. Refuses "
-        "unless --golden-build is passed -- on a real deployment the change "
+        "unless --golden-build is passed: on a real deployment the change "
         "history is the record this feature exists to keep."
     )
 
@@ -81,12 +81,10 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         if not options["golden_build"]:
             raise CommandError(
-                "clear_change_history refuses to run without --golden-build. "
-                "On a real deployment the change history is the record of who "
-                "changed what -- clearing it there would delete the exact "
-                "evidence the change history exists to keep. This command is meant for "
-                "one caller only, scripts/rebuild-golden.sh, building a "
-                "demonstration that carries no invented history."
+                "clear_change_history empties every change-history table, and on a site "
+                "that history records who changed what. It runs only with --golden-build, "
+                "which scripts/rebuild-golden.sh passes when it builds the demonstration so "
+                "the demonstration starts without invented history. Nothing was deleted."
             )
 
         tables = _event_tables()

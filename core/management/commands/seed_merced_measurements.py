@@ -617,8 +617,9 @@ class Command(BaseCommand):
                     # the district's annual review yet.
                     quality = "provisional"
                     notes = (
-                        f"Totalizer read for {month_name}. Provisional until the "
-                        f"district's end-of-year review closes the water year."
+                        f"Totalizer read for {month_name}. Provisional: this month is one of "
+                        "the last two of the open water year, and the end-of-year review that "
+                        "closes the year has not yet covered it."
                     )
                 elif delta == 0:
                     quality = "approved"
@@ -711,9 +712,10 @@ class Command(BaseCommand):
                 anomalous = True
                 depth = Decimal("2.1400")
                 notes = (
-                    "Transducer lifted out of the water for the annual "
-                    "calibration check and left logging in air. The value is the "
-                    "instrument, not the aquifer."
+                    "Annual calibration visit: the transducer was lifted out of the water "
+                    "for its calibration check and kept logging in air. The 2.14 ft reading "
+                    "comes from the instrument in air. It is flagged anomalous and left out "
+                    "of the well's monthly water-level record."
                 )
             elif service_gap == 1:
                 anomalous = True

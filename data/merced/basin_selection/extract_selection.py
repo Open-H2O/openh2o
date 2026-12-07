@@ -45,7 +45,7 @@ def main():
 
     blank_name = (tagged["name"].astype(str).str.strip() == "").sum()
     if blank_name:
-        print(f"  WARNING: {blank_name} basin(s) have no name — add one in QGIS.")
+        print(f"  WARNING: {blank_name} basin(s) have no name. Add one in QGIS.")
     print("\nfeeds_via per basin (each must match a real Flowline name):")
     print(tagged[["name", "feeds_via"]].to_string(index=False))
 

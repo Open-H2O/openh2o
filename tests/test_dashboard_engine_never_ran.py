@@ -347,7 +347,7 @@ def test_seed_merced_says_so_when_the_engine_has_output():
 
     output = out.getvalue()
     assert "The calculation engine has output in this database" in output
-    assert "NOT seeded by this command" not in output
+    assert "  \u2022 " not in output  # no undone step is listed
 
 
 def _plan_and_cache():
