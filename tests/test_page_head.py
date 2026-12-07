@@ -54,7 +54,7 @@ def test_the_visible_title_is_the_page_title_block(crawled):  # noqa: F811
     Scoped to pages on OUR two shells: `base.html` (the app shell, `.page-head`)
     and `base_auth.html` (the signed-out card, `.auth-title`). allauth's own
     templates under `/accounts/` that this platform does not override
-    (`3rdparty/`, `email/`, `inactive/`, `password/change/`, `reauthenticate/`)
+    (`email/`, `inactive/`, `password/change/`)
     render allauth's layout with a bare `<h1>`; they never had our head and are
     not asserted here. Observed RED on the pre-change tree: every app-shell page
     reported ` class="sr-only"`.

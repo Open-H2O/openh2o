@@ -152,8 +152,8 @@
     {% endcomment %}
     <div class="card-raised page-grid-account-balance">
       <div class="page-grid-account-head mb-md">
-        <h2 class="section-header-flush">The finding {% result_source result %}</h2>
-        <div class="text-secondary text-base">{{ result.analyte.name }}, state code {{ result.analyte.ddw_code|blank:"not published" }} &middot; {{ finding_count }} finding{{ finding_count|pluralize }} at sampling point {{ point.ps_code }}.</div>
+        <h2 class="section-header-flush">This result {% result_source result %}</h2>
+        <div class="text-secondary text-base">{{ result.analyte.name }} (analyte code {{ result.analyte.ddw_code|blank:"not published" }}): {{ finding_count }} result{{ finding_count|pluralize }} at sampling point {{ point.ps_code }}, including this one and not counting voided results.</div>
       </div>
       <div class="budget-panel">
         <div class="budget-panel-body">
@@ -196,13 +196,13 @@
             </div>
             <div class="budget-op"></div>
             <div class="budget-seg">
-              <div class="budget-seg-label">Previous finding</div>
+              <div class="budget-seg-label">Previous result</div>
               {% if previous_finding %}
               <div class="budget-seg-value">{% include "drinking/partials/_result_value.html" with result=previous_finding parts=True %}</div>
-              <div class="budget-seg-caption">{{ previous_finding.event.sample_date|date:"Y-m-d" }}, the same analyte at this point</div>
+              <div class="budget-seg-caption">{{ previous_finding.event.sample_date|date:"Y-m-d" }}, same analyte, same sampling point</div>
               {% else %}
               <div class="budget-seg-value text-tertiary">&mdash;</div>
-              <div class="budget-seg-caption">no earlier finding of this analyte at this point</div>
+              <div class="budget-seg-caption">No earlier result of this analyte at this sampling point.</div>
               {% endif %}
             </div>
           </div>

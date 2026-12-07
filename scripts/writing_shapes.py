@@ -247,7 +247,6 @@ CALIFORNIA_NAMES: tuple = (
     (r"California.s Division of Drinking Water", "DDW spelled out"),
     (r"California Central Valley Groundwater Surface Water Simulation", "C2VSim spelled out"),
     (r"California.s SDWIS4 file", "the lab file layout is California's Division of Drinking Water's (2026-10-14)"),
-    (r"California.s Groundwater Ambient Monitoring and Assessment Program", "GAMA spelled out, a State Water Board program"),
     (r"California Well Completion Report", "the WCR is the California Department of Water Resources' well log"),
     (r"California's measurement rule", "23 CCR 934(b)(3), the State Water Board's rule for diverters under California's water rights"),
     (r"licensed appropriative right in California", "Licensed is a status of a California post-1914 right"),

@@ -1,0 +1,12 @@
+{% extends "base_auth.html" %}
+{% comment %} In place of allauth's own page: shown when a sign-in through Google fails. {% endcomment %}
+{% block title %}Google sign-in failed · OpenH2O{% endblock %}
+{% block content %}
+<div class="card-raised w-full" style="max-width: 420px;">
+    <h1 class="auth-title">Google sign-in failed</h1>
+    <p class="text-sm mb-md text-secondary">Signing in through Google did not work, so you are not signed in. Your email and password still work.</p>
+    <p class="text-sm text-center text-secondary">
+        <a href="{% url 'account_login' %}" class="link-accent">Back to Sign In</a>
+    </p>
+</div>
+{% endblock %}

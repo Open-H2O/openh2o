@@ -357,9 +357,13 @@ class CalculationStep(models.Model):
     enabled = models.BooleanField(default=True)
     # Human-readable name for the audit trail.
     label = models.CharField(
-        max_length=200, help_text="The step's name, as each calculation run's "
-            "breakdown records it. Renaming a step does not change the config hash, "
-            "so runs before and after a rename can still share a code."
+        max_length=200,
+        help_text="The step's name, shown and edited on Methodology Settings as "
+            "\"Step name\". The code after \"settings\" on the calculation "
+            "page's Methodology line is built from the switched-on steps and "
+            "their settings but not their names, so a rename leaves it "
+            "unchanged and months calculated before and after can carry the "
+            "same code.",
     )
 
     class Meta:

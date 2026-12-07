@@ -185,11 +185,11 @@ def test_the_fourth_option_and_row_2_show_to_host_readers_only():
     host_body = _body(_client(_host()).get(reverse(USERS)))
     assert 'value="host_administrator"' in host_body
     assert ">Host administrator</option>" in host_body
-    assert "You can also use the administration site at /admin/." in host_body
+    assert "who also reach the administration site at /admin/." in host_body
     admin_body = _body(_client(_agency_admin()).get(reverse(USERS)))
     assert 'value="host_administrator"' not in admin_body
     assert ">Host administrator</option>" not in admin_body
-    assert "You can also use the administration site at /admin/." not in admin_body
+    assert "who also reach the administration site at /admin/." not in admin_body
 
 
 def test_row_1_the_host_badge_shows_in_the_role_column():

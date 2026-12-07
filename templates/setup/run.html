@@ -88,7 +88,7 @@
         {% endif %}
         {% endfor %}
       </div>
-      {% if 'parcels' in enabled_modules %}<p class="text-secondary text-sm">The basins and parcels come from the California Department of Water Resources and cover California only. For land outside California, uncheck Groundwater Basins and Parcel Boundaries and load your parcel outlines with <a href="{% url 'parcels:use_area_import' %}" class="text-accent">Import use areas</a> on the Use Areas page.</p>{% endif %}
+      {% if 'parcels' in enabled_modules %}<p class="text-secondary text-sm">The basins and parcels come from the California Department of Water Resources and cover California only. For land outside California, uncheck Groundwater basins and Parcel boundaries and load your parcel outlines with <a href="{% url 'parcels:use_area_import' %}" class="text-accent">Import use areas</a> on the Use Areas page.</p>{% endif %}
       <div class="form-footer row-between">
         <button type="button" id="clear-all-steps" class="link-accent" style="background: none; border: none; padding: 0; cursor: pointer; font: inherit;">I have my own data</button>
         <button type="submit" class="btn-primary">Run setup →</button>

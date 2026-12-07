@@ -272,11 +272,11 @@ class PointOfDiversionForm(forms.ModelForm):
         }
         labels = {
             "local_name": "Known locally as",
-            "evaporation_fraction": "Evaporation share (0 to 1)",
+            "evaporation_fraction": "Evaporation share (fraction, 0 to 1)",
             "evaporation_band_percent": "Evaporation uncertainty (±%)",
-            "seepage_fraction": "Seepage share (0 to 1)",
+            "seepage_fraction": "Seepage share (fraction, 0 to 1)",
             "seepage_band_percent": "Seepage uncertainty (±%)",
-            "spill_fraction": "Spill share (0 to 1)",
+            "spill_fraction": "Spill share (fraction, 0 to 1)",
             "spill_band_percent": "Spill uncertainty (±%)",
             "spill_device": "Spill measured at",
             "loss_basis": "Basis of the loss shares",

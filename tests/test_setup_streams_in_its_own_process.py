@@ -292,7 +292,7 @@ def test_a_station_process_that_went_quiet_is_reported_stopped(
     response = client.post(PROGRESS_URL)
     words = _words(response)
     assert f"The search stopped after OpenH2O checked 3 of {len(STATION_PROVIDERS)} data providers." in words
-    assert _rerun("Monitoring Stations") in words
+    assert _rerun("Monitoring stations") in words
     assert "wizard-step--error" in response.content.decode()
     assert not PendingImport.objects.filter(kind="setup_stations").exists()
 

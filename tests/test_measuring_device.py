@@ -107,7 +107,7 @@ def test_device_str_is_nickname_else_make_model(db):
 def test_no_current_device_panel_says_so(auth_client):
     pod = PointOfDiversionFactory()
     resp = auth_client.get(reverse("surface:pod_detail", args=[pod.pk]))
-    assert "no current device" in resp.content.decode()
+    assert "has no current measuring device" in resp.content.decode()
 
 
 # ---------------------------------------------------------------------------
@@ -172,7 +172,7 @@ def test_mark_removed_closes_link_and_panel_says_no_current_device(auth_client):
 
     detail = auth_client.get(reverse("surface:pod_detail", args=[pod.pk]))
     body = detail.content.decode()
-    assert "no current device" in body
+    assert "has no current measuring device" in body
     # Scoped to the device panel itself (id="pod-device-panel", ending where
     # the next section, "Linked use areas", begins), not the whole page:
     # 146-03 Task 2 adds a diversion record form ABOVE this panel on the same

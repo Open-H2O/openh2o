@@ -139,7 +139,7 @@ class TestLabResultLeadsWithTheFinding:
         text = _squash(html)
         assert "6.9" in text
         assert "2024-05-01" in text
-        assert "the same analyte at this point" in text
+        assert "same analyte, same sampling point" in text
 
     def test_no_earlier_result_reads_no_earlier_finding(
         self, client_in, lab_result_with_history
@@ -148,7 +148,7 @@ class TestLabResultLeadsWithTheFinding:
             reverse("drinking:result_detail", args=[lab_result_with_history["earlier"].pk])
         ).content.decode()
         text = _squash(html)
-        assert "no earlier finding of this analyte at this point" in text
+        assert "No earlier result of this analyte at this sampling point" in text
 
     def test_a_non_detect_renders_its_bound_and_caption(self, client_in, db):
         system = WaterSystemFactory(pwsid="CA1010794", name="Ridge Water District")

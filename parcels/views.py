@@ -408,16 +408,10 @@ def _unmet_sentence(parcel, balance_period, unmet_months):
     total = parcel_unmet_demand(parcel, balance_period)
     if total <= 0 or not unmet_months:
         return ""
-    ending = "OpenH2O records the difference as water use recorded, no supply reported."
+    ending = "This use area has no well, so that amount counts as water use recorded, no supply reported."
     if len(unmet_months) == 1:
-        return (
-            f"Crop ET exceeded the supplies on record in {unmet_months[0]:%B %Y} "
-            f"by {_acre_feet(total)} AF. {ending}"
-        )
-    return (
-        f"Crop ET exceeded the supplies on record in {_in_words(len(unmet_months))} months, "
-        f"{_acre_feet(total)} AF in all. {ending}"
-    )
+        return f"In {unmet_months[0]:%B %Y}, recorded surface water left {_acre_feet(total)} AF of this use area's ETAW unmet. {ending}"
+    return f"In {_in_words(len(unmet_months))} months this water year, recorded surface water left {_acre_feet(total)} AF of this use area's ETAW unmet. {ending}"
 
 
 def _points_that_divided(parcel, fallow_months):

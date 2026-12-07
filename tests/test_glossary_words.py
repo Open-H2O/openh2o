@@ -31,8 +31,8 @@ from tests.test_water_vocabulary import scan as rule_12_scan
 pytestmark = pytest.mark.django_db
 
 NEW_TERMS = (
-    "Analyte", "DLR", "ELAP", "MCL", "PS Code", "PWSID", "Reporting Level",
-    "Sampling Point", "Up to date / Slightly behind / Dormant",
+    "Analyte", "DLR", "ELAP", "MCL", "PS Code", "PWSID", "Reporting level",
+    "Sampling point", "Up to date / Slightly behind / Dormant",
 )
 
 FRESHNESS_TERM = "Up to date / Slightly behind / Dormant"

@@ -31,8 +31,8 @@ ROWS = [
     (
         "Methodology Settings",
         "/accounting/methodology/",
-        "Methodology sets the steps of the monthly calculation, their order, "
-        "the rain method and the lowest remainder.",
+        "Methodology Settings sets the steps of the monthly calculation, their "
+        "order, which are on, and each step's settings.",
     ),
     (
         "Delivery Settings",
@@ -44,9 +44,9 @@ ROWS = [
     (
         "Users",
         "/users/",
-        "Users lists who can sign in and each person's role. It adds people, "
-        "changes a person's role, email address or status, and sets a "
-        "temporary password.",
+        "Users lists every account, active or deactivated, with its role and "
+        "status. Add a person, change another person's role or email address, "
+        "deactivate or reactivate an account, or set a temporary password.",
     ),
     (
         "Site Health",

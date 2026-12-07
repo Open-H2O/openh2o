@@ -388,7 +388,6 @@ PAGES_WITHOUT_A_DESCRIPTION = {
     # django-allauth's screens. Their headings are the description, they are
     # not part of the sidebar's information architecture, and their markup is
     # allauth's rather than ours.
-    "/accounts/3rdparty/": "auth screen — its own heading carries it",
     "/accounts/3rdparty/login/cancelled/": "auth screen — its own heading carries it",
     "/accounts/confirm-email/": "auth screen — its own heading carries it",
     "/accounts/inactive/": "auth screen — its own heading carries it",
@@ -396,7 +395,6 @@ PAGES_WITHOUT_A_DESCRIPTION = {
     "/accounts/password/reset/": "auth screen — its own heading carries it",
     "/accounts/password/reset/done/": "auth screen — its own heading carries it",
     "/accounts/password/reset/key/done/": "auth screen — its own heading carries it",
-    "/accounts/reauthenticate/": "auth screen — its own heading carries it",
 }
 
 

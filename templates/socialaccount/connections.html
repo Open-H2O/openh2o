@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% comment %} In place of allauth's own page: the signed-in person's linked Google account. Google is the only third-party sign-in the site configures; the link to add one shows while Google sign-in is on. {% endcomment %}
+{% load static socialaccount %}
+{% block title %}Google sign-in · OpenH2O{% endblock %}
+{% block page_title %}Google sign-in{% endblock %}
+{% block page_head_class %}page-head--medium{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumb-bar">
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <a href="/">Home</a>
+    <span class="breadcrumb-separator">/</span>
+    <a href="{% url 'profile' %}">Your profile</a>
+    <span class="breadcrumb-separator">/</span>
+    <span class="breadcrumb-current">Google sign-in</span>
+  </nav>
+  <p class="page-description">A linked Google account lets you sign in with Google. Set a password first to remove your only linked account.</p>
+</div>
+{% endblock %}
+
+{% block content %}
+{% if form.accounts or google_sign_in_available %}
+<div class="page-medium">
+    <div class="card-raised">
+        {% if form.accounts %}
+        <form method="post" action="{% url 'socialaccount_connections' %}">
+            {% csrf_token %}
+            {% for error in form.non_field_errors %}<p class="form-error-text">{{ error }}</p>{% endfor %}
+            {% for acc in form.fields.account.choices %}
+            {% with account=acc.0.instance.get_provider_account %}
+            <label class="row-start text-sm" style="gap: var(--space-sm); margin-bottom: var(--space-sm);">
+                <input type="radio" name="account" value="{{ account.account.pk }}" id="id_account_{{ account.account.pk }}">
+                {{ account }}
+            </label>
+            {% endwith %}
+            {% endfor %}
+            <button type="submit" class="btn-secondary">Remove</button>
+        </form>
+        {% endif %}
+        {% if google_sign_in_available %}
+        <div{% if form.accounts %} class="border-separator pt-sm mt-md"{% endif %}>
+            <a href="{% provider_login_url 'google' process='connect' %}" class="btn-secondary" style="display: inline-flex; align-items: center; gap: 0.5rem;"><img src="{% static 'img/google-g.svg' %}" alt="" width="18" height="18">Continue with Google</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+{% endblock %}

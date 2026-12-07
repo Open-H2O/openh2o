@@ -62,31 +62,35 @@ class WaterRight(models.Model):
     state_status = models.CharField(
         max_length=50,
         blank=True,
-        help_text="Enter the right's WATER_RIGHT_STATUS from the state's rights "
-        "list, such as Licensed, Permitted or Claimed. The Status field is "
-        "OpenH2O's own.",
+        help_text="The right's status in the state's records, apart from OpenH2O's own "
+        "Status. Import water rights fills this from California's eWRIMS "
+        "column WATER_RIGHT_STATUS.",
     )
     permit_number = models.CharField(
         max_length=50,
         blank=True,
-        help_text="PERMIT_ID in the state's rights list.",
+        help_text="The right's permit number. Import water rights fills this from "
+        "California's eWRIMS column PERMIT_ID.",
     )
     license_number = models.CharField(
         max_length=50,
         blank=True,
-        help_text="LICENSE_ID in the state's rights list.",
+        help_text="The right's license number. Import water rights fills this from "
+        "California's eWRIMS column LICENSE_ID.",
     )
     purpose_of_use = models.CharField(
         max_length=100,
         blank=True,
-        help_text="USE_CODE in the state's rights list (Irrigation, Municipal...).",
+        help_text="The right's purpose of use. Import water rights fills this from "
+        "California's eWRIMS column USE_CODE.",
     )
     net_acreage = models.DecimalField(
         max_digits=12,
         decimal_places=2,
         null=True,
         blank=True,
-        help_text="USE_NET_ACREAGE in the state's rights list, in acres.",
+        help_text="The right's net acreage, in acres. Import water rights fills this "
+        "from California's eWRIMS column USE_NET_ACREAGE.",
     )
     max_rate_cfs = models.DecimalField(
         "Max rate",
@@ -94,52 +98,62 @@ class WaterRight(models.Model):
         decimal_places=4,
         null=True,
         blank=True,
-        help_text="MAX_DD_APPL in the state's rights list, in cubic feet per second.",
+        help_text="Maximum direct diversion rate, in cubic feet per second. Import "
+        "water rights fills this from California's eWRIMS column MAX_DD_APPL.",
     )
     direct_season_start_month = models.PositiveSmallIntegerField(
         null=True,
         blank=True,
-        help_text="DIRECT_SEASON_START_MONTH_1 in the state's rights list.",
+        help_text="Month the direct diversion season starts. Import water rights fills "
+        "this from California's eWRIMS list.",
     )
     direct_season_start_day = models.PositiveSmallIntegerField(
         null=True,
         blank=True,
-        help_text="DIRECT_DIV_SEASON_START_DAY_1 in the state's rights list.",
+        help_text="Day the direct diversion season starts. Import water rights fills "
+        "this from California's eWRIMS list.",
     )
     direct_season_end_month = models.PositiveSmallIntegerField(
         null=True,
         blank=True,
-        help_text="DIRECT_DIV_SEASON_END_MONTH_1 in the state's rights list.",
+        help_text="Month the direct diversion season ends. Import water rights fills "
+        "this from California's eWRIMS list.",
     )
     direct_season_end_day = models.PositiveSmallIntegerField(
         null=True,
         blank=True,
-        help_text="DIRECT_DIV_SEASON_END_DAY_1 in the state's rights list.",
+        help_text="Day the direct diversion season ends. Import water rights fills this "
+        "from California's eWRIMS list.",
     )
     storage_season_start_month = models.PositiveSmallIntegerField(
         null=True,
         blank=True,
-        help_text="STORAGE_SEASON_START_MONTH_1 in the state's rights list.",
+        help_text="Month the storage season starts. Import water rights fills this from "
+        "California's eWRIMS list.",
     )
     storage_season_start_day = models.PositiveSmallIntegerField(
         null=True,
         blank=True,
-        help_text="STORAGE_SEASON_START_DAY_1 in the state's rights list.",
+        help_text="Day the storage season starts. Import water rights fills this from "
+        "California's eWRIMS list.",
     )
     storage_season_end_month = models.PositiveSmallIntegerField(
         null=True,
         blank=True,
-        help_text="STORAGE_SEASON_END_MONTH_1 in the state's rights list.",
+        help_text="Month the storage season ends. Import water rights fills this from "
+        "California's eWRIMS list.",
     )
     storage_season_end_day = models.PositiveSmallIntegerField(
         null=True,
         blank=True,
-        help_text="STORAGE_SEASON_END_DAY_1 in the state's rights list.",
+        help_text="Day the storage season ends. Import water rights fills this from "
+        "California's eWRIMS list.",
     )
     watershed = models.CharField(
         max_length=200,
         blank=True,
-        help_text="WATERSHED in the state's rights list.",
+        help_text="The right's watershed. Import water rights fills this from "
+        "California's eWRIMS column WATERSHED.",
     )
     notes = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -410,11 +424,15 @@ class PointOfDiversion(models.Model):
         max_length=10,
         choices=DIVISION_METHOD_CHOICES,
         default="shares",
-        help_text="How each month's water is divided among the use areas this "
-        "headgate serves. By shares uses the share entered for each use area, or "
-        "the use area's acreage where no share is entered, and divides all of the "
-        "water among the use areas. By crop ET caps each use area at its crop ET divided "
-        "by its irrigation efficiency and lists the rest as not divided.",
+        help_text="By the shares entered, or by acreage: the water left after canal "
+        "losses and the use areas' own delivery records are taken out is "
+        "divided by each use area's share, or by its acreage where no share "
+        "is entered, and a fallow use area takes none. By crop ET: the water "
+        "is divided in proportion to each use area's ETAW for the month, up "
+        "to its ETAW divided by its irrigation efficiency, and any water left "
+        "is recorded against the point of diversion as not divided. By crop "
+        "ET falls back to shares or acreage in a month when the use areas' "
+        "ETAW totals zero, or while any use area waits for OpenET.",
     )
 
     # --- The crosswalk layer: a local alias,
@@ -823,9 +841,9 @@ class DiversionRecord(CorrectableRecord):
         ("device", "A measuring device"),
         ("methodology", "A measurement methodology on file"),
         ("alternative_compliance", "An alternative compliance plan (for example remote sensing)"),
-        ("apportioned", "Apportioned from a shared aggregate, 934(a)(8)"),
+        ("apportioned", "Apportioned from a shared total (23 CCR 934(a)(8))"),
         ("below_threshold", "Under 10 acre-feet a year: no standard applies"),
-        ("outage_estimate", "Estimated during a device outage, 937(e)(4)"),
+        ("outage_estimate", "Estimated while the device was out (23 CCR 937(e)(4))"),
     ]
     #: 931(s) and 931(j)(3): raw device output, provisional (not yet quality
     #: assured or apportioned), and non-provisional. Only non-provisional data

@@ -192,7 +192,10 @@ class WaterSystem(models.Model):
     )
     state_classification = models.CharField(
         max_length=4, choices=STATE_CLASSIFICATION_CHOICES, blank=True,
-        help_text="State classification. CA adds NP (non-public).",
+        help_text="The system's class in the water system classification of DDW, "
+        "California's Division of Drinking Water; a system added from EPA's "
+        "record arrives with it blank, so it is entered by hand. A system "
+        "outside California leaves it blank.",
     )
     owner_type = models.CharField(
         max_length=1, choices=OWNER_TYPE_CHOICES, blank=True
@@ -260,7 +263,11 @@ class WaterSystem(models.Model):
 
     regulating_agency = models.CharField(
         max_length=100, blank=True,
-        help_text="DDW district office or Local Primacy Agency; NM: NMED DWB.",
+        help_text="The office that regulates the system, such as DDW's DISTRICT 11 - "
+        "MERCED or the New Mexico Environment Department Drinking Water "
+        "Bureau. A lab file's Regulating Agency column fills this field only "
+        "while it is blank, and only when every row carries the same value; a "
+        "value already here, typed or filled, is kept.",
     )
     # Deliberately NOT an FK: the seller may be a system this deployment does
     # not carry a row for. A soft link that can dangle beats an FK that cannot
@@ -308,8 +315,11 @@ class SystemFacility(models.Model):
     epa_facility_id = models.CharField(
         max_length=20, blank=True, db_index=True,
         verbose_name="EPA facility ID",
-        help_text="EPA's own facility ID. Provenance only; never a PS Code "
-        "segment.",
+        help_text="EPA's own key for this facility in its Envirofacts record, such as "
+        "14042; nothing matches on it, and a refresh from EPA overwrites an "
+        "edit. The PS Code is built from Facility ID above, the state's ID, "
+        "never from this key, which in a PS Code would match nothing in a lab "
+        "file.",
     )
     name = models.CharField(max_length=200, blank=True)
     # The operator's own word for the facility. It is shown beside EPA's name
@@ -363,9 +373,9 @@ class SystemFacility(models.Model):
     # its position through the FK would be permanently unmapped.
     location = gis_models.PointField(
         srid=4326, null=True, blank=True,
-        help_text="Published location of the facility, from GAMA, which "
-                  "publishes coordinates for source wells only; most "
-                  "facilities have none.",
+        help_text="Entered here on the administration site, because EPA's "
+                  "record has no coordinates. This facility's sampling points "
+                  "are mapped at this location.",
     )
 
     class Meta:

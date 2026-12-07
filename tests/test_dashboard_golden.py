@@ -253,7 +253,7 @@ def test_drinking_card_renders_counts_once_a_system_exists():
     # labels say what each figure counts.
     assert "the records this platform holds" not in main
     assert "Facilities on record" in main
-    assert "2025-04-02" in main
+    assert "Apr 2, 2025" in main
     # Counts only. The card must never grow a verdict.
     for verdict in ("exceed", "violation", "compliant"):
         assert verdict not in main.lower()

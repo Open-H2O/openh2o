@@ -220,7 +220,7 @@ def _source_line(client, status):
     with patch("datasync.adapters.openet.OpenETAdapter.account_status", return_value=status):
         resp = client.get(reverse("datasync:monitoring_dashboard"))
     body = resp.content.decode().replace("&#x27;", "'")
-    para = body.split("Satellite estimates of crop water use", 1)[1].split("</p>", 1)[0]
+    para = body.split("Crop ET and gridMET rainfall for each OpenET field", 1)[1].split("</p>", 1)[0]
     text = re.sub(r"<[^>]+>", "", para)
     return resp, " ".join(text.split())
 
@@ -229,7 +229,7 @@ def test_the_line_gives_both_counts_when_openet_answers(auth_client):
     resp, text = _source_line(auth_client, _PROVIDER_ANSWERED)
     assert resp.context["openet_site_used"] == 0
     assert text == (
-        "come from OpenET, which is not a station source. "
+        "come from OpenET by their own path. "
         "By OpenET's count, this site's OpenET account has used 82 of its 100 requests "
         "this month. By OpenH2O's own record, this site has used 0 requests this month. "
         "OpenH2O's count starts again at 00:00 UTC on the 1st of each month."
@@ -250,7 +250,7 @@ def test_the_line_keeps_its_two_sentences_when_openet_is_silent(auth_client):
     resp, text = _source_line(auth_client, _PROVIDER_SILENT)
     assert resp.context["openet_site_used"] == 1
     assert text == (
-        "come from OpenET, which is not a station source. "
+        "come from OpenET by their own path. "
         "This site has used 1 of its 100 OpenET requests this month. "
         "The figure is OpenH2O's own count, because OpenET could not be reached. "
         "OpenH2O's count starts again at 00:00 UTC on the 1st of each month."

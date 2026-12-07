@@ -19,7 +19,7 @@
   can do is unreachable. "Methodology" is an ordinary English word and must not
   go in the forbidden-vocabulary table, so no word list can ever catch this —
   `module_nouns` reproduces the hardcoded list byte-for-byte with everything
-  on.{% endcomment %}<p class="page-description">Manage who can sign in and what each person may do. Administrators can manage {% module_nouns "core:users" "setup:the Setup Wizard" "accounting:methodology" %}; operators can enter and view data; viewers can read every page and change nothing.{% if request.user.is_staff %} You can also use the administration site at /admin/.{% endif %}</p>
+  on.{% endcomment %}<p class="page-description">Viewers read every page except the administrator screens and cannot change a record. Operators read the same pages and add, change and remove records. Administrators also use the administrator screens ({% module_nouns "core:users" "setup:the Setup Wizard" "accounting:methodology" %}){% if 'accounting' in enabled_modules %}, finalize or reopen a water year, correct or void a record in a finalized year, and set a zone's year-end unused water choice{% endif %}.{% if request.user.is_staff %} Host administrators are administrators who also reach the administration site at /admin/.{% endif %}</p>
 </div>
 {% endblock %}
 

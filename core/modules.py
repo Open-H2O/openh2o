@@ -1053,7 +1053,7 @@ SCHEMA_EXCEPTIONS: tuple = (
         model="WaterMeasurement",
         field="well",
         target="wells",
-        where="measurements/models.py:228",
+        where="measurements/models.py:230",
         why=(
             "A water measurement records where it was taken; for groundwater "
             "that is a well. Dropping the link would leave readings that cannot "
@@ -1070,7 +1070,7 @@ SCHEMA_EXCEPTIONS: tuple = (
         model="WaterMeasurement",
         field="parcel",
         target="parcels",
-        where="measurements/models.py:225",
+        where="measurements/models.py:227",
         why=(
             "The surface-water counterpart of the arrow above: a measurement "
             "taken on a use area rather than at a well."
@@ -1086,7 +1086,7 @@ SCHEMA_EXCEPTIONS: tuple = (
         model="Datastream",
         field="well",
         target="wells",
-        where="standards/models.py:153",
+        where="standards/models.py:156",
         why=(
             "In the SensorThings mapping the platform adopted in v1.3, a "
             "Datastream names the Thing it observes. For a groundwater series "
@@ -1103,7 +1103,7 @@ SCHEMA_EXCEPTIONS: tuple = (
         model="Datastream",
         field="monitored_station",
         target="datasync",
-        where="standards/models.py:162",
+        where="standards/models.py:165",
         why=(
             "The same Thing slot as the arrow above, for an external or surface "
             "telemetry series instead of a well. One of the two is populated "
@@ -1120,7 +1120,7 @@ SCHEMA_EXCEPTIONS: tuple = (
         model="ParcelZone",
         field="parcel",
         target="parcels",
-        where="geography/models.py:143",
+        where="geography/models.py:144",
         why=(
             "ParcelZone is the use-area-to-zone join, and zoning is geography's "
             "job. geography is standard, so this arrow is what pins parcels "
@@ -1139,7 +1139,7 @@ SCHEMA_EXCEPTIONS: tuple = (
         model="ParcelLedger",
         field="water_type",
         target="accounting",
-        where="parcels/models.py:122",
+        where="parcels/models.py:126",
         why=(
             "A ledger row has to say which kind of water it moved, and that "
             "vocabulary belongs to accounting."
@@ -1157,7 +1157,7 @@ SCHEMA_EXCEPTIONS: tuple = (
         model="SystemFacility",
         field="well",
         target="wells",
-        where="drinking/models.py:346",
+        where="drinking/models.py:356",
         why=(
             "A drinking-water facility very often IS a well — the same physical "
             "hole in the ground that the extraction ledger meters — so "
@@ -1183,7 +1183,7 @@ SCHEMA_EXCEPTIONS: tuple = (
         model="ParcelLedger",
         field="reporting_period",
         target="accounting",
-        where="parcels/models.py:127",
+        where="parcels/models.py:131",
         why=(
             "A ledger row falls in a water year, and the water-year calendar "
             "belongs to accounting."
@@ -1198,7 +1198,7 @@ SCHEMA_EXCEPTIONS: tuple = (
         model="WaterAccount",
         field="delivery_well",
         target="wells",
-        where="accounting/models.py:158",
+        where="accounting/models.py:161",
         why=(
             "An account delivered by groundwater names the well it draws "
             "from, and accounting is schema-resident so this arrow is safe: "

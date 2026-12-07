@@ -330,16 +330,15 @@ class TestTheCoverageSentenceIsComputed:
         assert "3 facilities, all on the map" in html, "the coverage sentence is a hardcoded literal"
 
     def test_it_says_why_the_rest_are_missing(self, client_in, mapped_system):
-        """The gap is a fact about the public record, not a defect here.
+        """The note says the map holds only the facilities with a location.
 
-        "Groundwater sources", never "source wells": the droppability vocabulary
-        gate fails a kept page that says "wells" on a deployment without the
-        Wells module, and it is right to — it cannot tell this module's WL
-        facility type from that module's section.
+        It names no publisher of coordinates: a site's own facilities get
+        their location by hand, so a publisher named here was true of the
+        demonstration only.
         """
         html = _get(client_in, "drinking:facilities").lower()
-        assert "groundwater sources" in html
-        assert "gama" in html
+        assert "only facilities with a location recorded" in html
+        assert "gama" not in html
 
     def test_no_hardcoded_demonstration_numbers(self, client_in, mapped_system):
         html = _get(client_in, "drinking:facilities")
@@ -371,8 +370,8 @@ class TestTheUnmappedPageIsASentence:
     def test_it_says_so_and_names_the_publisher(self, client_in, unmapped_system):
         html = _get(client_in, "drinking:facilities").lower()
         assert "no facility on this site has a location recorded" in html
-        assert "groundwater sources" in html
-        assert "envirofacts" in html
+        assert "epa's record has no coordinates" in html
+        assert "/admin/" in html
 
 
 # -- 3. The sentence names the divergence, and only when there is one ---------

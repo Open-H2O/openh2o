@@ -33,8 +33,8 @@ PROGRESS_URL = reverse("setup:progress")
 
 CALIFORNIA_LINE = (
     "The basins and parcels come from the California Department of Water Resources and cover "
-    "California only. For land outside California, uncheck Groundwater Basins and Parcel "
-    "Boundaries and load your parcel outlines with")
+    "California only. For land outside California, uncheck Groundwater basins and Parcel "
+    "boundaries and load your parcel outlines with")
 # Default wording, approved by the maintainer on 2026-11-16. To change the wording, update this test in the same commit.
 LEAVE_LINE = (
     "Keep this page open until every step finishes. A step that has started keeps going if you "

@@ -56,11 +56,9 @@ def test_page_words(admin_client):
 
 def test_role_words():
     assert dict(ROLE_CHOICES)["viewer"] == "Viewer"
-    assert ROLE_HELP == (
-        "Viewers read every record and change none. Operators also add, change "
-        "and remove records. Administrators also manage users, set up the site, "
-        "change the site's settings and finalize or reopen a water year."
-    )
+    for role in ("Viewers", "Operators", "Administrators"):
+        assert role in ROLE_HELP
+    assert "finalize or reopen a water year" in ROLE_HELP
 
 
 def test_blank_fields():

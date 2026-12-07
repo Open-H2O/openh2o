@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% comment %} In place of allauth's own page: asked of a signed-in person before a linked Google account is added or removed. Password only (ACCOUNT_REAUTHENTICATION_METHODS). {% endcomment %}
+{% block title %}Confirm your password · OpenH2O{% endblock %}
+{% block page_title %}Confirm your password{% endblock %}
+{% block page_head_class %}page-head--medium{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumb-bar">
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <a href="/">Home</a>
+    <span class="breadcrumb-separator">/</span>
+    <a href="{% url 'profile' %}">Your profile</a>
+    <span class="breadcrumb-separator">/</span>
+    <span class="breadcrumb-current">Confirm your password</span>
+  </nav>
+  <p class="page-description">Enter your password to add or remove a linked Google account.</p>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="page-medium">
+    <div class="card-raised">
+        <form method="post" action="{% url 'account_reauthenticate' %}" class="form-grid">
+            {% csrf_token %}
+            {% include "account/_password_field.html" with field=form.password span=True %}
+            {{ redirect_field }}
+            <div class="form-span-2 row-start">
+                <button type="submit" class="btn-primary">Confirm</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -118,8 +118,19 @@ FIELD_WORD_KEPT: dict = {
     "templates/help/methods.html": 8,  # 8 including "the field's rainfall", approved 2026-11-18
     # The note under a drinking-water facility's "Added by hand" box in the administration site:
     # "which fields its Edit page on the site offers" and "Every field here is editable", the
-    # form fields of those two pages, not a use area. 2026-12-04.
-    "drinking/models.py": 2,
+    # form fields of those two pages, not a use area. 2026-12-04. A third: the note under a water
+    # system's Regulating agency ("fills this field only while it is blank"), the form field.
+    # 2026-12-07.
+    "drinking/models.py": 3,
+    # The change history's name for OpenET's record of a piece of land in one month ("OpenET
+    # field month"), not a use area. 2026-12-07.
+    "core/changes.py": 1,
+    # The Monitoring page's line on what OpenET sends: crop ET and rainfall "for each OpenET
+    # field", OpenET's own record, not a use area. 2026-12-07.
+    "templates/datasync/partials/_monitoring_content.html": 1,
+    # The Facilities page's note: the facility form "has no location field", a form field.
+    # 2026-12-07.
+    "templates/drinking/partials/_facility_note.html": 1,
 }
 
 #: Titles that start "New " or "Create " and are not a new record, one reason

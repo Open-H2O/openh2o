@@ -89,7 +89,7 @@ class TestThePanelLeadsWithTheHealthyCount:
         html = _client_in().get(reverse("health:dashboard")).content.decode()
         grid = html[html.index('class="health-grid"'):]
         red_i = grid.index("SSL")
-        yellow_i = grid.index("Sync Freshness")
+        yellow_i = grid.index("Sync freshness")
         green_i = grid.index("Database")
         assert red_i < yellow_i < green_i
 

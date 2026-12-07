@@ -66,9 +66,11 @@ ROLE_CHOICES = [
 ]
 # The help line under the role choice.
 ROLE_HELP = (
-    "Viewers read every record and change none. Operators also add, change "
-    "and remove records. Administrators also manage users, set up the site, "
-    "change the site's settings and finalize or reopen a water year."
+    "Viewers read every page except the administrator screens and cannot "
+    "change a record. Operators read the same pages and add, change and "
+    "remove records. Administrators also use the administrator screens, "
+    "finalize or reopen a water year, correct or void a record in a finalized "
+    "year, and set a zone's year-end unused water choice."
 )
 
 
@@ -524,14 +526,14 @@ class DeliverySettingsForm(forms.Form):
         required=False,
         max_length=200,
         label="Where your record addresses are published",
-        help_text="Leave this blank to use the address this site was reached at. "
-        "With this setting blank, a site reached at two addresses shows each record "
-        "under both. Changing this setting changes the start of every record's "
-        "address. The /id/<kind>/<number>/ ending stays the same. OpenH2O does not "
-        "warn you or lock the setting. Set it before you register this site with "
-        "Geoconnex, the Internet of Water's public index of water records. The data "
-        "standards guide's Geoconnex steps set it to geoconnex.us/<your-namespace> so "
-        "that every record's address begins with geoconnex.us.",
+        help_text="Enter a host name, such as water.example.org, or a host and path, "
+        "such as geoconnex.us/<your-namespace>, with no spaces, or leave it "
+        "blank. Each record's address is https:// plus this value, then "
+        "/id/<kind>/<number>/. Left blank, each record's address starts with "
+        "the address its page was reached at, so a site reached at two "
+        "addresses shows each record under both. A change to this value "
+        "changes every record's address at once, with no warning. Set this "
+        "before registering the site with Geoconnex.",
         widget=forms.TextInput(
             attrs={"class": "form-input", "placeholder": "water.example.org"}
         ),
