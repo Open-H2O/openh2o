@@ -116,7 +116,7 @@
           </tr>
           <tr>
             <td class="col-name">A headgate set to divide by crop ET</td>
-            <td>The remainder is divided in proportion to each use area&rsquo;s ETAW, up to what each use area can use.</td>
+            <td>Divides the water by each use area&rsquo;s ETAW for the record&rsquo;s month, up to that ETAW divided by the use area&rsquo;s irrigation efficiency, and leaves any water beyond every use area&rsquo;s limit undivided, shown on the point of diversion&rsquo;s page. The division by crop ET falls back to the shares entered or to acreage in a month when no served use area has ETAW, or while a served use area is still waiting for its crop ET from OpenET.</td>
           </tr>
           <tr>
             <td class="col-name">A point that does not serve a use area</td>
@@ -135,7 +135,7 @@
     </div>
     <div class="help-table-notes mt-md">
       <p class="text-secondary text-sm">The supply lines on the dashboard and on account, use area and zone pages are labeled Metered, Estimated or Unknown.</p>
-      <p class="text-secondary text-sm">Metered is a meter reading, or water from a diversion record whose method is a measuring device or methodology. Estimated is groundwater OpenH2O calculated from crop ET, or water from a record whose method is an estimate. Unknown is everything else, such as a delivery entered on the Use Ledger, or a record whose method is not stated.</p>
+      <p class="text-secondary text-sm">Metered: a meter reading, shared wells included, or a diversion record of 10 acre-feet or more whose method is &ldquo;A measuring device&rdquo; or &ldquo;A measurement methodology on file&rdquo;. Estimated: the calculation&rsquo;s groundwater estimate, or a diversion record estimated during a device outage. Unknown: any other record, including a delivery entered on the Use Ledger.</p>
       <p class="text-secondary text-sm">A downloaded ledger file names each calculated row's calculation plan and settings in its last column.</p>
     </div>
   </div>
@@ -155,6 +155,7 @@
       </a>{% endif %}
       <a href="{% url 'glossary' %}" class="card-raised card-link">
         <div class="concept-panel-title" style="justify-content: space-between;"><span>Glossary</span><span class="text-accent">&rarr;</span></div>
+        <p class="text-secondary text-sm">This page defines OpenH2O&rsquo;s own terms, expands agency and program names, and explains codes found in data from other sources, with a link to the help page that covers each one where there is one.</p>
       </a>
       {% explainer_available "methods" as show_methods %}{% if show_methods %}<a href="{% url 'methods' %}" class="card-raised card-link">
         <div class="concept-panel-title" style="justify-content: space-between;"><span>Methods behind the numbers</span><span class="text-accent">&rarr;</span></div>

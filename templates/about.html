@@ -132,6 +132,7 @@
       </a>
       <a href="{% url 'glossary' %}" class="card-raised card-link">
         <div class="concept-panel-title" style="justify-content: space-between;"><span>Glossary</span><span class="text-accent">&rarr;</span></div>
+        <p class="text-secondary text-sm">This page defines OpenH2O&rsquo;s own terms, expands agency and program names, and explains codes found in data from other sources, with a link to the help page that covers each one where there is one.</p>
       </a>
       {% comment %}The whole card goes with the page it opens. The
       water-balance explainer is hidden when the deployment does not run the
@@ -139,7 +140,7 @@
       a 404 is worse than no card. The predicate is read from the same place
       the view reads it, so the link and the page cannot disagree.{% endcomment %}{% explainer_available "water_balances" as show_water_balances %}{% if show_water_balances %}<a href="{% url 'water_balances' %}" class="card-raised card-link">
         <div class="concept-panel-title" style="justify-content: space-between;"><span>How water balances work</span><span class="text-accent">&rarr;</span></div>
-        <p class="text-secondary text-sm">This page explains how OpenH2O compares each use area&rsquo;s crop water use with its supplies.</p>
+        <p class="text-secondary text-sm">This page works through one month on this site, from crop ET and effective precipitation to ETAW and the supplies that met it, using this site&rsquo;s own figures where it has them.</p>
       </a>{% endif %}
     </div>
   </div>

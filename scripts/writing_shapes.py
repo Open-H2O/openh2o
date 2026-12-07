@@ -244,7 +244,6 @@ CALIFORNIA_NAMES: tuple = (
     (r"California Department of Water Resources", "DWR spelled out"),
     (r"California.s Environmental Laboratory Accreditation Program", "ELAP spelled out"),
     (r"California's program for accrediting laboratories", "ELAP is a California program"),
-    (r"California's 2014 law under which GSAs manage", "SGMA is a California law"),
     (r"California.s Division of Drinking Water", "DDW spelled out"),
     (r"California Central Valley Groundwater Surface Water Simulation", "C2VSim spelled out"),
     (r"California.s SDWIS4 file", "the lab file layout is California's Division of Drinking Water's (2026-10-14)"),

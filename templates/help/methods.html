@@ -99,7 +99,7 @@
           </tr>
           <tr>
             <td class="col-name">The figures stored for a month</td>
-            <td>The canal water counted is rounded once, as the delivery times the use area&rsquo;s irrigation efficiency. Each figure stored for the month is then rounded on its own. ETAW is the stored crop ET minus the stored effective precipitation. The groundwater extraction is the stored figure after the Lowest remainder step divided by irrigation efficiency. The surface water stored for the month is the delivery times irrigation efficiency in full, even where it exceeds ETAW.</td>
+            <td>The canal water counted is rounded once, as the delivery times the use area&rsquo;s irrigation efficiency. Each figure stored for the month is then rounded on its own. ETAW is the stored crop ET minus the stored effective precipitation. On a use area with a well and no meter reading that month, the estimated groundwater extraction is the stored ETAW met by groundwater divided by the irrigation efficiency stamped on the run when the month was calculated, rounded once to four decimal places. The surface water stored for the month is the delivery times irrigation efficiency in full, even where it exceeds ETAW.</td>
           </tr>
           <tr>
             <td class="col-name">A month with no delivery</td>
@@ -179,7 +179,7 @@
           </tr>
           <tr>
             <td class="col-name">A use area&rsquo;s own delivery record</td>
-            <td>A Use Ledger entry for that use area and month whose source type is Surface Diversion, entered on the Use Ledger or imported. An entry with any other source type is not an own delivery record whatever its water type.</td>
+            <td>A Use Ledger entry of source type Surface diversion (Diverted in the Use Ledger&rsquo;s Source filter) for one use area and one month, typed on Add ledger entry or imported (the headgate split writes its own entries); any water type counts.</td>
           </tr>
           <tr>
             <td class="col-name">An own record and more than one headgate</td>
@@ -283,6 +283,7 @@
       </a>{% endif %}
       <a href="{% url 'glossary' %}" class="card-raised card-link">
         <div class="concept-panel-title" style="justify-content: space-between;"><span>Glossary</span><span class="text-accent">&rarr;</span></div>
+        <p class="text-secondary text-sm">This page defines OpenH2O&rsquo;s own terms, expands agency and program names, and explains codes found in data from other sources, with a link to the help page that covers each one where there is one.</p>
       </a>
     </div>
   </div>

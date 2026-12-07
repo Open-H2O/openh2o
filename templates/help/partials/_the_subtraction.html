@@ -31,7 +31,7 @@
   the shape check (tests/test_help_shape.py) on both pages that include it;
   the verb is "subtract", never "take off".
 {% endcomment %}<div class="help-subsection">
-  <h3 class="concept-panel-title">Where this use area's water came from</h3>
+  <h3 class="concept-panel-title">The figures for one use area and month</h3>
 
   {% if example %}
   <p class="text-secondary text-base">The example follows use area {{ field_label }} on this site in {{ month_label }}. Figures are in acre-feet.</p>
@@ -94,7 +94,7 @@
           <td class="col-name">Delivery &times; irrigation efficiency</td>
           <td class="col-amount td-num">{{ surface_water_af|floatformat:2|intcomma }}</td>
           <td>The use area's irrigation efficiency is {{ irrigation_efficiency_pct|floatformat:0 }}%{% if irrigation_efficiency_source == "method" %}. It comes from its irrigation method on file{% if irrigation_method_name %}: {{ irrigation_method_name }}{% endif %}{% else %}, the default on Delivery Settings{% endif %}.</td>
-          <td class="col-sure"><span class="badge badge-pill badge-orange">Rule of thumb</span></td>
+          <td class="col-sure"><span class="badge badge-pill badge-orange">Assumed efficiency</span></td>
         </tr>
         {% elif surface_water_af is not None %}
         <tr>
@@ -137,7 +137,7 @@
             ETAW met by groundwater divided by {{ gw_efficiency_pct|floatformat:0 }}%, the use area's irrigation efficiency. OpenH2O charges this volume against the groundwater allocation.
             {% endif %}
           </td>
-          <td class="col-sure"><span class="badge badge-pill badge-orange">Assumed share</span></td>
+          <td class="col-sure"><span class="badge badge-pill badge-orange">Estimated, not metered</span></td>
         </tr>
       </tbody>
     </table>
