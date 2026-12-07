@@ -128,6 +128,9 @@ _MODULE_RECORD = (
 #: fails, and an entry whose line is gone or no longer carries its shape fails
 #: too, the way an unused CALIFORNIA_NAMES entry does.
 EXCEPTIONS: tuple = (
+    # The rule that bans the filler words has to name them (2026-12-06).
+    ("WRITING.md", "actually, genuinely, really, simply",
+     ("filler",), "copy rule 15 names the four filler words it bans."),
     # A line that names a real thing, not the reader (150.1-03 plan).
     ("templates/about.html", "A groundwater agency, an irrigation district or a grower",
      ("district reader",), "a list of the kinds of organization that use OpenH2O."),

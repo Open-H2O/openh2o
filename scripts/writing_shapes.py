@@ -121,6 +121,7 @@ GUIDES: tuple = (
 DOCUMENTS: tuple = (
     "ARCHITECTURE.md",
     "CLAUDE.md",
+    "WRITING.md",
     "THIRD-PARTY-NOTICES.md",
     "data/merced/README.md",
     "data/merced/basin_selection/README.md",
