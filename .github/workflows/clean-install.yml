@@ -165,7 +165,7 @@ jobs:
           -e DJANGO_SETTINGS_MODULE -e SECRET_KEY
           web python manage.py loaddata data/merced/flowlines.json
 
-      - name: Seed the full demonstration, offline
+      - name: Run seed_merced, offline
         run: >-
           docker compose run --rm
           -e DJANGO_SETTINGS_MODULE -e SECRET_KEY

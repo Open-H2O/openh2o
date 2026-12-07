@@ -31,14 +31,15 @@ These parts are built and tested, and each item ends with links to its code.
 - **Dividing an unmetered district's deliveries.** Each point of diversion has one monthly
   delivery total. Canal losses come off first, then the use areas' own recorded
   deliveries. The rest is divided among the other use areas by the shares entered, by
-  acreage where none are entered, or by crop ET, with each use area capped at its ETAW
-  divided by its irrigation efficiency. A fallow use area is left out of that month's
-  division, and division by crop ET uses the shares in a month with no ETAW. Water left
-  over after the caps is recorded against the point of diversion, in its own column on
-  its page. What is left after canal losses at a point of diversion that does not serve
-  any use area is recorded on its page and shown as delivered to the recharge site it
-  feeds or as undelivered; that water is not credited to any account or written to the
-  ledger. Code: [`accounting/allocation_math.py`](../accounting/allocation_math.py),
+  acreage where none are entered, or, under the setting "By crop ET", in proportion to
+  each use area's ETAW, with each use area capped at its ETAW divided by its irrigation
+  efficiency. A fallow use area is left out of that month's division, and "By crop ET"
+  uses the shares in a month with no ETAW. Water left over after the caps is recorded
+  against the point of diversion, in its own column on its page. What is left after canal
+  losses at a point of diversion that does not serve any use area is recorded on its page
+  and shown as delivered to the recharge site it feeds or as undelivered; that water is
+  not credited to any account or written to the ledger. Code:
+  [`accounting/allocation_math.py`](../accounting/allocation_math.py),
   [`surface/services.py`](../surface/services.py).
 - **Record addresses.** Eleven kinds of record each have an address ending
   `/id/<kind>/<number>/`, such as `/id/well/12/`. A browser gets the record's page after

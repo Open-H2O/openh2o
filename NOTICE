@@ -44,7 +44,7 @@ repository.
 
 Third-party components
 
-The Docker image includes three libraries licensed under the LGPL: psycopg,
+The Docker image includes libraries licensed under the LGPL, among them psycopg,
 the PostgreSQL adapter (LGPL-3.0-only); GEOS, the geometry engine
 (LGPL-2.1-or-later); and the runtime of GNU gettext (LGPL-2.1-or-later).
 THIRD-PARTY-NOTICES.md in the repository acknowledges them and points to their

@@ -490,9 +490,9 @@ Running `seed_data` a second time resets or rewrites three of the lists it write
 
 The demonstration dataset loads public records for the Merced Subbasin in the San
 Joaquin Valley (Bulletin 118 basin 5-022.04, 800.9 square miles) beside made-up water
-accounting. The accounting does not describe a real water district, and the load names
-the site Halvern Valley GSA. The site's page /about/demonstration-data/ lists each
-public record and its publisher.
+accounting. The accounting does not describe a real water district, and, on a site
+with no settings yet, the load names the site Halvern Valley GSA. The site's page
+/about/demonstration-data/ lists each public record and its publisher.
 
 ```bash
 docker compose exec web python manage.py load_demonstration

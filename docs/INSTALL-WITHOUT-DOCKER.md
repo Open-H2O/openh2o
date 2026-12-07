@@ -14,12 +14,12 @@ site that starts again by itself after the computer restarts.
 A site installed this way includes the database, the map libraries, the Python
 packages, the styling and a web server kept running in the background. It also runs
 the same timed jobs as the Docker site, at the same times, except the nightly backup.
-You set the backup up by hand in section 11, and until you do, the Site health Backup
-card reports it cannot find the backups folder. This path also leaves out the
-encrypted connection that people outside the office need, and this guide does not give
-steps for it, though the Docker installation does. As with the Docker installation,
-the settings depend on who needs to reach the site. This guide covers a site that only
-this computer can reach and a site that everyone on the office network can reach.
+You back up by hand, as section 11 shows, and on this path the Site health Backup card
+reports it cannot find the backups folder. This path also leaves out the encrypted
+connection that people outside the office need, and this guide does not give steps for
+it, though the Docker installation does. As with the Docker installation, the settings
+depend on who needs to reach the site. This guide covers a site that only this
+computer can reach and a site that everyone on the office network can reach.
 
 Nobody has yet followed this guide from start to finish on a fresh computer with the
 production settings and `LOG_DIR` in place.
