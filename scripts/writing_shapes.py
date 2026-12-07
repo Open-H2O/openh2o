@@ -158,6 +158,22 @@ NOT_READ: tuple = (
      "comments and values for the maintainer."),
     (r"^LICENSE$", "the GNU Affero General Public License word for word, whose text may not be "
      "changed."),
+    (r"^NOTICE$", "the copyright and license notice the AGPL asks for, in its legal form; "
+     "THIRD-PARTY-NOTICES.md, the notices a person reads, is read."),
+    (r"^DESIGN\.md$", "the design system's rules for the look of the pages: its words wait for "
+     "the visual overhaul, which rewrites them with the look (decided 2026-12-06)."),
+    (r"^config/settings/", "Django's settings: their only sentences are comments for whoever "
+     "edits them, and the start-up errors they raise are read in the commands that cause them."),
+    (r"^manage\.py$", "Django's own command launcher: one comment and no words of its own."),
+    (r"^scripts/git-hooks/", "git hooks that call scripts/check_commit_message.py and "
+     "scripts/test_reasons.py, whose printed words are read; the hooks print none of their own."),
+    (r"^scripts/windows/.*\.ps1$", "the Windows schedule scripts: PowerShell, which no reader "
+     "here parses yet; their printed lines wait for a PowerShell reader."),
+    (r"^scripts/table_balance\.js$", "a script table_check.py runs inside a page to measure "
+     "its tables; it returns numbers and prints no words."),
+    (r"^scripts/(?:regress\.py|regress-gate\.sh|smoke\.sh)$", "verbatim copies of the testing "
+     "program's files, whose headers say to change them there; their words are fixed in that "
+     "program and copied back."),
 )
 
 #: Files that hold data, pictures or archives rather than sentences: a word in them belongs to the
@@ -252,6 +268,8 @@ CALIFORNIA_NAMES: tuple = (
     (r"DWR(?:'|&rsquo;|’|&#x27;)s California parcel map", "DWR's parcel layer covers one state; the wizard says so where the choice is made (approved 2026-11-15)"),
     (r"covers? California only", "the same: the parcel and basin downloads stop at the state line (approved 2026-11-15)"),
     (r"For land outside California", "the same: where a site outside the state loads its outlines (approved 2026-11-15)"),
+    (r"Default: 06, California", "load_counties's default FIPS code is California's; the help "
+     "line names the state it loads (geography/management/commands/load_counties.py)"),
     (r"California's reporting format", "the state's own format, the approved name for it (2026-10-12: \"California's reporting format, not layout\")"),
 )
 CALIFORNIA = re.compile(r"\bCalifornia\b")
@@ -1141,6 +1159,11 @@ def surfaces(root: Path = REPO_ROOT) -> dict:
         "github": found(".github/ISSUE_TEMPLATE/*.yml", ".github/workflows/*.yml"),
         "error pages": found("error-pages/*.html"),
         "page scripts": found("static/js/*.js"),
+        "terminal": [rel for rel in found(
+            "*/management/__init__.py", "*/management/commands/*.py", "scripts/*.py",
+            "scripts/*.sh", "scripts/benchmarks/*.py", "data/merced/*/*.py",
+            "data/merced/*/*.sh", "deploy.sh", "entrypoint.sh", "Makefile")
+            if not any(re.search(pattern, rel) for pattern, _reason in NOT_READ)],
     }
 
 

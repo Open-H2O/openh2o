@@ -567,8 +567,10 @@ def test_a_new_application_file_is_read_and_a_not_screen_one_is_not(tmp_path):
     assert "newapp/importer.py" in read and "newapp/models.py" in read
     assert "core/checks.py" not in read
     assert not [rel for rel in read if "/management/" in rel or "/migrations/" in rel]
+    assert "newapp/management/commands/run.py" in shapes.surfaces(tmp_path)["terminal"]
     assert shapes.measured(tmp_path) == {
-        "newapp/importer.py": {"em dash": 1}, "newapp/models.py": {"em dash": 1}}
+        "newapp/importer.py": {"em dash": 1}, "newapp/models.py": {"em dash": 1},
+        "newapp/management/commands/run.py": {"em dash": 1}}
 
 
 def test_the_words_a_filter_or_source_label_prints_are_read():
@@ -766,8 +768,7 @@ def test_unread_lists_a_public_file_no_surface_reads(tmp_path):
     (tmp_path / ".planning").mkdir()
     (tmp_path / ".planning" / "PLAN.md").write_text("Private.\n")
     assert shapes.unread(tmp_path) == [
-        "DESIGN.md", "Makefile", "docs/new-guide.md", "tests/fixtures/maps/README.md",
-        "tests/harness/README.md"]
+        "docs/new-guide.md", "tests/fixtures/maps/README.md", "tests/harness/README.md"]
 
 
 def test_every_not_read_entry_gives_a_reason_and_matches_a_tracked_file():
@@ -870,3 +871,27 @@ def test_the_makefiles_help_lines_and_echo_lines_are_read_and_its_comments_are_n
     assert not [run for run in runs if "whoever edits" in run or "grep" in run]
     counts = shapes.count_file("Makefile", _MAKEFILE)
     assert (counts["em dash"], counts["filler"]) == (2, 1)
+
+
+# -- Every public file ----------------------------------------------------------
+
+def _assert_every_file_read(root):
+    left = shapes.unread(root)
+    assert not left, (
+        "Read by no surface and named in no not-read list (add the file to a surface in "
+        "scripts/writing_shapes.py, or to NOT_READ with its reason):\n  " + "\n  ".join(left))
+
+
+def test_every_public_file_is_read_or_has_a_reason():
+    _assert_every_file_read(shapes.REPO_ROOT)
+
+
+def test_a_new_markdown_file_no_surface_reads_fails_the_every_file_check(tmp_path):
+    """The control: a tree whose files are all read passes, and one new note fails it."""
+    (tmp_path / "templates").mkdir()
+    (tmp_path / "templates" / "page.html").write_text("<p>Read.</p>\n")
+    _assert_every_file_read(tmp_path)
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "a-new-note.md").write_text("A note nobody reads.\n")
+    with pytest.raises(AssertionError, match="docs/a-new-note.md"):
+        _assert_every_file_read(tmp_path)
