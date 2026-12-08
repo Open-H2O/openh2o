@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 from django.apps import AppConfig
+from django.contrib.admin import apps as admin_apps
 
 
 class CoreConfig(AppConfig):
@@ -47,3 +48,13 @@ class CoreConfig(AppConfig):
             sender=self,
             dispatch_uid="core.apply_site_identity",
         )
+
+
+class AdminConfig(admin_apps.AdminConfig):
+    """Django's admin, with the site that never deletes a record the pages only
+    void (core/admin_keeps_records.py). INSTALLED_APPS names it in place of
+    django.contrib.admin; default = False keeps "core" itself on CoreConfig."""
+
+    default = False
+
+    default_site = "core.admin_keeps_records.KeepsRecordsAdminSite"

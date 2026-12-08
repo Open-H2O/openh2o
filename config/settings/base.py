@@ -76,7 +76,8 @@ OPENH2O_MODULES = list(enabled_module_names(OPENH2O_MODULES))
 # ordering provably identical to the pre-registry list.
 
 INSTALLED_APPS = [
-    "django.contrib.admin",
+    # Django's admin with a site that refuses to delete voidable records.
+    "core.apps.AdminConfig",
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",
