@@ -73,7 +73,6 @@ openh2o/
 ├── docker-compose.yml
 ├── Caddyfile
 ├── pyproject.toml
-├── tailwind.config.js
 ├── manage.py
 ├── Makefile                 # Development shortcuts (make help)
 ├── README.md                # Project overview and quick start
