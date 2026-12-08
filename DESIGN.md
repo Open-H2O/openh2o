@@ -110,7 +110,7 @@ The surface is square. Five tokens are the only place a corner is decided.
 | `--radius-md` | 2px | cards, popups, map panels |
 | `--radius-lg` | 2px | large containers, budget/result panels |
 | `--radius-xl` | 2px | the largest surfaces |
-| `--radius-pill` | 100px | status chips and switches only |
+| `--radius-pill` | 100px | status chips only |
 
 **The four non-pill tokens are deliberately the same value.** The scale is flat,
 not a ladder. They keep separate names so a later pass can differentiate an
