@@ -166,9 +166,9 @@ The crawl stops after 400 pages. It prints the paths it did not visit if it stop
 
 Matching works on whole words and ignores capitals. The check reads the page's visible text and its prose attributes, and leaves out scripts, styles and HTML comments.
 
-`_IDIOMS` holds English phrases such as "as well as" and "injection well", whose words mean something other than a dropped domain. An idiom is never an excuse for a real mention.
+`_IDIOMS` holds English phrases such as "as well as" and "injection well", whose words mean something other than a dropped domain. An idiom entry does not excuse a real mention of a dropped domain.
 
-`/help/glossary/` is exempt from this check. It defines water terms and claims nothing about the site.
+The glossary page, `/help/glossary/`, is listed in `VOCABULARY_EXEMPT_PAGES` because it defines water-data terms, so naming a domain there claims nothing about the site. An operator who meets a term in a state document needs to look it up, and a dictionary that defines only known words is not a dictionary. The exemption covers the forbidden-word check only: the page still renders in every set, its definitions drop "See Help" pointers whose target is hidden, and a stale row in the list fails a test.
 
 Every optional module needs a row in the table, and `test_every_dropped_module_declares_a_vocabulary` fails without one. The row may be empty.
 
@@ -188,7 +188,7 @@ Two things are out of scope:
 - a few rows for each kept domain,
 - a `Boundary`,
 - a row behind each kept list page,
-- one CalWATRS submission when the site runs `reporting` and `accounting`.
+- one generated CalWATRS report row when the site runs `reporting` and `accounting`.
 
 Each block is guarded by `core.modules.is_enabled`, so a switched-off schema-resident module stays empty. The fixture does not use the network. It seeds the same rows on every run, using fixed dates and explicit identifiers.
 

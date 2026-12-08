@@ -76,7 +76,7 @@ else
     echo "snapshot-demo: REFUSING: the name check (scan_demo_identity) could not run. Its docker compose command exited ${scan_status} without a count." >&2
     echo "  Nothing shows this database is free of real water-district and owner names when there is no count." >&2
     echo "  No new snapshot was written from this run. The previous one is kept." >&2
-    demo_ntfy low "OpenH2O snapshot refused — check did not run" \
+    demo_ntfy low "OpenH2O snapshot refused: check did not run" \
       "snapshot-demo on $(hostname) refused to write a new golden snapshot because the name check could not run. The previous snapshot is untouched."
     exit 1
   fi
@@ -94,7 +94,7 @@ for f in json.load(sys.stdin).get("findings", []):
 ' >&2 2>/dev/null || true
     echo "  A golden snapshot is permanent: production reloads it every night. Fix the" >&2
     echo "  data first, then re-run. Previous snapshot kept. FORCE=1 overrides." >&2
-    demo_ntfy low "OpenH2O snapshot refused — real name in the demo" \
+    demo_ntfy low "OpenH2O snapshot refused: real name in the demo" \
       "snapshot-demo on $(hostname) refused to freeze this database: it is showing ${scan_violations} real name(s) where only invented ones belong. The previous snapshot is untouched and production is unaffected."
     exit 1
   fi

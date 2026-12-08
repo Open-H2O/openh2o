@@ -6,11 +6,11 @@ This guide is for a programmer opening the OpenH2O repository for the first time
 
 ## What OpenH2O is
 
-OpenH2O is a Django 5 application that runs on PostgreSQL with PostGIS. One site keeps the water records of one organization. Those records are measurements, deliveries, wells, surface diversions, recharge and drinking-water results. The site also does the water accounting, which turns those records into a monthly balance per field and per account.
+OpenH2O is a Django 5 application that runs on PostgreSQL with PostGIS. One site keeps the water records of one organization. Those records are measurements, deliveries, wells, surface diversions, recharge and drinking-water results. The site also does the water accounting, which turns those records into a monthly balance per use area and per account.
 
 Each organization runs its own copy of OpenH2O, and there is no tenant model. The site-wide settings are one `SiteConfig` row, defined in `core/models.py`. `AUTH_USER_MODEL` is `core.User`, set in `config/settings/base.py`.
 
-## Limits of the stack
+## The stack and its limits
 
 The site runs under Docker Compose, defined in `docker-compose.yml`. A web container runs Gunicorn, a db container runs PostGIS, and a caddy container sits in front.
 
@@ -91,42 +91,44 @@ The other optional modules leave `INSTALLED_APPS` when switched off. Most code o
 
 ## The calculation
 
-The calculation turns each field's crop water use (evapotranspiration, or crop ET), rain, deliveries and well records into a month's ledger. The work is queued and run by `accounting/engine_run.py`, and each field is calculated by `accounting/management/commands/run_calculations.py`.
+The calculation turns each use area's crop ET, rain, deliveries and well records into a month's ledger. The work is queued and run by `accounting/engine_run.py`, and each use area is calculated by `accounting/management/commands/run_calculations.py`.
 
 Six things start a calculation request:
 
 - The nightly cron job in `crontab.txt`, which runs `manage.py run_accounting --open-periods --trigger schedule`.
-- The Run the calculation button on a water year's page. The button is handled by `period_calculate` in `accounting/views/periods.py`, and it queues nothing while a request for that period is already waiting or running.
-- Saving certain records, through `engine_run.request_for_months`. These are ledger entries in `accounting/views/ledger.py`, surface records in `surface/views.py`, a well's meter reading in `wells/views.py`, and a field's fallow period in `parcels/views.py`.
+- The Run the calculation button on a water year's page, which operators and administrators can press, handled by `period_calculate` in `accounting/views/periods.py`. In a finalized year the view refuses the press with the finalized-year message and does not create a request. It otherwise first calls `end_interrupted`, which ends every `running` request that no worker is running, so a run whose worker died never blocks the button. The press does not create a second request or cancel anything if a request for the period is then `queued` or `running`. The view calls `restart_if_stranded`, which starts a worker for the oldest queued request only when no worker holds the calculation lock, and redirects to the water year page, which shows the request under way. The view creates a request for the period's whole span with trigger `screen` and starts a worker with `start_calculation` if no request is waiting or running.
+- Saving certain records, through `engine_run.request_for_months`. These are ledger entries in `accounting/views/ledger.py`, surface records in `surface/views.py`, a well's meter reading in `wells/views.py`, and a use area's fallow period in `parcels/views.py`.
 - Voiding a record in `core/corrections_views.py`, which uses the `record_voided` trigger.
 - Correcting a record in `core/corrections_views.py`, which uses the `record_corrected` trigger. Accepting OpenET's newer crop ET figure through `crop_et_accept` in `accounting/views/calculation_runs.py` also starts a `record_corrected` recalculation. In a finalized year only an administrator may correct a record.
 - `run_accounting` run by hand.
 
-Each of the six creates a `CalculationRequest` in `accounting/models.py`. `run_queue` in `accounting/engine_run.py` takes a database lock, so only one calculation runs at a time. A request made from a screen goes through `start_calculation`. That function starts `run_accounting --request <pk>` as its own process, and the request returns at once.
+Apart from that second press, each of the six creates a `CalculationRequest` in `accounting/models.py` when it has months to calculate. `run_queue` in `accounting/engine_run.py` takes a database lock, so only one calculation runs at a time. A request made from a screen goes through `start_calculation`. That function starts `run_accounting --request <pk>` as its own process, and the request returns at once.
 
-`engine_run.run_month` calculates one month inside one transaction. It runs the per-field calculation first. It then divides each point of diversion's water among the fields that point serves, using `surface/services.py`, and runs the per-field calculation again with the divided water, when the surface module is on. Neither of those two steps runs when surface is off.
+`engine_run.run_month` calculates one month inside one transaction. It calculates each use area first. It then divides each point of diversion's water among the use areas that point serves, using `surface/services.py`, and calculates each use area again with the divided water, when the surface module is on.
 
-`run_calculations.py` runs the methodology chain for one field through `evaluate_chain` in `accounting/calculation.py`. The steps are functions registered in `STEP_REGISTRY` in `accounting/steps.py`:
+`run_calculations.py` runs the methodology chain for one use area through `evaluate_chain` in `accounting/calculation.py`. The steps are functions registered in `STEP_REGISTRY` in `accounting/steps.py`:
 
-- Gross crop water use, which is 0 in any month the field is marked fallow.
-- Less effective rain.
+- Gross crop ET, which is 0 in any month the use area is marked fallow.
+- Less effective precipitation.
 - Less surface water.
 - A floor at zero.
 
-Which steps run, and in what order, is data held in `CalculationPlan` and `CalculationStep` rows in `accounting/models.py`. The Methodology Settings page, in `accounting/views/settings_pages.py`, turns steps on and off and reorders them. It also edits the settings of two steps: effective rain and the floor. The page gives an administrator a button that loads the default plan when the site lacks an active plan. The button calls `methodology_load_default`, which runs `seed_calculation_plan`.
+Which steps run, and in what order, is data held in `CalculationPlan` and `CalculationStep` rows in `accounting/models.py`. The Methodology Settings page, in `accounting/views/settings_pages.py`, turns steps on and off and reorders them. It also edits the settings of two steps: effective precipitation and the floor. The page gives an administrator a button that loads the default plan when the site lacks an active plan. The button calls `methodology_load_default`, which runs `seed_calculation_plan`.
 
 A run writes the following:
 
-- A `CalculationRun` per field-month, with each step's result.
+- A `CalculationRun` per use area and month, with each step's result.
 - Calculated `ParcelLedger` rows.
-- Each field's share of a well's meter readings, as a meter ledger row.
+- Each use area's share of a well's meter readings, as a meter ledger row.
 - The canal and delivery tables in `surface/`, when surface is on. The canal division also writes `AccountCredit` rows through `_store_seepage_credits` in `surface/services.py` if Delivery Settings credit canal seepage to a water account.
 - The request's status and notes.
 - A Site Health result, stored afterwards by `check_calculation` in `health/checks.py`, when the health module is on.
 
-A run reads its site-wide settings from the one `SiteConfig` row in `core/models.py`. `over_delivery_treatment` says what happens to surface water beyond the crop's use. By default that water is recorded on the run and credited to no account. The setting is read in `run_calculations.py` and edited on the Delivery Settings page when surface is on. `water_year_start_month` defaults to 10 and decides which water year every month belongs to. Python code reads it through `core/water_year.py`. The finalized-year lock in `accounting/locks.py` reads the same column in SQL.
+A run reads its site-wide settings from the one `SiteConfig` row in `core/models.py`. `water_year_start_month` defaults to 10 and decides which water year every month belongs to. Python code reads it through `core/water_year.py`. The finalized-year lock in `accounting/locks.py` reads the same column in SQL.
 
-The default method for effective rain is USDA-SCS, in `accounting/precip_math.py`. It works in millimetres. P is the month's rain, ET is the month's crop water use, and D is the soil storage in inches, 3.0 by default:
+`SiteConfig.over_delivery_treatment` in `core/models.py` decides what is done with surface water in excess of ETAW, the part of a month's delivery times irrigation efficiency above the use area's ETAW. Every run records that amount as `over_delivery_af` under either value. The default, `not_credited` ("Not credited to anyone"), leaves the amount on the run and does nothing else with it. `named_line` ("Shown on the use area's page as its own line") prints the period's amount as its own line on the use area's page, neither credited nor charged. `parcel_over_delivery_shown` in `accounting/services.py` builds that line by summing `over_delivery_af` over the use area's runs stamped `named_line`, so a run stamped `not_credited` adds nothing to it. The engine writes no `recharge` ledger row and no basin-pool deposit under either value, and it credits the amount to no account, so the use area's water balance is the same under both values. `run_calculations.py` reads the setting once per run and saves it as `CalculationRun.over_delivery_treatment`, so a later change does not move a figure until the month is calculated again. The setting is edited on the Delivery Settings page, in the radio group titled "Surface water in excess of ETAW". That group shows only when the `surface` module is on, and a submission of the page without the group keeps the stored value.
+
+The default method for effective precipitation is USDA-SCS, in `accounting/precip_math.py`. It works in millimetres. P is the month's rain, ET is the month's crop ET, and D is the soil storage in inches, 3.0 by default:
 
 ```
 SF = 0.531747 + 0.295164 D - 0.057697 D^2 + 0.003804 D^3
@@ -142,38 +144,38 @@ The formula is evaluated in ordinary binary floating point, and P^0.824 is taken
 
 Every acre-foot figure that the ledger and the runs store is quantized to four decimal places in Python's default `Decimal` context, which rounds half to even. For example, 2.50285 is stored as 2.5028. Irrigation efficiencies are stored to three places, in `parcels/models.py`. Pages that print two places round half up through Django's `floatformat` filter in `templates/`, and this changes only the printed figure.
 
-Rounding happens in a fixed order. The chain carries gross crop water use and effective rain unrounded. `subtract_surface_water` in `accounting/steps.py` rounds the canal water counted once, which is the delivery times the field's efficiency. That step sets any running figure within 0.0001 of 0 to 0 when it has subtracted canal water. `run_calculations.py` rounds each stored figure separately after the chain:
+Rounding happens in a fixed order. The chain carries gross crop ET and effective precipitation unrounded. `subtract_surface_water` in `accounting/steps.py` rounds the canal water counted once, which is the delivery times the use area's efficiency. That step sets any running figure within 0.0001 of 0 to 0 when it has subtracted canal water. `run_calculations.py` stores these figures in this order, each rounded to four places:
 
-- Gross crop water use.
-- Effective rain.
-- Net use, which is the stored gross minus the stored rain.
-- The final figure.
-- Groundwater extraction, which is the stored final figure divided by efficiency.
-- Deep percolation, which is the extraction minus the stored final figure.
-- Over-delivery.
-- Unmet demand.
+- crop ET, `gross_et_af`: the chain's gross figure.
+- effective precipitation, `effective_precip_af`: blank when the step did not run.
+- ETAW, `net_consumptive_use_af`: the stored crop ET minus the stored effective precipitation (0 if blank), rounded again.
+- ETAW met by groundwater, `final_af`: the chain's last figure, stored on every run. Only on a run for a use area with a well and no meter does the calculated ledger row hold this amount, with the opposite sign.
+- groundwater extraction (estimated), `gw_extracted_af`: the stored `final_af` divided by the irrigation efficiency. It is stored only for a use area with a well and no meter, and it is blank on a metered run and on a run with no well.
+- pumped water not consumed, `deep_percolation_gw_af`: the stored extraction minus the stored `final_af`, stored on the same runs as the extraction.
+- surface water in excess of ETAW, `over_delivery_af`: the floor step's `incidental_recharge_af`, on every run.
+- water use recorded, no supply reported, `unmet_demand_af`: the larger of 0 and the chain's last figure on a use area with no well, and 0 elsewhere.
 
 The stored surface water is the full delivery times efficiency, even where it exceeds the crop's need. The delivery is stored as 0.0000 and the efficiency is left blank in a month without canal water, with the surface water step on. A step that did not run stores a blank (NULL).
 
-`_split_record` in `surface/services.py` divides a headgate's water among its fields, and the point's `division_method` picks the rule. Fields with their own recorded delivery are set aside first, in `_allocate_month`. A diversion record counts in its own month, whatever day it is dated.
+`_split_record` in `surface/services.py` divides a headgate's water among its use areas, and the point's `division_method` picks the rule. Use areas with their own recorded delivery are set aside first, in `_allocate_month`. A diversion record counts in its own month, whatever day it is dated.
 
 The default rule divides by shares. `shares_else_acreage` in `surface/services.py` is called with `exact=True`. It calls `exact_shared_supply` in `accounting/allocation_math.py`, which returns the weights, and the water is multiplied out in `_fraction_rows`. The weights work as follows:
 
-- The weights are the shares entered if any field has a share other than the default 1.0.
+- The weights are the shares entered if any use area has a share other than the default 1.0.
 - Otherwise the water is divided by acreage.
-- The water is divided evenly if every field lacks an acreage.
+- The water is divided evenly if every use area lacks an acreage.
 
-A field marked fallow that month gets a share of zero. Each field's amount is the water times its exact weight, rounded to four places. The field with the largest amount takes what is left of the water, with ties going to the lower parcel number, in `place_leftover`.
+A use area marked fallow that month gets a share of zero. Each use area's amount is the water times its exact weight, rounded to four places. The use area with the largest amount takes what is left of the water, with ties going to the lower use area number, in `place_leftover`.
 
-The other rule divides by crop need, in `allocate_by_demand`. It caps each field at its need divided by its efficiency, rounded to four places, and works in three cases:
+The other rule divides by crop need, in `allocate_by_demand`. It caps each use area at its need divided by its efficiency, rounded to four places, and works in three cases:
 
 - It fills the caps if the water covers every cap.
-- The water is shared by need if it falls below the caps. Any field that would pass its cap is held at the cap and the rest is re-shared, repeating until every field is at or below its cap.
-- The crop need rule divides by the shares rule instead if every field has zero need that month.
+- The water is shared by need if it falls below the caps. Any use area that would pass its cap is held at the cap and the rest is re-shared, repeating until every use area is at or below its cap.
+- The crop need rule divides by the shares rule instead if every use area has zero need that month.
 
-The rounding difference goes to the field with the most room below its cap under the crop need rule. Ties go to the key that sorts first as text. The rest spills to the next field when one field cannot take the whole difference.
+The rounding difference goes to the use area with the most room below its cap under the crop need rule. Ties go to the key that sorts first as text. The rest spills to the next use area when one use area cannot take the whole difference.
 
-A point with no field to serve keeps the water left after canal losses. That water is stored as `CanalMonthLoss.unserved_af` in `surface/models.py` and is not credited to anyone. A remainder of 0 writes zero rows. A divided row sits where an undivided row would sit, and it carries the diversion record's own date and reporting period.
+A point with no use area to serve keeps the water left after canal losses. That water is stored as `CanalMonthLoss.unserved_af` in `surface/models.py` and is not credited to anyone. A remainder of 0 writes zero rows. A divided row sits where an undivided row would sit, and it carries the diversion record's own date and reporting period.
 
 ## Change history
 
@@ -192,7 +194,7 @@ The lock can be passed four ways:
 
 The `pghistory_context` table records who made a change. It refuses DELETE only. Its lock is a pgtrigger `Protect` trigger on `core.models.ChangeContext`. That model is a proxy of pghistory's model, so the trigger has a migration in core. Its URI is `core.history.CONTEXT_LOCK_URI`. UPDATE stays open on this table because pghistory updates a context row when a nested context adds metadata, as `change_note()` does, and a lock on UPDATE would refuse the note. This leaves one gap: anyone who can write to the database can still change who a change is attributed to, though they cannot remove the row.
 
-History has two exceptions to the rule that it is never pruned. The first is `clear_change_history --golden-build`, in `core/management/commands/clear_change_history.py`. It uses TRUNCATE to empty the tables for the demonstration's golden build, and the command refuses to run without that flag. The second is `forget_events` in `core/demonstration.py`, the only code that deletes single history rows past the lock. It deletes the history entries written by the demonstration's load steps and by its removal, inside `pgtrigger.ignore(*history_lock_uris())`. `history_lock_uris` builds the URIs from the registered event models, so every URI is generated and none is typed by hand. The history context stays outside the ignore, as it does in `override` in `accounting/locks.py` (django-pghistory issue #237). The delete of the context row runs inside `pgtrigger.ignore(CONTEXT_LOCK_URI)`.
+History has two exceptions to the rule that it is never pruned. The first is `clear_change_history --golden-build`, in `core/management/commands/clear_change_history.py`. It uses TRUNCATE to empty the tables for the demonstration's golden build, and the command refuses to run without that flag. The second is `forget_events` in `core/demonstration.py`, the only code that deletes single history rows past the lock. It deletes the history entries written by the demonstration's load steps and by its removal, inside `pgtrigger.ignore(*history_lock_uris())`. `history_lock_uris` builds the URIs from the registered event models, so every URI is generated and none is typed by hand. While `forget_events` deletes the event rows, the context table's `no_delete` trigger (`CONTEXT_LOCK_URI`) stays in force, because `pgtrigger.ignore(*history_lock_uris())` switches off only the event tables' `append_only` triggers. The context lock is lifted only afterwards, in its own `pgtrigger.ignore(CONTEXT_LOCK_URI)` block, to delete the one context row once the event rows naming it are gone. The load's `pghistory.context(action="load_demonstration")` sits outside both blocks and encloses them, so the triggers that record keep their context. `override` is arranged the same way, and the code cites django-pghistory issue #237 for it.
 
 ### Voided records
 
@@ -209,7 +211,7 @@ In two places a voided record still counts. A use area keeps its number, so a ne
 
 `tests/test_current_records_01.py` guards the rule. It reads the source of the calculation and reporting code. It fails on any read of a covered model that does not use `.current()` and is not on the test's list of page reads, where each entry gives its reason.
 
-The `KINDS` registry has one entry per kind, each with about a dozen hooks. These include each kind's page words, the months a void recalculates, `can_void` and `correct_fields`. Rows that OpenH2O writes itself stay unvoidable through `can_void`, because the next run would write them again. The void and correct view is in `core/corrections_views.py`. A person reaches it from the ... menu at the end of a row, and it requests the recalculation.
+The `KINDS` registry has one entry per kind, each with about a dozen hooks. These include each kind's page words, the months a void recalculates, `can_void` and `correct_fields`. Rows that OpenH2O writes itself stay unvoidable through `can_void`, because the next run would write them again. The void and correct view is in `core/corrections_views.py`. A person reaches it from the three-dot actions menu at the end of a row, and it requests the recalculation.
 
 ### Corrected records
 
@@ -224,7 +226,7 @@ The `replaces` column is a one-to-one link to the row that a correction replaces
 
 Two kinds keep one current row per key with a partial unique index: diversion records per point, month and type, and production records per key. An index reads only its own row, so the old row carries `replaced_at` itself.
 
-Corrections form chains, and only the newest row of a chain can be corrected or voided. Use areas are kept out of `correct()`. A use area's number is unique, and every ledger row, link and calculation points at its own row, so a use area's acres are edited with a reason instead. A correction to a meter read refigures the next read, and so does a void.
+Corrections form chains, and only the newest row of a chain can be corrected or voided. Use areas are kept out of `correct()`. A use area's number is unique, and every ledger row, link and calculation points at its own row, so a use area's acres are edited with a reason instead. A correction to a meter reading recalculates the next reading, and so does a void.
 
 A correction may carry one photo or PDF as a `core.RecordAttachment`. The file is stored under `MEDIA_ROOT/corrections/` with a random name, and `core/record_attachments.py` stores and checks it. `record_attachment` in `core/corrections_views.py`, at the `core:record_attachment` route, serves an attachment only to a signed-in person.
 
@@ -247,7 +249,7 @@ The lock itself is `LOCKED_MODELS` in `accounting/locks.py`. It covers nineteen 
 - Every kind of record a person enters that feeds a figure, except use areas.
 - The two tables of filed figures.
 
-The stored OpenET figures are left unlocked, and so are settings such as irrigation methods. The recorded crop ET, `datasync.CropETFigure`, is locked the same way. A month's first row may still be added in a finalized year for the models in `FIRST_ROW_OPEN_MODELS`.
+The recorded crop ET, `datasync.CropETFigure`, is locked differently from the 19 tables in `LOCKED_MODELS`. It is the only table in `FIRST_ROW_OPEN_MODELS`, and it carries the same `finalized_period_lock` trigger on its `month` column, built with `first_row_open=True`. The trigger lets in, inside a finalized year, an INSERT whose `replaces_id` is empty, which is a month's first figure. It refuses an INSERT that replaces a row, any UPDATE and any DELETE, as on any locked table. The first row is left open because crop ET for a month is recorded the first time it is fetched, and a month of a closed year may be fetched for the first time after the year is finalized. That figure moves nothing, because a finalized year is never recalculated automatically. An administrator replaces a figure by accepting a newer one through `crop_et_accept`, which works inside the override, and the override switches off the lock triggers of both tuples. Beside it, `datasync.OpenETCache`, `datasync.OpenETFieldMonth` and settings such as irrigation methods do not carry a finalized-year lock.
 
 Three kinds take the lock's date from somewhere other than a single date column. A lab result reads its sample event's date. A production record reads its own year and month columns. A fallow period counts in every month its span covers, and a running fallow period can still be ended after the year.
 
@@ -259,7 +261,7 @@ Finalizing a water year writes down the year's figures as they stood at that mom
 
 A statement is stored in two models in `accounting/models.py`. A `PeriodStatement` records the period, its kind (filed or restated), when it was taken and by whom. Each `PeriodStatementRow` records one figure: its scope (`use_area`, `account`, `zone` or `site`), the place's id and printed name, the month (or none for the year), a key from `FIGURES` and the value to four places. The row also records the plan name and settings code when a figure is read from a calculation run, but only if every run behind the place used the same plan and settings.
 
-One collector reads the rows from the same functions the pages call. There is no second computation. It calls `parcels.views.water_use_for` and the balance line, `_account_summary_row` and `account_groundwater_budget`, `_zone_summary_rows` and `_zone_budget_row`, and `_account_rollup`. `figures_now` reads the same set of figures without saving it.
+One collector reads the rows from the same functions the pages call. It calls `parcels.views.water_use_for` and the balance line, `_account_summary_row` and `account_groundwater_budget`, `_zone_summary_rows` and `_zone_budget_row`, and `_account_rollup`. `figures_now` reads the same set of figures without saving it.
 
 Finalizing takes three steps:
 
@@ -279,9 +281,9 @@ The water year page has a Figures as filed card, which loads its comparison from
 
 `take_statement` runs `SET CONSTRAINTS ALL IMMEDIATE` before its inserts. Django creates foreign keys DEFERRABLE INITIALLY DEFERRED, so their checks wait in Postgres' deferred-trigger queue until the commit. Each insert into `accounting_periodstatementrow` fires two triggers: the finalized-year lock and the change-history insert trigger. Both read `pgtrigger.ignore` inside a block that catches the error Postgres raises for a setting that was never set. Postgres rescans the deferred-trigger queue after every caught error, so without the immediate checks each row would cost more than the one before. The setting stays in force for the rest of the transaction. A write that relies on a deferred check therefore cannot follow `take_statement` in the same transaction.
 
-### The year's code (fingerprint)
+### The year's code
 
-The water year page shows the year's code on its "Changes to this year's records" card (`templates/accounting/period_detail.html`). `core/fingerprint.py` computes one SHA-256 digest for each part of a water year and one for the whole year.
+The water year page shows the year's code on its "Changes to this year's records" card (`templates/accounting/period_detail.html`). `core/fingerprint.py` computes one SHA-256 code for each part of a water year and one for the whole year.
 
 The parts are every table in `LOCKED_MODELS`, plus the use areas with a ledger row or calculation in the year, plus the Change history of those rows with each entry's context. Rows are chosen by the same rule the lock reads, are read through the default managers, and include voided and replaced rows.
 
@@ -289,7 +291,7 @@ Each row is hashed as a JSON array of its columns in the stored order. Keys insi
 
 `run_stored_finalize` writes the statement, then computes and saves the year's code. Both happen in one transaction under one change note, and the lock on the period row is held throughout. A demonstration load calls `forget_events` once, after its last step and before `finalize_year`, so the year's Change history then holds only the entries `finalize_year` wrote. Right after a load, Check for changes reads that history and finds the year unchanged.
 
-`ReportingPeriod` keeps the digest, when it was issued, and `fingerprint_parts`, which holds each part's digest and row count and the columns read from each table. Reopening the year keeps the code. Finalizing again takes a new code and keeps the first. A correction or void leaves the code as it was.
+`ReportingPeriod` keeps the code, when it was issued, and `fingerprint_parts`, which holds each part's code and row count and the columns read from each table. Reopening the year keeps the code. Finalizing again takes a new code and keeps the first. A correction or void leaves the code as it was.
 
 Check for changes (`accounting/fingerprints.py`) recomputes the code over exactly the stored tables and columns. It does not change any record, so a viewer may press it. An older code ignores any column or table a later version adds. A stored column or table that has since gone is reported as a part OpenH2O can no longer read, never as a change. "No changes found" means that what the code covers is the same as when the code was issued. It says nothing about whether the records were right.
 
@@ -313,7 +315,7 @@ Check for changes runs inside OpenH2O. It cannot catch a change to the software,
 
 Check for changes prints a count of the corrections recorded since the code was issued. It then prints "Look at:" followed only by the parts those corrections do not explain. A correction explains its own kind's part and Change history. Some corrections start a recalculation: those to a meter reading, a ledger entry, a fallow period, a use area or a diversion record. These also explain what a recalculation writes, which `RECALCULATION_PARTS` lists. That list is read from `engine_run.run_month`, `run_calculations` and `allocate_district_delivery`, and it includes the parts canal seepage moves: carry-over and account credits. A recharge event's correction explains the credit and pool deposit it rewrites.
 
-The use area part is explained by a use area's own correction or void on record. Otherwise, it is explained only when a recalculation ran and the part's row count grew. The row count is the test because a recalculation adds a use area to the part only by giving it its first row, and a recalculation never edits a use area. An unrecorded change in a part explained by a correction reads as the correction alone, and the kept file says so.
+The use area part is explained by a use area's own correction or void on record. Otherwise, it is explained only when a recalculation ran and the part's row count grew. The row count is the test because a recalculation adds a use area to the part only by giving it its first row, and a recalculation never edits a use area. An unrecorded change in a part explained by a correction reads as the correction alone, and the downloaded text file says so.
 
 ### Reading the records as of a date
 
@@ -321,7 +323,7 @@ The use area part is explained by a use area's own correction or void on record.
 
 This works because Postgres searches temporary tables first. Every existing query therefore reads the past and every calculation runs unchanged, so the arithmetic has one path and a balance function never takes a date.
 
-The set holds a use area's own number, owner, acres and status. Account, zone, well and canal names, a water year's finalized status, settings and shapes sit outside the set and are read as they are today. Today's code adds up the page's totals.
+The set holds a use area's own number, owner, acres and status. Account, zone, well and canal names, a water year's finalized status, settings and shapes sit outside the set and are read as they are today. Today's software adds up the page's totals.
 
 A row's first Change history event after the moment decides which version of the row is read:
 
@@ -331,7 +333,7 @@ A row's first Change history event after the moment decides which version of the
 
 `created_at` is on seven of the thirteen tables, and on those tables it must be at or before the moment in every case.
 
-A write during a reading goes nowhere. Read-only refuses a write to a table outside the set, and the rollback throws away a write to a temporary copy.
+Read-only refuses a write to a table outside the set, and the rollback throws away a write to a temporary copy.
 
 `reads_as_of` in `core/as_of_views.py` wraps the Ledger, account, use area and ledger export views. For each of these views it does three things:
 
@@ -396,7 +398,7 @@ The revised list at `/datasync/stations/<id>/revised/` shows three things for ea
 
 Calculations leave these rows unread, so a revision leaves every water figure as it was.
 
-The readings table has no change history and no Void or Correct control. A source's reading belongs to the source, not to a person's records, and the replaced row is the history.
+The readings table has no change history and no Void or Correct control. A source's reading belongs to the source, not to a person's records, and the replaced row keeps the earlier value.
 
 A USGS sync given neither `--start` nor `--end` asks for what USGS changed in the last 7 days, using `last_modified=P7D` in place of a date range. The USGS answer holds every reading of those 7 days, plus any older value that USGS changed during the 7 days. A value that OpenH2O lacks and that is dated before the 7 days is ignored.
 
@@ -428,11 +430,17 @@ The suite runs on pytest with pytest-django and factory_boy. It lives in `tests/
 
 `make test` runs the whole suite with every module on (`OPENH2O_MODULES=all`) and with `--ds=config.settings.local`. It uses the local settings because `config/settings/production.py` refuses to start with a known default database password or an empty `ALLOWED_HOSTS`. It leaves out the tests marked release, which take many minutes each. `make test-release` runs those tests. Use `make test T=tests/test_name.py` to run one file or one test. T takes a pytest path or node id.
 
-The web image copies the code when it is built. It has a source mount only when the development file is in use. Run `docker compose up -d --build web` after you add or change a file and before testing. `make dev-up` also starts the stack with `docker-compose.dev.yml`, which mounts the checkout over `/app`. It first compiles `static/css/output.css` into the checkout, so an edit takes effect with no rebuild. `docker-compose.dev.yml` does not appear in any deploy, upgrade or release script.
+The web image copies the code when it is built. It has a source mount only when `docker-compose.dev.yml` is in use. Run `docker compose up -d --build web` after you add or change a file and before testing. `make dev-up` also starts the stack with `docker-compose.dev.yml`, which mounts the checkout over `/app`. It first compiles `static/css/output.css` into the checkout, so an edit takes effect with no rebuild. `docker-compose.dev.yml` does not appear in any deploy, upgrade or release script.
 
 `make test` asks Docker whether `/app` is mounted before it runs. The freshness check is skipped when `/app` is mounted. `scripts/assert-image-fresh.sh` runs first when `/app` is not mounted. The script compares the container with the files the image is built from, both tracked and not yet tracked, across nine file types covering Python, templates and data files. It does not catch an edited JavaScript, CSS or Markdown file.
 
-`make test` and `ruff check .` must both pass before a pull request. The tests workflow, `.github/workflows/tests.yml`, runs on every push to main and on every pull request. One job runs `ruff check .` with ruff pinned to 0.16.10. A parallel job runs the pytest suite without the tests marked network or release.
+`make test` and `ruff check .` must both pass before a pull request.
+
+The tests workflow, `.github/workflows/tests.yml`, runs on every push to `main`, on every pull request and on a manual dispatch. A newer push to the same branch cancels the older run. It runs three kinds of job:
+
+- `lint` runs `ruff check .` with ruff pinned to 0.16.10, `scripts/check_colour_literals.py` and a git-only script tests step. On pushes it also runs a commit-message check.
+- `pytest` is a matrix of five parts run at once with `fail-fast` off. Each part runs inside the web container against PostGIS with `OPENH2O_MODULES=all`, `--ds=config.settings.local`, `-n auto` and the marker filter `not network and not release`. The filter leaves out the tests marked `network`, which `make test` runs, and the tests marked `release`, which `deploy-checks.yml` runs. Parts `1`, `2` and `3` share every test module except the module-drop file, dealt out by `scripts/ci_parts.py` from the measured seconds in `tests/ci_durations.tsv`. `drop-1` and `drop-2` each take half of `tests/test_droppability_acceptance.py`, because the module-drop proof is about a third of the run. The workflow passes only when all five parts pass, and `make deploy` reads whether it passed through `scripts/ci_gate.py`.
+- `release-check-ahead` runs after `lint` and `pytest`, and only on pushes to `main`. It starts `deploy-checks.yml` for the commit, but not for a commit that is already live. A failure to start is a warning, never red.
 
 The clean-install workflow, `.github/workflows/clean-install.yml`, checks that every migration is made. It also checks that a fresh install migrates and seeds with zero demonstration content. A third check confirms that the Merced seed sequence names zero real organizations. That sequence is `seed_merced`, one step of `load_demonstration`.
 

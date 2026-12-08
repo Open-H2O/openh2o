@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Fail CI when a pre-Deep-Water colour literal spreads.
 
-CLAUDE.md: "Never hardcode a colour." The six values below are the palette the
+CLAUDE.md: "Never hardcode a color." The six values below are the palette the
 site used before Deep-Water. They are still painted in a few map files, and
 moving those is visual work, so this check is a ratchet, not a sweep:
 
@@ -125,7 +125,7 @@ def main(argv=None):
         print(
             "\n  CI STOPPED: a pre-Deep-Water colour literal was added.\n\n"
             "  If you are not Claude: nothing for you to fix. Paste this whole message to Claude.\n\n"
-            "  Claude: CLAUDE.md says \"Never hardcode a colour.\" Replace the new literal with the\n"
+            "  Claude: CLAUDE.md says \"Never hardcode a color.\" Replace the new literal with the\n"
             "  design token (var(--color-...)), do not raise BASELINE to make this pass.\n"
             + "\n".join(f"    {f}" for f in failures)
             + "\n",

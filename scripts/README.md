@@ -61,7 +61,7 @@ An organization upgrades its own site with this command, which runs `scripts/upg
 make upgrade
 ```
 
-Never use `make deploy` to upgrade. That target belongs to the demonstration host and replaces the database with a canned one. More in DEPLOY.md section 11, "Upgrades".
+Never use `make deploy` to upgrade. That target belongs to the demonstration host and replaces the database with the demonstration snapshot. More in DEPLOY.md section 11, "Upgrades".
 
 The upgrade goes through these steps in order:
 
@@ -163,13 +163,13 @@ Shape 1 signs in as `shape1@local.test` with `password123`, and shape `<n>` sign
 
 Every stack is its own `openh2o-shape-<n>` Compose project. The override file goes in the temporary folder and never in the repository.
 
-`scripts/walk.py` is a text-mode browser. Its commands are `login`, `get`, `click`, `fill`, `shot` and `js`. It needs `playwright` on the host. It uses the headless Chrome on port 9222, or a private headless Chromium when that one is down.
+`scripts/walk.py` is a text-mode browser. Its commands are `login`, `get`, `click`, `fill`, `shot` and `js`. It needs `playwright` on the host. It uses a headless Chrome on port 9222 if one is listening, and a private headless Chromium if not.
 
 Its page report prints a `PAGE ACTIONS` line. That line lists the controls in the page header, above the main content, where a person sees them first. Check the control against that line if a walk log says it is missing.
 
 ### Listing new wording
 
-`scripts/new_wording.py` lists each sentence and label that a change puts on a screen or in a guide. The point is that the words get read before they are built.
+`scripts/new_wording.py` lists each sentence and label that a change puts on a screen or in a guide. It exists so that the words are read before the screens are built.
 
 ```
 scripts/new_wording.py --since BASE
@@ -179,7 +179,7 @@ The flags:
 
 - `--since BASE` names the commit. Every run uses it.
 - `--drawing FILES` reads the words in a mock-up.
-- `--rows FILES` exits 1 on any line those files do not approve.
+- `--rows FILES` exits 1 on a line that is in no row of those files.
 
 It runs on the host and needs only git and the standard library. The script's header has the rest.
 
@@ -260,7 +260,7 @@ After those lines comes a summary. The summary gives how many values moved, the 
 
 `--tsv OUT` writes the per-value lines to `OUT` under a header line. The summary still prints.
 
-This tool is not a gate. It exits 0 whether or not figures moved, and the release test is the gate. The person who made the change decides whether a move is intended.
+It reports and exits 0 whether or not figures moved; the release test is the gate. The person who made the change decides whether a move is intended.
 
 It runs on the host with `python3` and needs only the standard library. `--base-commit` also needs git. `make figures-moved` runs it:
 
@@ -270,7 +270,7 @@ make figures-moved BASE=<commit> TSV=<file>
 
 ### Checking table balance
 
-`scripts/table_check.py` signs in to a running site and visits a sample of the pages it can reach by GET. It runs `scripts/table_balance.js` on each one at 1,024, 1,440 and 1,730 px.
+`scripts/table_check.py` signs in to a running site and visits a sample of the pages it can reach by GET: one page per URL shape, up to 15 for a shape with a column rule, and 400 pages at most. It runs `scripts/table_balance.js` on each one at 1,024, 1,440 and 1,730 px.
 
 It exits 1 and names each table that has any of these faults:
 
@@ -279,10 +279,10 @@ It exits 1 and names each table that has any of these faults:
 - bracket labels that sit off their figures or underlines
 - a pinned header that lets the rows beneath it show through
 
-Put the password in `TABLE_CHECK_PASSWORD` and use this to run it:
+`LOGIN` is an account that can read every page. Put its password in `TABLE_CHECK_PASSWORD` and use this to run it:
 
 ```
 make table-check BASE=https://localhost LOGIN=you@example.org
 ```
 
-It runs on the host and needs `playwright` there. It uses a headless Chrome on port 9222 when one is running.
+It runs on the host and needs `playwright` there. It uses a headless Chrome on port 9222 if one is listening, and a private headless Chromium if not.

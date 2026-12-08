@@ -91,7 +91,7 @@ class ColourLiteralRatchetTests(unittest.TestCase):
             ccl.BASELINE = original
         self.assertEqual(code, 1)
         self.assertIn("Paste this whole message to Claude", err.getvalue())
-        self.assertIn("Never hardcode a colour", err.getvalue())
+        self.assertIn("Never hardcode a color", err.getvalue())
 
     def test_the_live_tree_passes(self):
         failures, _ = ccl.compare(ccl.scan(REPO), ccl.BASELINE)

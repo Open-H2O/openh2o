@@ -27,6 +27,7 @@ and wells.
      - **served_by**: which diversion headgate feeds this field
      - **water_source**: surface (canal only) / groundwater (well only) /
        conjunctive (both)
+     - **well_group** (optional, groundwater fields): fields given the same id share one well
    - Tag every field a diversion serves. Leave the rest blank.
    - **Save** (toggle editing off → Save).
 3. **Run `extract_selection.py`.** It extracts the tagged fields to
@@ -40,7 +41,7 @@ and wells.
    use areas and removes `MER-APN-075` and `MER-APN-076` with their records), along with
    their GSA zone links, 24 wells, 59 links to points of diversion and 59 links to water
    rights; it needs `seed_merced_operations` and `seed_merced_gsas` first, keeps the
-   OpenET rows of unchanged outlines, deletes any `MER-APN-` use area the files no
+   cached OpenET rows (`OpenETCache`) of unchanged outlines and drops a moved outline's rows, deletes any `MER-APN-` use area the files no
    longer produce, and is safe to repeat.
 
 ## Files

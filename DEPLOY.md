@@ -860,6 +860,141 @@ with an error code when it finds a gap, so a script can stop on it.
 docker compose exec web python manage.py check_conformance
 ```
 
+#### Carry-over: `rollover_allocations`
+
+`rollover_allocations` takes what is left of each groundwater allocation in a closed
+water year and writes it as an opening amount for the next water year. The site shows
+that amount as Carried forward. The seven jobs in `crontab.txt` do not include this
+command, and `make install-cron` installs only that file's jobs. No setting, page or
+button starts it. Run it by hand once a year, inside the `web` container:
+
+```bash
+docker compose exec web python manage.py rollover_allocations --water-year 2025
+```
+
+The scheduled jobs use `exec -T`. This command, run by hand in a terminal, does not need
+it.
+
+The closed water year is the one you name with `--water-year`, by the calendar year it
+ends in. `--water-year 2025` is "WY 2024-2025" with the site's water year start month at
+10 (October, the default). It is "2025" with a January start. The command writes entries
+for the year after it. It does not check that the year has ended. The command still runs
+if any reporting period in the year is not yet finalized, but it first says the
+carry-over is provisional. A later run replaces it with the readings, crop ET and
+corrections current at that time.
+
+Run the command after the year ends. It is best to wait until every reporting period in
+the year is finalized and OpenET has sent every month of it. A month's OpenET figures
+usually appear in the first week of the next month. Wait until after the first week of
+the month after the year ends. The scheduled `sync_openet_parcels` job fetches the
+figures at 04:15 on the 8th of each month, by the server's clock.
+
+Run the years in order. The amount carried into a year comes from the entry that the
+previous year's run wrote into it. A year with no such entry counts 0 carried in. Debts
+and surpluses build from one year to the next only if every year has been rolled over.
+
+Check the year-end choice before you run it:
+
+- Set each zone's choice on its zone page: "Carry unused water forward as a credit" or
+  "Unused water expires at year-end".
+- A zone with a blank choice uses the site default. Set the default on Delivery
+  Settings, under "Unused allocation at year-end". It starts as carry forward.
+- A changed choice leaves entries already written alone. It applies from the next run.
+
+The command takes these options:
+
+- `--water-year`: required whole number. The closed water year, as described above.
+- `--anchor-month`: whole number. Picks which reporting periods make up the water year,
+  for this run only. The site's start month is used if you leave it out. Labels keep the
+  site's setting.
+- <!-- defines: dry_run -->`--dry-run`: a dry run writes nothing. It prints the figures and the closing line.
+- `--anyway`: writes the carry-over while a month is waiting for OpenET (see "If the
+  command stops").
+
+##### What it writes
+
+The command reads and writes only groundwater (water type `GW`). Surface water does not
+carry over in OpenH2O, whatever a zone's year-end choice says. Amounts are in signed
+acre-feet to 4 decimal places. A positive remainder is a surplus. A negative remainder
+is a debt. A debt is always written and is carried forward one for one until it is
+repaid; no setting stops it. A zero remainder is written as 0.0000.
+
+A zone gets an entry if it had a groundwater allocation plan in the closed year. Its
+remainder is the year's allocation plus the amount carried in, less billable groundwater
+use. The entry has origin `allocation_carryover` and records the source year and the
+amount. If the zone's year-end choice is to expire, a surplus is dropped and the zone
+does not get an entry.
+
+A water account gets an entry if it had a share of a groundwater allocation in the year.
+Its remainder is that share plus the account's credit rows for the closed year, less the
+groundwater charged. The entry is a credit row with origin `carried_forward` and water
+type groundwater, described as carried forward from the closed year. An account's
+surplus expires, and the account does not get an entry, only when every zone the account
+has a groundwater plan in is set to expire.
+
+The output has a line for each zone and each account. Each line shows the allocation,
+the amount carried in or the credits, the amount used, the remainder, and what happens
+to the remainder. A closing line counts the zone entries, the account entries and the
+expiring surpluses.
+
+##### If the command stops
+
+A month is waiting for OpenET when it has ended and a use area inside an OpenET field
+has no crop ET figure for it. The current month never counts. The check runs only while
+the `datasync` module is on, and only on periods not yet finalized. A finalized year
+rolls over without it.
+
+The command does the following if a month is waiting and you gave neither `--anyway` nor
+`--dry-run`:
+
+- writes nothing
+- lists each waiting month with up to 5 use area numbers, then "and N more"
+- exits with status 1
+
+A dry run never stops for a waiting month. It prints the waiting months above the
+figures.
+
+The month's crop ET figures for those use areas must arrive from OpenET to clear the
+wait. They arrive through the scheduled `sync_openet_parcels` job, or you can run
+`sync_openet_parcels` by hand. Then run `rollover_allocations` again.
+
+Add `--anyway` to write the carry-over without waiting. Extraction from a well without a
+meter is estimated from the month's crop ET. A waiting month has no crop ET, so it has
+no estimate, and that extraction is left out. Meter readings still count. The output
+lists the waiting months. Run the command again once the figures arrive; that run
+replaces the carry-over.
+
+The command also stops in these cases:
+
+- No reporting period falls in the water year, or the year has no allocation plan at
+  all: an error and exit status 1.
+- The next water year is finalized: a database error, because that year's rows are
+  locked.
+
+##### Running it again
+
+A second run for the same year is safe. It replaces only the entries this command wrote
+into the next year: zone entries of origin `allocation_carryover`, and account entries
+of origin `carried_forward` from that closed year. The year's other credit rows stay,
+such as managed recharge and canal seepage pool rows. A second run on unchanged records
+gives the same totals, and no amount is banked twice.
+
+Zones are written in one transaction and accounts in a second. The new zone entries sit
+beside an earlier run's account entries if a run fails between the two. Running the
+command again repairs this.
+
+##### Where the result shows
+
+- Zone page: the Available by source list and the Carried forward column of the budget
+  table.
+- Account page: the Credits cell and the "Credits by source and date" list. The Accounts
+  table's Remaining column includes the carried-forward amount.
+- Help pages:
+  - Help > Glossary, "Carry-over"
+  - Help > Allocations & ceilings, rows "Carry-over" and "Carry-over with a month
+    waiting for OpenET"
+  - Settings explained, row "The year-end choice"
+
 #### The nightly calculation
 
 The nightly `run_accounting --open-periods` skips finalized periods, so it leaves a

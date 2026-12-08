@@ -4,9 +4,9 @@
 
 OpenH2O keeps water records: wells and meters, surface-water diversions, water rights, recharge, drinking-water quality and production, and the use ledger. OpenH2O is for anyone who keeps water records, anywhere in the United States. That includes engineers and managers at water agencies and districts, growers, ditch tenders and drinking-water system operators. Each site keeps one organization's records. The goal is that an organization installs and runs OpenH2O itself, with or without an AI agent.
 
-### Reporting does not file
+### GEARS and CalWATRS report files
 
-The reporting module is optional and off by default. It writes CSV files in the layouts of GEARS and CalWATRS, two State Water Board systems. OpenH2O calculates the figures and writes them in those layouts. It does not submit them. Each system would need work on its own side before it could take a file from OpenH2O. That work has not been done, so neither system can take its file today. OpenH2O does not submit reports to the state.
+The optional reporting module, labelled Reporting with the sidebar link Reports, writes CSV files in the layouts of GEARS and CalWATRS, two California State Water Board systems. OpenH2O calculates the figures, and the GEARS by-well and by-ET files are built from ledger rows and the recorded crop ET. The module is off unless a site names it in `OPENH2O_MODULES`, and while it is off the sidebar shows Reports greyed out as "Under development". OpenH2O does not submit reports to the state. The report detail page prints that sentence, and `tests/test_state_exports.py` asserts it in the page body. Neither system has an intake API, and neither can take a file from OpenH2O today, because each would need work on its own side first and that work has not been done. The user files by hand. The states of a `ReportSubmission` row track the site's own progress, and no state means the State received or accepted anything.
 
 No document or screen may imply a way to file. Any reader-facing mention of GEARS or CalWATRS must say plainly, in that wording, that OpenH2O does not submit reports to the state. Never write "ready-to-file" or "prepares the filing", and never tell a reader to upload a file to GEARS, CalWATRS or the state. `tests/test_no_filing_path_claim.py` checks the HTML templates, the Markdown files under `docs/`, `README.md` and `DEPLOY.md` for those phrases and for a few upload instructions. The test catches only five phrase shapes. The rule covers every document and screen, including anything the test misses.
 
@@ -20,7 +20,7 @@ A test never requires a description of water on a page. A new test whose checks 
 
 ### Where it runs
 
-Every kind of hardware gets the same code and the same guides: an office computer, a rented server or government-scale infrastructure. Nothing in this repository may refuse a deployment, downgrade it or label it a trial because of its hardware. The security settings depend on one thing only, which is who can reach the site: only this computer, the office network or the public internet. Phase 2 of [docs/AI-OPERATOR-GUIDE.md](docs/AI-OPERATOR-GUIDE.md) uses that answer to set the site's address and HTTPS. This file covers working inside the code. Start at that guide to set up a site with an AI agent. It takes an agent from a computer with Docker to a running site.
+Every kind of hardware gets the same code and the same guides: an office computer, a rented server or government-scale infrastructure. OpenH2O's defaults are tuned for a server with 2 to 4 GB of memory: 2 GB is the smallest server OpenH2O is set up for and the least the requirements table in `DEPLOY.md` asks for, 4 GB is recommended, and a larger server runs on the same settings. Nothing in this repository may refuse a deployment, downgrade it or label it a trial because of its hardware. The security settings depend on one thing only, which is who can reach the site: only this computer, the office network or the public internet. Phase 2 of [docs/AI-OPERATOR-GUIDE.md](docs/AI-OPERATOR-GUIDE.md) uses that answer to set the site's address and HTTPS. This file covers working inside the code. Start at that guide to set up a site with an AI agent. It takes an agent from a computer with Docker to a running site.
 
 ## Tech stack
 
@@ -37,6 +37,8 @@ Every kind of hardware gets the same code and the same guides: an office compute
 | Design System | `static/css/tokens.css` (OKLCH color ramps) |
 
 ## Project structure
+
+The tree shows part of the layout. ARCHITECTURE.md, "Apps and modules", lists every app.
 
 ```
 openh2o/
@@ -110,13 +112,13 @@ docker compose exec db psql -U openh2o -d openh2o
 OpenH2O is dark mode only, with a written design system and named components: follow them, and never invent a new look by eye. `static/css/tokens.css` holds the design tokens and is the authority; the list below mirrors it. [`DESIGN.md`](DESIGN.md) gives the reasons, and [`WRITING.md`](WRITING.md) holds the rules for words on screen.
 
 - Surface ladder: base (#090E14), nav (#0B121B), tile (#111A24), card (#141E2A), inset (#0E1620), elevated (#1A2633), hover (#22303F)
-- Accent: Water Teal (#46B3C4): logo, links, active states, everyday emphasis. Gold (#E0A446): primary CTAs only. Pacific Blue (#1B7FAF / bright #3DB4E0) is parcels and links out to water data.
+- Accent: Water Teal (#46B3C4): logo, links, active states, everyday emphasis. Gold (#E0A446): primary calls to action and the single figure a page produces. Pacific Blue (#1B7FAF / bright #3DB4E0) is parcels and links out to water data.
 - Text: primary (#E7EEF2), secondary (#8FA3AE), tertiary (#7E93A4)
-- Status: supply green (#55B678), deficit burnt-orange (#D1742E), warning amber (#fbbf24), error red (#f87171); a deficit is never alarm red
+- Status: supply green (#55B678), deficit burnt-orange (#D1742E), warning amber (#fbbf24), error red (#f87171)
 - OKLCH tonal ramps for data visualization (furnace-orange, reservoir-blue, forest-teal)
 - Typography: Public Sans sitewide (one typeface; numeric columns use `tabular-nums`)
 
-Never hardcode a colour. Use a token, `var(--color-...)`, in CSS and in templates. Two checks catch only part of this rule. `scripts/check_colour_literals.py` fails CI when one of the six colour values it lists appears in a new file or grows past its count in a listed one. `tests/test_template_hygiene.py` fails when a template outside the map templates hard-codes the gold `#E4A317`. Any other hard-coded colour passes both, so a passing run does not prove a change clean. The one exception is `--color-entity-*` in `tokens.css`, the map layer palette described under "Map symbols" in `DESIGN.md`.
+Never hardcode a color. Use a token, `var(--color-...)`, in CSS and in templates. Two checks catch only part of this rule. `scripts/check_colour_literals.py` fails CI when one of the six color values it lists appears in a new file or grows past its count in a listed one. `tests/test_template_hygiene.py` fails when a template outside the map templates hard-codes `#E4A317`. Any other hard-coded color passes both, so a passing run does not prove a change clean. The one exception is `--color-entity-*` in `tokens.css`, the map layer palette described under "Map symbols" in `DESIGN.md`.
 
 The Tailwind standalone binary compiles the CSS during the Docker build; there is no Node.js.
 
@@ -125,12 +127,17 @@ The Tailwind standalone binary compiles the CSS during the Docker build; there i
 1. Read `DESIGN.md`.
 2. Find the existing component before writing CSS, and reuse it: one idea, one look. `.card-raised`, `.card-inset`, `.budget-panel` and `.step-card` are defined in `static/css/app.css` and listed in `DESIGN.md`.
 3. Set prose plain and left-aligned at a measure of 65 to 75ch, as `.about-purpose` and the Help page bodies do.
-4. Lift a passage with a plain `.card-raised`, as the Help pages and the demonstration banner do. Do not add a coloured stripe down its left edge or build an accent box for one page.
+4. Lift a passage with a plain `.card-raised`, as the Help pages and the demonstration banner do. Do not add a colored stripe down its left edge or build an accent box for one page.
 5. Keep gold (`--color-gold`) for primary calls to action and the single figure a page produces, and use it sparingly. Teal (`--color-accent`) carries everyday emphasis.
 6. Write section headers, eyebrows, labels and data-table column headers in sentence case, and let CSS set the column headers in capitals. See "Casing convention" in `WRITING.md` for the exceptions.
-7. Run the site and reach it as its users do. Use HTTPS when `OPENH2O_SITE_ADDRESS` is a domain name. Go through the service in front when one handles HTTPS. Use plain HTTP on port 80 when the address is unset. Never use Caddy's internal port in the container. Production settings turn on `SECURE_SSL_REDIRECT`, `SESSION_COOKIE_SECURE` and `CSRF_COOKIE_SECURE` by default. The browser then drops the secure cookies over plain HTTP, so sign-in fails with a 403, even though pages that do not need a sign-in still load.
-8. Serve plain HTTP only to this computer or the office network. Add `SECURE_SSL_REDIRECT=False`, `SESSION_COOKIE_SECURE=False`, `CSRF_COOKIE_SECURE=False` and `OPENH2O_FORWARDED_PROTO=http` to `.env`, then run `docker compose up -d`. Every sign-in still fails with a 403 without the last line.
-9. Take a screenshot, compare it with the page around the change, and judge the whole page.
+7. Run the site and reach it as its users do. "Running the site to check a change" below says how.
+8. Take a screenshot, compare it with the page around the change, and judge the whole page.
+
+### Running the site to check a change
+
+Run the site and reach it as its users do. Use HTTPS when `OPENH2O_SITE_ADDRESS` is a domain name. Go through the service in front when one handles HTTPS. Use plain HTTP on port 80 when the address is unset. Never use Caddy's internal port in the container. Production settings turn on `SECURE_SSL_REDIRECT`, `SESSION_COOKIE_SECURE` and `CSRF_COOKIE_SECURE` by default. The browser then drops the secure cookies over plain HTTP, so sign-in fails with a 403, even though pages that do not need a sign-in still load.
+
+Serve plain HTTP only to this computer or the office network. Add `SECURE_SSL_REDIRECT=False`, `SESSION_COOKIE_SECURE=False`, `CSRF_COOKIE_SECURE=False` and `OPENH2O_FORWARDED_PROTO=http` to `.env`, then run `docker compose up -d`. Every sign-in still fails with a 403 without the last line.
 
 ## Commit messages
 
@@ -155,7 +162,7 @@ A message must not name a person. The hook refuses the maintainer's first name a
 
 The maintainer's own sites, openh2o.com and its staging copy, are documented outside this repository. Someone running their own site follows [DEPLOY.md](DEPLOY.md).
 
-Read a shared site's notes if a login to it fails, because the answer is written down there. Never invent access to a shared site: no hand-made account, password or login path. A rebuild from the configuration would not recreate anything made by hand.
+Never invent access to a shared site: no hand-made account, password or login path. A rebuild from the configuration would not recreate anything made by hand.
 
 ## Testing
 
@@ -168,6 +175,14 @@ make test-droppable  # prove every optional module can still be dropped
 ```
 
 Tests run with `config.settings.local`, passed to pytest through `--ds`, and `make test` sets this for you. The production settings refuse to start with an empty or stock database password or an empty `ALLOWED_HOSTS`.
+
+### Reviewing a test that touches a figure
+
+Every test that touches a figure answers three review questions:
+
+1. Does the test assert a value? A numeric test asserts a value, and a direction is no assertion: `> 0`, `!= None` and `status == 200` all pass with the defect they were written to catch.
+2. Does the test re-derive the formula under test? It must not. Work the expected number out by hand from the fixture once, and paste it in as a literal. `assert remaining == budget - used` passes whatever `used` holds.
+3. What makes the rows addable, if the figure adds rows? A figure that adds rows says what makes them addable. The total is wrong if the only answer is "they are all numbers", and the fix is to stop printing it.
 
 ### Which tests run when
 
@@ -202,8 +217,8 @@ Workers run test files in orders a serial run never does, so every test must han
 
 An organization runs the water domains it has and leaves the rest out. `OPENH2O_MODULES` names the modules a site runs. `core`, `geography`, `measurements` and `standards` are always on. The other twelve modules can be left out. Two rules keep that working:
 
-1. A module that is standard (`required=True`) or schema-resident may never hold a database reference into a truly-optional one, which leaves `INSTALLED_APPS` when it is left out. That covers a foreign key, one-to-one, many-to-many or migration dependency. When it does, omitting the optional module leaves a dangling foreign key, and `migrate` dies building the migration graph, before a single table is created.
-2. Every real cross-module dependency must be declared in `requires` in `core/modules.py`. An undeclared edge is a dependency nobody can see until it breaks a deployment.
+1. A module that is standard (`required=True`) or schema-resident may never hold a database reference into a truly-optional one, which leaves `INSTALLED_APPS` when it is left out. That covers a foreign key, one-to-one, many-to-many or migration dependency. When it does, omitting the optional module leaves a dangling foreign key, and `migrate` fails while building the migration graph.
+2. Every real cross-module dependency must be declared in `requires` in `core/modules.py`. Otherwise the dependency is found only when a site leaves the module out and fails.
 
 `tests/test_composition_rule.py` holds both rules. It fails the build in three cases: a dependency neither declared in `requires` nor excused by a record, a record whose target is not a module every site keeps the tables of, and a record that no longer matches the code. It reads the edges from Django's live app registry and the migration graph, never from grep. Grep has already missed a reverse accessor and a field declared over several lines.
 
@@ -211,14 +226,15 @@ Ten older references are tolerated. Each is a record in `SCHEMA_EXCEPTIONS` in `
 
 A module is left out in one of two ways. The schema-resident optional modules are `wells`, `datasync`, `parcels` and `accounting`. Schema-exception records point into them. Such a module's app stays in `INSTALLED_APPS`, its migrations run and its tables stay when it is left out. A table of a schema-resident module is never removed. A table a migration fills, such as `parcels_irrigationmethod`, has rows on every site. The other tables hold only what the site entered while it ran the module. The left-out module does not add routes, sidebar links, dashboard cards or seed commands. The optional modules that are not schema-resident, such as `recharge`, `surface` and `drinking`, leave `INSTALLED_APPS`.
 
-`parcels` and `accounting` each require the other, so leaving either out means leaving out both. A list naming only one is refused at start-up with `ImproperlyConfigured`. `wells`, `datasync`, `surface`, `recharge` and `reporting` also go when the pair is off, because each requires `parcels` or `accounting`. What is left is sign-in, the map, Drinking Water and the site tools: a drinking-water utility's site, on the same code.
+`parcels` and `accounting` each require the other, so leaving either out means leaving out both. A list naming only one is refused at start-up with `ImproperlyConfigured`. `wells`, `datasync`, `surface`, `recharge` and `reporting` also go when the pair is off, because each requires `parcels` or `accounting`. What is left is sign-in, the map, Drinking Water and the site tools.
 
 A schema-resident module switched off breaks nothing at import time, so `manage.py check` stays clean and proves nothing. What breaks is what an operator sees: routes, sidebar links, seed commands, counts and text. `make test-droppable` is the test that looks. It starts a process without each optional module in turn, so routes, `INSTALLED_APPS` and tables are the real ones. A few other tests start such a process for a single case. Others check page text and the sidebar with `OPENH2O_MODULES` changed inside one process. Kept pages are rendered against one seeded row per kept domain. The empty-state and vocabulary checks run against an empty database. No check sees an organization's own records. The fixture seeds only the modules that are on, so a site that ran a module and then switched it off is never tested. Write a test with rows present for any view you change that reads rows from an optional module. See [tests/droppability/README.md](tests/droppability/README.md).
 
 ## Key constraints
 
 - No Node.js build. Tailwind is the standalone binary. HTMX and MapLibre load from a CDN.
-- No Celery or Redis. OpenH2O runs on a small server with 2 to 4 GB of memory, with 3 Gunicorn workers of 4 threads by default.
+- No Celery or Redis.
+- `entrypoint.sh` starts `gunicorn` with `--worker-class gthread`. It takes `--workers` from `GUNICORN_WORKERS` (default 3), `--threads` from `GUNICORN_THREADS` (default 4) and `--timeout` from `GUNICORN_TIMEOUT` (default 60). Three workers of four threads serve 12 requests at once, which the entrypoint comment calls safe on a 2 to 4 GB server. Tune these settings per host in `.env`. No code reads installed memory or refuses or downgrades a deployment because of it, and `docker-compose.yml` sets no `mem_limit`.
 - Caddy, not nginx, is the web server in front. It gets the HTTPS certificate by itself when the site address is a domain name. Otherwise it serves plain HTTP on port 80.
 - `AUTH_USER_MODEL` is `core.User`, set from the first migration. Never change it after migrations have run.
 - PostGIS: every geographic model uses spatial fields.

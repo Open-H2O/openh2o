@@ -100,14 +100,14 @@ else
   if [ -z "$live_fp" ]; then
     log "REFUSE: could not read live schema fingerprint (is web up?); not wiping on an unknown state."
     demo_ntfy high "OpenH2O demo reset SKIPPED" \
-      "Could not read live schema on $(hostname) (web down?). Demo NOT reset — investigate."
+      "Could not read live schema on $(hostname) (web down?). Demo NOT reset: investigate."
     exit 0
   fi
 
   if [ "$live_fp" != "$golden_fp" ]; then
     log "REFUSE: live schema fingerprint ${live_fp:0:12}… != golden ${golden_fp:0:12}… ; snapshot is stale (predates a migration)."
     log "        A legit change would be wiped. Re-run 'make snapshot-demo' to promote current state, or FORCE=1 to override."
-    demo_ntfy high "OpenH2O demo reset SKIPPED — snapshot stale" \
+    demo_ntfy high "OpenH2O demo reset SKIPPED: snapshot stale" \
       "Live schema on $(hostname) moved past the golden snapshot (a migration ran). Run 'make snapshot-demo' to re-stamp, then the nightly reset resumes. Demo NOT reset."
     exit 0
   fi
@@ -158,7 +158,7 @@ if ! docker compose exec -T db sh -c '
   log "ERROR: drop/create failed; restarting web, leaving DB as-is"
   docker compose start web >/dev/null 2>&1 || true
   demo_ntfy high "OpenH2O demo reset FAILED" \
-    "drop/create failed on $(hostname) — DB left as-is, web restarted. Check $LOG."
+    "drop/create failed on $(hostname). DB left as-is, web restarted. Check $LOG."
   exit 1
 fi
 

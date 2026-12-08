@@ -52,8 +52,7 @@ python manage.py auto_populate --boundary "Merced Subbasin" --steps flowlines,st
 
 ### `flowlines.json`: the frozen flowlines
 
-`auto_populate` is the only networked step in the `seed_merced` sequence; every
-other step reads committed files in this directory. With the flowlines frozen
+The rest of the `seed_merced` sequence reads committed files in this directory. With the flowlines frozen
 here, CI seeds the demonstration without calling USGS 3DHP and DWR ArcGIS on
 every push. Do not delete it as stale cached data.
 
@@ -188,8 +187,7 @@ Rows are keyed by `parcel_number` and OpenET's `field_id`, never by primary key,
 because primary keys differ between sites.
 
 Each field row and each month row in `openet_fields.json` carries `received_on`, the day
-OpenET's field list sent that outline or that month's figures: 2026-11-14 throughout,
-and repeated once for the whole file in `meta.received`. A figure received within 120
+OpenET's field list sent that outline or that month's figures, repeated once for the whole file in `meta.received`. A figure received within 120
 days of its month's last day is labelled Provisional, and a later one Final.
 `load_openet_fields_fixture` writes nothing if a field or month has no received day, a
 month was received on or before its last day, a month value is not a month, a month or

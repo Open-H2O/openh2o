@@ -146,7 +146,7 @@ def live_base(repo):
             pass
         return sha, "live footer"
     if cached and resolve(repo, cached[0]):
-        return cached[0], f"live footer kept {age_words(now - cached[1])} old, site unreachable ({problem})"
+        return cached[0], f"live footer kept {age_words(now - cached[1])} old, live commit not read ({problem})"
     raise Unreadable(f"cannot read the live commit from {url} ({problem}) and none is kept; pass --base COMMIT")
 
 

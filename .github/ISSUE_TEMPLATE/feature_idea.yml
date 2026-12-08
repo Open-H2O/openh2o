@@ -11,7 +11,7 @@ body:
         need a Node.js build step, so building it needs only Docker. It does not use a
         background job queue (such as Celery) or Redis, because it is designed for a
         small server with 2 to 4 GB of memory. Proposals within these limits are the
-        easiest to accept. "Limits of the stack" in ARCHITECTURE.md explains them.
+        easiest to accept. "The stack and its limits" in ARCHITECTURE.md explains them.
   - type: textarea
     id: problem
     attributes:

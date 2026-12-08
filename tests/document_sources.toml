@@ -497,7 +497,7 @@ checked_at = "6419a322"
 
 [[section]]
 document = "ARCHITECTURE.md"
-heading = "Limits of the stack"
+heading = "The stack and its limits"
 files = [
   "Dockerfile",
   "templates/base.html",
@@ -636,7 +636,7 @@ checked_at = "bf68f9a2"
 
 [[section]]
 document = "ARCHITECTURE.md"
-heading = "The year's code (fingerprint)"
+heading = "The year's code"
 files = [
   "core/fingerprint.py",
   "accounting/fingerprints.py",
@@ -1106,6 +1106,69 @@ labels = [
   { text = "Site health", where = "templates/health/dashboard.html" },
 ]
 checked_at = "e720eb19"
+
+[[section]]
+document = "DEPLOY.md"
+heading = "Carry-over: `rollover_allocations`"
+files = [
+  "accounting/management/commands/rollover_allocations.py",
+  "accounting/carryover_math.py",
+  "crontab.txt",
+  "Makefile",
+  "core/constants.py",
+  "core/water_year.py",
+  "accounting/finalize.py",
+  "datasync/management/commands/sync_openet_parcels.py",
+]
+labels = []
+checked_at = "a32a16b3"
+
+[[section]]
+document = "DEPLOY.md"
+heading = "What it writes"
+files = [
+  "accounting/management/commands/rollover_allocations.py",
+  "accounting/carryover_math.py",
+  "accounting/models.py",
+  "accounting/services.py",
+]
+labels = []
+checked_at = "a32a16b3"
+
+[[section]]
+document = "DEPLOY.md"
+heading = "If the command stops"
+files = [
+  "accounting/management/commands/rollover_allocations.py",
+  "accounting/year_reading.py",
+  "datasync/management/commands/sync_openet_parcels.py",
+]
+labels = []
+checked_at = "a32a16b3"
+
+[[section]]
+document = "DEPLOY.md"
+heading = "Running it again"
+files = [
+  "accounting/management/commands/rollover_allocations.py",
+  "accounting/models.py",
+]
+labels = []
+checked_at = "a32a16b3"
+
+[[section]]
+document = "DEPLOY.md"
+heading = "Where the result shows"
+files = [
+  "accounting/management/commands/rollover_allocations.py",
+  "templates/geography/partials/_zone_detail_pane.html",
+  "templates/accounting/partials/_account_balances.html",
+  "templates/help/budgets_allocations.html",
+  "templates/help/glossary.html",
+  "templates/help/settings_explained.html",
+]
+labels = []
+checked_at = "a32a16b3"
 
 [[section]]
 document = "DEPLOY.md"

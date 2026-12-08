@@ -2,16 +2,16 @@
 
 # OpenH2O Design System
 
-Dark mode only, OKLCH color ramps. The rules for the words on screen are in
+OpenH2O is dark mode only, and its data colors use OKLCH ramps. The rules for the words on screen are in
 [WRITING.md](WRITING.md).
 
-## What a finished page is (read this before any visual change)
+## What a finished page is
 
 A finished page is balanced, is filled out logically, and looks right at a viewport 1,730 pixels wide to a reader who knows nothing of the plan behind it. This is the acceptance test for every visual change, and it comes before every other rule in this file. Read it before you change anything on screen.
 
 1. The page is the unit of acceptance. A component that sits well on its own can still leave its page wrong. For example, a card that sits well beside a table leaves a quadrant of dead space beside a short one. Judge every page your change touches as a whole page.
-2. Pages are reviewed at 1,730 CSS pixels.
-3. The judge is someone other than the author: a reader who did not build the page and knows nothing of the plan. That reader looks at every page the change touches at 1,730 before it ships and answers one question: "would you put this in front of a client?" A "no" is a design task. Probes, measurements and tests stay as regression checks, but only a reader's look at the page can tell whether the page looks right.
+2. Judge every page at a viewport 1,730 pixels wide. A standard page at that width stops at `--page-measure`, 1,296 px on screen, and centres with even margins. `make table-check` measures every data table at 1,024, 1,440 and 1,730 px.
+3. First, as the author, take a screenshot of your change and compare it with the page around it. Then, before the change ships, someone other than you looks at every page the change touches. That reviewer did not build the page and knows nothing of the plan behind the change. They answer one question: "Would you put this in front of a client?" An answer of no makes the page a design task. Tests, probes and measurements stay as regression checks, but only a reader's look at the page can tell whether it looks right.
 
 ### A screen explains itself
 
@@ -27,10 +27,13 @@ A screen also has to say what its numbers mean. Two readers apply this test. A r
 
 ### Kinds of page
 
-Each list of records named below takes Bucket 2 or Bucket 3, and code comments call the layouts by these names. Other pages have shapes of their own, among them Sample results, the drinking-water schedule, the Monitoring dashboard and Users.
+A list page takes one of two layouts. Code comments call them by number, so the numbers stay beside the names: the dense table is Bucket 2 and the finder is Bucket 3. Sample results, the drinking-water schedule, the Monitoring dashboard and Users have layouts of their own.
 
 - Bucket 2 is the dense data table, for many records that are data with little to say about each. Its pages are the use ledger and allocations. The whole screen is one table, with filters across the top and a sticky header, as on every data table. There is no detail pane, but a row may link to a related record: a ledger row to its use area, an allocation to its zone. Totals cover the whole filtered set, every page of it. The use ledger has sortable columns, and its two subtotals sit in the table's footer: credits and water, never netted. Allocations show subtotals per water year inside the table, and a footer per water type when one water year is chosen.
-- Bucket 3 is the finder: an overview map card above a one-row toolbar above the table. The controls on Facilities sit in the map card beside the map. The map follows the list (table rule 19), and a row opens the record's own full detail page. These pages have a map: use areas, wells, zones, recharge sites, points of diversion, monitoring stations, drinking-water facilities and sampling points. These pages have none: water rights, since a water right is a legal entitlement with no geometry of its own and its own page maps its points of diversion; water accounts, which show the dashboard's Active water accounts table, footer included, with a search and the water year control; report history; and water years.
+- Finder (Bucket 3): an overview map card (a head line, then a map 380 px high), then a one-row toolbar of search and filters, then the table. A row opens its record's own full detail page, and the map follows the list through `OH2O.followResults`.
+  - Eight finders have a map: Use Areas, Wells, Zones, Recharge sites, Surface diversions, Monitoring stations, Facilities and Sampling points.
+  - Facilities is the one finder laid out differently. Its filters sit inside the map card, to the left of a map 400 px high. They sit above the map in a window narrower than 1,100 px. When no facility has a location they sit in one row.
+  - Four finders have no map: Water Rights, Accounts, Reports and Water years. Water Rights has none because a water right is a legal entitlement with no geometry of its own. Its own page maps its points of diversion.
 
 ## Colors
 
@@ -55,11 +58,11 @@ There are three accents, each with a distinct job; authoritative values live in
   is OpenH2O's identity: logo,
   page title, links, active states, and the everyday emphasis accent. When in
   doubt, the accent is teal.
-- **Gold: CTAs only, used sparingly.** `--color-gold: #E0A446`
+- **Gold: primary calls to action and a page's single figure, used sparingly.** `--color-gold: #E0A446`
   (hover `#EAB25E`, muted `rgba(224,164,70,0.10)`). Reserved for primary
   call-to-action buttons and the single figure a page produces. Do **not** use gold as a general-purpose emphasis or callout
   color; that is the mistake that makes a page look off-brand. A raw gold hex in a diff
-  is a regression.
+  is a regression. On the map, wells use their own token, `--color-entity-well`, set to the same value.
 - **Pacific Blue: data affordances.** `--color-blue: #1B7FAF` (bright
   `#3DB4E0`). Parcels, map elements, and links that point out to water data.
 
@@ -114,14 +117,14 @@ not a ladder. They keep separate names so a later pass can differentiate an
 input from a modal by editing one line in `tokens.css` rather than re-pointing
 100+ call sites. Do not "simplify" them into one token.
 
-**Two exemptions, and a sweep must not touch either.**
+**Two exemptions from the five tokens: circles and pills.**
 
 1. **`border-radius: 50%` is a circle, not a radius.** Avatars, status dots,
    the data-freshness pips, the map legend's swatch dot. Leave every `50%`
    alone.
-2. **Pills stay pills.** A status chip and a switch read as a different kind of
-   thing from a panel, and a squared pill reads as a different control. They
-   read `--radius-pill`, not a literal.
+2. **A status chip and a switch take `--radius-pill`, never a literal.** They read
+   as a different kind of thing from a panel, and a squared pill reads as a
+   different control.
 
 **Never write a literal radius.** Every corner reads one of the five tokens.
 Two deliberate `0` values remain (an input nested inside an already-bordered
@@ -141,8 +144,7 @@ hardcoded value.
 - Tables: .table-scroll wrapper for horizontal overflow
 - Toolbar: `.toolbar-row` for the filter bar above a table: it bottom-aligns its
   controls with a 16px gap. `.row-end` is the other one: it right-aligns a row of
-  action buttons with an 8px gap. Same flex row, opposite jobs: filters pack to
-  the start and line up on their baselines, actions pack to the end.
+  action buttons with an 8px gap. Filters pack to the start of the row; actions pack to the end.
 - Layout, the standard width: every page stops at one content width, 1,296 px on
   screen, centred with even margins on a wider window. In CSS it is
   `--page-measure` (1,220px) inside `.app-content`, which is enlarged by
@@ -173,24 +175,56 @@ the same idea always looks the same. All live in `static/css/app.css`.
 - `.budget-panel`: a supply-vs-use summary, one gradient panel that reads as
   the balance equation (supplies − use = balance) with a supply breakdown foot.
   Used on the dashboard, period detail and account detail.
-- `.receipt-panel`: the month's calculation page, three equation rows in one `.budget-panel`.
-  The first track is narrower and holds the figure carried down from the row above
-  (`.budget-seg--carried`, smaller and quieter); every cell's content starts at its cell's left
-  edge; labels, figures and captions share one line each across a row, with every cell's parts
-  starting on one line below them; the result (`.budget-seg--result`) is the panel's only band.
-  The rows keep the equation's left-to-right shape, so each line reads as one step of the sum.
+- `.receipt-panel` is a modifier used with `.budget-panel` and `.budget-panel--centered`. It holds
+  the equation on the page titled Groundwater extraction (estimated). The page is shown for a month
+  on a use area with a well and no meter reading. Each row keeps the equation's left-to-right shape,
+  so it reads as one step of the sum:
+  - Crop ET minus Effective precipitation equals ETAW.
+  - ETAW minus ETAW met by surface water equals ETAW met by groundwater.
+  - ETAW met by groundwater divided by Irrigation efficiency equals Groundwater extraction
+    (estimated). This row appears only when the run has a groundwater extraction figure.
+
+  The second and third rows open by repeating the result of the row above as a carried figure,
+  `.budget-seg--carried`. The figure stays in the row above as well. The carried figure is 1.1rem in
+  secondary text colour, and its label is in tertiary colour.
+
+  Each row in a panel at least 700 px wide lies on five tracks: its three figures and the two
+  operators between them. The first track, `minmax(15rem, 0.8fr)`, is narrower than the others. A
+  subgrid puts a row's labels on one line, its figures on one and its captions on one. Each cell's
+  breakdown starts below them. Each cell's content inside the panel starts at the cell's left edge,
+  with `--space-lg` padding to its right.
+
+  A rule and `--space-lg` of space separate each row from the one above. `.budget-seg--result` is
+  the panel's one band, with an elevated background, `--radius-md` corners and `--space-md` by
+  `--space-lg` padding. It closes the last row: the third row, or the second when the third is
+  absent.
+
+  In a panel narrower than 700 px the five tracks do not apply. Each row's cells stack down the
+  page, and each operator sits beside the figure it applies to.
 - `.crop-et-band`: the month's calculation page, when OpenET now reports a different crop ET
   figure: the newer figure (label, value, received day and a
   `.kind-pill--provisional` or `--final` pill) beside the sentences that say which figure the
   month is calculated from and a visible button. On the receipt it is the panel's first row,
   its sentences from the second column on; on the short page it sits under the Crop ET figure.
   The button opens `.record-correct-form--line` (Reason, Accept and Cancel on one line).
-- `.page-grid-month`: a short month page (a metered month, a no-well month, a month waiting for
-  OpenET): the short card (`.receipt-short`) on the left, three fifths, and `.month-ledger` beside it,
-  two fifths, one height: "<Month YYYY> on the ledger" with the month's entries (Date, Amount,
-  Water) and the water year's months as `.jump-nav` chips in two rows of six, the month on screen boxed in
-  the accent and not a link.
-  One column below 1,100px of window, the short card first.
+- `.page-grid-month` lays out the short month page, which is the calculation page for a metered
+  month, a no-well month or a month waiting for OpenET. It is a grid of two columns, 3fr and 2fr,
+  with `--space-lg` between them. Both cards hold content, so both stretch to one height.
+
+  `.receipt-short`, on the left, gives a headline, a lead sentence, and the month's crop ET figure
+  or supplies. `.month-ledger`, on the right, is headed `<Month YYYY> on the ledger` and lists the
+  month's entries in a table of Date, Amount and Water. A month with no entries shows a line saying
+  there are none, and the table is left out.
+
+  The small label Other months and the water year's name lead a `.jump-nav` below the table, or
+  below that line. It holds one chip for each month of the water year, in two rows of six, starting
+  from the year's first month (Oct when the year starts in October). The month on screen is
+  `.jump-nav-current`, boxed in the accent colour and not a link. A month with a calculation, or a
+  month waiting for OpenET, links to that month's calculation page. Any other month is
+  `.jump-nav-none`, in plain text. A month outside every water year on record has no chips.
+
+  The grid becomes one column, with the short card first, when the browser window is 1,100 px wide
+  or less.
 - `.statement-*`: the use area page's Water use card: the water year's figures
   lead (`.statement-lead`), one line for each thing that is off and only when it
   applies (`.statement-notes`), then the months in a `.data-table` whose foot is the
@@ -210,8 +244,7 @@ the same idea always looks the same. All live in `static/css/app.css`.
 
 To lift a passage or a single figure, use a plain `.card-raised` (or a
 `.budget-panel` row when the figure belongs beside the supplies, use and balance
-equation). No page uses a left-accent card, a two-up comparison panel, a gold
-figure card or a gold left-rule inset, so none of them is defined.
+equation).
 
 ### The layout rules
 
@@ -222,8 +255,7 @@ rules are in `static/js/map-core.js` and `static/css/map-engine.css`.
   whose value is a sentence or a name spans both (`.form-span-2`); a one-line form (a step with no
   options) is `.form-grid--row`. Form pages sit at `.page-medium` with `page-head--medium`; the 640 px
   measure is for a page of one or two fields. One-control cards stay in a single column
-  (the settings page, the wizard's two boundary cards): set two or three across, each at its
-  content's height, the cards come out unequal. That layout is not defined.
+  (the settings page, the wizard's two boundary cards). If they sit two or three across, each at its content's height, they come out unequal, so they stay in one column.
 - **A record's fields across a wide card** sit on `.field-grid-auto` (as many 280 px tracks as
   fit), never two columns 700 px apart (the facility page).
 - **A footer's figures wrap.** `.tfoot-figures` on a footer cell that holds several figures; a
@@ -234,32 +266,15 @@ rules are in `static/js/map-core.js` and `static/css/map-engine.css`.
   fitting wrapper is `overflow-x: visible`, so `.data-table thead th { position: sticky }` pins to
   the document scroll; an overflowing one scrolls and its first column
   stays put. The dashboard's two grouped tables do this below 1,330 and 1,435 px; the canal tables fit at 1,440 and scroll below.
-- **A reference row is secondary** (`tr.receipt-aside` on the receipt's meter row); **a block's title
-  carries the head's weight** above its fields (the worksheet); **the primary action sits after the
-  statement that qualifies it** (the report's Download beside the no-filing sentence, not above it);
-  **a detail map's one mark is sized for its band**, not the overview's zoom ramp.
+- **A reference line is secondary:** the receipt's meter reading line sits in the panel's note (`.budget-panel-note`), under the figures.
+- **A block's title carries the head's weight** above its fields (the worksheet).
+- **The primary action sits after the statement that qualifies it** (the report's Download beside the no-filing sentence, not above it).
+- **A detail map's one mark is sized for its band**, not the overview's zoom ramp.
 - **A source's own layer on a detail map is off until a person ticks its box**: OpenET's
   field outlines are a dashed `--color-entity-openet` line with no fill and no label per field, the
   checkbox ("OpenET fields") a second group beside Dark and Aerial, unticked on every page load, and a
   credit chip at the map's bottom-left names OpenET while the layer shows
   (`OH2O.mountOpenETFieldsToggle`).
-- **Map symbols: every mark says what it is by its role, its hue and its shape** (the Map page;
-  the palette is `--color-entity-*` in `tokens.css` and `OH2O.colors` in `map-core.js`, kept equal by
-  `tests/test_map_palette_single_source.py`; the system is pinned by `tests/test_map_symbols.py`).
-  The frame is lines, never fills: the boundary a light line over a dark casing with one label,
-  management areas a sand dashed line with their names on the map, other zones a dotted teal line.
-  Water is one blue: rivers by stream order, canals thinner and greyer, from zoom 11. The site's own
-  records each take their own hue and their own shape (`OH2O.marks`, drawn by `OH2O.registerMarks`):
-  wells gold circles (gold is a well and nothing else on the map), points of diversion teal squares,
-  recharge sites purple (a diamond for a point), drinking-water facilities a light-blue ring around
-  the well they share a place with, use areas a blue fill and line. Outside data is a neutral grey:
-  monitoring stations are grey triangles, never alarm red. Crop ET is the only shaded fill: five
-  classes from pale straw (least) to deep blue (most), darker is more, on fixed breaks (a month 0 to
-  10 in by 2, a water year 0 to 50 by 10), a neutral grey for no figure (`OH2O.cropET`). The links
-  from a well or point of diversion to its use areas are drawn only for a picked source
-  (`OH2O.mountSourceShares`): its use areas outlined, a line to each with its share, and its popup
-  placed beside the group, never over it (`OH2O.placePopup`). The map opens without other zones,
-  drinking-water facilities and monitoring stations; each is one tick away.
 - **Every map draws the same thing the same way**: the overview maps above a list, a record's own
   detail map and the form maps take the Map page's system, not their own. A point is its kind's
   mark through `OH2O.addMarkLayer` (no map paints its own circle or glow; the Monitoring page keeps its
@@ -273,19 +288,79 @@ rules are in `static/js/map-core.js` and `static/css/map-engine.css`.
   wraps** (`.text-mono { overflow-wrap: anywhere }`); **the health cards' badges are the pill size**
   and every badge colour is a token.
 - **A class a template names is defined** (`.font-semibold`, `.text-primary`, `.row-clickable`), and a hygiene test keeps the list from growing back.
+- The use area page uses `.page-grid-field`: two columns, 3fr and 2fr, each a stack of cards at
+  their content's height. The left column holds the Water use card, then the ledger. The right
+  column holds the map at its own 380 px height, the Use area card, zones and wells. No card waits
+  for a taller neighbour, no gap opens and the map is never stretched, because each column is its
+  own stack. The two columns stack into one when the content pane, `.app-content`, is 1,150 px wide
+  or less.
 
-**A short page's void has no layout fix:** the footer pinned to the frame and the footer riding the
-content both failed review, so the shell and the matched row stay. Two readers contradicting each
-other on one element is the stop rule. The field page is
-two columns (`.page-grid-field`): the Water use card and the ledger; the map at its own 380px height,
-the Use area card, zones and wells.
+The space between the content and the footer stays empty on a short page, and no layout fix fills
+it. Keep the shell as it is. `.app-shell` has `min-height: 100vh`, `.app-main` is a flex column and
+`.app-content` takes `flex: 1`. This keeps `.app-footer` at the window's bottom; a footer that rode
+the content would float mid-page. Stretching a panel to meet a taller card would only make an empty
+dark box. The layouts that already balance stay as they are: the home page's task tiles share one
+row, the well page's Construction section balances its right column, and an empty card beside a
+table ends at its content (`.page-grid-2col--align-start`).
+
+#### Map symbols
+
+Every map symbol says what it is by its hue and its shape, taken from the `--color-entity-*` tokens
+in `static/css/tokens.css`; `OH2O.colors` in `static/js/map-core.js` repeats them,
+`tests/test_map_palette_single_source.py` fails when the two differ, and `tests/test_map_symbols.py`
+pins the rest.
+
+- Boundary: a light line, `--color-entity-frame` #E7EEF2, over a dark casing,
+  `--color-entity-frame-casing` #0B121B. Each boundary has one label, in capitals.
+- Management areas: a sand dashed line, `--color-entity-management-area` #D8C7A6, with the area
+  names on the map and no fill. Layer group Management areas.
+- Other zones: a dotted teal line, `--color-entity-service-area` #46B3C4, under the panel label
+  Subbasins and other areas. It is off when the Map page opens. No zone layer on the Map page is a
+  fill, and on other maps a zone's fill is clear.
+- Rivers and canals: one blue hue in two shades. Rivers are `--color-entity-river` #4FA3E0, wider by
+  stream order. Canals are `--color-entity-canal` #6F9FC4, thinner and greyer, and drawn from zoom
+  11.
+- Point marks: each kind is registered as the map image `mark-<kind>`. Every filled mark has a light
+  `--color-entity-selection` ring over a dark casing. No two kinds share a shape, and a test checks
+  this.
+- Wells: gold circles, 13 px, `--color-entity-well` #E0A446, `OH2O.marks.well`. The token has the
+  value of `--color-gold` but is its own token. No layer but the wells paints gold. A picked well's
+  share lines take the well colour, so they are gold too.
+- Points of diversion: teal squares, 13 px, `--color-entity-pod` #46B3C4.
+- Recharge sites: purple, `--color-entity-recharge` #9B87F5. A point is a 15 px diamond. A basin is
+  a purple fill at 0.3 opacity with a purple outline.
+- Drinking-water facilities: a light-blue ring, 21 px, `--color-entity-drinking` #A9DCFF. The ring
+  sits around the well's circle where a facility shares a place with a well. The layer is off when
+  the Map page opens.
+- Use areas: on overview and detail maps, a fill of `--color-entity-use-area` #1B7FAF at 0.35
+  opacity, with a 2 px outline of `--color-entity-use-area-line` #3DB4E0. The Map page draws them
+  differently. It fills them with the lighter outline blue, #3DB4E0, at an opacity that runs from
+  0.5 to 0.2 with zoom. Its outline runs from 0.8 to 1.6 px wide with zoom.
+- Monitoring stations: grey triangles, 14 px, `--color-entity-station` #C3CDD6. The layer is off
+  when the Map page opens. The station colour is never red, and a test checks that it is neutral.
+- Crop ET: the only fill graded by value. It shades OpenET fields by crop ET in inches, per month or
+  per water year. It uses five classes from pale straw to deep blue, `--color-entity-crop-et-1` to
+  `-5`, and darker means more water used. The breaks in `OH2O.cropET.BREAKS` are fixed: 0 to 10 by 2
+  for a month, and 0 to 50 by 10 for a water year. A field with no figure is the grey
+  `--color-entity-no-figure` #8FA3AE (`OH2O.cropET.NO_FIGURE`). That grey has its own legend entry
+  and is never one of the five classes. The layer, panel label Crop ET, exists only when OpenET
+  figures exist, and it is off when the Map page opens.
+- Source pick: no layer draws a source's links to its use areas when the Map page opens. A click on
+  a well or a point of diversion adds them through `OH2O.mountSourceShares`. The click outlines the
+  source's use areas in `--color-entity-selection` and draws a line to each, with its share as a
+  percent. A well's lines take the well colour, and a point of diversion's lines take the pod
+  colour. Other well, point and use area labels hide, while zone, boundary, station, recharge and
+  river labels stay. The popup lists up to six use areas with their shares. With seven or more it
+  lists the first five (`OH2O.SHARES_SHOWN` = 5) and a line counting the rest. `OH2O.placePopup`
+  sets the popup beside the source and its use areas. The map jumps to frame the group only when no
+  side fits. A click elsewhere clears the pick.
 
 ### Tables that explain their numbers
 
 The worked example is the dashboard's tables, in `templates/accounting/partials/_dashboard_content.html` and `templates/accounting/partials/_active_accounts_table.html`, styled by the class `.data-table--grouped` in `app.css`. The test for a table is that a reader can say from the layout what the numbers mean. Judge every rule on the whole page, with the table in it, not on the table alone. Rules 1 to 9 apply to every other table too.
 
 1. Columns run in the order of the equation the page states. That order on the dashboard is the Supplies group, the Uses group, Balance, then the Groundwater budget group. A reader can say why the columns are in that order.
-2. A group header names the sum of the columns that sum, and its underline brackets exactly its own columns (`.th-group-label`). The structure says it, with no caption sentence at all.
+2. A group header names the sum of the columns that sum, and its underline brackets exactly its own columns (`.th-group-label`). The structure says it, with no caption sentence.
 3. A table has one vertical rule (`.col-sep`), placed where the kind of number changes, and only there. The groundwater budget on the dashboard is an allocation on paper, from a different framework, and the rule keeps a reader from reading across it as one row of like quantities. Balance has no rule before it.
 4. A single-unit table states its unit once, in the card's subtitle, and on no column. The dashboard's subtitles say the figures are acre-feet (AF) for the water year. A table that mixes units keeps the unit on each column. Short leaf headers are what let the dashboard's ten-column tables fit a 1,440-pixel window.
 5. A table has a footer only where its rows are addable, and the footer's label says what makes them addable. The accounts table's label, All N active accounts, says one quantity, one period, every active account. The Zones table has no footer, because a use area can lie in more than one zone, and its subtitle says so. The footer is a tinted band with an accent rule along its top and a label styled like a header (`.tfoot-total`).
@@ -305,6 +380,11 @@ Rule 10 keeps its number. Rules 11 to 21 hold on every page that copies these sh
 16. Water-year group headers stand out on every page, with primary text at weight 700, a fuller band, and a rule above and below (`tr.row-group td`).
 17. A card's subtitle is one short sentence saying what the card holds, without a story. The well page's history card says "Meter reads and depth to water are grouped by water year." This agrees with copy rule 15 in `WRITING.md`.
 18. A grouped table's bracket header sits centred over its bracket, on every page (`.data-table--grouped th.th-group-label`). The bracket is the group's extent, and the word balances it from the middle. `tests/test_template_hygiene.py::TestGroupedTableBracketHeaderIsCentred` guards this.
-19. Every overview map sits under a card head (`.map-card-head`, from `partials/_map_card_head.html` or the stations pages' own `datasync/partials/_stations_map_card_head.html`) that counts what the list counts, with the key on the same line, and `tests/test_overview_map_card.py` guards it. Each mark on the map carries an always-on label that yields when it collides. `text-allow-overlap` stays off for these labels, because seven names painted over one another read as none. The map follows the list: `OH2O.followResults` filters it to the list's pks on every swap and keeps each layer's own geometry filter, and a coordinate the reader types stays as typed under the cursor.
+19. Every overview map sits under a card head (`.map-card-head`, from `partials/_map_card_head.html` or the stations pages' own `datasync/partials/_stations_map_card_head.html`) that counts what the list counts, with the key on the same line, and `tests/test_overview_map_card.py` guards it. Each mark on the map carries an always-on label that yields when it collides. `text-allow-overlap` stays off for these labels, because overlapping labels cannot be read. The map follows the list: `OH2O.followResults` filters it to the list's pks on every swap and keeps each layer's own geometry filter, and a coordinate the reader types stays as typed under the cursor.
 20. A line listed under a row is `tr.row-listed`. Its first cell is indented one `--space-xl`, its name is in secondary text, and it takes its month's stripe, because the stripe counts month rows only. The production year table lists a facility's record this way under a month whose source holds several.
-21. A ruled table is one even grid, with the rule in the middle of its gap. Every column hugs its content, and the width left over becomes equal gaps between neighbouring columns. The nearest figure on each side of the rule sits the same distance from it, at least 12 px. A bracket's underline spans exactly the figures it brackets, with its label centred on it, and a `.th-stack` header stays stacked at every width. Leave column widths to the CSS and `static/js/table-rule.js`, apart from the few already in the code: the first column's minimum of 146px on the dashboard tables, the shared supply check's first column at 50%, the canal headers' 9rem, and the CSS's `width: 1px` on number columns, so they hug their figures. `static/js/table-rule.js` measures what CSS cannot (the spare width, how far a header overhangs its figures, and where a bracket's figures start and end) and writes each cell's padding. A pinned header draws its lines inside its cells, as an inset shadow and with the rule as a `::before` straddling the column edge like the collapsed border below it, because a collapsed border stays put while a sticky cell moves. `scripts/table_balance.js` measures the balance. `make table-check` runs it at 1,024, 1,440 and 1,730 px on a running site, over the pages it reaches by GET: one page per URL shape, up to 15 for a shape with a column rule, and 400 pages at most. It needs `BASE`, `LOGIN` and `TABLE_CHECK_PASSWORD`, and playwright on the host, and `tests/test_table_balance_check.py` keeps it wired.
+21. A ruled table is one even grid with its rule in the middle of its gap. Every column hugs its content, and spare width becomes equal gaps between columns. The nearest figure on each side of the rule is the same distance from it, at least 12 px (`CLEAR = 12` in `static/js/table-rule.js`). A bracket's underline spans exactly the figures it brackets, and its label is centred on it through `--bracket-l` and `--bracket-r`. A `.th-stack` header stays stacked at every width. Leave column widths to the CSS and `static/js/table-rule.js`, which writes each cell's padding. Number columns take `width: 1px`, which is not a set size: it lets them shrink to hug their figures. Only three widths are set:
+    - the dashboard tables' first column (Zone, Account) has a 146px minimum;
+    - the shared supply check's first column is 50%;
+    - canal headers are 9rem.
+
+    `make table-check` measures this at 1,024, 1,440 and 1,730 px. Read Checking table balance in `scripts/README.md` for how to run it.

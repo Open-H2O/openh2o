@@ -238,7 +238,7 @@ def test_an_unreachable_site_uses_the_cache_and_says_its_age(repo, capsys, monke
     clock[0] += 3 * 3600
     assert tr.main(["check", "--repo", str(repo)]) == 0
     out = capsys.readouterr().out
-    assert "site unreachable" in out
+    assert "live commit not read" in out
     assert "3 h old" in out
 
 

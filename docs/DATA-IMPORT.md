@@ -83,7 +83,7 @@ site still named "Halvern Valley GSA", the demonstration's name, goes back to it
 default settings; a site renamed since keeps its settings, with the demonstration
 setting switched off.
 
-Load the demonstration data before you run the Setup Wizard. The wizard saves the site's
+Load the demonstration data before the Setup Wizard saves a boundary, with the command above or at the wizard's first question. The wizard saves the site's
 boundary, and that boundary counts as a record of the site's own. The load refuses a
 site whose content tables hold any row, so loading after the wizard would fail. That
 message begins "This site already holds ...", names what the site holds, and ends "so
@@ -688,7 +688,7 @@ For any other headings, you choose on the preview what each column holds.
   saves the file's other rows. The error reads: "<type> for <month year> is already on
   file by facility (<names>). A figure from a file is for the whole system, so this one
   was not saved: it would count the same water twice."
-- `PWSID` must match the water system on the site.
+- `PWSID` must match the site's first water system (lowest PWSID), the one the import screen checks. A second system's file loads with `import_production --pwsid`.
 
 **How OpenH2O reads a log on the eAR template**
 
