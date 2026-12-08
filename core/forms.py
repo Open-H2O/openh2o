@@ -65,13 +65,27 @@ ROLE_CHOICES = [
     (ROLE_VIEWER, "Viewer"),
 ]
 # The help line under the role choice.
-ROLE_HELP = (
+ROLE_HELP_EVERY_SITE = (
     "Viewers read the site's records and change nothing. Operators also add, "
     "change and remove records. Administrators also reach the administrator "
-    "screens, such as Settings and the Users page. They can finalize or "
-    "reopen a water year, correct or void a record in a finalized water year, "
-    "and set a zone's year-end unused water choice."
+    "screens, such as Settings and the Users page."
 )
+# Shown only on a site running accounting, as on the Users page
+# (templates/core/users_list.html): a site without it has no water years.
+ROLE_HELP_ACCOUNTING = (
+    " They can finalize or reopen a water year, correct or void a record in a "
+    "finalized water year, and set a zone's year-end unused water choice."
+)
+ROLE_HELP = ROLE_HELP_EVERY_SITE + ROLE_HELP_ACCOUNTING
+
+
+def role_help():
+    """The role help for this site: the water-year sentence only with accounting."""
+    from core.modules import is_enabled
+
+    if is_enabled("accounting"):
+        return ROLE_HELP
+    return ROLE_HELP_EVERY_SITE
 
 
 HOST_ADMINISTRATOR_CHOICE = (ROLE_HOST_ADMINISTRATOR, "Host administrator")
@@ -160,6 +174,7 @@ class UserCreateForm(forms.ModelForm):
         self.fields["email"].error_messages["required"] = "Enter the email address."
         # The same validator on Add user.
         self.fields["email"].validators = [INCOMPLETE_EMAIL_VALIDATOR]
+        self.fields["role"].help_text = role_help()
 
     def clean_email(self):
         # An address on file as any account's (a second address added under

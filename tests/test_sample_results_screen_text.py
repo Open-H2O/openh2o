@@ -139,4 +139,4 @@ class TestTheMapSentenceCountsThePointsItLeavesOff:
             in text
         )
         assert f"The other {total - mapped} belong to facilities with no location recorded." in text
-        assert "/admin/ under Drinking Water &gt; System Facilities" in text
+        assert "/admin/ under Drinking Water &gt; System facilities" in text

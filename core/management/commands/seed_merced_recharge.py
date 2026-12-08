@@ -87,7 +87,7 @@ BASIN_CONFIGS = [
 class Command(BaseCommand):
     help = (
         "Seed the demo district's two recharge basins "
-        "(Cressey-Winton ~20 ac, El Nido ~18 ac) at real coordinates with "
+        "(Cressey-Winton 110 acres, El Nido 85 acres) at real coordinates with "
         "true-area footprints. Idempotent; additive."
     )
 

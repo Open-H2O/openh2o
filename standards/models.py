@@ -61,8 +61,8 @@ class ObservedProperty(models.Model):
 
     class Meta:
         ordering = ["key"]
-        verbose_name = "Observed Property"
-        verbose_name_plural = "Observed Properties"
+        verbose_name = "observed property"
+        verbose_name_plural = "observed properties"
 
     def __str__(self):
         return f"{self.name} ({self.key})"
@@ -114,8 +114,8 @@ class SourceParameter(models.Model):
     class Meta:
         ordering = ["source_code", "parameter_code"]
         unique_together = [("source_code", "parameter_code")]
-        verbose_name = "Source Parameter"
-        verbose_name_plural = "Source Parameters"
+        verbose_name = "source parameter"
+        verbose_name_plural = "source parameters"
 
     def __str__(self):
         return f"{self.source_code}:{self.parameter_code} → {self.observed_property.key}"

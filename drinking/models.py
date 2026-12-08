@@ -890,8 +890,8 @@ class SystemProduction(CorrectableRecord):
         ]
         # A finalized water year is closed to change (accounting/locks.py).
         triggers = [finalized_period_lock(year_month_columns=("year", "month"))]
-        verbose_name = "System Production"
-        verbose_name_plural = "System Production"
+        verbose_name = "system production"
+        verbose_name_plural = "system production"
 
     def __str__(self):
         month_label = f"{self.month:02d}" if self.month else "year"
@@ -986,8 +986,8 @@ class SamplingSchedule(models.Model):
         # Earliest date first, rows with no date last; the list page reads in
         # this order and the overview's one line takes the first dated row.
         ordering = [models.F("next_due").asc(nulls_last=True), "pk"]
-        verbose_name = "Sampling Schedule Row"
-        verbose_name_plural = "Sampling Schedule"
+        verbose_name = "sampling schedule row"
+        verbose_name_plural = "sampling schedule"
 
     @property
     def label(self):
