@@ -167,6 +167,13 @@ class TestDroppedModulesLoseTheirNouns:
         assert render('{% load prose %}{% any_module_enabled "wells" %}') == "True"
 
 
+def _report_card(body):
+    """The home page's Run a report card, from its link to the card's end."""
+    label = body.index('home-task-label">Run a report')
+    start = body.rindex("<a ", 0, label)
+    return body[start:body.index("</a>", label)]
+
+
 class TestRenderedPages:
     """The tags in the templates they were written for."""
 
@@ -186,11 +193,15 @@ class TestRenderedPages:
         assert "Your records and public layers in one view" in body
         assert "Every well, parcel, and diversion" not in body
 
-    def test_the_home_report_card_names_both_families_when_both_are_on(
-        self, admin_client
-    ):
+    def test_the_home_report_card_names_no_state_system(self, admin_client):
+        """A screen naming GEARS or CalWATRS must say OpenH2O does not submit
+        reports to the state (CLAUDE.md); the card has no room, so it names
+        neither and leaves both to the Reports page."""
         body = admin_client.get("/").content.decode()
-        assert "Your GEARS and CalWATRS figures for the state's layouts" in body
+        card = _report_card(body)
+        assert f'href="{reverse("reporting:report_list")}"' in card
+        assert "GEARS" not in card
+        assert "CalWATRS" not in card
 
     def test_the_home_report_card_drops_calwatrs_when_surface_is_off(
         self, admin_client, settings
@@ -198,7 +209,7 @@ class TestRenderedPages:
         """The fourth site, found by measuring rather than from the plan's list."""
         settings.OPENH2O_MODULES = WITHOUT_SURFACE
         body = admin_client.get("/").content.decode()
-        assert "Your GEARS figures for the state's layouts" in body
+        assert "Run a report" in _report_card(body)
         assert "CalWATRS" not in body
 
     def test_getting_started_drops_surface_nouns_when_surface_is_off(

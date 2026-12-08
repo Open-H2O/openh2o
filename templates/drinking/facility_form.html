@@ -34,7 +34,7 @@
   {% if facility and not facility.added_by_hand %}
   <p class="page-description">OpenH2O added this facility from EPA's record with the water system, so its ID, name, type and status stay as EPA published them.</p>
   {% elif facility %}
-  <p class="page-description">OpenH2O did not take this facility from EPA's record, so you can change every field.</p>
+  <p class="page-description">This facility was added on this site, not taken from EPA's record, so you can change every field on this form. Its location and availability are not on this form: a host administrator changes them on the administration site at /admin/, under Drinking Water &gt; System facilities.</p>
   {% elif system %}
   <p class="page-description">This page adds a facility to {{ system.name }} by hand.</p>
   {% else %}

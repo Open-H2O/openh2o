@@ -145,10 +145,24 @@ class TestNoWaterRightNamesWaterRights:
 
 
 class TestTheCalwatrsLineFollowsTheReportingModule:
-    LINE = "CalWATRS reports will flag this diversion as [INCOMPLETE]."
+    #: The line names CalWATRS, so it carries CLAUDE.md's required sentence.
+    LINE = "OpenH2O does not submit reports to the state."  # not wording: CLAUDE.md fixes it
 
     def test_it_shows_with_reporting_on(self, writer):
         pod = PointOfDiversionFactory(water_right=None)
+        body = writer.get(reverse("surface:pod_detail", args=[pod.pk])).content.decode()
+        at = body.index(self.LINE)
+        line = body[body.rindex("<span", 0, at):at]
+        assert "CalWATRS" in line
+        assert "left out of the report file" in line  # the generator withholds the rows
+
+    def test_it_shows_for_a_point_that_fills_a_recharge_basin_too(self, writer):
+        """The CalWATRS file leaves out a point with no right whether or not it
+        fills a recharge basin, so the line does not hide for one."""
+        from recharge.models import RechargeSitePOD
+
+        pod = PointOfDiversionFactory(water_right=None)
+        RechargeSitePOD.objects.create(recharge_site=RechargeSiteFactory(), point_of_diversion=pod)
         body = writer.get(reverse("surface:pod_detail", args=[pod.pk])).content.decode()
         assert self.LINE in body
 

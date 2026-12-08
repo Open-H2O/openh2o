@@ -78,8 +78,8 @@
       {% endfor %}
     </select>
     <button type="submit" class="btn-secondary btn-sm">Save</button>
-    {% if not water_right and not basin_links and 'reporting' in enabled_modules %}
-    <span class="text-tertiary text-xs">CalWATRS reports will flag this diversion as [INCOMPLETE].</span>
+    {% if not water_right and 'reporting' in enabled_modules %}
+    <span class="text-tertiary text-xs">Link this point to its water right before you make the CalWATRS report you file with the state yourself, or this point's diversion records are left out of the report file. OpenH2O does not submit reports to the state.</span>
     {% endif %}
   </form>
   {% endif %}

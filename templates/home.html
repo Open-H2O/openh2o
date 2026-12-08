@@ -69,16 +69,11 @@
             <span class="home-task-body">
                 <span class="home-task-label">Run a report</span>
                 {% comment %}
-                  Module-neutral on purpose: naming both filing families
-                  unconditionally
-                  would offer a deployment
-                  with no surface water "GEARS and CalWATRS".
-                  Same owner mapping as the reports page: GEARS is groundwater
-                  (`wells`), CalWATRS is surface diversion (`surface`). The card
-                  itself is already guarded on `reporting` above; this is the
-                  sentence inside it. Renders "GEARS and CalWATRS exports"
-                  unchanged when both modules are on.
-                {% endcomment %}<span class="home-task-sublabel">Your {% module_nouns "wells:GEARS" "surface:CalWATRS" %} figures for the state's layouts</span>
+                  Names neither GEARS nor CalWATRS: a screen that names either
+                  must also say OpenH2O does not submit reports to the state
+                  (CLAUDE.md), and a task card has no room for that sentence.
+                  The Reports page names the systems and says it.
+                {% endcomment %}<span class="home-task-sublabel">Get state report figures OpenH2O calculates, as CSV</span>
             </span>
         </a>
         {% endif %}
