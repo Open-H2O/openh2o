@@ -81,11 +81,10 @@ docker compose exec web python manage.py remove_demonstration  # take it out aga
 
 `load_demonstration` loads published records from a real groundwater basin, together
 with invented sample data: a complete site to explore while you gather your own records.
-It loads only into a site that does not yet hold records of its own, and it does not
-need a network connection, because every outside record it uses ships with OpenH2O.
-`remove_demonstration` removes it and leaves a clean install, keeping the site's users
-and reference lists. On removal, any setting changed while the demonstration was loaded
-returns to its default, unless the site had its own settings before the load.
+It does not need a network connection, because every outside record it uses ships with
+OpenH2O. `remove_demonstration` removes it and leaves a clean install. On removal, any
+setting changed while the demonstration was loaded returns to its default, unless the
+site had its own settings before the load.
 
 Load the demonstration data before you run the Setup Wizard. The wizard saves the site's
 boundary, and that boundary counts as a record of the site's own. The load refuses a
@@ -215,7 +214,7 @@ The `import_parcels` command reads the same zip, KML, GeoJSON and JSON files. It
 reads an unzipped shapefile. `import_parcels` differs from the Import use areas screen
 in four ways:
 
-- it imports parcels outside the boundary;
+- it imports use areas outside the boundary;
 - it reads the parcel number from the `APN` column unless you name another column;
 - it stops at an outline it cannot read;
 - it links each use area to its headgate from a headgate column.

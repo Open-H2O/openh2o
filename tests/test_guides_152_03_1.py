@@ -101,7 +101,6 @@ def test_the_headgate_row_is_in_the_use_areas_table():
 
 # Rows 76 to 80, the follow-up sentences the post-build re-read called for.
 _FOLLOW_UP = [
-    ("docs/DATA-IMPORT.md", "`import_parcels` differs from the Import use areas screen in four ways: - it imports parcels outside the boundary; - it reads the parcel number from the `APN` column unless you name another column; - it stops at an outline it cannot read; - it links each use area to its headgate from a headgate column."),
     ("docs/AI-OPERATOR-GUIDE.md", "`import_boundary` loads a boundary from a GeoJSON file, a zipped shapefile or a KML file."),
     ("docs/DATA-IMPORT.md", "Before you give a shapefile to `import_boundary` or `import_infrastructure`, zip its files together."),
 ]
@@ -113,3 +112,15 @@ def test_the_follow_up_sentences_are_in_place(path, sentence):
 
     text = " ".join(Path(path).read_text().split())
     assert sentence in text
+
+
+#: Row 76 pinned the four-ways list whole; the list now names its record a use area, as the section does. The test
+#: checks the four facts in the list that follows "differs from the Import use areas screen in four ways".
+FOUR_WAYS = ("outside the boundary", "`APN` column", "outline it cannot read", "headgate column")
+
+
+@pytest.mark.parametrize("fact", FOUR_WAYS)
+def test_the_four_ways_list_states_each_difference(fact):
+    text = " ".join((REPO_ROOT / DATA).read_text().split())
+    start = text.index("`import_parcels` differs from the Import use areas screen in four ways:")
+    assert fact in text[start:text.index("```", start)]
