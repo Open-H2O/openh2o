@@ -408,10 +408,10 @@ def _unmet_sentence(parcel, balance_period, unmet_months):
     total = parcel_unmet_demand(parcel, balance_period)
     if total <= 0 or not unmet_months:
         return ""
-    ending = "This use area has no well, so that amount counts as water use recorded, no supply reported."
+    ending = "When Lowest remainder on Methodology Settings is above 0, each month's figure includes it. This use area had no well linked when the figure was calculated, so that amount counts as water use recorded, no supply reported."
     if len(unmet_months) == 1:
         return f"In {unmet_months[0]:%B %Y}, recorded surface water left {_acre_feet(total)} AF of this use area's ETAW unmet. {ending}"
-    return f"In {_in_words(len(unmet_months))} months this water year, recorded surface water left {_acre_feet(total)} AF of this use area's ETAW unmet. {ending}"
+    return f"In {_in_words(len(unmet_months))} months of this water year, recorded surface water left a total of {_acre_feet(total)} AF of this use area's ETAW unmet. {ending}"
 
 
 def _points_that_divided(parcel, fallow_months):

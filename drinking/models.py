@@ -192,10 +192,11 @@ class WaterSystem(models.Model):
     )
     state_classification = models.CharField(
         max_length=4, choices=STATE_CLASSIFICATION_CHOICES, blank=True,
-        help_text="The system's class in the water system classification of DDW, "
-        "California's Division of Drinking Water; a system added from EPA's "
-        "record arrives with it blank, so it is entered by hand. A system "
-        "outside California leaves it blank.",
+        help_text="The system's class in the water system classification of "
+        "California's Division of Drinking Water (DDW): Community (C), "
+        "Noncommunity (transient) (NC), Nontransient-noncommunity (NTNC) or "
+        "NonPublic (NP); entered by hand only, because EPA's record does not "
+        "carry it. A system outside California leaves it blank.",
     )
     owner_type = models.CharField(
         max_length=1, choices=OWNER_TYPE_CHOICES, blank=True
@@ -263,11 +264,12 @@ class WaterSystem(models.Model):
 
     regulating_agency = models.CharField(
         max_length=100, blank=True,
-        help_text="The office that regulates the system, such as DDW's DISTRICT 11 - "
-        "MERCED or the New Mexico Environment Department Drinking Water "
-        "Bureau. A lab file's Regulating Agency column fills this field only "
-        "while it is blank, and only when every row carries the same value; a "
-        "value already here, typed or filled, is kept.",
+        help_text="The office that regulates the system: a DDW district office such as "
+        "DISTRICT 11 - MERCED, a Local Primacy Agency, or another state's "
+        "regulator, such as the New Mexico Environment Department Drinking "
+        "Water Bureau (NMED DWB). A lab file's Regulating Agency column fills "
+        "a blank field once, when every row that gives a value gives the same "
+        "one; an entered value is kept.",
     )
     # Deliberately NOT an FK: the seller may be a system this deployment does
     # not carry a row for. A soft link that can dangle beats an FK that cannot
@@ -373,9 +375,9 @@ class SystemFacility(models.Model):
     # its position through the FK would be permanently unmapped.
     location = gis_models.PointField(
         srid=4326, null=True, blank=True,
-        help_text="Entered here on the administration site, because EPA's "
-                  "record has no coordinates. This facility's sampling points "
-                  "are mapped at this location.",
+        help_text="Where the facility is, as shown on the Facilities map. Its "
+                  "sampling points are placed here too. EPA's record lacks "
+                  "coordinates, so enter it by hand.",
     )
 
     class Meta:

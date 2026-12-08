@@ -7,7 +7,7 @@
 {% endcomment %}<div id="facilities-map-note" class="facility-map-note{% if not located_count %} facility-map-note--wide{% endif %}"{% if oob %} hx-swap-oob="true"{% endif %}>{% if mapped_facility_count %}
 <p class="page-description">
   The map shows only facilities with a location recorded. Each sampling
-  point is mapped at its facility's location.
+  point is placed at its facility's location.
 </p>
 {% if q or facility_type or activity_status %}
 <p class="page-description">
@@ -25,10 +25,9 @@
 {% elif total_facility_count %}{# A site with no facilities shows the empty page below, not this #}
 <p class="page-description">
   No facility on this site has a location recorded, so this page cannot show
-  a map yet. EPA's record has no coordinates, so a host administrator enters
-  each location on the administration site at /admin/, under Drinking Water
-  &gt; System Facilities. The facility form on the working screens has no
-  location field.
+  a map yet. EPA's record lacks coordinates, so a facility has no location
+  until a host administrator enters one on the administration site at
+  /admin/, under Drinking Water, System facilities.
 </p>
 {% endif %}
 </div>

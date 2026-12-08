@@ -102,7 +102,7 @@ list re-renders in place. Loaded by methodology_settings.html via {% include %}.
           <input type="number" step="0.01" name="floor"
                  value="{{ step.config.floor|default:'0' }}" class="form-input" style="width: 7rem;">
         </div>
-        <p class="text-tertiary text-sm mb-0">The lowest value the month's running figure (crop ET less effective precipitation less delivery × irrigation efficiency) may reach, set as Lowest remainder (AF), default 0. A month below it is raised to it. The amount it was raised by is recorded as rain beyond crop ET, and the rest of that amount as surface water in excess of ETAW.</p>
+        <p class="text-tertiary text-sm mb-0">Lowest remainder sets the lowest value, in acre-feet, that a month's figure may reach after the subtractions, 0 by default. A month below it is raised to it, and the raise counts as rain beyond crop ET, up to effective precipitation minus crop ET, with the rest counted as surface water in excess of ETAW.</p>
 
       {% else %}
         <p class="text-tertiary text-sm mb-0">This step has no options.</p>

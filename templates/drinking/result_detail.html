@@ -153,7 +153,7 @@
     <div class="card-raised page-grid-account-balance">
       <div class="page-grid-account-head mb-md">
         <h2 class="section-header-flush">This result {% result_source result %}</h2>
-        <div class="text-secondary text-base">{{ result.analyte.name }} (analyte code {{ result.analyte.ddw_code|blank:"not published" }}): {{ finding_count }} result{{ finding_count|pluralize }} at sampling point {{ point.ps_code }}, including this one and not counting voided results.</div>
+        <div class="text-secondary text-base">{{ result.analyte.name }}, code {{ result.analyte.ddw_code|blank:"not published" }}: {{ finding_count }} result{{ finding_count|pluralize }} of this analyte at PS Code {{ point.ps_code }}, not counting voided and replaced results.</div>
       </div>
       <div class="budget-panel">
         <div class="budget-panel-body">

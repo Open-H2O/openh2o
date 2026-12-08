@@ -128,9 +128,6 @@ FIELD_WORD_KEPT: dict = {
     # The Monitoring page's line on what OpenET sends: crop ET and rainfall "for each OpenET
     # field", OpenET's own record, not a use area. 2026-12-07.
     "templates/datasync/partials/_monitoring_content.html": 1,
-    # The Facilities page's note: the facility form "has no location field", a form field.
-    # 2026-12-07.
-    "templates/drinking/partials/_facility_note.html": 1,
 }
 
 #: Titles that start "New " or "Create " and are not a new record, one reason

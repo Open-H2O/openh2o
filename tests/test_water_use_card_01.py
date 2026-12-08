@@ -424,7 +424,7 @@ def test_several_months_of_unmet_demand_give_the_count_in_words_and_the_popout()
     unmet(parcel, JAN, "3.0000")
     head = card(parcel, rp)
     line = words(head)
-    assert "In three months this water year, recorded surface water left 6.50 AF" in line
+    assert "In three months of this water year, recorded surface water left a total of 6.50 AF" in line
     assert "water use recorded, no supply reported." in line
     assert 'aria-label="Explain: Water use recorded, no supply reported"' in head
     assert "never counts this water as pumping" in head
@@ -435,7 +435,7 @@ def test_a_count_above_nine_is_still_in_words_to_twelve():
     parcel = use_area()
     for month in MONTHS:
         unmet(parcel, month, "1.0000")
-    assert "In twelve months this water year, recorded surface water left 12.00 AF" in words(card(parcel, rp))
+    assert "In twelve months of this water year, recorded surface water left a total of 12.00 AF" in words(card(parcel, rp))
 
 
 def test_one_month_of_unmet_demand_names_the_month_and_the_amount():

@@ -66,11 +66,11 @@ ROLE_CHOICES = [
 ]
 # The help line under the role choice.
 ROLE_HELP = (
-    "Viewers read every page except the administrator screens and cannot "
-    "change a record. Operators read the same pages and add, change and "
-    "remove records. Administrators also use the administrator screens, "
-    "finalize or reopen a water year, correct or void a record in a finalized "
-    "year, and set a zone's year-end unused water choice."
+    "Viewers read the site's records and change nothing. Operators also add, "
+    "change and remove records. Administrators also reach the administrator "
+    "screens, such as Settings and the Users page. They can finalize or "
+    "reopen a water year, correct or void a record in a finalized water year, "
+    "and set a zone's year-end unused water choice."
 )
 
 

@@ -184,11 +184,10 @@ class SensorMeasurement(models.Model):
         max_length=20,
         choices=QUALITY_CHOICES,
         default="provisional",
-        help_text="Provisional means recorded and awaiting approval, and every new "
-        "measurement starts there; Approved means accepted; Estimated means "
-        "filled in without a measurement. A person sets Approved or Estimated "
-        "here, the only place a person can; nothing in OpenH2O approves a "
-        "measurement or changes this value, and the choice does not change "
+        help_text="Provisional (the default) means recorded and awaiting approval; "
+        "Approved means accepted; Estimated means filled in without a "
+        "measurement. A person sets Quality only on this page, and it stays "
+        "as set: nothing in OpenH2O changes it, and Quality does not change "
         "any figure or page.",
     )
     is_anomalous = models.BooleanField(default=False)

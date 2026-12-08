@@ -1053,7 +1053,7 @@ SCHEMA_EXCEPTIONS: tuple = (
         model="WaterMeasurement",
         field="well",
         target="wells",
-        where="measurements/models.py:230",
+        where="measurements/models.py:229",
         why=(
             "A water measurement records where it was taken; for groundwater "
             "that is a well. Dropping the link would leave readings that cannot "
@@ -1070,7 +1070,7 @@ SCHEMA_EXCEPTIONS: tuple = (
         model="WaterMeasurement",
         field="parcel",
         target="parcels",
-        where="measurements/models.py:227",
+        where="measurements/models.py:226",
         why=(
             "The surface-water counterpart of the arrow above: a measurement "
             "taken on a use area rather than at a well."
@@ -1157,7 +1157,7 @@ SCHEMA_EXCEPTIONS: tuple = (
         model="SystemFacility",
         field="well",
         target="wells",
-        where="drinking/models.py:356",
+        where="drinking/models.py:358",
         why=(
             "A drinking-water facility very often IS a well — the same physical "
             "hole in the ground that the extraction ledger meters — so "

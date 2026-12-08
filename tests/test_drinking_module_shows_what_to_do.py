@@ -370,7 +370,7 @@ class TestTheUnmappedPageIsASentence:
     def test_it_says_so_and_names_the_publisher(self, client_in, unmapped_system):
         html = _get(client_in, "drinking:facilities").lower()
         assert "no facility on this site has a location recorded" in html
-        assert "epa's record has no coordinates" in html
+        assert "epa's record lacks coordinates" in html
         assert "/admin/" in html
 
 

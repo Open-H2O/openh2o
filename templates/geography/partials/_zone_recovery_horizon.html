@@ -15,7 +15,7 @@ highlighted; "Use agency default" clears the override to NULL.
     {% endif %}
   </p>
   <p class="text-tertiary text-sm" style="margin: 0 0 var(--space-sm) 0;">
-    Choose whether a groundwater surplus left at year end carries forward as a credit or expires. Overdrawn groundwater allocations always carry forward as debts. Surface water carries over nothing, whatever the choice. The carry-over is written only when whoever runs the site runs the rollover_allocations command on the server after the water year closes. Nothing schedules it.
+    This choice decides whether a groundwater surplus is carried forward as a credit or left to expire. An overdrawn allocation is always carried forward as a debt, and surface water carries nothing over. The carry-over is written only when someone with access to the server runs the rollover_allocations command for a water year. Nothing schedules it. A run before the year is finalized writes a provisional carry-over, and a later run replaces it.
   </p>
   <div class="flex" style="gap: var(--space-xs); flex-wrap: wrap;">
     <button type="button"

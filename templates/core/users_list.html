@@ -14,12 +14,8 @@
     {% include "partials/_crumb_root.html" %}
     <span class="breadcrumb-current">Users</span>
   </nav>
-  {% comment %}`accounting:methodology_settings` is unrouted when the pair
-  is off, so one third of what this sentence tells an administrator their role
-  can do is unreachable. "Methodology" is an ordinary English word and must not
-  go in the forbidden-vocabulary table, so no word list can ever catch this —
-  `module_nouns` reproduces the hardcoded list byte-for-byte with everything
-  on.{% endcomment %}<p class="page-description">Viewers read every page except the administrator screens and cannot change a record. Operators read the same pages and add, change and remove records. Administrators also use the administrator screens ({% module_nouns "core:users" "setup:the Setup Wizard" "accounting:methodology" %}){% if 'accounting' in enabled_modules %}, finalize or reopen a water year, correct or void a record in a finalized year, and set a zone's year-end unused water choice{% endif %}.{% if request.user.is_staff %} Host administrators are administrators who also reach the administration site at /admin/.{% endif %}</p>
+  {% comment %}The water-year sentence shows only on a site running accounting: a page
+  kept on a site without it names no dropped module's work (make test-droppable).{% endcomment %}<p class="page-description">Viewers read the site's records and change nothing. Operators also add, change and remove records. Administrators also reach the administrator screens, such as Settings and the Users page.{% if 'accounting' in enabled_modules %} They can finalize or reopen a water year, correct or void a record in a finalized water year, and set a zone's year-end unused water choice.{% endif %}{% if request.user.is_staff %} Host administrators also reach the administration site at /admin/.{% endif %}</p>
 </div>
 {% endblock %}
 

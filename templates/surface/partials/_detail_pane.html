@@ -386,7 +386,7 @@
               <th>Owner</th>
               <th class="th-right">
                 Share (fraction, 0 to 1)
-                {% include "partials/_help_tooltip.html" with label="Share (fraction, 0 to 1)" text="Each use area's share of the water left after canal losses, scaled so the shares add to 1. When every share reads 1.0000, none were entered and acreage divides the water." %}
+                {% include "partials/_help_tooltip.html" with label="Share (fraction, 0 to 1)" text="Each share is a fraction above 0 and up to 1, such as 0.1518, used when this point divides water by shares. Shares are scaled to add to 1 across the use areas that have no delivery record of their own and are not fallow. Acreage divides the water while every share reads 1.0000. The Use Ledger shows each share as a whole percent after scaling." %}
               </th>
             </tr>
           </thead>
