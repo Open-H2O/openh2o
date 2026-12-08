@@ -53,7 +53,7 @@ The calculation runs every night for each reporting period that is not finalized
 
 ### Voiding, correcting and Change history
 
-A record that a person entered or imported is voided, not deleted: it stays, marked void with who voided it and when, and every calculation and total leaves it out. These records are meter readings, water levels, hand-entered ledger entries, fallow periods, use areas, diversion records, recharge events, lab results, production records and station readings typed by hand.
+On the site's pages and its administration site, a record that a person entered or imported is voided, not deleted: it stays, marked void with who voided it and when, and every calculation and total leaves it out. Removing the demonstration is the exception: it deletes every water record on the site, including records people added after it was loaded, and keeps users, reference lists and the site settings. These records are meter readings, water levels, hand-entered ledger entries, fallow periods, use areas, diversion records, recharge events, lab results, production records and station readings typed by hand.
 
 - Every kind except a use area can also be corrected: a correction writes a new record that replaces the old one.
 - A voided or corrected-away record is shown struck through.

@@ -24,11 +24,12 @@ psycopg is two separate Python packages, `psycopg` 3.3.4 and `psycopg-binary`
 3.3.4, each under `LGPL-3.0-only`. Both install from PyPI through
 `requirements.lock` as the release wheels, unmodified, and Django imports them
 at run time. The `psycopg-binary` wheel also carries its own copies of libpq
-5.18, OpenSSL 3.5.4, and the Kerberos, OpenLDAP, Cyrus SASL, libcrypt, keyutils,
-PCRE and SELinux libraries in `psycopg_binary.libs`. The copies differ with the
-processor: the x86-64 (amd64) wheel holds PCRE 8.32, and the 64-bit ARM (arm64)
-wheel holds PCRE2 10.32, libxcrypt 4.1.1 and a second OpenSSL, 1.1.1k. Neither
-the wheel nor these notices list the licenses of these libraries.
+5.18, OpenSSL 3.5.4, and the Kerberos, com_err, OpenLDAP, Cyrus SASL, libcrypt,
+keyutils, PCRE and SELinux libraries in `psycopg_binary.libs`. The x86-64
+(amd64) and 64-bit ARM (arm64) wheels hold different versions of most of them.
+The amd64 wheel holds PCRE 8.32, and the arm64 wheel holds PCRE2 10.32,
+libxcrypt 4.1.1 and a second OpenSSL, 1.1.1k. Neither the wheel nor these
+notices list the licenses of these libraries.
 
 GEOS 3.13.1-1 is the Debian package `libgeos-dev`, which pulls in
 `libgeos-c1t64` and `libgeos3.13.1`. Its Debian copyright file lists LGPL-2.1+
@@ -37,9 +38,10 @@ GeoDjango loads the unmodified library `libgeos_c` dynamically at run time, and
 OpenH2O's source does not contain GEOS code.
 
 The image holds the whole Debian package `gettext` 0.23.1-2. Its tools, `msgfmt`
-among them, are under GPL-3+. Of its LGPL-2.1+ libintl, the package holds only
-`preloadable_libintl.so`; the `gettext-base` package adds the Java libintl,
-`libintl.jar`, under the same license. The repository has no `.po` file and no
+among them, and the libraries they use are under GPL-3+. Of its LGPL-2.1+
+libintl, the package holds only `preloadable_libintl.so`; the `gettext-base`
+package adds the Java libintl, `libintl.jar`, and the shell functions
+`gettext.sh`, under the same license. The repository has no `.po` file and no
 `compilemessages` call, and Django reads catalogues through Python's own gettext
 module.
 
@@ -192,7 +194,7 @@ license.
 | GDAL 3.10.3+dfsg-1 | Expat (MIT) for most files; many other licenses for parts, GPL-3+ with the Bison exception and LGPL-2+ among them |
 | PROJ 9.6.0-1 | Expat (MIT) and Apache-2.0 among others |
 | GEOS 3.13.1-1 | LGPL-2.1+; Expat, Apache-2.0 or BSL-1.0, zlib for bundled parts |
-| gettext 0.23.1-2 | GPL-3+ for the tools; LGPL-2.1+ for libintl; GPL-2+ and FDL-1.2+ for parts |
+| gettext 0.23.1-2 | GPL-3+ for the tools and their libraries; LGPL-2.1+ for libintl and gettext.sh; FDL-1.2+ or GPL-2+ for the documentation |
 | curl 8.14.1-2+deb13u7 | curl license; other licenses for parts |
 | gosu 1.17-3+b4 | Apache-2.0 |
 | gcc | Not listed |
@@ -214,7 +216,8 @@ GEOS and gettext are the LGPL components described above. Several packages in
 this table carry licenses beyond the lead's for some of their files, and each
 copyright file lists them. The GDAL library also loads libraries this table does
 not name, among them Poppler (GPL-2 or GPL-3; one test file Apache-2.0),
-SpatiaLite and FreeXL (each MPL-1.1, GPL-2+ or LGPL-2.1+ for most files); their
+FreeXL (MPL-1.1, GPL-2+ or LGPL-2.1+) and SpatiaLite (the same choice for most
+files, with GPL-2+ code compiled into the library); their
 copyright files are under `/usr/share/doc/` in the web image.
 
 The standalone `tailwindcss` binary v4.3.5 compiles `static/css/output.css` at

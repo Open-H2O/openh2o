@@ -77,7 +77,7 @@ Two rules govern references between modules. The two rules are quoted here in th
 
 The exceptions are the ten records in `SCHEMA_EXCEPTIONS` in `core/modules.py`, and each record gives its reason. `tests/test_modules.py` checks that the always-present modules require only other always-present modules.
 
-Four optional modules are schema-resident because of those exception records: `parcels`, `accounting`, `wells` and `datasync`. A schema-resident module's app stays installed with its tables but shows nothing when the module is switched off. A table that a migration fills, such as `parcels_irrigationmethod`, has rows on every site. The other tables hold only what was written while the site ran the module, meaning what the site entered, what OpenH2O calculated and what it fetched. `parcels` and `accounting` each require the other, so they are on or off together.
+Four optional modules are schema-resident because of those exception records: `parcels`, `accounting`, `wells` and `datasync`. A schema-resident module's app stays installed with its tables but shows nothing when the module is switched off. A table that a migration fills, such as `parcels_irrigationmethod`, has rows on every site. The other tables keep what was written to them, meaning what the site entered, what OpenH2O calculated and what it fetched. `parcels` and `accounting` each require the other, so they are on or off together.
 
 The other optional modules leave `INSTALLED_APPS` when switched off. Most code outside such a module therefore imports the module's models inside the function that uses them. Imports of a schema-resident module's models may sit at the top of a file, because those apps stay installed. `core/modules.py` explains this.
 
