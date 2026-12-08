@@ -242,7 +242,7 @@ class TestGitignore:
         assert _gitignored("tailwindcss")
 
     def test_the_matcher_does_not_ignore_everything(self):
-        assert not _gitignored("tailwind.config.js")
+        assert not _gitignored("static/css/input.css")
         assert not _gitignored("core/site_identity.py")
         assert _gitignored(".env")
 
