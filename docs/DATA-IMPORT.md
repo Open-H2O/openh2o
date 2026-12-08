@@ -78,9 +78,10 @@ docker compose exec web python manage.py remove_demonstration  # take it out aga
 `load_demonstration` loads published records from a real groundwater basin, together
 with invented sample data: a complete site to explore while you gather your own records.
 It does not need a network connection, because every outside record it uses ships with
-OpenH2O. `remove_demonstration` removes it and leaves a clean install. On removal, any
-setting changed while the demonstration was loaded returns to its default, unless the
-site had its own settings before the load.
+OpenH2O. `remove_demonstration` removes it and leaves a clean install. On removal, a
+site still named "Halvern Valley GSA", the demonstration's name, goes back to its
+default settings; a site renamed since keeps its settings, with the demonstration
+setting switched off.
 
 Load the demonstration data before you run the Setup Wizard. The wizard saves the site's
 boundary, and that boundary counts as a record of the site's own. The load refuses a
@@ -152,10 +153,13 @@ matching file row depends on the import:
   the figure or the date, and skipped as already on file when it changed only the water
   type or the description.
 - The diversion record and production imports match on the month, the point or system,
-  and the type, without the figure. A correction keeps the point or system and can
-  change the month or the type. A file row that matches a replaced record is skipped as
-  already on file when the correction kept its month and type, and imported as a new
-  record when the correction changed either.
+  and the type, without the figure; the production import also matches on the facility.
+  A correction keeps the point or system and can change the month or the type, and a
+  production correction can also name a facility. A file row that matches a replaced
+  record is skipped as already on file when the correction kept its month, type and
+  facility, and imported as a new record when the correction changed the month or the
+  type. A production row whose month and type the correction moved onto a named facility
+  is listed as a row error.
 
 Use areas are the exception to the voided-record rule. A voided use area keeps its
 parcel number, and parcel numbers are unique. The Import use areas screen and
@@ -623,9 +627,9 @@ sampling point, skips results already on file, and lists the rest as errors:
 - A blank result imports as a non-detect when the "Less than reporting level" column
   reads Y, yes, true or 1 and a reporting level is given. OpenH2O stores the bound and
   leaves the value empty.
-- These rows are listed as errors: a row with a blank Analyte Name; a blank or
-  unreadable Result; an unknown PS Code; a date in a finalized water year; and a blank
-  Result flagged as a non-detect with no reporting level.
+- These rows are listed as errors: a blank or unknown PS Code; a blank or unreadable
+  Sample Date; a date in a finalized water year; a blank Analyte Name; a blank or
+  unreadable Result; and a blank Result flagged as a non-detect with no reporting level.
 - A row whose result is already on file is skipped, and the preview counts it as already
   on file. A row that repeats an earlier row of the same file is skipped, and the
   preview counts it as repeated in this file. Both rows are skipped even in a finalized
@@ -840,7 +844,8 @@ form such as `CA1010001`; OpenH2O accepts any form EPA lists, tribal and territo
 included. Enter the PWSID on the Add a water system page (`/drinking/onboard/`), or run
 `add_water_system PWSID`, and OpenH2O looks it up in EPA's Envirofacts records.
 
-- The page shows the facilities that would be left out, then the system's record (name,
+- The page opens with a summary of what confirming saves, headed Not saved yet. It then
+  shows the facilities that would be left out, if any, then the system's record (name,
   status, system type, owner type, primary source, county served, mailing address, and
   EPA's population and connection totals), notes on the record, and the facilities to be
   saved. It saves the system and its facilities when you confirm.

@@ -160,7 +160,7 @@ written by `dump_reading_fixture`.
 | **Measured** | 78 fields, 84 overlaps, 1,872 field-months (78 fields × 24 months, October 2024 to September 2026) |
 | **Figures** | Crop ET is OpenET's ensemble; rain is gridMET's, as OpenET's field list sends it. Both in millimeters, exactly as sent |
 | **Source** | OpenET (https://etdata.org): the outlines, crop ET and rain are OpenET's data |
-| **Received** | 2026-11-14 (Pacific), from OpenET's field list (https://etdata.org) |
+| **Received** | 2026-11-14, from OpenET's field list (https://etdata.org) |
 | **Used by** | `load_openet_fields_fixture`, and therefore `scripts/rebuild-golden.sh` |
 
 Each use area keeps its own outline. Its crop ET for a month is each overlapping

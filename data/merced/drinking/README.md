@@ -77,7 +77,8 @@ measurement (`drinking.importer._IDENTITY_FIELDS`: `result_kind`, `result_value`
 `presence`, `unit`, `less_than_rl`, `reporting_level`, `counting_error`,
 `analysis_date`, `method`, `lab_name` and `lab_cert_no`). A row that matches another on
 the event, the analyte and every one of these fields is a repeat and is skipped. When
-the file carries two analyses of one sample that differ in any of these fields, OpenH2O
+the file carries two analyses of one sample that differ in any of these fields (in
+`unit`, `method`, `lab_name` and `lab_cert_no`, case and outer spaces aside), OpenH2O
 stores both as separate results and chooses neither. This file holds 56 such pairs of
 analyses and no repeats, so loading it keeps all 22,367 rows, and loading it again adds
 nothing.
