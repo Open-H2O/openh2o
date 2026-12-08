@@ -26,7 +26,7 @@ OpenH2O runs as three *containers*: the website, the database and Caddy.
   guide that begins `docker compose` runs it.
 - A command that begins `sudo` runs with administrator rights. Installing software
   on the server needs those rights.
-- <!-- defines: apt_get -->`apt-get` is the program that installs software on Ubuntu.
+- `apt-get` is the program that installs software on Ubuntu. <!-- defines: apt_get -->
 
 | Requirement | Minimum |
 |-------------|---------|
@@ -40,7 +40,7 @@ OpenH2O runs as three *containers*: the website, the database and Caddy.
 | cron | any recent version (`sudo apt-get install -y cron`). Cron is the standard Linux scheduler, and section 11 installs OpenH2O's jobs in it |
 | Domain name | Needed only when people outside the office network must reach the site. Phase 2 of the [AI operator guide](docs/AI-OPERATOR-GUIDE.md) explains the choice. |
 
-<!-- defines: terminal -->A *terminal* is the window where you type a command for the computer
+A *terminal* is the window where you type a command for the computer <!-- defines: terminal -->
 to run. Type each command in this guide into a terminal.
 
 Check that Docker is installed:
@@ -342,7 +342,7 @@ docker compose up -d --build
 
 The three containers start one after another. The database has to report healthy before
 the website container starts. The website container then gathers the styling and images, runs the
-<!-- defines: migrations -->migrations that create or update the database tables
+migrations that create or update the database tables <!-- defines: migrations -->
 (section 6), creates a cache table, and creates the administrator account if `.env` asks
 for one (section 7). It then reports healthy, and Caddy starts. A first build takes a few minutes. Check
 with:
@@ -707,11 +707,11 @@ service in front.
 The Setup Wizard asks for the boundary of the area the site covers and shows that
 boundary on a map for you to confirm. The boundary can be:
 
-- <!-- defines: shapefile -->a zipped shapefile. A *shapefile* is a map saved as several
+- a zipped shapefile. A *shapefile* is a map saved as several <!-- defines: shapefile -->
   files that share one name and differ only in their endings, such as `.shp` and
   `.dbf`. Zip all of the files together for the upload.
-- <!-- defines: kml -->a KML file. *KML* is the map format Google Earth saves.
-- <!-- defines: geojson -->a GeoJSON file. GeoJSON is a plain-text format for map shapes
+- a KML file. *KML* is the map format Google Earth saves. <!-- defines: kml -->
+- a GeoJSON file. GeoJSON is a plain-text format for map shapes <!-- defines: geojson -->
   and the facts attached to them, such as a name and an area.
 - the area's bounding coordinates in decimal degrees, typed in.
 
@@ -907,7 +907,7 @@ The command takes these options:
 - `--anchor-month`: whole number. Picks which reporting periods make up the water year,
   for this run only. The site's start month is used if you leave it out. Labels keep the
   site's setting.
-- <!-- defines: dry_run -->`--dry-run`: a dry run writes nothing. It prints the figures and the closing line.
+- `--dry-run`: a dry run writes nothing. It prints the figures and the closing line. <!-- defines: dry_run -->
 - `--anyway`: writes the carry-over while a month is waiting for OpenET (see "If the
   command stops").
 
@@ -1053,7 +1053,7 @@ OpenH2O lines (`OPENH2O_DIR`, `OPENH2O_LOG_DIR` and every job), and run
 
 ### OpenET and rain
 
-<!-- defines: google_earth_engine -->Google Earth Engine is Google's service for
+Google Earth Engine is Google's service for <!-- defines: google_earth_engine -->
 analyzing satellite imagery.
 
 The OpenET job runs each month on every value of `OPENET_MODE` in section 12: `fields`,
@@ -1081,13 +1081,13 @@ fields.
 field inside or crossing the site's boundary. The monthly job in `crontab.txt` runs
 `sync_openet_parcels` without this option, so you run it by hand. First, in `.env`, set
 `OPENET_FIELDS_PER_REQUEST` to the "Max Field IDS" figure in your account's status, and set
-<!-- defines: openet_budget -->`OPENET_MONTHLY_BUDGET` to the account's allowance. Both default
+`OPENET_MONTHLY_BUDGET` to the account's allowance. Both default <!-- defines: openet_budget -->
 to 100, the free account's figures. The site reads the area a lookup may cover from that status,
 and reading it does not cost a request.
 
 A run sends lookups, which give OpenET an area and return the numbers of its fields. It also
 sends requests for a batch of fields' outlines or monthly crop ET and rain.
-<!-- defines: dry_run -->A dry run shows what a command would send and does not send a lookup,
+A dry run shows what a command would send and does not send a lookup, <!-- defines: dry_run -->
 outline or figures request. `--dry-run` with `--whole-area` lists your site's requests and a total,
 which ends "or more" until the lookups are answered.
 

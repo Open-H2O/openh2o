@@ -32,7 +32,7 @@ Ask the person for three things.
      same way on any computer.
    - OpenH2O runs as three containers: the website, the database, and the program
      that receives web traffic and handles the encryption.
-   - <!-- defines: postgis -->The database is the open-source PostgreSQL with
+   - The database is the open-source PostgreSQL with <!-- defines: postgis -->
      PostGIS, its extension for map data.
 
    Check that Docker works before anything else:
@@ -49,13 +49,13 @@ Ask the person for three things.
 
 2. **Who needs to reach the site.** Ask this directly and write the answer down,
    because Phase 2 depends on it. There are three answers.
-   - <!-- defines: localhost --> *Only this one computer.* The site does not need a domain
+   - *Only this one computer.* The site does not need a domain <!-- defines: localhost -->
      name. Its address is `localhost`, the name a computer uses for itself, and
      `127.0.0.1` is the same address in numbers. No other computer can reach it.
    - *Other computers in the office.* The site does not need a domain name. It answers at
      the computer's address on the office network, such as `192.168.1.40`. Tell the
      person that anyone on that network will be able to reach the site.
-   - <!-- defines: tls_https --><!-- defines: dns --> *People outside the office,
+   - *People outside the office, <!-- defines: tls_https --><!-- defines: dns -->
      such as a board member, a consultant or the public.* This is the only case that
      needs a domain name and HTTPS. HTTPS is the encrypted connection that a browser
      marks with a padlock. It depends on a *certificate*, a file that proves the
@@ -65,7 +65,7 @@ Ask the person for three things.
      at the company where the domain was bought and edit the domain's *A record*,
      the DNS entry that holds the computer's address.
 
-3. <!-- defines: api_key --><!-- defines: smtp --> **API keys and email settings.**
+3. **API keys and email settings.** <!-- defines: api_key --><!-- defines: smtp -->
    These are optional and can be added later. An *API key* is a long password that
    lets OpenH2O fetch data from another organization's service without a person
    signing in. CIMIS, NOAA and OpenET each need one. Keep each key secret. *SMTP* is
@@ -482,7 +482,7 @@ Each kind of record has its own import screen or command, and several have both.
 The table lists them in the order to load them. The Data import guide describes each
 one in full.
 
-<!-- defines: dry_run -->Every import command takes `--dry-run`. A *dry run* checks the
+Every import command takes `--dry-run`. A *dry run* checks the <!-- defines: dry_run -->
 file and reports what the command would do without saving anything. Most import screens
 show a preview and save only after you confirm. The Upload CSV page of the Use Ledger
 saves the file at once unless you tick Dry run.
@@ -662,7 +662,7 @@ fix.
 The times are in the computer's own time zone. Set the site's time zone with
 `set_organization --time-zone`. Set the computer's clock to the same zone.
 
-<!-- defines: google_earth_engine -->Google Earth Engine is Google's service for
+Google Earth Engine is Google's service for <!-- defines: google_earth_engine -->
 analyzing satellite imagery. [OpenET and rain](../DEPLOY.md#openet-and-rain) in
 DEPLOY.md says what the monthly OpenET job asks for on each setting, and how OpenH2O
 calculates a month without rain on record. The default setting is `fields`. Run
@@ -941,7 +941,7 @@ use area's page says the use area was not on record and shows today. On the
 demonstration, no record is older than its last load. The ledger import rejects a file
 downloaded with a past date in the As of box.
 
-<!-- defines: terminal -->A *terminal* is the window where you type a command for the computer
+A *terminal* is the window where you type a command for the computer <!-- defines: terminal -->
 to run. On an installation without Docker, load the variables in `.env` into the
 terminal as the [no-Docker install guide](INSTALL-WITHOUT-DOCKER.md) shows. Run each command
 above with this installation's Python in place of `docker compose exec web`, and
