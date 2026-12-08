@@ -59,10 +59,6 @@ through the same screens and commands a person uses:
   commands
 - the column choices in an import screen's mapping step
 
-Some imports save at once. Every import command saves unless it is run with `--dry-run`,
-and the Upload CSV page on the Use Ledger saves unless Dry run is ticked. An import
-screen saves only after you confirm its preview.
-
 Read the [AI operator guide](AI-OPERATOR-GUIDE.md) for more on running an agent. It is
 written for an agent, or the person directing one, setting up OpenH2O for an
 organization. Its Phase 3, Load data, has a section, "Option B: The organization's own
@@ -88,16 +84,18 @@ site had its own settings before the load.
 
 Load the demonstration data before you run the Setup Wizard. The wizard saves the site's
 boundary, and that boundary counts as a record of the site's own. The load refuses a
-site whose content tables hold any row, so loading after the wizard would fail. The load
-also refuses a site with a module the demonstration needs switched off. Its message
-begins "This site already holds ...", names what the site holds, and ends "so the
-demonstration data was not loaded".
+site whose content tables hold any row, so loading after the wizard would fail. That
+message begins "This site already holds ...", names what the site holds, and ends "so
+the demonstration data was not loaded". The load also refuses a site with a module the
+demonstration needs switched off, and names the module.
 
 Remove the demonstration data before you run the Setup Wizard and import your own
 records; the wizard also tells you to remove it first. Removal deletes every row in the
 content tables, so it would delete any records of your own along with the demonstration.
-It keeps users and trims the reference lists back to those OpenH2O ships. It refuses
-while a switched-off module holds rows.
+It keeps users and the reference lists every site needs, and trims the analytes and well
+types back to those OpenH2O ships, keeping any that a record still uses and any analyte
+with limits. It refuses while a switched-off module still holds rows, except the wells,
+datasync, parcels and accounting modules, whose rows it removes with the rest.
 
 An administrator can load and remove it from Settings > Setup Wizard > Demonstration
 data.
@@ -147,11 +145,17 @@ work this way, because each compares a file row only with current records.
 A record replaced by a correction is no longer current either. What happens to a
 matching file row depends on the import:
 
-- The ledger entry and lab result imports match on the figure too. A file row that
-  matches a replaced record is imported as a new record.
-- The diversion record and production imports match on the month and the point or
-  system, without the figure. The correcting record keeps the same month and point or
-  system, so a file row that matches a replaced record is skipped as already on file.
+- The lab result import matches on the figure too. A file row that matches a replaced
+  lab result is imported as a new record.
+- The ledger entry import matches on the use area, date, source and figure. A file row
+  that matches a replaced entry is imported as a new record when the correction changed
+  the figure or the date, and skipped as already on file when it changed only the water
+  type or the description.
+- The diversion record and production imports match on the month, the point or system,
+  and the type, without the figure. A correction keeps the point or system and can
+  change the month or the type. A file row that matches a replaced record is skipped as
+  already on file when the correction kept its month and type, and imported as a new
+  record when the correction changed either.
 
 Use areas are the exception to the voided-record rule. A voided use area keeps its
 parcel number, and parcel numbers are unique. The Import use areas screen and
@@ -166,10 +170,10 @@ areas. Load them before ledger entries too, because each ledger entry names a us
 
 The well import does not read use areas, so you can import wells at any point.
 
-There are three ways to get use areas:
+There are three ways to load use areas in bulk:
 
-- the Setup Wizard's Parcel boundaries step, which downloads them from DWR's California
-  parcel map (section 4)
+- the Setup Wizard's Parcel boundaries step, or `auto_populate --steps parcels`, which
+  download them from DWR's California parcel map (section 4)
 - `import_parcels` on the server, described below
 - the Import use areas screen in the browser
 
@@ -178,10 +182,6 @@ Check the preview, then select Import. The screen follows these rules:
 
 - The screen reads a zipped shapefile (`.zip`), KML (`.kml`) or GeoJSON (`.geojson` or
   `.json`) file of up to 25 MB. It refuses a zip that unzips to more than 50 MB.
-- A zip holds one shapefile. A zip with several is rejected, and the message names the
-  first ten and gives the count of the rest.
-- Coordinates in any projection that a `.prj` file states are converted. A file without
-  a `.prj` file is read as longitude and latitude only.
 - Each parcel number (APN) in the file becomes one use area, and the number fills its
   Parcel number field. Outlines that share a parcel number become one use area whose
   outline holds all of them.
@@ -483,8 +483,9 @@ applies to every record in the file. The measurement methods are:
 The Data status field takes Raw, Provisional (the default) or Non-provisional. The data
 state leaves every figure as it is.
 
-The preview lists each error message with its rows, giving three row numbers and then
-"...". It also lists the first 500 rows without a point and counts the rest.
+The preview lists each error message with the rows that have it, naming the first three
+and adding "..." when there are more. It also lists the first 500 rows without a point
+and counts the rest.
 
 A record may fall in a month whose water year has not been created yet. Such a record is
 saved without a water year. The result page's Water year table then shows a "No water
@@ -612,22 +613,19 @@ sampling point, skips results already on file, and lists the rest as errors:
   Laboratory, Parameter, Constituent, Concentration, Units, UOM, RL, Reporting Limit,
   Analytical Method and Station. A lab file from another state imports once its columns
   carry these headings.
-- The import screen takes a `.csv`, `.tab` or `.txt` file of up to 25 MB.
-  `import_lab_results` reads a file of any size.
+- `import_lab_results` reads a file of any size.
 - A file needs PS Code, Sample Date, Analyte Name and Result columns. The preview names
   a missing column: "This file has no ... column."
 - A row imports when its PS Code is a sampling point on the site and it has a sample
   date, an Analyte Name and a result.
-- A lab file does not create sampling points. Add sampling points with Add sampling
-  points on the Water Systems page or with `add_sampling_point`.
 - A result can be a number, a value such as `<0.005`, or P or A for presence or absence.
 - A sample date can be written YYYY-MM-DD, MM-DD-YYYY or M/D/YYYY.
 - A blank result imports as a non-detect when the "Less than reporting level" column
   reads Y, yes, true or 1 and a reporting level is given. OpenH2O stores the bound and
   leaves the value empty.
-- These rows are listed as errors: a row with an Analyte Code but a blank Analyte Name;
-  a blank or unreadable Result; an unknown PS Code; a date in a finalized water year;
-  and a row flagged as a non-detect with no reporting level.
+- These rows are listed as errors: a row with a blank Analyte Name; a blank or
+  unreadable Result; an unknown PS Code; a date in a finalized water year; and a blank
+  Result flagged as a non-detect with no reporting level.
 - A row whose result is already on file is skipped, and the preview counts it as already
   on file. A row that repeats an earlier row of the same file is skipped, and the
   preview counts it as repeated in this file. Both rows are skipped even in a finalized
@@ -640,8 +638,6 @@ sampling point, skips results already on file, and lists the rest as errors:
   keeps both and chooses neither.
 - An unreadable sample time, analysis date, MCL or DLR gives a warning only, and the row
   imports. An unknown sample type is recorded as routine.
-- The MCL and DLR a file carries are stored as reported, with the file name and import
-  date. OpenH2O does not compare results with either limit.
 
 A PS Code is the code of a sampling point. For a California water system, OpenH2O
 builds each point's PS Code from the PWSID, the facility ID and the point number. For a
@@ -734,19 +730,12 @@ A month and type already on file as a whole-system figure is handled differently
 file's row is skipped and counted as a duplicate, so importing the same file twice saves
 nothing the second time. A month in a finalized water year is listed as an error.
 
-A site keeps the records of one water system. Once a site holds a water system, the Add
-a water system page and `add_water_system` refuse any other PWSID. A site can still hold
-more than one system:
-
-- when an administrator adds one at `/admin/` under Water systems
-- when `seed_merced_drinking` is run on a site that already holds a system
-
-The import screen saves to the first system in PWSID order on a site with two or more
-systems. `import_production` needs `--pwsid` to name the system on such a site. The
-command stops without it, with "This deployment carries N water system(s); pass --pwsid
-to say which one." `--pwsid` is optional on a site with one system, and the command uses
-the site's system. A PWSID the site does not hold stops the command with "No water
-system with PWSID ...".
+A site can hold more than one water system (section 4 says when). On a site with two or
+more, the import screen saves to the first system in PWSID order. `import_production`
+needs `--pwsid` to name the system on such a site. The command stops without it, with
+"This deployment carries N water system(s); pass --pwsid to say which one." `--pwsid` is
+optional on a site with one system, and the command uses the site's system. A PWSID the
+site does not hold stops the command with "No water system with PWSID ...".
 
 For a file in the eAR layout, `--unit-for-blank` sets the unit for rows with a blank
 unit. For a monthly log, `--operator-year` sets the report year. For a log with its own
@@ -851,11 +840,13 @@ form such as `CA1010001`; OpenH2O accepts any form EPA lists, tribal and territo
 included. Enter the PWSID on the Add a water system page (`/drinking/onboard/`), or run
 `add_water_system PWSID`, and OpenH2O looks it up in EPA's Envirofacts records.
 
-- The page shows the system's record: name, status, system type, owner type, primary
-  source and county served. It then shows each facility, the facilities left out, and
-  notes. It saves the system and its facilities when you confirm.
+- The page shows the facilities that would be left out, then the system's record (name,
+  status, system type, owner type, primary source, county served, mailing address, and
+  EPA's population and connection totals), notes on the record, and the facilities to be
+  saved. It saves the system and its facilities when you confirm.
 - `add_water_system` saves the system and its facilities as soon as it runs. A run with
-  `--dry-run` prints EPA's record and what would be saved, and saves nothing.
+  `--dry-run` prints EPA's record and what would be saved, and leaves the site's water
+  systems and facilities as they were.
 - A site keeps the records of one water system. Once a site holds a water system, the
   Add a water system page and `add_water_system` refuse any other PWSID. A site can
   still hold more than one system: when an administrator adds one at `/admin/` under
@@ -876,11 +867,11 @@ included. Enter the PWSID on the Add a water system page (`/drinking/onboard/`),
   system is already on the site. Confirming updates the system and its facilities from
   EPA's record. The command prints "OpenH2O updated <name> (<PWSID>) from EPA's record."
 - OpenH2O keeps a copy of each EPA table it reads for each PWSID: the system, its
-  facilities and its geographic area. A lookup reads the copy while it is 30 days old or
-  less. The next lookup after 30 whole days replaces the copy from EPA's service.
-- Confirming reads the same copy the review read. OpenH2O fetches it again from EPA if
-  the copy passed 30 days between the review and the confirmation. The 30 days are the
-  age of OpenH2O's copy and say nothing about how often EPA updates its own records.
+  facilities and its geographic area. A lookup reads the copy until it is 31 whole days
+  old, and the first lookup after that replaces it from EPA's service.
+- Confirming reads the same copy the review read, unless the copy turned 31 whole days
+  old in between; then OpenH2O fetches it again from EPA. The copy's age is OpenH2O's
+  and says nothing about how often EPA updates its own records.
 
 Then add the sampling points. The `add_sampling_point` command adds one sampling point
 to a facility. You can also add points one at a time on the Sampling points page. The
@@ -925,8 +916,9 @@ docker compose exec web python manage.py import_accounts /tmp/accounts.csv --acc
 
 Each of these records has its own page for entering it by hand; water rights and the
 sampling schedule can also be imported from the state's lists, the eWRIMS list with
-`import_water_rights` or the Water Rights Import screen and the Last and Next Sample
-Report with `import_schedule` or the screen at `/drinking/schedule/import/`.
+`import_water_rights` or the import screen at `/surface/rights/import/`, and the Last
+and Next Sample Report with `import_schedule` or the screen at
+`/drinking/schedule/import/`.
 
 - Water rights, when you do not have the eWRIMS list: `/surface/rights/add/`
 - Measuring devices on a point of diversion: from the point's page

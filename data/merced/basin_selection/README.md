@@ -57,8 +57,11 @@ pick basins from those. The basin seed links each basin to a point of diversion.
    2 Flood-MAR sites linked to the existing `MER-POD-009` from `seed_merced_operations`.
    Run it after `seed_merced_parcels_from_selection` and before
    `seed_merced_recharge_events`, once the boundary, the three GSA zones, the "Post-1914
-   Appropriative" right type and a flowline named "El Nido Canal" exist; it deletes its
-   own earlier output first, so it is safe to repeat.
+   Appropriative" right type and a flowline named "El Nido Canal" exist. It first
+   deletes every recharge site of the demonstration's operator, with their recharge
+   events and measurements, and the basin carry-overs `seed_merced_recharge_events`
+   wrote, so run `seed_merced_recharge_events` and `seed_merced_measurements` again
+   after it.
 
 ## Files
 

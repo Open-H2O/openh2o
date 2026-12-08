@@ -193,7 +193,7 @@ def test_no_guide_still_calls_the_record_current():
     for guide in (DATA_IMPORT, OPERATOR):
         text = _flat(guide.read_text(encoding="utf-8"))
         assert "EPA's current record" not in text, guide.name
-    assert "30 days" in _section(DATA_IMPORT, "### From a PWSID")
+    assert re.search(r"\b31 whole days\b", _section(DATA_IMPORT, "### From a PWSID"))  # is_stale: more than 30 whole days
 
 
 def _section(guide, heading):
@@ -216,7 +216,7 @@ FACTS = [
     ("### From a PWSID", "This site keeps the records of one water system, <name> (<PWSID>)."),  # row 73
     ("### From a PWSID", "state facility ID"),  # row 74
     ("### From a PWSID", "OpenH2O updated <name> (<PWSID>) from EPA's record."),  # rows 75 and 76
-    ("### From a PWSID", "30 days"),  # row 77
+    ("### From a PWSID", "31 whole days"),  # row 77: is_stale counts more than 30 whole days
 ]
 
 

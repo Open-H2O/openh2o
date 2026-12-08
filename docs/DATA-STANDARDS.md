@@ -200,10 +200,9 @@ For a use area linked to a well, in a month that a reading does not cover, OpenH
 a groundwater extraction estimate: the month's [ETAW met by
 groundwater](water-budget-terms.md#how-openh2o-calculates-each-figure) divided by the
 use area's irrigation efficiency. A calculated month whose run holds a blank in
-Groundwater extraction, estimated (AF) (`gw_extracted_af`) has no stored estimate, and
-its calculated ledger row holds the month's ETAW met by groundwater instead. The by-ET
-file counts that month at its ETAW met by groundwater, without dividing by irrigation
-efficiency.
+Groundwater extraction, estimated (AF) (`gw_extracted_af`) has no stored estimate. The
+by-ET file counts that month at its ETAW met by groundwater, without dividing by
+irrigation efficiency.
 
 An account page's Groundwater budget card counts each month by the same rule (the
 estimate, or the ETAW met by groundwater for an older month). The card puts these
@@ -280,9 +279,8 @@ year, including use areas the file leaves out.
   page says so.
 - A report with no recorded methodology has an empty count of methodologies and blank
   methodology name and settings-code fields. Its Methodology line shows "Not recorded".
-  Those fields are filled only when the report's file is generated, on the Generate
-  report page or with `generate_report`. Marking the report filed leaves the fields as
-  they are. Neither GEARS file names the methodology.
+  OpenH2O records the methodology on a report when it generates the report's file, on
+  the Generate report page or with `generate_report`.
 
 OpenH2O does not submit reports to the state, so marking a report filed does not send
 anything. The methodology record stays as it was when the file was made.

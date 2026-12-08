@@ -72,15 +72,15 @@ Level" reads `N`), chosen as examples, not as the four most detected:
 | Hexavalent chromium | 22 | 0.83 – 5 µg/L |
 | Fluoride | 68 | 0.1 – 0.22 mg/L |
 
-Re-importing a file must not double it, so the importer identifies a result by
-the whole measurement (`drinking.importer._IDENTITY_FIELDS`: `result_kind`, `result_value`,
+Re-importing a file must not double it, so the importer identifies a result by the whole
+measurement (`drinking.importer._IDENTITY_FIELDS`: `result_kind`, `result_value`,
 `presence`, `unit`, `less_than_rl`, `reporting_level`, `counting_error`,
-`analysis_date`, `method`, `lab_name` and `lab_cert_no`). Two
-rows are one result only when they say the same thing in every respect. Loading
-this file twice is a no-op; loading it once keeps all 22,367 rows. When the file carries two analyses of one sample that differ in any of these fields,
-OpenH2O stores both as separate results and chooses neither; a row that matches another
-on the event, the analyte and every one of these fields is a repeat and is skipped, and
-this file has 56 such pairs but no repeats, so all 22,367 rows load.
+`analysis_date`, `method`, `lab_name` and `lab_cert_no`). A row that matches another on
+the event, the analyte and every one of these fields is a repeat and is skipped. When
+the file carries two analyses of one sample that differ in any of these fields, OpenH2O
+stores both as separate results and chooses neither. This file holds 56 such pairs of
+analyses and no repeats, so loading it keeps all 22,367 rows, and loading it again adds
+nothing.
 
 Because the file is the state's native layout, it also feeds the import screen
 directly: `drinking.importer` parses it with no transformation, which is what
