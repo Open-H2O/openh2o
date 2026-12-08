@@ -201,8 +201,9 @@ def analytics(request):
 
 def feedback(request):
     """Expose whether the in-app feedback widget should render. The widget now
-    POSTs to the platform's own intake endpoint, so it works on any deployment;
-    FEEDBACK_ENABLED (default True) just lets a deployment hide the button. The
+    POSTs to the platform's own intake endpoint, so it works on any deployment.
+    FEEDBACK_ENABLED is off unless the site's settings turn it on
+    (config/settings/base.py reads it with a default of False). The
     optional downstream forward (FEEDBACK_ENDPOINT) is handled server-side and
     is intentionally not exposed to templates."""
     return {"feedback_enabled": settings.FEEDBACK_ENABLED}

@@ -71,7 +71,7 @@ class TestTheNewEntries:
         assert "\u2014" not in entries[term]["text"]
 
     def test_the_codes_are_expanded(self, entries):
-        """Rule 11's operational form: expand the code, then say what is held."""
+        """Copy rule 11 in WRITING.md: each code's entry opens with its expansion."""
         assert entries["MCL"]["text"].startswith("Maximum Contaminant Level.")
         assert entries["DLR"]["text"].startswith(
             "Detection Limit for purposes of Reporting."

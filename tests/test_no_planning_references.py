@@ -9,7 +9,9 @@ This test scans the product code (Python, templates, CSS, JavaScript, shell
 scripts, the Makefile, Dockerfile, Caddyfile, crontab.txt, docker-compose.yml,
 entrypoint.sh) and the programmer
 documents beside it (DESIGN.md, WRITING.md, CLAUDE.md, ARCHITECTURE.md, scripts/README.md
-and the README files under data/) for five shapes:
+and the README files under data/), plus the droppability check's code and its README
+(tests/droppability/checks.py and README.md), which a contributor reads to add a module, for
+these shapes:
 
 - an issue number: ``ISS-`` followed by digits;
 - a phase number of two or more digits: ``Phase 62``, ``Phase 150.1``;
@@ -85,6 +87,8 @@ AUTHOR_LINE_FILES = {"templates/about.html"}
 SUFFIXES = {".py", ".html", ".js", ".css", ".sh"}
 NAMED_FILES = {"Makefile", "docker-compose.yml", "entrypoint.sh", "Dockerfile", "Caddyfile", "crontab.txt"}
 DOCUMENTS = {"DESIGN.md", "WRITING.md", "CLAUDE.md", "ARCHITECTURE.md", "scripts/README.md"}
+#: Files under tests/ scanned like the code: a contributor reads them to add a module.
+TEST_FILES_READ = {"tests/droppability/checks.py", "tests/droppability/README.md"}
 
 # Folders that hold no hand-written source: generated output, local data, caches.
 SKIP_DIRS = {
@@ -104,9 +108,12 @@ def _scanned_files():
         if not path.is_file():
             continue
         rel = path.relative_to(REPO_ROOT)
+        name = rel.as_posix()
+        if name in TEST_FILES_READ:
+            yield rel
+            continue
         if any(part in SKIP_DIRS for part in rel.parts[:-1]):
             continue
-        name = rel.as_posix()
         if name in SKIP_FILES or name in AUTHOR_LINE_FILES:
             continue
         if (

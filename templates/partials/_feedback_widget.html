@@ -1,8 +1,8 @@
 {% comment %}
-In-app feedback widget (the 3rd intake channel of the feedback-triage pipeline).
-Renders when FEEDBACK_ENABLED is on (default True). POSTs multipart/form-data
-same-origin to feedback.views.submit, which stores the report + screenshots and
-best-effort-forwards to the n8n pipeline (FEEDBACK_ENDPOINT). Dependency-free:
+In-app feedback widget. Renders only when FEEDBACK_ENABLED is set to True; it is
+off by default (config/settings/base.py). POSTs multipart/form-data
+same-origin to feedback.views.submit, which stores the report + screenshots and,
+when FEEDBACK_ENDPOINT is set, best-effort-forwards them to that URL. Dependency-free:
 plain CSS + vanilla JS. Screenshots can be attached, dropped, or pasted; images
 are downscaled in-browser before upload. Diagnostics (JS errors, viewport, build,
 etc.) are gathered silently at submit time.

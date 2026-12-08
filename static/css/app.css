@@ -5196,7 +5196,7 @@ details[open] > summary .disclosure-mark {
 .input-suffix .form-input {
     border: none;
     background: transparent;
-    /* Deliberately square, and one of only two literals DESIGN.md allows: this
+    /* Deliberately square, one of the few literals DESIGN.md allows: this
        input sits INSIDE .input-suffix, which already draws the corner. A second
        corner nested in the first reads as a seam, not as a control. */
     border-radius: 0;

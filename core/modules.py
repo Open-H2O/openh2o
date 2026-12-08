@@ -36,7 +36,8 @@ doing something perfectly reasonable:
 
 1. **A module everybody gets may not point at a module they might not have.** A
    module that is standard (``required=True``) or schema-resident may never hold
-   a database reference into a truly-optional one. When it does, omitting the
+   a database reference into a truly-optional one, which leaves
+   ``INSTALLED_APPS`` when it is left out. When it does, omitting the
    optional module leaves a dangling foreign key and ``migrate`` dies building
    the migration graph, before a single table is created.
 2. **Every real cross-module dependency must be declared in ``requires``.** The
@@ -51,9 +52,13 @@ codebase. That test lives in ``tests/`` rather than here precisely
 because it needs the live registry, which this file must never touch.
 
 Ten pre-existing relationships are tolerated only as the written, reasoned
-records in ``SCHEMA_EXCEPTIONS`` below. Six of them break rule 1: a module
-everybody gets points at an optional one. The other four join two optional
-modules, so only rule 2 applies to them; two of those four are declared in
+records in ``SCHEMA_EXCEPTIONS`` below. Every one points into an optional module
+that is schema-resident, so its tables stay when a site leaves it out. Six start
+in a module every site runs (measurements, standards, geography): the shape rule
+1 forbids, tolerated because the target keeps its tables. The other four join
+two optional modules: three start in parcels or accounting, which are
+schema-resident, and one in drinking, which is not. Only rule 2 applies to
+those four, and two of them (parcels to accounting) are declared in
 ``requires`` as well. The tripwire fails on an eleventh, and equally on an
 exception record that has outlived the code it excused, so the allowlist can
 never quietly become fiction.

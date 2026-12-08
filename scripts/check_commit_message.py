@@ -1,19 +1,21 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Refuse a commit message that names a person or cites a number from outside the repository.
+"""Refuse a commit message that cites a number from outside the repository or names the maintainer.
 
 The commit list on GitHub is public and reads as OpenH2O's change log: a message says what
 changed and why. An issue, plan or phase number from the maintainer's private planning record,
-a decision number (the word "ruling" and a number) or a person's name points a reader at something they cannot
-open. This script prints each such line with its reason and exits 1; the commit-msg hook that
-``make hooks`` installs runs it before the commit exists.
+or a decision number (the word "ruling" and a number), points a reader at something they cannot
+open. This script refuses those and the maintainer's first name; it does not recognise any other
+person's name, so it refuses another name only when the clone lists it (below). It prints each
+refused line with its reason and exits 1; the commit-msg hook that ``make hooks`` installs runs it
+before the commit exists.
 
     python3 -I scripts/check_commit_message.py <message file>
     python3 -I scripts/check_commit_message.py --range <base>..<head> [--after <commit>]
 
 The shapes are the planning-reference guard's (tests/test_no_planning_references.py), imported
 so the two cannot drift, plus a decision number. A maintainer can list more words to refuse,
-such as the names of their own machines, one a line in ``.git/info/commit-words``: that file is
+such as other people's names or the names of their own machines, one a line in ``.git/info/commit-words``: that file is
 never committed, so the names stay out of the repository too.
 
 Allowed: dates, versions, commit hashes, file and test names, this repository's own issue and

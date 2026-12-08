@@ -26,8 +26,7 @@ without editing a line of test logic here.
 
 The one place module names do appear is ``_PAGES``/``_LIST_PAGES`` below, which
 pair each page with the module that OWNS it. That is data, not logic, and it is
-what lets the harness stop demanding a dropped module's own page render 200
-(Phase 82). Adding a module to the gate means appending a row, never editing an
+what lets the harness stop demanding a dropped module's own page render 200. Adding a module to the gate means appending a row, never editing an
 assertion.
 """
 
@@ -95,7 +94,7 @@ DROPPED_RESIDENT_NAMES = tuple(
 #: appending a row here, never by editing test logic below.
 #:
 #: **An owner may be a TUPLE, and then every module in it has to be enabled.**
-#: 89-02 needed it and no earlier phase did: the five explainer Help pages are
+#: The five explainer Help pages need it: they are
 #: served only when the deployment runs every domain they explain, because their
 #: subject is that domain rather than a mention inside it (see
 #: ``config/views.py::EXPLAINER_MODULES``, which is where the sets are declared —
@@ -107,10 +106,10 @@ _PAGES = (
     ("/about/", None),
     ("/help/getting-started/", None),
     ("/help/glossary/", None),
-    # 89-02: eleven reachable pages had no row, which is why the vocabulary gate
+    # Eleven reachable pages had no row, which is why the vocabulary gate
     # reported ZERO findings on a nine-module deployment whose Setup Wizard
     # offered to "auto-populate wells, use areas, basins, and monitoring
-    # stations". Same defect 88-03 found on `/drinking/`, at eleven times the
+    # stations". The same defect was found on `/drinking/`, at eleven times the
     # size. A page absent from this table is never opened by anything, and
     # nothing warns you — so the rule is now: if the sidebar can reach it, it has
     # a row.
@@ -123,19 +122,19 @@ _PAGES = (
     # so it was read as a visitor with no session and never as a signed-in
     # operator, which is the render that carries the whole sidebar.
     ("/health/", "health"),
-    # 151.8-01: the Settings page, one row per settings entry a kept module owns.
+    # The Settings page, one row per settings entry a kept module owns.
     # Served on every configuration (config), and the crawl follows its rows.
     ("/settings/", None),
     ("/users/", "core"),
     ("/profile/", None),
-    # 147-01: the change history. Served on every configuration (`core`), and
+    # The change history. Served on every configuration (`core`), and
     # its record-type filter lists only the installed modules' records, so a
     # dropped module's record names must not reach it.
     ("/changes/", None),
     ("/map/zones/", "geography"),
     ("/map/", "geography"),
     ("/wells/", "wells"),
-    # Phase 88: `datasync` became droppable, so its own landing page joins the
+    # `datasync` became droppable, so its own landing page joins the
     # table. Declared, like every other row here.
     ("/datasync/stations/", "datasync"),
     ("/parcels/", "parcels"),
@@ -143,8 +142,8 @@ _PAGES = (
     ("/surface/", "surface"),
     ("/surface/rights/", "surface"),
     ("/accounting/dashboard/", "accounting"),
-    # 90-02: the seven nav-reachable pages that STILL had no row after 89-02
-    # closed eleven. Measured 2026-07-22 at `2588433` by walking
+    # The seven nav-reachable pages that STILL had no row after the eleven above
+    # were added. Measured 2026-07-22 at `2588433` by walking
     # `nav_sections_for(enabled_modules())` and reversing every entry against the
     # table above — six `accounting`, one `reporting`. Same defect class as the
     # eleven: a page with no row is never opened by any assertion and nothing
@@ -158,30 +157,30 @@ _PAGES = (
     ("/accounting/methodology/", "accounting"),
     ("/accounting/delivery-settings/", "accounting"),
     ("/reporting/reports/", "reporting"),
-    # 88-03: `drinking` had no row, so no assertion here ever read its pages —
-    # and Phase 88 is precisely what makes that matter, because softening
+    # `drinking` had no row, so no assertion here ever read its pages —
+    # and that matters because softening
     # `drinking.requires` created the drinking-with-no-wells deployment. Found on
     # staging: the page description and the empty state both said "and the wells
     # behind them" on a deployment with no Wells module, and the vocabulary gate
     # was green because it never opened the page.
     ("/drinking/", "drinking"),
-    # 89-02: the other three drinking-water pages. `/drinking/onboard/` is the
+    # The other three drinking-water pages. `/drinking/onboard/` is the
     # third page in this module to have named wells on a wells-less deployment
-    # after the two 88-03 fixed, and it is the third to have had no row here.
+    # after the first two were fixed, and it is the third to have had no row here.
     ("/drinking/sampling-points/", "drinking"),
     ("/drinking/results/", "drinking"),
     ("/drinking/onboard/", "drinking"),
-    # 123-02: the last two drinking pages with no row, and `/drinking/facilities/`
+    # The last two drinking pages with no row, and `/drinking/facilities/`
     # is the one that mattered. It has never had one, so no assertion here has
     # ever opened it — PROVEN, not asserted: a word `_FORBIDDEN_VOCABULARY`
     # rejects was injected into that page and `make test-droppable` stayed green
     # at 30, byte-identical to baseline, while the same word on
     # `/drinking/sampling-points/` (which does have a row) turned it red at 2
-    # failed. Phase 123 then put a map and several paragraphs of new prose on
+    # failed. A later change then put a map and several paragraphs of new prose on
     # that page, which is exactly the kind of change this gate exists to read.
     #
-    # ⚠ ADDING A ROW HERE DOES NOT CHANGE THE DROPPABLE TEST COUNT, and 123-02
-    # was planned expecting it would. `test_droppability_acceptance.py`
+    # ⚠ ADDING A ROW HERE DOES NOT CHANGE THE DROPPABLE TEST COUNT, and the change
+    # that added this row was planned expecting it would. `test_droppability_acceptance.py`
     # parameterises on the dropped-module CASES, not on this table — every row
     # is walked inside one test — so the count is 30 before and after, and
     # "still 30" is NOT evidence the row went unread. The only honest check is
@@ -190,17 +189,17 @@ _PAGES = (
     # turns `-k datasync` red at 2 failed. Done 2026-08-27 and reverted.
     #
     # "A branch the crawl actually reaches" is the other half. The droppability
-    # fixture seeds NO drinking rows (ISS-097), so the map and its coverage
+    # fixture seeds NO drinking rows, so the map and its coverage
     # sentence never render under the crawl — the first injection went into that
     # sentence and stayed green, which looks exactly like a missing row and is
     # not one.
     ("/drinking/facilities/", "drinking"),
     ("/drinking/import/", "drinking"),
-    # 146-04 Task 3: the facility door. Its form carries a well link that must
+    # The facility door. Its form carries a well link that must
     # vanish with `wells`, and on the empty fixture it renders the "no water
     # system yet" state, whose prose is what the vocabulary gate reads.
     ("/drinking/facilities/add/", "drinking"),
-    # 146-04 Task 4: the sampling schedule and its add form.
+    # The sampling schedule and its add form.
     ("/drinking/schedule/", "drinking"),
     ("/drinking/schedule/add/", "drinking"),
 )
@@ -250,27 +249,27 @@ LIST_PAGES = tuple(
 #:
 #: ``test_both_empty_state_branches_are_actually_reached`` probes one of these.
 #: It used to probe a hardcoded ``/wells/``, which was safe only while ``wells``
-#: was ``required=True``: Phase 88 made it droppable and the literal 404'd in
+#: was ``required=True``: it became droppable and the literal 404'd in
 #: exactly the case the assertion exists to cover. The first candidate that
 #: survives this configuration is used, so a full deployment still probes
 #: ``/wells/`` and the run is unchanged. Note this is NOT ``LIST_PAGES`` — the
 #: datasync station list has its own empty state and never includes the shared
 #: onboarding partial, so it cannot answer this question.
 #:
-#: **Phase 119 removed two of the four rows, and only one of them was made
-#: untrue by that phase.**
+#: **Two of the four rows were removed, and only one of them was made
+#: untrue by that change.**
 #:
-#: ``/parcels/`` was true until 119-01 and is not any more. Use Areas rendered
+#: ``/parcels/`` was true until the include was removed and is not any more. Use Areas rendered
 #: the Add/Import branch with ``type_param=""``, which the blank-type fallback
 #: at ``infrastructure/views.py::_supported_type`` resolved to
 #: ``ADD_TYPE_ORDER[0]`` — so the branch this table claimed as coverage was
-#: opening another module's form. 119-01 removed the include, and the row had to
+#: opening another module's form. The include was removed, and the row had to
 #: go with it: leaving it would fail
 #: ``test_both_empty_state_branches_are_actually_reached`` in the wells-dropped
 #: configuration, where ``ONBOARDING_PAGES[0]`` becomes ``/parcels/`` and the
 #: ``/infrastructure/`` assertion has nothing left to find.
 #:
-#: ``/surface/`` was **already wrong before Phase 119 and no run could see it**.
+#: ``/surface/`` was **already wrong before that change and no run could see it**.
 #: ``/surface/`` renders ``surface/partials/_pod_list_results.html``
 #: (``pod_list.html:81``), which has never included the onboarding partial; the
 #: surface module's only include was on Water Rights at ``/surface/rights/``,
@@ -280,11 +279,11 @@ LIST_PAGES = tuple(
 #: **That is the failure mode this whole file is built against**: a row that
 #: passes because it is never reached looks exactly like a row that passes
 #: because the page is correct. The generated constraint register missed it too,
-#: for a related reason recorded in ``119-01-SUMMARY.md``: it counts onboarding
+#: for a related reason: it counts onboarding
 #: includes per MODULE rather than per PAGE, so ``surface`` printed "1" on the
 #: strength of a page this table does not name.
 #:
-#: ``/surface/rights/`` is deliberately NOT added in its place. After 119-01 it
+#: ``/surface/rights/`` is deliberately NOT added in its place. Since that change it
 #: renders no Add/Import branch either — a water right is issued by the State
 #: Water Board and nothing in this product creates one.
 #:
@@ -306,7 +305,7 @@ ONBOARDING_PAGES = tuple(
 
 #: Pages a visitor who is NOT signed in actually reaches, paired with their owner.
 #:
-#: Every render assertion in this file used ``auth_client`` until Plan 88-01.
+#: Every render assertion in this file used ``auth_client`` until the anonymous pages were added.
 #: That left a real hole rather than a theoretical one: ``config/views.py::index``
 #: serves ``templates/home.html`` to a signed-in user and
 #: ``templates/index.html`` to an anonymous one, so **the public landing page had
@@ -315,7 +314,7 @@ ONBOARDING_PAGES = tuple(
 #:
 #: That gap has a name. ``/`` fails for ``wells`` via ``home.html``'s link, but
 #: NOT for ``datasync`` — even though ``index.html`` reverses
-#: ``datasync:station_list`` with no guard at all. The 88-02 failure list is
+#: ``datasync:station_list`` with no guard at all. The failure list for making ``wells`` and ``datasync`` droppable is
 #: understated by one page for exactly this reason.
 #:
 #: **Declared, and deliberately short.** Re-running every ``KEPT_PAGES`` entry
@@ -337,8 +336,8 @@ ANON_PAGES = tuple(
 
 #: Words a kept page must not say when the owning module is dropped.
 #:
-#: This is the class ISS-082 named and nothing in this harness could see. 87-02
-#: booted staging without ``surface`` and got zero ``NoReverseMatch``, zero 500s,
+#: This is a class of defect nothing in this harness could see. Staging was
+#: once booted without ``surface`` and got zero ``NoReverseMatch``, zero 500s,
 #: zero dead links — every assertion in this file green — while the home page
 #: said "every well, parcel, and *diversion*" and Getting Started promised
 #: *recharge basins*. Status codes and link targets cannot detect a sentence. A
@@ -354,7 +353,7 @@ ANON_PAGES = tuple(
 #:
 #: **Rows exist for modules that are not droppable yet**, and that is deliberate
 #: — ``test_every_dropped_module_declares_a_vocabulary`` below fails if a module
-#: ever becomes optional without one, so 88-02 and Phase 89 cannot flip a flag
+#: ever becomes optional without one, so no change can flip a flag
 #: and silently skip this gate. Until then those rows are dormant: they generate
 #: no parameters, because the module is never in ``DROPPED_NAMES``.
 #:
@@ -363,10 +362,10 @@ ANON_PAGES = tuple(
 #: not have — otherwise the gate cries wolf and someone weakens it, which is
 #: worse than not having it.
 _FORBIDDEN_VOCABULARY = (
-    # Live from 88-02 onward.
+    # Live since `wells` and `datasync` became droppable.
     ("wells", ("well", "wells", "groundwater extraction", "GEARS")),
     ("datasync", ("monitoring station", "monitoring stations")),
-    # Live today. 89-02 added the four OPERATIONAL nouns: a deployment with no
+    # Live today. It also carries the four OPERATIONAL nouns: a deployment with no
     # Surface module has no canals to deliver through and no headgate to share,
     # and the Setup Wizard, the Getting Started cards and three Help pages all
     # used those words rather than the five above.
@@ -384,7 +383,7 @@ _FORBIDDEN_VOCABULARY = (
                  "canal", "canals", "headgate", "surface delivery",
                  "surface deliveries")),
     ("recharge", ("recharge", "recharge basin", "recharge basins")),
-    # 92-01 (ISS-092) added the PWSID step card to /help/getting-started/, which
+    # The PWSID step card was added to /help/getting-started/, which
     # is a SHARED page (`_PAGES` owner ``None``). If that card's guard were ever
     # dropped, its vocabulary would leak onto a deployment with no Drinking Water
     # module and nothing else would notice — the exact leak class this table
@@ -417,10 +416,10 @@ _FORBIDDEN_VOCABULARY = (
     ("geography", ()),
     ("measurements", ()),
     ("standards", ()),
-    # Phase 89 flipped these, and 89-02 widened them — measured, not
-    # speculatively. 89-01 left them narrow on purpose: widening before the prose
-    # pass would only have turned the gate red on sentences 89-02 was about to
-    # rewrite. The words below were chosen by scanning the rendered text of every
+    # These were switched on and then widened, measured and not
+    # speculatively. They were first left narrow on purpose: widening before the
+    # prose pass would only have turned the gate red on sentences about to be
+    # rewritten. The words below were chosen by scanning the rendered text of every
     # page a nine-module deployment can reach and keeping the ones whose
     # appearance really does mean the copy is claiming a domain that is not
     # there.
@@ -430,7 +429,7 @@ _FORBIDDEN_VOCABULARY = (
     #   * `wells` -> "groundwater". `about.html` is built for "Groundwater
     #     Sustainability Agencies" and stands on the "Groundwater Accounting
     #     Platform" — a proper noun and an agency type, both true with no Wells
-    #     module. `wells` keeps its 88-02 list.
+    #     module. `wells` keeps its list above.
     #   * `accounting` -> bare "account". It matches "we can account for", and it
     #     matches "your account" in the profile menu. "water account" is the noun
     #     that means the thing.
@@ -462,7 +461,7 @@ _IDIOMS = (
     "well known",
     "may as well",
     "well under way",
-    # Phase 88, and these are the first entries added by a measurement rather
+    # These are the first entries added by a measurement rather
     # than by prophylaxis. "Injection Well" and "ASR Well" are two of
     # `recharge.RechargeSite`'s four site TYPES — recharge vocabulary that
     # happens to contain the word "well", not a claim that this deployment runs
@@ -489,7 +488,7 @@ _IDIOMS = (
 #: aloud.
 #:
 #: The distinction that earns the exemption is whether the page makes a CLAIM
-#: about the agency's water. The three defects ISS-082 was opened for all did:
+#: about the agency's water. Three earlier defects all did:
 #: "every well, parcel, and diversion on one basin view" says the map shows your
 #: diversions; "it populates your recharge basins" says the wizard will import
 #: them; a live CalWATRS Generate control invites a filing. The glossary's
@@ -499,38 +498,38 @@ _IDIOMS = (
 #:
 #: Whether an operator's glossary SHOULD narrow to the terms their deployment
 #: uses is a real product question with a defensible answer either way, and it is
-#: not one a harness task gets to decide by accident. Logged as ISS-085.
+#: not one a harness task gets to decide by accident.
 _VOCABULARY_EXEMPT_PAGES = (
     (
         "/help/glossary/",
         "A dictionary of water-data terms. It defines vocabulary rather than "
         "describing what this deployment manages, so naming a domain here is "
-        "not a claim that the agency has it. See ISS-085. Plan 89-02 looked at "
-        "it again and left the exemption standing: an operator meeting "
+        "not a claim that the agency has it. The exemption was reviewed again and "
+        "left in place: an operator meeting "
         "'allocation ceiling' in a state document still needs to be able to look "
         "it up, and a dictionary that only defines the words you already know is "
-        "not a dictionary. What 89-02 DID fix is the consequence of its own "
-        "change — the definitions' 'See Help > X.' pointers now drop when X is "
+        "not a dictionary. What DID change is a consequence of hiding explainer "
+        "pages: the definitions' 'See Help > X.' pointers now drop when X is "
         "hidden, so no entry sends a reader at a 404.",
     ),
 )
 
 VOCABULARY_EXEMPT_PAGES = frozenset(path for path, _ in _VOCABULARY_EXEMPT_PAGES)
 
-#: ISS-089, DECIDED by Plan 89-02: this gate reads page PROSE, and data-dependent
+#: DECIDED: this gate reads page PROSE, and data-dependent
 #: text is out of scope. Written down rather than left implicit, because a limit
 #: nobody states is indistinguishable from coverage.
 #:
 #: The harness boots a process with an empty database, so every list page renders
 #: its empty state and no table header, per-row label or count sentence is ever
-#: scanned. ISS-089 offered two shapes: (a) seed a minimal fixture and pair it
+#: scanned. Two shapes were considered: (a) seed a minimal fixture and pair it
 #: with an exemption table for headers the design intends to keep, or (b) scope
 #: the gate to prose and document the boundary. **(b), and the argument is that
 #: (a) would fail on features this platform deliberately ships.**
 #:
 #: Each row below is a place where a populated-database vocabulary pass would fire
 #: on text that is CORRECT. They are recorded here the way ``SCHEMA_EXCEPTIONS``
-#: records its nine: with the reason attached, and pinned by a test so a row
+#: records its ten: with the reason attached, and pinned by a test so a row
 #: cannot outlive the page it describes.
 _DATA_DEPENDENT_TEXT_OUT_OF_SCOPE = (
     (
@@ -538,14 +537,14 @@ _DATA_DEPENDENT_TEXT_OUT_OF_SCOPE = (
         "The facility table carries a 'Well' column header that renders only "
         "when the system has facilities. The design deliberately KEEPS that "
         "column with `wells` demoted and degrades the cell to the well's name as "
-        "plain text — proven by controlled experiment in 88-03. A gate that "
+        "plain text — proven by a controlled experiment. A gate that "
         "fired here would be firing on the fallback the plan specified.",
     ),
     (
         "/health/",
         "A skipped check renders 'This site has turned off OpenH2O's use areas, so "
         "this check does not apply.', and NAMING the missing module is the entire "
-        "point of that message (ISS-087). This is the stronger instance and it is why (a) "
+        "point of that message. This is the stronger instance and it is why (a) "
         "was rejected: seeding health results would make the gate fail on the one "
         "feature whose job is to say which module is absent.",
     ),
@@ -553,7 +552,7 @@ _DATA_DEPENDENT_TEXT_OUT_OF_SCOPE = (
 
 #: The boundary in one sentence, for anyone reading a green run.
 #:
-#: Reworded by Plan 90-01, because the old sentence — "the harness runs against
+#: Reworded because the old sentence — "the harness runs against
 #: an empty database by construction" — stopped being true of this file the day
 #: ``seeded_client`` arrived. The vocabulary assertions specifically still run
 #: empty, and now they do so BY CHOICE rather than because nothing else was
@@ -563,9 +562,8 @@ VOCABULARY_SCOPE = (
     "Page prose only. Table headers, per-row labels and count sentences are NOT "
     "read — the vocabulary assertions run on the EMPTY fixture deliberately, "
     "while the render and route assertions run on the seeded one "
-    "(tests/droppability/fixture.py). ISS-089, decided 2026-07-22 in Plan 89-02; "
-    "the tiers were split and pinned by test_the_fixture_axis_is_what_we_think "
-    "in Plan 90-01."
+    "(tests/droppability/fixture.py). Decided 2026-07-22; "
+    "the tiers were split and pinned by test_the_fixture_axis_is_what_we_think."
 )
 
 #: The kept pages this assertion actually reads.
@@ -586,7 +584,7 @@ _WHITESPACE = re.compile(r"\s+")
 
 #: Attributes whose VALUE is prose a human reads, so they are harvested before
 #: the tags are stripped. Stripping tags is right for ``class`` and ``id``; it
-#: was wrong for these four, and 88-03 found the gap on staging rather than in
+#: was wrong for these four, and the gap was found on staging rather than in
 #: this suite: ``_header.html`` carried
 #: ``placeholder="Search parcels, wells, accounts…"`` unguarded, so every page of
 #: a wells-less deployment invited a search for a record type it does not have,
@@ -610,7 +608,7 @@ def visible_text(markup: str) -> str:
       these pages contains selector strings that would read as prose.
     * HTML comments — they ship to the browser but nobody reads them, so a
       ``<!-- CalWATRS -->`` marker is a markup problem and not a copy problem.
-      (One such comment survives in ``base.html``; see ISS-084. Stripping
+      (One such comment survives in ``base.html``. Stripping
       comments is what keeps this assertion about words rather than about it.)
     * All tags, which takes every remaining attribute with them. This is the trap
       the plan called out: ``class="well-card"`` must not fail a test about
@@ -673,8 +671,8 @@ class _UserFactory(factory.django.DjangoModelFactory):
 def _logged_in_client():
     """A logged-in superuser.
 
-    The sidebar has one shape (plan 151.8-01 removed the Operations/Admin
-    switch), so there is no mode to pin and no cookie to set. The sidebar draws
+    The sidebar has one shape (the Operations/Admin
+    switch was removed), so there is no mode to pin and no cookie to set. The sidebar draws
     the same links for this client as for any administrator; the settings
     entries are rows of the Settings page, which `_PAGES` lists.
     """
@@ -709,8 +707,7 @@ def seeded_client():
     ``..._on_a_configured_but_empty_instance`` cover the two empty-state branches
     by construction; every code path that only runs when a row EXISTS was
     unexecuted until this fixture, which is what let a CalWATRS filing crash
-    ``reporting/views.py`` on staging while 30 green gates said otherwise
-    (ISS-091).
+    ``reporting/views.py`` on staging while 30 green gates said otherwise.
 
     What it created is attached as ``client.seeded`` — a dict keyed by module —
     so an assertion can say "this configuration seeded nothing for ``reporting``"
@@ -918,10 +915,10 @@ def test_dropped_module_owns_no_tables(name):
 # is the OPPOSITE of the truly-removed set — where that one demands absence, this
 # one demands presence-and-emptiness.
 #
-# Nothing exercises this today. No module is both optional and schema-resident,
-# so `DROPPED_RESIDENT_NAMES` is empty in every case the harness currently
-# generates, and these tests collect zero parameters. Phase 88 is their first
-# real user, when `wells` and `datasync` are demoted model-only.
+# Four optional modules are schema-resident: `wells`, `datasync`, `parcels` and
+# `accounting`. A run that drops one of them fills `DROPPED_RESIDENT_NAMES`;
+# a run that drops only modules that leave `INSTALLED_APPS` leaves it empty, and
+# these tests collect zero parameters there.
 
 
 def test_schema_resident_coverage_is_declared():
@@ -937,8 +934,7 @@ def test_schema_resident_coverage_is_declared():
     if not DROPPED_RESIDENT_NAMES:
         pytest.skip(
             "No dropped module is schema-resident in this configuration, so the "
-            "schema-resident assertion set is dormant by construction. Phase 88 "
-            "is its first user (wells and datasync, demoted model-only)."
+            "schema-resident assertion set has nothing to check in this run."
         )
 
 
@@ -969,7 +965,7 @@ def test_schema_resident_module_keeps_its_app(name):
 #: Keep this to tables filled by a migration: a seed command filling a
 #: disabled module is exactly the defect the emptiness check exists to catch.
 MIGRATION_SEEDED_TABLES = {
-    # 150.2-01: East Turlock Subbasin GSA's irrigation-efficiency table, moved
+    # East Turlock Subbasin GSA's irrigation-efficiency table, moved
     # from `surface` (truly removable, so the question never arose there) and
     # seeded by parcels/0013_irrigation_method. Each use area's method,
     # parcels_parcelirrigationmethod, is agency data and is NOT listed.
@@ -1077,8 +1073,8 @@ def test_kept_page_renders_on_a_populated_instance(seeded_client, path):
 
     The two cases above are both flavours of *empty* — pristine, and
     configured-but-empty. Both are worth keeping and neither can see a defect
-    that needs data to exist, which is the entire class ISS-091 was opened for:
-    89-03 found eight live 500s by pointing a reduced module set at a database
+    that needs data to exist, which is the entire class this test is for:
+    eight live 500s were found by pointing a reduced module set at a database
     with rows in it, and every one of them was invisible here.
 
     This is deliberately the SAME page list as the two empty cases rather than a
@@ -1171,7 +1167,7 @@ def test_both_empty_state_branches_are_actually_reached(auth_client):
 
     The probe page is the first surviving entry of ``ONBOARDING_PAGES`` rather
     than a hardcoded ``/wells/``. That literal was written while ``wells`` was
-    ``required=True`` and could not be the module under test; Phase 88 made it
+    ``required=True`` and could not be the module under test; it later became
     droppable, and the hardcoded path then 404'd in exactly the case this
     assertion is supposed to cover. On a full deployment it still resolves to
     ``/wells/``, so this run is unchanged.
@@ -1245,7 +1241,7 @@ def test_pod_detail_renders_with_a_row(auth_client):
 
 
 # ---------------------------------------------------------------------------
-# The whole-page crawl (ISS-091, the reach half)
+# The whole-page crawl (the reach half)
 # ---------------------------------------------------------------------------
 # Everything above opens the pages `_PAGES` declares. Nothing above ever
 # FOLLOWED a link, and the two views that crashed on staging sit two hops past a
@@ -1263,8 +1259,7 @@ def test_no_kept_page_reachable_by_a_link_returns_5xx(seeded_client):
     fires on intended behaviour gets weakened rather than obeyed, and this
     codebase has that lesson written down in three places already.
 
-    **One sidebar, one crawl.** The Operations/Admin switch is gone (plan
-    151.8-01), so the sidebar draws the same links for every signed-in person
+    **One sidebar, one crawl.** The Operations/Admin switch is gone, so the sidebar draws the same links for every signed-in person
     and the crawl runs once. The settings entries are rows of the Settings
     page (`/settings/` is a kept page below), so their links are followed from
     there in every configuration.
@@ -1284,7 +1279,7 @@ def test_no_kept_page_reachable_by_a_link_returns_5xx(seeded_client):
     )
 
     # The referrer AND the exception are carried into the message on purpose.
-    # 89-03's whole value was output that said WHICH page, WHICH link, and WHY;
+    # The whole value of this output is that it says WHICH page, WHICH link, and WHY;
     # a bare "some URL 500'd" costs a debugging session.
     failures = []
     for path, status in sorted(result.visited.items()):
@@ -1304,8 +1299,8 @@ def test_no_kept_page_reachable_by_a_link_returns_5xx(seeded_client):
     )
 
 
-#: The three Phase-98 drinking detail shapes, as prefixes. ISS-097 was filed
-#: because Plan 98-01 ASSUMED the crawl would reach them for free by following
+#: The three drinking detail shapes, as prefixes. They are pinned because an
+#: earlier change ASSUMED the crawl would reach them for free by following
 #: the new row links, and measurement said otherwise: it visited 59 paths and
 #: entered five drinking paths, every one of them a list.
 _DRINKING_DETAIL_PREFIXES = (
@@ -1320,7 +1315,7 @@ _DRINKING_DETAIL_PREFIXES = (
     reason="This configuration drops drinking; its routes are supposed to 404.",
 )
 def test_the_crawl_reaches_a_drinking_detail_page(seeded_client):
-    """The coverage ISS-097 recorded as missing, pinned so it cannot go missing again.
+    """The coverage that was once missing, pinned so it cannot go missing again.
 
     An assumption about reachability is worth exactly nothing once it is wrong,
     and this one was wrong for two phases while every gate stayed green — the
@@ -1345,7 +1340,7 @@ def test_the_crawl_reaches_a_drinking_detail_page(seeded_client):
         "The crawl reached no drinking detail page. It visited "
         f"{len(result.visited)} paths from {len(KEPT_PAGES)} seeds, of which "
         f"{sorted(p for p in result.visited if p.startswith('/drinking/'))} were "
-        "under /drinking/ — all lists. That is ISS-097 exactly: with no facility, "
+        "under /drinking/ — all lists. That is the known gap: with no facility, "
         "point or result row the lists render their empty states and there is no "
         "row link to follow. Check seed_droppable_fixture still seeds `drinking`."
     )
@@ -1434,7 +1429,7 @@ def test_the_settings_page_lists_only_rows_this_deployment_has(auth_client):
 
 
 # ---------------------------------------------------------------------------
-# The vocabulary gate (ISS-082)
+# The vocabulary gate
 # ---------------------------------------------------------------------------
 # Everything above this line checks structure: does the app load, does the route
 # 404, is the href gone. None of it can read. These two tests are the first in
@@ -1478,14 +1473,14 @@ def test_vocabulary_exemptions_still_describe_real_pages():
 
 
 def test_the_vocabulary_gate_declares_what_it_cannot_read():
-    """ISS-089's decision cannot rot into folklore.
+    """The decision to scope the gate to prose cannot rot into folklore.
 
     Same discipline as ``test_vocabulary_exemptions_still_describe_real_pages``
     one row up, applied to the *scope* record rather than the exemption list: a
     row naming a page this harness no longer serves would sit here looking like a
     considered decision while describing nothing. And an empty record would mean
-    the limit had been quietly forgotten, which is exactly the state ISS-089 was
-    opened to end.
+    the limit had been quietly forgotten, which is exactly the state the record was
+    written to end.
     """
     assert VOCABULARY_SCOPE, "The gate's scope has to be stated somewhere."
     assert _DATA_DEPENDENT_TEXT_OUT_OF_SCOPE, (
@@ -1498,7 +1493,7 @@ def test_the_vocabulary_gate_declares_what_it_cannot_read():
         {path for path, _ in _DATA_DEPENDENT_TEXT_OUT_OF_SCOPE} - known
     )
     assert not stale, (
-        f"These pages carry an ISS-089 out-of-scope record but are not in "
+        f"These pages carry an out-of-scope record but are not in "
         f"_PAGES: {stale}. Remove the record or restore the page."
     )
 
@@ -1524,9 +1519,9 @@ def test_the_vocabulary_check_still_reads_most_pages():
 def test_kept_pages_never_name_a_dropped_module(auth_client, name):
     """No kept page says a word that belongs to a domain this deployment lacks.
 
-    The assertion ISS-082 asks for. A page can return 200, carry no dead link,
+    The core vocabulary assertion. A page can return 200, carry no dead link,
     reverse no dropped route — and still tell the operator about water they do
-    not have. 87-02 measured exactly that on three pages at once.
+    not have. That was measured on three pages at once.
 
     Failures name the page, the word and the surrounding text on purpose. A
     Phase-89 failure should be diagnosable from the pytest output without
@@ -1554,7 +1549,7 @@ def test_kept_pages_never_name_a_dropped_module(auth_client, name):
 
 
 # ---------------------------------------------------------------------------
-# The anonymous half (Plan 88-01 Task 5)
+# The anonymous half
 # ---------------------------------------------------------------------------
 # Everything above renders as a signed-in superuser. `config/views.py::index`
 # serves a different template to a visitor with no session, so until now the
@@ -1594,22 +1589,14 @@ def test_anonymous_page_renders(anon_client, path):
 
 @pytest.mark.parametrize("name", DROPPED_NAMES)
 def test_anonymous_pages_carry_no_link_into_a_dropped_module(anon_client, name):
-    """The gap this task exists to close.
+    """No link on a page an anonymous visitor sees leads into a dropped module.
 
-    ``templates/index.html`` reverses ``wells:list``, ``parcels:list`` and
-    ``datasync:station_list`` with no guard on any of them. Today all three
-    modules are ``required=True``, so none can be dropped and this assertion
-    generates no case for them — dormant by construction, exactly like the
-    schema-resident set above.
-
-    **88-02 is its first real user, and it will go red there until the guards
-    land.** That is the point rather than a problem: without this test the
-    demotion's failure list is short by one page, and the missing page is the
-    public one.
-
-    Not marked xfail. An xfail needs a case to attach to, and there is no case
-    to attach one to until ``wells``/``datasync`` are optional — the parametrize
-    list simply does not include them yet.
+    ``templates/index.html`` links to ``wells:list``, ``parcels:list`` and
+    ``datasync:station_list``, each behind an ``enabled_modules`` check. All
+    three modules are optional, so a run that drops one checks that its link
+    is gone. The anonymous page is a different template from the signed-in
+    render of the same URL, so guarding ``home.html`` does not guard
+    ``index.html``.
     """
     spec = mod.MODULE_REGISTRY[name]
     if not spec.url_prefix:
@@ -1682,12 +1669,12 @@ def test_nav_carries_no_link_into_a_dropped_module(auth_client, name):
 #: reason ``_PAGES`` is declared: "settings_explained" is not a phrase anybody
 #: writes, and the leak this catches is always the readable form.
 #:
-#: **Why this gate exists.** 89-03 found the home page's Get Help card promising
+#: **Why this gate exists.** The home page's Get Help card was found promising
 #: "Guides, methods, and the glossary" on a deployment where the Methods page
 #: 404s. No earlier gate could see it: the vocabulary gate matches module nouns,
 #: and "methods" is ordinary English that must never be forbidden outright — it
 #: is only wrong when it names a page this deployment does not serve. That makes
-#: it the third instance of one class (88-03's Setup Wizard step numbers, 89-02's
+#: it the third instance of one class (the Setup Wizard step numbers, the
 #: promises about absent cards, this), so it gets an assertion rather than a fix.
 _EXPLAINER_PROSE_NAMES = {
     "water_balances": ("water balances",),

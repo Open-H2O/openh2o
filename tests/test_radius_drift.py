@@ -37,16 +37,15 @@ SWEPT = [
 
 RADIUS = re.compile(r"border-radius\s*:\s*([^;}\"']+)")
 
-# The two squares that are square ON PURPOSE, each with the reason it is not a
-# token read. Any THIRD entry wanting to join this list is a design decision and
-# belongs in DESIGN.md before it belongs here.
-DELIBERATE_ZEROS = {
-    # An input nested inside an already-bordered wrapper: a second corner inside
-    # the first one reads as a seam.
-    "static/css/app.css",
-    # MapLibre's own scale bar, which is a ruler and must meet the map edge flush.
-    "static/css/map-engine.css",
-}
+# A literal ``0`` is allowed only in these two stylesheets, and only where a
+# comment beginning "Deliberately square" sits on the line or in the few lines
+# above it, giving the reason it is not a token read. Any new square corner is
+# a design decision: it gets that comment, and DESIGN.md's Border Radius section
+# names it.
+DELIBERATE_ZEROS = {"static/css/app.css", "static/css/map-engine.css"}
+SQUARE_NOTE = "Deliberately square"
+#: How many lines above a zero its note may sit.
+NOTE_REACH = 6
 
 
 def _declarations():
@@ -59,6 +58,11 @@ def _declarations():
         for number, line in enumerate(text.splitlines(), start=1):
             for match in RADIUS.finditer(line):
                 yield str(path.relative_to(ROOT)), number, match.group(1).strip()
+
+
+def _square_is_explained(rel, number):
+    lines = (ROOT / rel).read_text().splitlines()
+    return any(SQUARE_NOTE in line for line in lines[max(0, number - 1 - NOTE_REACH) : number])
 
 
 def _is_zero(value):
@@ -74,11 +78,17 @@ class TestEveryCornerReadsAToken:
             if "50%" in value:
                 continue  # guard 2's business
             if _is_zero(value):
-                assert rel in DELIBERATE_ZEROS, (
-                    f"{rel}:{number} sets border-radius: 0 outside the two files "
-                    "allowed a deliberate square. Read a token instead."
-                )
+                if rel not in DELIBERATE_ZEROS:
+                    offenders.append(f"{rel}:{number}  border-radius: {value} (a square outside the two stylesheets)")
+                elif not _square_is_explained(rel, number):
+                    offenders.append(
+                        f"{rel}:{number}  border-radius: {value} (no '{SQUARE_NOTE}' comment says why)"
+                    )
                 continue
+            # A value that mixes 0 with token reads passes: the rounded corners
+            # still come from the tokens, and the square ones meet another
+            # edge (map-engine.css's panel fade is square on top, where it
+            # meets the rows it fades over, and rounds with the panel below).
             if "var(--radius-" not in value:
                 offenders.append(f"{rel}:{number}  border-radius: {value}")
         assert not offenders, (
