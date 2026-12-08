@@ -126,13 +126,16 @@ input from a modal by editing one line in `tokens.css` rather than re-pointing
    different kind of thing from a panel, and a squared pill reads as a
    different control.
 
-**Never write a literal radius.** Every corner reads one of the five tokens.
+**Never write a literal radius.** Every corner reads one of the five tokens,
+except the ones below.
 Three corners are wholly square, written `0` (an input nested inside an
 already-bordered wrapper, MapLibre's scale bar, and a layer checkbox inside a
 map's toolbar), and each carries a comment saying so. A few corners mix `0`
-with a token. `tests/test_radius_drift.py` reads `app.css`, `map-engine.css`
-and the templates. It fails the build on a new hardcoded value, on a wholly
-square corner outside the two stylesheets, and on one without that comment.
+with a token. `tests/test_radius_drift.py` reads the `border-radius` values in
+`app.css`, `map-engine.css` and the templates. It fails the build on a value
+that does not read a token, on a wholly square corner outside the two
+stylesheets, and on one without that comment. Two literal radii sit in files it
+does not read: `static/js/map-core.js` and `feedback/admin.py`.
 
 ## Spacing Scale
 

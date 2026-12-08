@@ -177,7 +177,7 @@
     #    there", so a missing static file now returns a plain 404 as itself.
     #
     # `handle_errors <status…>` needs Caddy 2.9+ and `file_server { status … }`
-    # 2.7+; the image is pinned to caddy:2-alpine, measured at v2.11.3.
+    # 2.7+; the image follows the caddy:2-alpine tag, v2.11.9 on 2026-12-08.
     # ⚠ `caddy validate` and `caddy adapt` CANNOT see either defect — both
     # accepted the broken form. Prove a change here by stopping `web`, waiting
     # past the 30 s budget and reading the status line.

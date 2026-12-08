@@ -38,7 +38,7 @@ GeoDjango loads the unmodified library `libgeos_c` dynamically at run time, and
 OpenH2O's source does not contain GEOS code.
 
 The image holds the whole Debian package `gettext` 0.23.1-2. Its tools, `msgfmt`
-among them, and the libraries they use are under GPL-3+. Of its LGPL-2.1+
+among them, and gettext's own libraries for them are under GPL-3+. Of its LGPL-2.1+
 libintl, the package holds only `preloadable_libintl.so`; the `gettext-base`
 package adds the Java libintl, `libintl.jar`, and the shell functions
 `gettext.sh`, under the same license. The repository has no `.po` file and no
