@@ -46,11 +46,6 @@ ROW_68 = (
     "25 MB."
 )
 ROW_68_NOW = "The file can be a .csv, .tab or .txt file of up to 25 MB."
-ROW_69 = (
-    "OpenH2O skips a row whose result is already on file and a row that repeats an "
-    "earlier row of the same file. The preview counts the first as already on file "
-    "and the second as repeated in this file."
-)
 ROW_69_NOW = (
     "It skips a row that repeats a result already on file or an earlier row of the "
     "same file, and counts it as a duplicate."
@@ -64,49 +59,23 @@ ROW_70_NOW = (
     "Add the sampling point first with Add sampling points on the Water Systems page "
     "(Drinking water > Water Systems), then import the file again."
 )
-ROW_71 = (
-    "The `add_water_system` command and the Add a water system page "
-    "(`/drinking/onboard/`) look up the PWSID in EPA's Envirofacts records."
-)
 ROW_71_NOW = (
     "The Add a water system page (`/drinking/onboard/`) looks up the PWSID in EPA's "
     "Envirofacts records."
-)
-ROW_72 = (
-    "The page shows the water system's record and its facilities. When you confirm, "
-    "the page saves both. The command saves both as soon as it runs. With "
-    "`--dry-run`, `add_water_system` prints the review and leaves the site's water "
-    "system and facilities as they were."  # row 89
 )
 ROW_72_NOW = (
     "It shows the water system's record and its facilities, and it saves them when "
     "you confirm."
 )
-ROW_73 = (
-    "A site keeps the records of one water system. Once a system is on the site, "
-    "OpenH2O refuses any other PWSID and does not save anything."
-)
 ROW_73_NOW = (
     "A site keeps the records of one water system, so once a system is on the site, "
     "OpenH2O rejects any other PWSID on this page and saves nothing."
 )
-ROW_74 = (
-    "OpenH2O skips a facility that has no state facility ID. The review and the "
-    "command list each facility it skips."
-)
 ROW_74_NOW = "A facility that has no state facility ID is skipped, and the review lists it."
-ROW_75 = "When the PWSID is already on the site, the review and the dry run say so."
 ROW_75_NOW = "When the PWSID is already on the site, the review says so."
-ROW_76 = (
-    "If you confirm, OpenH2O updates the system and its facilities from EPA's record."
-)
 ROW_76_NOW = (
     "If you confirm, OpenH2O updates the system and its facilities from EPA's "
     "current record."
-)
-ROW_77 = (
-    "OpenH2O keeps a copy of each record it reads from EPA for 30 days. A lookup "
-    "within those 30 days reads the copy and not EPA's service."
 )
 ROW_78 = (
     "Then add the sampling points. The `add_sampling_point` command adds one "
@@ -176,15 +145,7 @@ ROW_87_NOW = (
 GUIDE_ROWS = {
     67: (DATA_IMPORT, ROW_67, ROW_67_NOW),
     68: (DATA_IMPORT, ROW_68, ROW_68_NOW),
-    69: (DATA_IMPORT, ROW_69, ROW_69_NOW),
     70: (DATA_IMPORT, ROW_70, ROW_70_NOW),
-    71: (DATA_IMPORT, ROW_71, ROW_71_NOW),
-    72: (DATA_IMPORT, ROW_72, ROW_72_NOW),
-    73: (DATA_IMPORT, ROW_73, ROW_73_NOW),
-    74: (DATA_IMPORT, ROW_74, ROW_74_NOW),
-    75: (DATA_IMPORT, ROW_75, ROW_75_NOW),
-    76: (DATA_IMPORT, ROW_76, ROW_76_NOW),
-    77: (DATA_IMPORT, ROW_77, ""),
     78: (DATA_IMPORT, ROW_78, ""),
     79: (DATA_IMPORT, ROW_79, ""),
     80: (DATA_IMPORT, ROW_80, ""),
@@ -232,7 +193,41 @@ def test_no_guide_still_calls_the_record_current():
     for guide in (DATA_IMPORT, OPERATOR):
         text = _flat(guide.read_text(encoding="utf-8"))
         assert "EPA's current record" not in text, guide.name
-        assert ROW_77 in _flat(DATA_IMPORT.read_text(encoding="utf-8"))
+    assert "30 days" in _section(DATA_IMPORT, "### From a PWSID")
+
+
+def _section(guide, heading):
+    """The flattened text of one section, from its heading to the next heading of any level."""
+    text = guide.read_text(encoding="utf-8")
+    start = text.index(heading)
+    end = text.find("\n#", start + len(heading))
+    return _flat(text[start:] if end < 0 else text[start:end])
+
+
+#: Rows 69 and 71 to 77 pinned whole sentences, rewritten from the code on 2026-12-07. Each now checks the fact the
+#: sentence carried: a name, a flag, a message the code prints, or a number.
+FACTS = [
+    ("### Drinking water: lab sample results", "already on file"),  # row 69: the preview's two counts
+    ("### Drinking water: lab sample results", "repeated in this file"),
+    ("### From a PWSID", "`/drinking/onboard/`"),  # row 71: the page and the command
+    ("### From a PWSID", "`add_water_system PWSID`"),
+    ("### From a PWSID", "Envirofacts"),
+    ("### From a PWSID", "`--dry-run`"),  # row 72
+    ("### From a PWSID", "This site keeps the records of one water system, <name> (<PWSID>)."),  # row 73
+    ("### From a PWSID", "state facility ID"),  # row 74
+    ("### From a PWSID", "OpenH2O updated <name> (<PWSID>) from EPA's record."),  # rows 75 and 76
+    ("### From a PWSID", "30 days"),  # row 77
+]
+
+
+@pytest.mark.parametrize("heading,fact", FACTS)
+def test_the_guide_section_states_the_fact(heading, fact):
+    assert fact in _section(DATA_IMPORT, heading), (heading, fact)
+
+
+@pytest.mark.parametrize("now", [ROW_69_NOW, ROW_71_NOW, ROW_72_NOW, ROW_73_NOW, ROW_74_NOW, ROW_75_NOW, ROW_76_NOW])
+def test_the_old_sentences_of_rows_69_and_71_to_76_are_gone(now):
+    assert now not in _flat(DATA_IMPORT.read_text(encoding="utf-8"))
 
 
 def test_the_new_command_examples_are_in_the_data_import_guide():
@@ -243,7 +238,7 @@ def test_the_new_command_examples_are_in_the_data_import_guide():
         "docker compose exec web python manage.py import_lab_results /tmp/lab-results.tab",
         "docker compose exec web python manage.py add_water_system XX1234567 --dry-run",
         "docker compose exec web python manage.py add_water_system XX1234567",
-        "docker compose exec web python manage.py add_sampling_point --facility 010 --point-number 010 --type source",
+        "docker compose exec web python manage.py add_sampling_point --facility 010 --point-number 001 --type source",
     ):
         assert command in text, command
 

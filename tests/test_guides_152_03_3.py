@@ -97,12 +97,6 @@ ROW_97 = (
 ROW_97_NOW = (
     "The Schedule page under Drinking water: add each row with **+ Add to schedule**."
 )
-ROW_98 = (
-    "When a month and type of water are already on the site as a figure for the whole "
-    "system, the import skips that figure. Importing the same file twice saves "
-    "nothing the second time. A month entered by hand for one facility does not stop "
-    "the import from saving the file's figure for that month and type of water."
-)
 ROW_98_NOW = (
     "A row whose month and type of water are already on the site is skipped and "
     "counted, so importing the same file twice saves nothing the second time."
@@ -227,14 +221,26 @@ def test_row_94_the_command_paragraph_ends_with_the_column_option():
     assert ROW_94 in _production_section()
 
 
-def test_row_98_the_skip_rule_names_the_whole_system_figure():
-    assert ROW_98 in _production_section()
+#: Row 98 pinned a sentence that said a month entered by hand for one facility does not stop the file's figure, which
+#: the code contradicts (drinking/production_import.py refuses the row). The rule was rewritten from the code on
+#: 2026-12-07; the test checks its facts: the row error the code prints, the hand-entry button, and the duplicate count.
+ROW_98_FACTS = (
+    "is already on file by facility (<names>).",
+    "+ Enter water produced, purchased or sold",
+    "counted as a duplicate",
+)
+ROW_98_WRONG = "does not stop the import from saving the file's figure"
+
+
+@pytest.mark.parametrize("fact", ROW_98_FACTS)
+def test_row_98_the_production_section_states_the_facility_rule(fact):
+    assert fact in _production_section()
 
 
 def test_row_98_the_old_skip_sentence_is_gone():
     section = _production_section()
-    assert ROW_98 in section  # the replacement must be there, so this fails today
     assert ROW_98_NOW not in section
+    assert ROW_98_WRONG not in section
 
 
 def test_row_99_the_section_5_cell_names_every_skipped_row():

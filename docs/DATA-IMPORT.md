@@ -3,10 +3,28 @@
 # Importing your organization's data
 
 This guide explains how to load an organization's own records into OpenH2O. The
-demonstration data gives you a complete sample site to explore. In the Setup Wizard
-you set the area your site covers. The wizard's Populate step downloads four kinds of
-record from public sources: basins, parcels, streams and monitoring stations. The
-file imports load the records you already have. Records are often kept as *CSV
+demonstration data gives you a complete sample site to explore. In the Setup Wizard you
+set the area your site covers.
+
+The wizard's Populate step then downloads records for that area. It runs the same steps
+as the `auto_populate` command:
+
+- Groundwater basins downloads DWR's Bulletin 118 groundwater basins from a DWR service
+  and makes them zones. It is offered on every site.
+- Parcel boundaries downloads use areas from DWR's California parcel map, the LightBox
+  statewide parcel layer. It takes every parcel that overlaps the area and has a number
+  and an outline, or only the parcels on a list you upload. It is offered when the
+  parcels module is on.
+- Flowlines downloads streams as USGS 3DHP flowlines from the USGS National Map, a
+  national service. It is offered on every site.
+- Monitoring stations downloads the stations near the boundary from the USGS, CDEC, DWR
+  (two services), CIMIS and NOAA station lists. CIMIS and NOAA need a key. It is offered
+  when the datasync module is on.
+
+The basin and parcel downloads, and the CDEC, CIMIS and DWR station lists, cover
+California only.
+
+The file imports load the records you already have. Records are often kept as *CSV
 files*. A CSV file holds a table as plain text.
 
 Some imports are screens in the browser, and some are commands that you run on the
@@ -32,12 +50,25 @@ its own and try again. OpenH2O reads any projection a `.prj` file states, includ
 State Plane and UTM projections that county and state files use. Without a `.prj` file,
 it accepts only longitude and latitude.
 
-An AI agent can do the column matching for you. Point the agent at your file and ask
-it to import the records. The file might be a county assessor's export, a
-spreadsheet or an export from an old system. The agent matches your column names to
-the ones OpenH2O reads with the field-name flags on the commands or the column
-choices on the import screens, and it checks the result with the dry run or the
-preview before anything is saved.
+You can have your own AI agent match a file's columns and import it. The agent works
+through the same screens and commands a person uses:
+
+- field-name flags such as `--parcel-number-field`, `--owner-field` and
+  `--headgate-field`
+- the `--column` option of the infrastructure, water rights, production and accounts
+  commands
+- the column choices in an import screen's mapping step
+
+Some imports save at once. Every import command saves unless it is run with `--dry-run`,
+and the Upload CSV page on the Use Ledger saves unless Dry run is ticked. An import
+screen saves only after you confirm its preview.
+
+Read the [AI operator guide](AI-OPERATOR-GUIDE.md) for more on running an agent. It is
+written for an agent, or the person directing one, setting up OpenH2O for an
+organization. Its Phase 3, Load data, has a section, "Option B: The organization's own
+records", that maps each kind of file to its import screen or command. That guide has
+the agent run a preview or dry run first, and stop at each checkpoint to confirm with
+you before going on.
 
 ---
 
@@ -49,16 +80,28 @@ docker compose exec web python manage.py remove_demonstration  # take it out aga
 ```
 
 `load_demonstration` loads published records from a real groundwater basin, together
-with invented sample data: a complete site to explore while you gather your own
-records. It loads only into a site that does not yet hold records of its own, and it
-does not need a network connection, because every outside record it uses ships with
-OpenH2O. `remove_demonstration` removes it and leaves a clean install, keeping the
-site's users and reference lists. On removal, any setting changed while the
-demonstration was loaded returns to its default, unless the site had its own settings
-before the load. Load the demonstration before you run the Setup Wizard, because the
-boundary the wizard saves is one of the site's own records, and remove it before you
-import your own records. An administrator can load and remove it from Settings > Setup
-Wizard > Demonstration data.
+with invented sample data: a complete site to explore while you gather your own records.
+It loads only into a site that does not yet hold records of its own, and it does not
+need a network connection, because every outside record it uses ships with OpenH2O.
+`remove_demonstration` removes it and leaves a clean install, keeping the site's users
+and reference lists. On removal, any setting changed while the demonstration was loaded
+returns to its default, unless the site had its own settings before the load.
+
+Load the demonstration data before you run the Setup Wizard. The wizard saves the site's
+boundary, and that boundary counts as a record of the site's own. The load refuses a
+site whose content tables hold any row, so loading after the wizard would fail. The load
+also refuses a site with a module the demonstration needs switched off. Its message
+begins "This site already holds ...", names what the site holds, and ends "so the
+demonstration data was not loaded".
+
+Remove the demonstration data before you run the Setup Wizard and import your own
+records; the wizard also tells you to remove it first. Removal deletes every row in the
+content tables, so it would delete any records of your own along with the demonstration.
+It keeps users and trims the reference lists back to those OpenH2O ships. It refuses
+while a switched-off module holds rows.
+
+An administrator can load and remove it from Settings > Setup Wizard > Demonstration
+data.
 
 ---
 
@@ -98,26 +141,75 @@ shows the result when it finishes. OpenH2O keeps an upload for a day; after that
 upload the file again. OpenH2O deletes the stored file once Import finishes, whether
 or not it succeeds.
 
-An import that skips rows already on the site does not skip a voided record: importing
-it again adds it as a new, active record. A voided use area is the exception: it keeps
-its number, so the import skips it.
+Importing a voided record again adds a new record that counts, and the voided record
+stays on file. The ledger entry, diversion record, lab result and production imports
+work this way, because each compares a file row only with current records.
+
+A record replaced by a correction is no longer current either. What happens to a
+matching file row depends on the import:
+
+- The ledger entry and lab result imports match on the figure too. A file row that
+  matches a replaced record is imported as a new record.
+- The diversion record and production imports match on the month and the point or
+  system, without the figure. The correcting record keeps the same month and point or
+  system, so a file row that matches a replaced record is skipped as already on file.
+
+Use areas are the exception to the voided-record rule. A voided use area keeps its
+parcel number, and parcel numbers are unique. The Import use areas screen and
+`import_parcels` therefore compare a file's numbers with every use area on file, voided
+or not, and skip a number that matches. `import_parcels` counts each skipped number as a
+duplicate.
 
 ### Use areas: the Import use areas screen, or `import_parcels`
 
-Load the use areas before the accounts, wells and ledger entries. The Setup Wizard can
-also download use areas from the California Department of Water Resources' (DWR) parcel
-map (section 4). The Import use areas button on the Use Areas page opens the screen
-(`/parcels/import/`). The screen reads a zipped shapefile, a KML file or a GeoJSON file
-of up to 25 MB, such as a county parcel file or a Google Earth file of field outlines.
-OpenH2O proposes a column for the parcel number, you can choose one for the owner, and
-the screen shows the first five values beside each. The preview counts the new use areas
-and their acres, and the ones Import skips: parcel numbers already on file, which it
-never changes, and outlines outside the site's boundary. It also counts the features it
-leaves out: those without a readable outline or a parcel number, or with a parcel number
-over 50 characters. A parcel counts as inside the boundary when a point within its
-outline lies inside it. Outlines that share a parcel number become one use area. For a
-Google Earth file whose outlines carry only names, choose the Name column: each name
-becomes the use area's number.
+Load use areas before water accounts, because the account import links accounts to use
+areas. Load them before ledger entries too, because each ledger entry names a use area.
+
+The well import does not read use areas, so you can import wells at any point.
+
+There are three ways to get use areas:
+
+- the Setup Wizard's Parcel boundaries step, which downloads them from DWR's California
+  parcel map (section 4)
+- `import_parcels` on the server, described below
+- the Import use areas screen in the browser
+
+Select Import use areas on the Use Areas page (`/parcels/import/`) to use the screen.
+Check the preview, then select Import. The screen follows these rules:
+
+- The screen reads a zipped shapefile (`.zip`), KML (`.kml`) or GeoJSON (`.geojson` or
+  `.json`) file of up to 25 MB. It refuses a zip that unzips to more than 50 MB.
+- A zip holds one shapefile. A zip with several is rejected, and the message names the
+  first ten and gives the count of the rest.
+- Coordinates in any projection that a `.prj` file states are converted. A file without
+  a `.prj` file is read as longitude and latitude only.
+- Each parcel number (APN) in the file becomes one use area, and the number fills its
+  Parcel number field. Outlines that share a parcel number become one use area whose
+  outline holds all of them.
+- The screen proposes a column named `APN`, `PARCEL_NUMBER`, `PARCEL` or `PARCELNO` for
+  the parcel number. It proposes a column starting `APN_`, then `Name`, then the first
+  column, when the file has no column by one of those names.
+- Choose the `Name` column for a Google Earth file whose outlines carry only names. Each
+  name becomes a use area's parcel number.
+- You choose the owner column; the screen proposes none. A column empty on every feature
+  is left out of the list.
+- Beside each column you choose, the preview shows its first five non-blank values.
+- The preview counts the new use areas, their acres rounded to whole acres, the numbers
+  already on file, and the outlines outside the site's boundary.
+- A number already on file is counted and skipped, and its use area is left unchanged.
+  This check comes before the boundary test.
+- A use area counts as inside the boundary when a point on its outline's surface lies
+  inside the site's boundaries taken together. Every use area counts as inside on a site
+  with no boundary.
+- Features with no parcel number are left out and counted. So are features with a number
+  over 50 characters, and features with no readable outline (a point, a line or
+  unreadable coordinates). A number over 50 characters is never cut down.
+- Import writes each new use area with status active and its owner. It reads and counts
+  the file again first. A use area added under one of the file's numbers since the
+  preview is left unchanged.
+- The screen does not read a headgate column. Use `import_parcels`, the infrastructure
+  diversion import, the Add point of diversion form or the administration site to link a
+  use area to its headgate.
 
 The `import_parcels` command reads the same zip, KML, GeoJSON and JSON files. It also
 reads an unzipped shapefile. `import_parcels` differs from the Import use areas screen
@@ -141,14 +233,21 @@ docker compose exec web python manage.py import_parcels /tmp/parcels.geojson
 | Headgate | `HEADGATE` | `--headgate-field` | no |
 | Outline | the feature's geometry | none | yes |
 
-The command joins the outlines that share an APN into one parcel, checks every parcel,
-then adds the new ones to the site. A dry run reports the same counts as a real run,
-except that only a real run finds a parcel that cannot be saved. The command skips a
-parcel whose APN is already on the site. When a feature has no APN, the command skips
-that feature, counts it as an error and imports the rest of the file. When a feature's
-outline cannot be read, the command names the feature and stops without importing any
-of the file's parcels. If any parcel cannot be added, the command stops without adding
-any and names the ones it refused.
+`import_parcels` joins outlines that share an APN into one use area and checks every
+one. It then adds the new ones and skips any APN already on the site. It looks each APN
+up among every use area on file, voided ones included, and counts a duplicate as it
+skips it.
+
+- A feature with no APN is counted as an error and skipped, and the rest of the file
+  imports.
+- An unreadable outline stops the run with nothing imported, and the message names the
+  feature.
+- Use areas that cannot be saved also stop the run, and the message names each one
+  refused.
+
+A dry run (`--dry-run`) reports the same counts as a real run. Only a real run finds use
+areas that cannot be saved. The summary line reads "Imported N parcels"; each one is a
+use area.
 
 With a headgate column, `import_parcels` links each use area to its point of diversion.
 Each value in the column must be the local name of a point already on the site. A
@@ -371,22 +470,39 @@ and type are already on the site is skipped and counted. OpenH2O rejects rows fo
 months in a finalized water year. To change a record in a finalized year, an
 administrator uses Correct this record on the record's page.
 
-In the mapping step you also choose the measurement method and the data state for every
-record in the file. By default the method is left blank and the data state is
-provisional. Choose a different data state when the file holds figures that have already
-been published. Before OpenH2O saves anything, the preview shows each error message with
-its rows. It also lists the first 200 conversions and combined months and the first 500
-rows without a point, and counts the rest. A record whose month is not in any water year
-is saved without a water year. On the page, the import's result lists those records
-under "No water year assigned" with their count. `import_diversion_records` prints how
-many are not in a water year yet and names `create_water_year`. A dry run does not
-report them. Creating the water year, on the Water Years page or with
-`create_water_year`, attaches the records dated inside it.
+In the mapping step you also choose a measurement method and a data state. Each choice
+applies to every record in the file. The measurement methods are:
 
-The command takes `--point` for the whole-file point, `--method` and `--data-state`
-for the method and data state, and `--use-rule` with `drop`, `returned` or
-`as_direct` for `USE` rows. The point's number is the number at the end of its page
-address, `/surface/diversion/<number>/`.
+- Not stated (the default)
+- A measuring device
+- A measurement methodology on file
+- An alternative compliance plan (for example remote sensing)
+- Apportioned from a shared total (23 CCR 934(a)(8))
+- Under 10 acre-feet a year: no standard applies
+- Estimated while the device was out (23 CCR 937(e)(4))
+
+The Data status field takes Raw, Provisional (the default) or Non-provisional. The data
+state leaves every figure as it is.
+
+The preview lists each error message with its rows, giving three row numbers and then
+"...". It also lists the first 500 rows without a point and counts the rest.
+
+A record may fall in a month whose water year has not been created yet. Such a record is
+saved without a water year. The result page's Water year table then shows a "No water
+year assigned" row with the count of those records. OpenH2O attaches the diversion
+records, unallocated deliveries and ledger rows dated inside that water year when you
+create it on the Water Years page or with `create_water_year`.
+
+`import_diversion_records` takes the same choices as flags:
+
+- `--point` names a point for the whole file. Use the number at the end of the point's
+  page address, `/surface/diversion/<number>/`.
+- `--method` sets the measurement method.
+- `--data-state` sets the data state as `raw`, `provisional` or `non_provisional`.
+- `--use-rule` sets how `USE` rows are handled: `drop`, `returned` or `as_direct`.
+
+The command prints how many records are not in a water year yet and names
+`create_water_year`. A dry run (`--dry-run`) leaves that line out.
 
 ```bash
 docker compose cp diversions.csv web:/tmp/
@@ -488,21 +604,45 @@ docker compose exec web python manage.py import_lab_results /tmp/lab-results.tab
 docker compose exec web python manage.py import_lab_results /tmp/lab-results.tab
 ```
 
-OpenH2O recognizes the Division of Drinking Water's column headings, such as `PS Code`,
-`Sample Date`, `Analyte Code` and `Result`, and several headings that commercial labs
-use instead. A lab file from another state imports once its columns carry these
-headings. When a required column is missing, the preview names it. OpenH2O imports a row
-when it has a PS Code, a sample date, an Analyte Name and a result. OpenH2O lists a row
-with an Analyte Code and no Analyte Name as an error. OpenH2O skips a row whose result
-is already on file and a row that repeats an earlier row of the same file. The preview
-counts the first as already on file and the second as repeated in this file. It lists
-any other row whose sample date falls in a finalized water year as an error. A row
-counts as already on file or repeated only when the sample, the analyte, the result, the
-unit, the counting error, the reporting level, the analysis date, the method and the
-laboratory all match. A second analysis of the same sample, such as a re-run at another
-reporting level or on another day, is a second result: OpenH2O keeps both and does not
-choose between them. A row with a blank result is imported as a non-detect when its
-"Less than reporting level" column is marked and it gives a reporting level.
+OpenH2O reads a lab file by its column headings. It imports the rows it can match to a
+sampling point, skips results already on file, and lists the rest as errors:
+
+- OpenH2O recognizes the Division of Drinking Water's own headings, such as `PS Code`,
+  `Sample Date`, `Analyte Code` and `Result`, regardless of case and punctuation.
+- OpenH2O also reads these common lab headings: Collection Date, Date Sampled,
+  Laboratory, Parameter, Constituent, Concentration, Units, UOM, RL, Reporting Limit,
+  Analytical Method and Station. A lab file from another state imports once its columns
+  carry these headings.
+- The import screen takes a `.csv`, `.tab` or `.txt` file of up to 25 MB.
+  `import_lab_results` reads a file of any size.
+- A file needs PS Code, Sample Date, Analyte Name and Result columns. The preview names
+  a missing column: "This file has no ... column."
+- A row imports when its PS Code is a sampling point on the site and it has a sample
+  date, an Analyte Name and a result.
+- A lab file does not create sampling points. Add sampling points with Add sampling
+  points on the Water Systems page or with `add_sampling_point`.
+- A result can be a number, a value such as `<0.005`, or P or A for presence or absence.
+- A sample date can be written YYYY-MM-DD, MM-DD-YYYY or M/D/YYYY.
+- A blank result imports as a non-detect when the "Less than reporting level" column
+  reads Y, yes, true or 1 and a reporting level is given. OpenH2O stores the bound and
+  leaves the value empty.
+- These rows are listed as errors: a row with an Analyte Code but a blank Analyte Name;
+  a blank or unreadable Result; an unknown PS Code; a date in a finalized water year;
+  and a row flagged as a non-detect with no reporting level.
+- A row whose result is already on file is skipped, and the preview counts it as already
+  on file. A row that repeats an earlier row of the same file is skipped, and the
+  preview counts it as repeated in this file. Both rows are skipped even in a finalized
+  water year.
+- A result is already on file when it has the same sample (point, date, time and type)
+  and analyte as a stored result. It must also have the same result, unit, less-than
+  flag, reporting level, counting error, analysis date, method, laboratory name and
+  laboratory certificate number.
+- A re-run at another reporting level or on another day is a second result. OpenH2O
+  keeps both and chooses neither.
+- An unreadable sample time, analysis date, MCL or DLR gives a warning only, and the row
+  imports. An unknown sample type is recorded as routine.
+- The MCL and DLR a file carries are stored as reported, with the file name and import
+  date. OpenH2O does not compare results with either limit.
 
 A PS Code is the code of a sampling point. For a California water system, OpenH2O
 builds each point's PS Code from the PWSID, the facility ID and the point number. For a
@@ -542,9 +682,13 @@ For any other headings, you choose on the preview what each column holds.
   row error until you choose a unit for blank rows in the mapping step.
 - When the export repeats a month and type of water, OpenH2O keeps the first row and
   reports how many it skipped.
-- A month and type of water already on file for named facilities is not saved from a
-  file, because a file's figure is for the whole system; the preview lists it with the
-  row errors.
+- OpenH2O refuses a row for a month and type of water that already has figures on file
+  for named facilities. Voided facility figures do not count. A file's figure is for the
+  whole system, so saving it beside facility figures would count the same water twice.
+  OpenH2O lists the row as a row error in the preview and when the file is imported, and
+  saves the file's other rows. The error reads: "<type> for <month year> is already on
+  file by facility (<names>). A figure from a file is for the whole system, so this one
+  was not saved: it would count the same water twice."
 - `PWSID` must match the water system on the site.
 
 **How OpenH2O reads a log on the eAR template**
@@ -577,19 +721,39 @@ export and to a log on the eAR template.
 OpenH2O converts units with the same figures as the other imports: 325,851 gallons
 per acre-foot, 1,000,000 gallons per MG and 748.05 gallons per CCF.
 
-When a month and type of water are already on the site as a figure for the whole system,
-the import skips that figure. Importing the same file twice saves nothing the second
-time. A month entered by hand for one facility does not stop the import from saving the
-file's figure for that month and type of water. OpenH2O lists a month in a finalized
-water year as an error. To enter one month by hand, use Enter water produced, purchased
-or sold on the Production page.
+OpenH2O refuses a row for a month and type of water that already has figures on file for
+named facilities. Voided facility figures do not count. A file's figure is for the whole
+system, so saving it beside facility figures would count the same water twice. OpenH2O
+lists the row as a row error in the preview and when the file is imported, and saves the
+file's other rows.
 
-The import screen saves the figures to the site's water system. The command needs
-`--pwsid` only on a site that holds a second system, which the administration site can
-add. For a file in the eAR layout, `--unit-for-blank` sets the unit for rows with a
-blank unit. For a monthly log, `--operator-year` sets the report year. For a log with its own column headings, `--column`
-names what each column holds. `--operator-unit` sets the unit for the whole file. In
-these commands, replace `XX1234567` with your system's PWSID.
+One facility's figure entered by hand is enough for the file's figure for that month and
+type to be refused. You enter it with + Enter water produced, purchased or sold on the
+Production page. The file import itself does not write facility figures.
+
+A month and type already on file as a whole-system figure is handled differently. The
+file's row is skipped and counted as a duplicate, so importing the same file twice saves
+nothing the second time. A month in a finalized water year is listed as an error.
+
+A site keeps the records of one water system. Once a site holds a water system, the Add
+a water system page and `add_water_system` refuse any other PWSID. A site can still hold
+more than one system:
+
+- when an administrator adds one at `/admin/` under Water systems
+- when `seed_merced_drinking` is run on a site that already holds a system
+
+The import screen saves to the first system in PWSID order on a site with two or more
+systems. `import_production` needs `--pwsid` to name the system on such a site. The
+command stops without it, with "This deployment carries N water system(s); pass --pwsid
+to say which one." `--pwsid` is optional on a site with one system, and the command uses
+the site's system. A PWSID the site does not hold stops the command with "No water
+system with PWSID ...".
+
+For a file in the eAR layout, `--unit-for-blank` sets the unit for rows with a blank
+unit. For a monthly log, `--operator-year` sets the report year. For a log with its own
+column headings, `--column` names what each column holds. `--operator-unit` sets the
+unit for the whole file. In these commands, replace `XX1234567` with your system's
+PWSID.
 
 ```bash
 docker compose cp ear-2024-production.csv web:/tmp/
@@ -683,19 +847,41 @@ download stops partway, its failure message names the last OBJECTID it saved. Ru
 
 ### From a PWSID, for a drinking-water system
 
-Setting up a small water system usually starts from its PWSID, the identification number
-of a public water system in EPA's records. The `add_water_system` command and the Add a
-water system page (`/drinking/onboard/`) look up the PWSID in EPA's Envirofacts records.
-The page shows the water system's record and its facilities. When you confirm, the page
-saves both. The command saves both as soon as it runs. With `--dry-run`,
-`add_water_system` prints the review and leaves the site's water system and facilities
-as they were. A site keeps the records of one water system. Once a system is on the
-site, OpenH2O refuses any other PWSID and does not save anything. OpenH2O skips a
-facility that has no state facility ID. The review and the command list each facility it
-skips. When the PWSID is already on the site, the review and the dry run say so. If you
-confirm, OpenH2O updates the system and its facilities from EPA's record. OpenH2O keeps
-a copy of each record it reads from EPA for 30 days. A lookup within those 30 days reads
-the copy and not EPA's service.
+Every public water system has a PWSID, its identification number in EPA's records, in a
+form such as `CA1010001`; OpenH2O accepts any form EPA lists, tribal and territory IDs
+included. Enter the PWSID on the Add a water system page (`/drinking/onboard/`), or run
+`add_water_system PWSID`, and OpenH2O looks it up in EPA's Envirofacts records.
+
+- The page shows the system's record: name, status, system type, owner type, primary
+  source and county served. It then shows each facility, the facilities left out, and
+  notes. It saves the system and its facilities when you confirm.
+- `add_water_system` saves the system and its facilities as soon as it runs. A run with
+  `--dry-run` prints EPA's record and what would be saved, and saves nothing.
+- A site keeps the records of one water system. Once a site holds a water system, the
+  Add a water system page and `add_water_system` refuse any other PWSID. A site can
+  still hold more than one system: when an administrator adds one at `/admin/` under
+  Water systems, or when `seed_merced_drinking` is run on a site that already holds a
+  system.
+- A PWSID other than the system or systems already on the site is refused before any
+  lookup: "This site keeps the records of one water system, <name> (<PWSID>). OpenH2O
+  did not look up <PWSID> or save anything." Both PWSIDs pass on a site with two
+  systems, and any other is refused. A site with no water system takes any PWSID.
+- A PWSID that EPA does not list gives "EPA's Envirofacts does not list a water system
+  with the PWSID ...". Check the PWSID against the regulator's listing.
+- The message reads "OpenH2O could not get the record ... from EPA's Envirofacts
+  service" when EPA's service does not answer. The PWSID may still be correct, so try
+  again in a few minutes.
+- A facility with no state facility ID is left out, because OpenH2O cannot build its PS
+  Code. The review and the command list each one.
+- Looking up the site's own PWSID again is a refresh. The review and the dry run say the
+  system is already on the site. Confirming updates the system and its facilities from
+  EPA's record. The command prints "OpenH2O updated <name> (<PWSID>) from EPA's record."
+- OpenH2O keeps a copy of each EPA table it reads for each PWSID: the system, its
+  facilities and its geographic area. A lookup reads the copy while it is 30 days old or
+  less. The next lookup after 30 whole days replaces the copy from EPA's service.
+- Confirming reads the same copy the review read. OpenH2O fetches it again from EPA if
+  the copy passed 30 days between the review and the confirmation. The 30 days are the
+  age of OpenH2O's copy and say nothing about how often EPA updates its own records.
 
 Then add the sampling points. The `add_sampling_point` command adds one sampling point
 to a facility. You can also add points one at a time on the Sampling points page. The
@@ -738,7 +924,10 @@ docker compose exec web python manage.py import_accounts /tmp/accounts.csv --acc
 
 ## 6. What is entered by hand
 
-These records have no file import and no public source. Each has its own page:
+Each of these records has its own page for entering it by hand; water rights and the
+sampling schedule can also be imported from the state's lists, the eWRIMS list with
+`import_water_rights` or the Water Rights Import screen and the Last and Next Sample
+Report with `import_schedule` or the screen at `/drinking/schedule/import/`.
 
 - Water rights, when you do not have the eWRIMS list: `/surface/rights/add/`
 - Measuring devices on a point of diversion: from the point's page

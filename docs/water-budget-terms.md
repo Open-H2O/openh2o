@@ -9,9 +9,10 @@ OpenH2O calculates its figures in acre-feet for one use area and one month. The
 handbook and an IWFM model work with larger areas: a water budget zone in the
 handbook, and a subregion in an IWFM model.
 
-The handbook is a draft. The copy the Department of Water Resources publishes is marked
-"DRAFT," and we did not find a final version to cite (checked December 2026). Page
-numbers on this page are the handbook's printed page numbers.
+DWR's *Handbook for Water Budget Development: With or Without Models* is a draft. The
+published copy is marked DRAFT on its cover. No final version could be found to cite
+when this page was checked in December 2026. Page numbers on this page are the
+handbook's printed page numbers.
 
 The IWFM columns come from the C2VSimFG v1.5 model package, the fine-grid version of
 the California Central Valley Groundwater Surface Water Simulation model. Its budget
@@ -25,12 +26,12 @@ Resources based that crosswalk on an older sample IWFM model.
 | OpenH2O term | DWR handbook term | IWFM column | How they compare |
 |---|---|---|---|
 | Crop ET | Evapotranspiration: "Volume of water entering the atmosphere through the combined process of evaporation from soil and plant surfaces and transpiration from plants." (Table 1-1, p. 9) | Ag. Actual ET (-). The handbook's Figure 7-55 matches Evapotranspiration to the sum of Ag. Actual ET, Urban Actual ET and Native & Riparian Actual ET. | The handbook's term covers all the land in a budget zone. OpenH2O's figure covers the crop on one use area. |
-| ETAW | ETAW: "ET of applied water (ETAW) is the amount of irrigation water needed to meet total crop ET in excess of effective precipitation." (section 3.2.1, p. 52) | Ag. ETAW | OpenH2O's calculation matches the handbook's definition. The IWFM column has the same name. We did not check how IWFM calculates it. |
-| Effective precipitation | Effective precipitation: "Effective precipitation is the amount of precipitation stored in the root zone that is available for crop ET." (section 3.2.1, p. 52) | Ag. Effective Precipitation | The names match. We did not check how IWFM calculates the column. |
+| ETAW | ETAW: "ET of applied water (ETAW) is the amount of irrigation water needed to meet total crop ET in excess of effective precipitation." (section 3.2.1, p. 52) | Ag. ETAW | OpenH2O's calculation matches the handbook's definition. Same name as IWFM's "Ag. ETAW"; compared by name only (see the note under the table). |
+| Effective precipitation | Effective precipitation: "Effective precipitation is the amount of precipitation stored in the root zone that is available for crop ET." (section 3.2.1, p. 52) | Ag. Effective Precipitation | Same name as IWFM's "Ag. Effective Precipitation"; compared by name only (see the note under the table). |
 | Delivered | Surface Water (SW) Delivery: "Volume of surface water delivered to a water budget zone." The definition goes on to say that a delivery is smaller than the diversion by the amount lost to conveyance seepage and evaporation along the way. (Table 1-1, p. 11) | Ag. Deliveries (-). The handbook's Figure 7-55 matches Surface Water Delivery to the sum of Ag. Deliveries and Urban Deliveries. | OpenH2O's figure and the handbook's term match closely. Each counts the water that reaches the land after conveyance losses. |
 | ETAW met by surface water | None found. | None found. | OpenH2O defines this figure itself. |
 | Applied water not consumed | Percolation: "Volume of applied water and precipitation that travels from the root zone to the unsaturated zone of the aquifer; this water then travels either vertically into the groundwater system or horizontally into the surface stream system." (Table 1-1, p. 10) | Ag. Percolation (-) in the root zone budget. The matching line in the groundwater budget is Deep Percolation (+). | The handbook's term covers applied water and rain together. OpenH2O's figure covers canal water and pumped water, and OpenH2O calculates it from the irrigation efficiency and the month's ETAW. |
-| ETAW met by groundwater | None found. | Ag. ET from Groundwater is the nearest by name. | We did not check how IWFM calculates the column, so the two may differ. |
+| ETAW met by groundwater | None found. | Ag. ET from Groundwater is the nearest by name. | Nearest IWFM name is "Ag. ET from Groundwater"; compared by name only (see the note under the table). |
 | Groundwater extraction | Groundwater (GW) Extraction: "Volume of groundwater pumped (extracted) from the underlying aquifer(s) for use within the water budget zone. It does not include groundwater export, stored water extraction, and stored water export." (Table 1-1, p. 9) | Ag. Pumping (-). The handbook's Figure 7-55 matches Groundwater Extraction to the sum of Ag. Pumping and Urban Pumping. | OpenH2O's figure matches the handbook's term closely. It is an estimate on a use area without a meter, and a measurement on a use area with one. |
 | Surface water in excess of ETAW | None found. | None found. | OpenH2O defines this figure itself. The use area's water balance counts it under Uses, in Applied water not consumed, with the rest of the delivery that does not become ETAW. |
 | Canal evaporation | Conveyance Evaporation: "Volume of water evaporated into the atmosphere from conveyance facilities, other than streams, during water delivery." (Table 1-1, p. 9) | Non-recoverable Loss, in the diversion budget. Section 7.4.4 of the handbook names the same column. | OpenH2O's figure matches the handbook's term. OpenH2O deducts the share from the headgate total before dividing the rest among the use areas, and does not credit this water to any zone or use area. |
@@ -38,6 +39,11 @@ Resources based that crosswalk on an older sample IWFM model.
 | Spill | No term in Table 1-1. The handbook's guidance on return flow says to count operational spills as Return Flow (p. 143). | None found. | OpenH2O deducts the share from the headgate total before dividing the rest among the use areas, and does not credit this water to any zone or use area. The handbook counts the same water as return flow. |
 | Return flow | Return Flow: "Volume of applied water that is not consumptively used and flows to the surface water system. It includes treated wastewater discharges to the surface water system." (Table 1-1, p. 10) | Ag. Net Return Flow. The handbook's Figure 7-55 matches Return Flow to the sum of Ag. Net Return Flow and Urban Net Return Flow. | The two match in part. The handbook's term covers applied water that is not consumptively used. OpenH2O's figure can also include water that passed through without being applied, such as a hydropower release. |
 | Water use recorded, no supply reported | None found. | Ag. Shortage (=) is the nearest by name. | The two are calculated differently. In the IWFM column headers, Ag. Shortage equals Ag. Supply Requirement minus Ag. Pumping, Ag. Deliveries and "Ag. Inflow as Surface Runoff". OpenH2O's figure is crop ET minus effective precipitation and minus ETAW met by surface water. The figure comes from the records and does not describe what the grower did. |
+
+The ETAW, Effective precipitation and ETAW met by groundwater rows compare OpenH2O's
+terms with the IWFM columns "Ag. ETAW", "Ag. Effective Precipitation" and "Ag. ET from
+Groundwater" by name only. Each column has the name, or the nearest name, of the OpenH2O
+term. How IWFM calculates these columns has not been examined, and the two may differ.
 
 ## How OpenH2O calculates each figure
 
@@ -70,11 +76,29 @@ whichever is smaller. OpenH2O stores the full product as `surface_water_af`.
 
 **Applied water not consumed**
 
-The canal water delivered to the use area less the part the crop used
-(`surface_water_af` minus `over_delivery_af`), plus, on a use area with a well and no
-meter reading, groundwater extraction less ETAW met by groundwater
-(`deep_percolation_gw_af`). OpenH2O adds both parts up over the months calculated in the
-period.
+Applied water not consumed is the canal water and pumped water applied to a use area
+that the crop did not use. It is a term of the use area's mass balance and has two
+parts.
+
+The surface part (`deep_percolation_surface_af`) is the canal water delivered to the use
+area less the part the crop used:
+
+- The delivery comes from the ledger's `surface_diversion` rows, before the irrigation
+  efficiency is applied.
+- The part the crop used is ETAW met by surface water. It is the surface water counted
+  against ETAW (`surface_water_af`) minus the surface water in excess of ETAW
+  (`over_delivery_af`).
+
+The surface part is the surface part of the mass balance's `deep_percolation_af`.
+
+The pumped part (`deep_percolation_gw_af`) applies on a use area with a well and no
+meter reading. It is the groundwater extraction estimate (`gw_extracted_af`) less ETAW
+met by groundwater (`final_af`).
+
+The pumped part for a period is summed over the period's calculated months. The surface
+part is every delivery in the period less the crop's use summed over the calculated
+months. A delivery in a month with no calculation therefore counts in full. Applied
+water not consumed is 0 when the period has no calculated month.
 
 **ETAW met by groundwater**
 
