@@ -1447,7 +1447,7 @@ checked_at = "3a340c75"
 
 [[section]]
 document = "docs/DATA-IMPORT.md"
-heading = "Importing Your Organization's Data"
+heading = "Importing your organization's data"
 files = [
   "setup/views.py",
   "setup/services.py",
@@ -1803,7 +1803,7 @@ checked_at = "953a3149"
 
 [[section]]
 document = "docs/DATA-STANDARDS.md"
-heading = "Data Standards & Interoperability"
+heading = "Data standards and interoperability"
 files = ["standards/management/commands/seed_observed_properties.py", "standards/management/commands/export_crosswalk.py", "docker-compose.yml"]
 labels = []
 checked_at = "59b5fce9"

@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
-# Importing Your Organization's Data
+# Importing your organization's data
 
 This guide explains how to load an organization's own records into OpenH2O. The
 demonstration data gives you a complete sample site to explore. In the Setup Wizard
@@ -587,8 +587,7 @@ or sold on the Production page.
 The import screen saves the figures to the site's water system. The command needs
 `--pwsid` only on a site that holds a second system, which the administration site can
 add. For a file in the eAR layout, `--unit-for-blank` sets the unit for rows with a
-blank unit. For a monthly log, `--operator-year` sets the report year and
-`--operator-unit` sets the unit. For a log with its own column headings, `--column`
+blank unit. For a monthly log, `--operator-year` sets the report year. For a log with its own column headings, `--column`
 names what each column holds. `--operator-unit` sets the unit for the whole file. In
 these commands, replace `XX1234567` with your system's PWSID.
 
@@ -710,7 +709,7 @@ facility IDs.
 ```bash
 docker compose exec web python manage.py add_water_system XX1234567 --dry-run
 docker compose exec web python manage.py add_water_system XX1234567
-docker compose exec web python manage.py add_sampling_point --facility 010 --point-number 010 --type source
+docker compose exec web python manage.py add_sampling_point --facility 010 --point-number 001 --type source
 ```
 
 ---

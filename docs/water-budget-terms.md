@@ -54,7 +54,7 @@ Crop ET minus effective precipitation (`net_consumptive_use_af`).
 
 **Effective precipitation**
 
-Calculated from GRIDMET rain by the method chosen on the Methodology Settings page
+Calculated from gridMET rain by the method chosen on the Methodology Settings page
 (`effective_precip_af`). The default method is USDA-SCS (TR-21).
 
 **Delivered**
@@ -66,8 +66,7 @@ total among the use areas.
 **ETAW met by surface water**
 
 The delivered water times the use area's irrigation efficiency, or the month's ETAW,
-whichever is smaller. OpenH2O stores the full product as `surface_water_af`. OpenH2O
-always applies the irrigation efficiency here.
+whichever is smaller. OpenH2O stores the full product as `surface_water_af`.
 
 **Applied water not consumed**
 

@@ -1,9 +1,15 @@
-# Merced Parcel Picker
+# Merced parcel picker
 
-A person selects the real fields each diversion serves, on satellite imagery, in
-QGIS. The selection is authoritative (real DWR-surveyed field boundaries + that
-person's served-by judgment). The picker pulls the Department of Water Resources' surveyed crop
-fields (DWR i15 Statewide Crop Mapping, 2023 final).
+This QGIS project is where a person picks the crop fields that become the
+demonstration's use areas and tags each one with the diversion that serves it
+(`served_by`), its `water_source` and its `well_group`. The 74 field outlines and their
+`UniqueID`, `MAIN_CROP`, `COUNTY` and `ACRES` come from DWR's Statewide Crop Mapping,
+2023 final (layer i15), clipped to the Merced Subbasin, with urban fields, fields with
+no crop code and fields under 4,000 square meters dropped; the 2 river parcels that
+bring the use areas to 76 are Merced County assessor parcels from the basin picker's
+file `selected_river_ag_parcels.geojson`, not from this picker. The tags are one
+person's judgment, and the seeds invent the rest: owners, water rights, MER-APN numbers
+and wells.
 
 ## Workflow
 
@@ -15,7 +21,7 @@ fields (DWR i15 Statewide Crop Mapping, 2023 final).
 2. **Pick fields**: open `merced_parcel_picker.qgz` in QGIS:
    - The **Crop fields** layer is on top, colored by crop class, semi-transparent
      over satellite. Canals (cyan) and diversion headgates (gold stars) are
-     labelled for reference.
+     labeled for reference.
    - Toggle editing on the Crop fields layer (pencil icon), click a field, and
      in the form set:
      - **served_by**: which diversion headgate feeds this field
@@ -24,11 +30,18 @@ fields (DWR i15 Statewide Crop Mapping, 2023 final).
    - Tag every field a diversion serves. Leave the rest blank.
    - **Save** (toggle editing off → Save).
 3. **Run `extract_selection.py`.** It extracts the tagged fields to
-   `../selected_parcels.geojson`, which is committed. Then run, in the deployment:
+   `../selected_parcels.geojson`, which is committed. Then run, inside the `web` container:
    ```sh
    python manage.py seed_merced_parcels_from_selection
    ```
-   which rebuilds the parcels + POD/right/well links from the real geometry.
+   which rebuilds the 76 use areas `MER-APN-001` to `MER-APN-076` from
+   `selected_parcels.geojson` (74 fields) and the optional
+   `selected_river_ag_parcels.geojson` (2 river parcels; without it the run leaves 74
+   use areas and removes `MER-APN-075` and `MER-APN-076` with their records), along with
+   their GSA zone links, 24 wells, 59 links to points of diversion and 59 links to water
+   rights; it needs `seed_merced_operations` and `seed_merced_gsas` first, keeps the
+   OpenET rows of unchanged outlines, deletes any `MER-APN-` use area the files no
+   longer produce, and is safe to repeat.
 
 ## Files
 

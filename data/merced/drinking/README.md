@@ -10,18 +10,18 @@ extends the Merced Subbasin demonstration with the drinking-water domain.
 
 `CA2410009` (CITY OF MERCED) is a groundwater community water system serving
 93,692 people (EPA Envirofacts), and all 21 of its sampled source wells fall
-inside the same `lower_merced_subbasin.geojson` boundary the rest of the demo
+inside the same `lower_merced_subbasin.geojson` boundary the rest of the demonstration
 uses.
 
 ## Files
 
 | File | Source | Retrieved |
 |---|---|---|
-| `merced_lab_results_3yr.tab.gz` | DDW EDT Library, `SDWIS4.zip` → `SDWIS4.tab` (file dated 2026-06-11), rows for `CA2410009` only | 2026-07-27 |
+| `merced_lab_results_3yr.tab.gz` | Division of Drinking Water (DDW) Electronic Data Transfer (EDT) Library, `SDWIS4.zip` → `SDWIS4.tab` (file dated 2026-06-11), rows for `CA2410009` only | 2026-07-27 |
 | `envirofacts_water_system.json` | EPA Envirofacts `WATER_SYSTEM/PWSID/CA2410009` | 2026-07-27 |
 | `envirofacts_facilities.json` | EPA Envirofacts `WATER_SYSTEM_FACILITY/PWSID/CA2410009` | 2026-07-27 |
 | `envirofacts_geographic_area.json` | EPA Envirofacts `GEOGRAPHIC_AREA/PWSID/CA2410009` | 2026-07-27 |
-| `sampling_points.json` | PS Codes and names from the lab file; coordinates and screen intervals from GAMA | 2026-07-27 |
+| `sampling_points.json` | PS Codes and names from the lab file; coordinates and screen intervals from the Groundwater Ambient Monitoring and Assessment Program (GAMA) | 2026-07-27 |
 
 Sources:
 
@@ -53,15 +53,17 @@ a single event. The platform keys an event on point + date + time + sample type
 (`drinking/importer.py`), so a point sampled twice in a day is two collections.
 559 is the count under that rule.
 
-**Analytes:** 159 is a property of this file; 178 is a property of the database.
-`seed_drinking` seeds 33
-federal analytes from EPA's NPDWR table, this file contributes 159, and 14 names
-appear in both, so a database holding both reads 178, of which the 159 from
-here are the ones carrying a result. Do not read 178 as a count of anything in
-this directory.
+**Analytes:** 159 counts the distinct analytes in the lab file, each with its own name
+and `Analyte Code` and at least one result; 178 counts the analyte rows in the database
+after the demonstration loads, as pinned for `drinking.Analyte` in the shape file. The
+importer matches every analyte in a file by its state code, then by its name with outer
+spaces trimmed and case ignored, and makes a new analyte of any name it cannot match.
+The 33 federal analytes that `seed_drinking` seeds share 14 names with this file, so 33
+plus 159 less 14 gives 178, and the other 19 federal analytes stay in the vocabulary
+with no result from this file.
 
-A selection of the detections, not all of them (`NITRATE-NITRITE` is a separate
-analyte with 32 more):
+Four of the 48 analytes with at least one detection (a row whose "Less Than Reporting
+Level" reads `N`), chosen as examples, not as the four most detected:
 
 | Analyte | Detections | Range |
 |---|---|---|
@@ -71,12 +73,14 @@ analyte with 32 more):
 | Fluoride | 68 | 0.1 – 0.22 mg/L |
 
 Re-importing a file must not double it, so the importer identifies a result by
-the whole measurement (`drinking.importer._IDENTITY_FIELDS`: the value, the
-reporting level, the unit, the method, the laboratory, the analysis date). Two
+the whole measurement (`drinking.importer._IDENTITY_FIELDS`: `result_kind`, `result_value`,
+`presence`, `unit`, `less_than_rl`, `reporting_level`, `counting_error`,
+`analysis_date`, `method`, `lab_name` and `lab_cert_no`). Two
 rows are one result only when they say the same thing in every respect. Loading
-this file twice is a no-op; loading it once keeps all 22,367 rows. Where the
-file carries two analyses of one sample, the platform shows both and picks
-neither.
+this file twice is a no-op; loading it once keeps all 22,367 rows. When the file carries two analyses of one sample that differ in any of these fields,
+OpenH2O stores both as separate results and chooses neither; a row that matches another
+on the event, the analyte and every one of these fields is a repeat and is skipped, and
+this file has 56 such pairs but no repeats, so all 22,367 rows load.
 
 Because the file is the state's native layout, it also feeds the import screen
 directly: `drinking.importer` parses it with no transformation, which is what
@@ -84,7 +88,10 @@ lets the seed create results through the same code path an operator uses.
 
 ## Sampling points
 
-The 27 PS Codes in the lab file, all of which resolve to a real EPA facility.
+The file names 27 sampling points by PS Code, mostly in the form `<PWSID>_<facility
+ID>_<point number>` (for example `CA2410009_001_001`): 21 wells (`WL`), 1 treatment
+plant (`TP`) and 5 distribution points (`DS`), one of them the Lead and Copper Rule tap,
+whose code `CA2410009_DST_LCR` is the state's own and does not follow that form.
 `point_type` is assigned by the seed from the facility type the state's own file
 reports:
 
@@ -92,7 +99,7 @@ reports:
 |---|---|---|
 | `WL` well | 21 | `source` |
 | `TP` treatment plant | 1 | `entry_point` |
-| `DS` distribution system | 5 | `distribution`, except the LCR tap (`tap`) |
+| `DS` distribution system | 5 | `distribution`, except the Lead and Copper Rule (LCR) tap (`tap`) |
 
 Coordinates come from GAMA, which publishes a latitude and longitude per PS
 Code. Screen intervals are carried for only 3 of the 21 wells. GAMA reports a

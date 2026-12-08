@@ -252,10 +252,10 @@ class TestFacilityPage:
             assert f'<div class="field-label">{label}</div>' not in grid, label
         assert "Identifier" in inset
         assert "Identifier" not in grid
-        # Map and Positions from lead the inset of an unlocated facility.
+        # Map and Location field lead the inset of an unlocated facility.
         assert (
             inset.index(">Map<")
-            < inset.index(">Positions from<")
+            < inset.index(">Location field<")
             < inset.index(">System<")
         )
         # The record's own fields stay at the left.
@@ -274,7 +274,7 @@ class TestFacilityPage:
         facility = SystemFacility.objects.get(facility_id="010")
         html = _detail(client_in, facility)
         inset = html.split('<div class="card-inset record-split-inset">', 1)[1]
-        assert ">Positions from<" not in inset
+        assert ">Location field<" not in inset
         assert ">System<" in inset
 
     def test_a_well_facilitys_metered_well_is_in_the_inset(

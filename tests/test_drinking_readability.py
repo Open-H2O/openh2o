@@ -320,6 +320,13 @@ REQUIRED_EXPANSIONS = {
     ],
 }
 
+# not wording: the acronym each required expansion spells out.
+ACRONYM_OF = {
+    "Groundwater Ambient Monitoring and Assessment Program": "GAMA",
+    "Safe Drinking Water Information System": "SDWIS",
+    "Public Water System Identification": "PWSID",
+}
+
 #: Spellings that must never reach a reader.
 #:
 #: `GAMA programme` shipped to staging in 101-01 across four surfaces and was
@@ -546,7 +553,9 @@ class TestCopyRules:
                 continue
             text = visible_text(client_logged_in.get(path).content.decode())
             for expansion in REQUIRED_EXPANSIONS[name]:
-                if expansion not in text:
+                # Only where the page uses the term: the facility page names GAMA
+                # on the demonstration alone, the source of its positions.
+                if ACRONYM_OF[expansion] in text and expansion not in text:
                     missing.append(f"{name}: {expansion}")
         assert missing == [], f"acronym used with no expansion on its page: {missing}"
 

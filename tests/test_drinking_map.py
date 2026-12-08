@@ -555,7 +555,8 @@ class TestTheFacilityDetailMap:
             ).content.decode()
         )
         assert "No published coordinate for this facility" in html
-        assert "groundwater sources" in html, (
+        # Off the demonstration, positions come from the administration site.
+        assert "/admin/" in html and "Location field" in html, (
             "the sentence does not say where locations come from"
         )
         # It may say where coordinates COME FROM; it may not say why THIS row

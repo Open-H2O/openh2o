@@ -87,7 +87,7 @@
       caption.
     {% endcomment %}
     <p class="text-secondary text-sm" style="margin: 0; padding: var(--space-sm) var(--space-md); max-width: 75ch;">
-      {% source_label "GAMA" detail="EPA does not publish facility coordinates" %}
+      {% if site_config.demonstration_mode %}{% source_label "GAMA" detail="EPA does not publish facility coordinates" %}{% else %}Position from this facility's location field, entered on the administration site at /admin/ because EPA's facility record has no coordinates.{% endif %}
     </p>
   </div>
   {% endif %}
@@ -180,8 +180,9 @@
         <div class="field-value">None. No published coordinate for this facility</div>
       </div>
       <div class="field-group record-split-wide">
-        <div class="field-label">Positions from</div>
-        <div class="field-value">The state's Groundwater Ambient Monitoring and Assessment Program (GAMA), for groundwater sources only</div>
+        {% if site_config.demonstration_mode %}<div class="field-label">Positions from</div>
+        <div class="field-value">The state's Groundwater Ambient Monitoring and Assessment Program (GAMA), for groundwater sources only</div>{% else %}<div class="field-label">Location field</div>
+        <div class="field-value">On the administration site at /admin/. A host administrator opens this facility under Drinking Water > System facilities and fills it in. This site's own add and edit forms for facilities do not include it.</div>{% endif %}
       </div>
       {% endif %}
       {% comment %}

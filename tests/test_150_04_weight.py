@@ -141,7 +141,7 @@ def test_w3_on_a_facility_with_no_location_the_map_row_is_the_first_field_group(
     assert first_group.startswith(' record-split-wide">')
     second_group = inset.split('<div class="field-group', 3)[2]
     assert second_group.startswith(' record-split-wide">')
-    assert 'Positions from</div>' in second_group
+    assert 'Location field</div>' in second_group
     assert "None. No published coordinate for this facility" in html
 
 
@@ -160,9 +160,9 @@ def test_w3_a_located_facility_has_no_map_row():
     grid = html.split('<div class="field-grid-auto">', 1)[1]
     first_group = grid.split('<div class="field-group', 2)[1]
     assert first_group.split('<div class="field-label">', 1)[1].startswith("Facility ID</div>")
-    # No Map or Positions from rows in the inset either.
+    # No Map or Location field rows in the inset either.
     inset = html.split('<div class="card-inset record-split-inset">', 1)[1]
-    assert "Positions from</div>" not in inset
+    assert "Location field</div>" not in inset
 
 
 # -- F6: the finish action in the station review's head row ----------------

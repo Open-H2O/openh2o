@@ -282,6 +282,11 @@ class TestEverySurfaceNamesItsPublisher:
             assert "source-label" in client.get(path).content.decode()
             text = _page_text(client, path)
             for publisher in publishers:
+                if publisher == provenance.GAMA and not demonstration_mode:
+                    # GAMA is the demonstration's source of facility positions; on
+                    # any other site the caption names the facility's location field.
+                    assert "location field" in text
+                    continue
                 assert publisher in text
 
     def test_no_drinking_page_emits_the_phase_64_marker_class(self, surfaces):

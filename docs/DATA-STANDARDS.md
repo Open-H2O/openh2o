@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
-# Data Standards & Interoperability
+# Data standards and interoperability
 
 This guide is for anyone who exchanges water data between OpenH2O and another system.
 OpenH2O keeps one list of the kinds of measurement it handles, such as stream discharge
@@ -82,7 +82,7 @@ A USGS reading is also marked as a daily high, low or average. The mapping goes 
 code alone, so the daily high, low and average of water temperature all map to
 `water_temperature`.
 
-OpenET's evapotranspiration (ET) and GRIDMET's precipitation are not in this table.
+OpenET's evapotranspiration (ET) and gridMET's precipitation are not in this table.
 OpenH2O stores ET and precipitation as inputs to the monthly water balance and does not
 map them to the list. With the default `OPENET_MODE`, OpenH2O stores ET and
 precipitation for each OpenET field and records each use area's monthly crop ET from
@@ -284,7 +284,7 @@ anything. The methodology record stays as it was when the file was made.
 ### CalWATRS files
 
 OpenH2O writes the Direct Use and To Storage layouts for each point of diversion, in
-acre-feet and cubic feet per second. A parcel with both groundwater and surface water is
+acre-feet and cubic feet per second. A use area with both groundwater and surface water is
 marked as combined use. A diversion with no water right ID is left out of the file, and
 the check OpenH2O runs on each report lists it as a warning. The Measurement Method
 column shows the method recorded for the diversion. For a diversion measured by a
@@ -300,7 +300,7 @@ The files are written by `reporting/generators.py`, and the models are in
 ## 7. Estimated inputs to the water balance
 
 Two inputs to the monthly water balance are estimates: effective precipitation,
-which OpenH2O calculates, and precipitation, which OpenH2O reads from GRIDMET.
+which OpenH2O calculates, and precipitation, which OpenH2O reads from gridMET.
 
 - **Effective precipitation.** The monthly water balance subtracts effective
   precipitation from crop ET. The method is set on the Methodology Settings page.
@@ -308,12 +308,12 @@ which OpenH2O calculates, and precipitation, which OpenH2O reads from GRIDMET.
   USDA-SCS (TR-21) method. The USDA-SCS method never estimates more than the month's
   precipitation or the month's satellite ET. The methods are in
   `accounting/precip_math.py`.
-- **Precipitation.** OpenH2O reads GRIDMET's monthly precipitation in millimeters. With
+- **Precipitation.** OpenH2O reads gridMET's monthly precipitation in millimeters. With
   the default `OPENET_MODE`, OpenET sends each OpenET field's precipitation with its
   crop ET. For a use area with no OpenET field on record, `sync_precip_parcels` reads
-  its precipitation from GRIDMET through Google Earth Engine. The OpenET ensemble
-  dataset is built on GRIDMET weather data, so precipitation from GRIDMET comes from the
-  same weather data as the ET. The water balance uses GRIDMET precipitation even where a
+  its precipitation from gridMET through Google Earth Engine. The OpenET ensemble
+  dataset is built on gridMET weather data, so precipitation from gridMET comes from the
+  same weather data as the ET. The water balance uses gridMET precipitation even where a
   rain gauge is nearby.
 
 ---
