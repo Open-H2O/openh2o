@@ -14,9 +14,9 @@ from django.core.management import call_command
 
 from core import demonstration as demo
 from core.corrections import correct
-from tests.test_correct_02 import CHANGES, REASON
-from tests.test_current_records_01 import make_row
-from tests.test_demonstration_06 import _hand_built
+from tests.test_correct_data_layer import CHANGES, REASON
+from tests.test_current_records import make_row
+from tests.test_demonstration_data import _hand_built
 
 pytestmark = pytest.mark.django_db
 

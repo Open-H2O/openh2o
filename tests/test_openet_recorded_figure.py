@@ -10,7 +10,7 @@ What a correct site does (the plain write-up the maintainer approved on 2026-11-
   is replaced as a correction (the old one kept, struck) and the month is recalculated at once;
 * in a finalized year only an administrator may accept, through the recorded door;
 * nobody can type an ET figure;
-* rainfall is recorded the same way (tests/test_release_bar_353_rain.py).
+* rainfall is recorded the same way (tests/test_openet_month_rain_recorded_once.py).
 
 The worked example is the write-up's: a 100-acre corn field watered by sprinkler, with a
 well. July 2025 fetched at 91.44 mm (3.60 in, 30.00 AF crop ET, 37.50 AF pumped); OpenET

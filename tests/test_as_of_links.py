@@ -54,7 +54,7 @@ from django.urls import Resolver404, resolve
 
 from accounting.models import WaterAccountParcel
 from tests import ledger_districts as ld
-from tests.test_as_of_pages_05 import (  # noqa: F401  (the autouse fixture runs by name)
+from tests.test_as_of_pages import (  # noqa: F401  (the autouse fixture runs by name)
     HX,
     LEDGER_PARAMS,
     _quiet,
@@ -75,7 +75,7 @@ from tests.test_as_of_pages_05 import (  # noqa: F401  (the autouse fixture runs
     wy25,
     words,
 )
-from tests.test_fingerprint_04 import d1, operator  # noqa: F401  (fixtures are used by name)
+from tests.test_fingerprint import d1, operator  # noqa: F401  (fixtures are used by name)
 
 pytestmark = pytest.mark.django_db
 

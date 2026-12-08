@@ -324,7 +324,7 @@ def test_a_water_level_in_a_finalized_year_is_a_row_error_in_the_preview_and_on_
     from measurements.models import WaterMeasurement
     from tests.factories import WellFactory
     from tests.import_flow import csv_text_of
-    from tests.test_water_levels_04 import FIELD_COLUMNS, _client, _csv_upload, _run_import, _user
+    from tests.test_water_levels import FIELD_COLUMNS, _client, _csv_upload, _run_import, _user
     from wells import water_level_import
 
     WellFactory(name="Well Seven")

@@ -4,8 +4,8 @@
 A clerk asked "What did the district know when it billed him?" types a date and reads
 the records and figures as they were at the end of that day. These tests drive the REAL
 views through the test client, on the D1 district (``tests/ledger_districts.py``, built
-and calculated by the fixtures of ``tests/test_fingerprint_04.py``), with the backdating
-helper of ``tests/test_as_of_05.py`` (:func:`age`), and prove the feature from outside.
+and calculated by the fixtures of ``tests/test_fingerprint.py``), with the backdating
+helper of ``tests/test_reading_as_of.py`` (:func:`age`), and prove the feature from outside.
 
 **The instrument.** A reading is compared with the REAL earlier page, not with a formula.
 Before a change the test fetches the ordinary page (``snapshot``); after the change and
@@ -48,7 +48,7 @@ from tests import ledger_districts as ld
 
 # The fixtures and helpers of the two earlier files: one hand-checked district, built and
 # calculated, a year that can be finalized, three kinds of person; and the backdating helper.
-from tests.test_as_of_05 import (  # noqa: F401
+from tests.test_reading_as_of import (  # noqa: F401
     REASON,
     WY25,
     age,
@@ -57,7 +57,7 @@ from tests.test_as_of_05 import (  # noqa: F401
     forget_history,
     meter_row,
 )
-from tests.test_fingerprint_04 import (  # noqa: F401  (fixtures are used by name)
+from tests.test_fingerprint import (  # noqa: F401  (fixtures are used by name)
     HX,
     NO_CHANGES,
     _answer,

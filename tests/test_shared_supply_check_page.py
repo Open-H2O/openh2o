@@ -11,7 +11,7 @@ lab-result page), and the table reads shares and Gap both in percent /
 percentage points, Gap bracketed off as the derived column.
 
 Fixture: `WellFactory`/`ParcelFactory` fixtures already used by
-`tests/test_57_03_presentation.py::TestSharedSupplyComparison` (a hand-set
+`tests/test_parcel_balance_presentation.py::TestSharedSupplyComparison` (a hand-set
 well, 0.6 / 0.4 stored, 5 / 20 demand). That test's own well and parcels are
 constructed fresh per test (factory_boy sequences), so there is no collision
 with the session-scoped Merced seed.

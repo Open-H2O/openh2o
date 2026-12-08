@@ -63,7 +63,7 @@ REASON = "a test of the recorded override"
 
 #: The two tables 151.7-03 added also refuse every update, always, so the tests below that
 #: update a row in an open year or write it back through the door do not apply to them;
-#: ``tests/test_filed_figures_03.py`` holds their own.
+#: ``tests/test_filed_figures.py`` holds their own.
 STATEMENT_MODELS = ("accounting.PeriodStatement", "accounting.PeriodStatementRow")
 UPDATABLE_LOCKED_MODELS = tuple(label for label in LOCKED_MODELS if label not in STATEMENT_MODELS)
 
@@ -138,7 +138,7 @@ def _noon(day):
 
 
 def _build_more(label, day):
-    """The nine tables 151.7-02 added to the lock (``tests/test_finalized_lock_02.py`` holds their own tests)."""
+    """The nine tables 151.7-02 added to the lock (``tests/test_finalized_lock_more_tables.py`` holds their own tests)."""
     from datasync.models import DataRecordStaging, TypedReading
     from drinking.models import SystemProduction
     from measurements.models import Meter, MeterReading, WaterMeasurement

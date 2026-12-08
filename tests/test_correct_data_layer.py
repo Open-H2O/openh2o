@@ -57,7 +57,7 @@ from tests.factories import (
     ParcelLedgerFactory,
     WaterSystemFactory,
 )
-from tests.test_current_records_01 import (  # noqa: F401  (ref is a fixture)
+from tests.test_current_records import (  # noqa: F401  (ref is a fixture)
     figure,
     make_row,
     meter_field,

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Correct this record: the screens (151.7-02, Builder B). ``tests/test_correct_02.py`` holds the data layer.
+"""Correct this record: the screens (151.7-02, Builder B). ``tests/test_correct_data_layer.py`` holds the data layer.
 
 * (a) through the page an operator corrects an open-year meter read; the response holds the
   struck record, its line and the new row, the month's request is created with trigger
@@ -48,9 +48,9 @@ from tests.factories import (
     ParcelLedgerFactory,
     ReportingPeriodFactory,
 )
-from tests.test_correct_02 import _pumped
-from tests.test_current_records_01 import figure, meter_field, ref  # noqa: F401  (ref is a fixture)
-from tests.test_void_01 import menu_of, well_with_reading
+from tests.test_correct_data_layer import _pumped
+from tests.test_current_records import figure, meter_field, ref  # noqa: F401  (ref is a fixture)
+from tests.test_void_record import menu_of, well_with_reading
 
 pytestmark = pytest.mark.django_db
 
@@ -514,7 +514,7 @@ def _finalized_record():
 def test_the_message_does_not_say_recalculated_before_the_run_ends(ref, operator):
     """The launch is stubbed (the fixture above), so each month's request is still waiting."""
     from accounting.engine_run import recalculating_months_sentence
-    from tests.test_void_01 import post_void
+    from tests.test_void_record import post_void
 
     _field, rows = three_reads("VW")
     corrected = text(post(_client(operator), rows[1], **read_form(rows[1], "1142")))

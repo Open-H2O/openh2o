@@ -7,7 +7,7 @@ This command runs on EVERY container boot (Dockerfile CMD, after migrate). Since
 alone: a rebuild is a no-op while an active host administrator exists, so the
 password is never put back and the session-auth hash never moves (an unchanged
 hash was the earlier fix for admins being logged out after every rebuild). The
-rule's own cases are in ``test_first_account_151_04.py``.
+rule's own cases are in ``test_first_host_administrator.py``.
 """
 
 import pytest

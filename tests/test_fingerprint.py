@@ -30,7 +30,7 @@ from the code under test.
 * finalizing then Check for changes, through the real views, answers "No changes found" (the
   context row's metadata may not move under the code); a reopened year shows no card.
 
-The screen words are the approved drawing's (rulings 86 and 87); ``tests/test_year_changes_05.py``
+The screen words are the approved drawing's (rulings 86 and 87); ``tests/test_year_changes.py``
 holds the card, the answers and the logic behind them.
 """
 import copy

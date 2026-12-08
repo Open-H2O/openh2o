@@ -18,7 +18,7 @@ managers, so struck rows (voided or replaced) are in, and through
 **What each part reads.** The table's columns except any geometry column
 (tested by field class, on the models and on their event tables). A row is in
 the year by the same rule the finalized-year lock uses on it
-(``accounting/locks.py``); ``tests/test_fingerprint_04.py`` compares the two on
+(``accounting/locks.py``); ``tests/test_fingerprint.py`` compares the two on
 every table. Three parts read less than the whole row, so ordinary work in a
 closed year does not read as a changed record:
 

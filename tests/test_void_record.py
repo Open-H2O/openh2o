@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Void this record: the control, the reason row, the struck line, and a reason on every edit.
 
-Plan 151.7-01 Task 4. ``core.corrections`` holds the rule (tests/test_current_records_01.py); this
+Plan 151.7-01 Task 4. ``core.corrections`` holds the rule (tests/test_current_records.py); this
 file proves what a person sees and can do:
 
 * (d) a viewer, a finalized-year row, a short reason and an already voided row are all refused;
@@ -191,7 +191,7 @@ def test_an_already_voided_row_is_refused_and_keeps_its_first_reason(operator):
 
 
 def test_a_kind_with_no_screen_has_no_void_screen(operator):
-    from tests.test_current_records_01 import make_row
+    from tests.test_current_records import make_row
 
     measurement = make_row("recharge_measurement")
     assert post_void(_client(operator), "recharge_measurement", measurement).status_code == 404

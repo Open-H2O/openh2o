@@ -8,7 +8,7 @@ The files were downloaded on 2026-11-02.
 
 No file carries a person's name or an address. The GSA source also holds a contact name and phone number, and these were left out by selecting which columns to keep.
 
-These tests read the files: `tests/test_real_map_files_06.py`, `tests/test_use_area_import_06.py` and `tests/test_characterise_import_parcels.py`.
+These tests read the files: `tests/test_real_map_files.py`, `tests/test_use_area_import.py` and `tests/test_characterise_import_parcels.py`.
 
 The table below lists each file, where it came from, its terms of use, what was changed in it and the case it tests.
 

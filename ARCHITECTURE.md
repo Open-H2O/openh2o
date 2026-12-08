@@ -209,7 +209,7 @@ A wrong record is voided and kept. `core/corrections.py` holds the rule. Eleven 
 
 In two places a voided record still counts. A use area keeps its number, so a new use area cannot take it. The counts of records on file, on the home page and on the Use Areas list, also include it. A page that lists records reads every row and draws a voided one struck through, with one line under it, using `templates/partials/_record_marks.html`.
 
-`tests/test_current_records_01.py` guards the rule. It reads the source of the calculation and reporting code. It fails on any read of a covered model that does not use `.current()` and is not on the test's list of page reads, where each entry gives its reason.
+`tests/test_current_records.py` guards the rule. It reads the source of the calculation and reporting code. It fails on any read of a covered model that does not use `.current()` and is not on the test's list of page reads, where each entry gives its reason.
 
 The `KINDS` registry has one entry per kind, each with about a dozen hooks. These include each kind's page words, the months a void recalculates, `can_void` and `correct_fields`. Rows that OpenH2O writes itself stay unvoidable through `can_void`, because the next run would write them again. The void and correct view is in `core/corrections_views.py`. A person reaches it from the three-dot actions menu at the end of a row, and it requests the recalculation.
 
@@ -363,7 +363,7 @@ The time to fill the temporary tables grows with the history on file, even for a
 
 A tracked field without a `verbose_name` prints the name Django makes from the field's name, such as "Gross et af". The labelling code is in `core/changes.py`. Give such a field a `verbose_name` in the words a page uses for the same figure.
 
-The label test, `tests/test_change_labels_07.py`, fails for a tracked field that has neither a written label nor a place on its list of labels that already read as plain words.
+The label test, `tests/test_change_labels.py`, fails for a tracked field that has neither a written label nor a place on its list of labels that already read as plain words.
 
 ## Data sources
 
@@ -386,7 +386,7 @@ The path compares values for a stored key after rounding to the column's four pl
 - A blank leaves a stored figure in place.
 - Another unit label with the same value is the same reading.
 
-Code that reads published readings reads them through `current()`, and `tests/test_current_records_01.py` guards that rule in the code it scans.
+Code that reads published readings reads them through `current()`, and `tests/test_current_records.py` guards that rule in the code it scans.
 
 The chart and the Current readings card on the station page draw the current value. The Readings card shows the first value struck through under the current value. The templates are in `templates/datasync/`.
 

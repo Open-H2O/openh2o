@@ -8,7 +8,7 @@ words Fingerprint, Check, and "Matches" / "Does not match". The approved drawing
 words, and a new set of answers. These tests pin the words and the logic behind them on the
 real paths: ``take_fingerprint``, ``check_fingerprint``, the real views through the client,
 and ``core.corrections.correct``. Literal sentences are written out here, never read back
-from the code under test. The fixtures are the ones ``tests/test_fingerprint_04.py`` uses
+from the code under test. The fixtures are the ones ``tests/test_fingerprint.py`` uses
 (hand-checked district D1, a year finalized through the real view and its code pinned to
 Oct 15, 2025).
 
@@ -39,7 +39,7 @@ from accounting.locks import override
 from accounting.models import ReportingPeriod, ReportingPeriodEvent
 
 # The fixtures and helpers of the fingerprint tests: one hand-checked district, one pinned code.
-from tests.test_fingerprint_04 import (  # noqa: F401  (fixtures are used by name)
+from tests.test_fingerprint import (  # noqa: F401  (fixtures are used by name)
     HX,
     PINNED,
     REASON,

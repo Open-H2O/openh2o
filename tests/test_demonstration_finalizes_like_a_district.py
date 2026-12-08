@@ -24,7 +24,7 @@ from accounting.models import (
 )
 
 # The fixtures and helpers of the fingerprint tests: a signed-in administrator, the Check route.
-from tests.test_fingerprint_04 import (  # noqa: F401  (fixtures are used by name)
+from tests.test_fingerprint import (  # noqa: F401  (fixtures are used by name)
     HX,
     _check_url,
     _client,

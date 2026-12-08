@@ -26,7 +26,7 @@ from core import pending_imports
 from core.models import PendingImport
 from drinking import importer as lab_importer
 from drinking.models import SampleResult
-from tests.test_large_imports_03 import (
+from tests.test_large_imports import (
     PAGES,
     UNEXPECTED,
     _import,

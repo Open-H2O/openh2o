@@ -3,7 +3,7 @@
 Station and basin discovery tell "nothing there" from "could not ask".
 
 Recorded responses only: the Bulletin 118 answer for a public GSA boundary is
-stored under tests/fixtures/discovery_06/, and no test reaches the network.
+stored under tests/fixtures/station_basin_discovery/, and no test reaches the network.
 """
 
 import json
@@ -25,7 +25,7 @@ from datasync.models import DataSource
 from geography.models import Boundary, Zone
 from setup.services import run_auto_populate_step, run_station_provider_step
 
-FIXTURES = Path(__file__).parent / "fixtures" / "discovery_06"
+FIXTURES = Path(__file__).parent / "fixtures" / "station_basin_discovery"
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 BOX = SimpleNamespace(extent=(-120.2, 36.9, -120.0, 37.1))

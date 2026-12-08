@@ -230,7 +230,7 @@ _NO_GITIGNORE = pytest.mark.skipif(
 class TestGitignore:
     """Reads the repository's own ``.gitignore``, which the web image does not carry.
 
-    On the host: ``OPENH2O_MODULES=all python -m pytest tests/test_operator_files_08.py
+    On the host: ``OPENH2O_MODULES=all python -m pytest tests/test_operator_files.py
     --ds=config.settings.local -k Gitignore`` from the checkout. In the image the
     three tests skip.
     """

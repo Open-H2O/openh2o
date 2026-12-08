@@ -22,7 +22,7 @@ from tests.factories import (
     ReportingPeriodFactory,
     ZoneFactory,
 )
-from tests.test_recharge_screens_04 import viewer, writer  # noqa: F401  (fixtures)
+from tests.test_recharge_screens import viewer, writer  # noqa: F401  (fixtures)
 
 pytestmark = pytest.mark.django_db
 

@@ -18,7 +18,7 @@ from django.test import Client
 from django.urls import reverse
 
 from tests.factories import WaterAccountParcelFactory, WellIrrigatedParcelFactory
-from tests.test_water_use_card_01 import (
+from tests.test_water_use_card import (
     NOV,
     calculated_row,
     card,

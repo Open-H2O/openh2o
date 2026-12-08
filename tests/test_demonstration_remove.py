@@ -10,7 +10,7 @@ import pytest
 from accounting.models import ReportingPeriod
 from core import demonstration as demo
 from tests import factories as f
-from tests.test_demonstration_06 import _hand_built
+from tests.test_demonstration_data import _hand_built
 
 pytestmark = pytest.mark.django_db
 

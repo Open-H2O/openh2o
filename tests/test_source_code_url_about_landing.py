@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """The About page's and the public landing page's source links follow SOURCE_CODE_URL.
 
-The footer already follows the setting (test_source_code_url_01). A site that
+The footer already follows the setting (test_source_code_url_footer). A site that
 runs a modified copy must also send About-page and landing-page visitors to its
 own copy, so these links read the same value the footer does, with the same
 fallback when the value is not a web address.
