@@ -895,8 +895,8 @@ and surpluses build from one year to the next only if every year has been rolled
 
 Check the year-end choice before you run it:
 
-- Set each zone's choice on its zone page: "Carry unused water forward as a credit" or
-  "Unused water expires at year-end".
+- Set each zone's choice on its zone page: "Carry it forward as a credit" or "Let it
+  expire (use-it-or-lose-it)". "Use the site default" clears it.
 - A zone with a blank choice uses the site default. Set the default on Delivery
   Settings, under "Unused allocation at year-end". It starts as carry forward.
 - A changed choice leaves entries already written alone. It applies from the next run.
@@ -932,10 +932,10 @@ type groundwater, described as carried forward from the closed year. An account'
 surplus expires, and the account does not get an entry, only when every zone the account
 has a groundwater plan in is set to expire.
 
-The output has a line for each zone and each account. Each line shows the allocation,
-the amount carried in or the credits, the amount used, the remainder, and what happens
-to the remainder. A closing line counts the zone entries, the account entries and the
-expiring surpluses.
+The output has a line for each zone with a groundwater allocation plan in the year, and
+for each account with a share of one. Each line shows the allocation, the amount carried
+in or the credits, the amount used, the remainder, and what happens to the remainder. A
+closing line counts the zone entries, the account entries and the expiring surpluses.
 
 ##### If the command stops
 

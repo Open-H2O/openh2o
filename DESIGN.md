@@ -10,7 +10,7 @@ OpenH2O is dark mode only, and its data colors use OKLCH ramps. The rules for th
 A finished page is balanced, is filled out logically, and looks right at a viewport 1,730 pixels wide to a reader who knows nothing of the plan behind it. This is the acceptance test for every visual change, and it comes before every other rule in this file. Read it before you change anything on screen.
 
 1. The page is the unit of acceptance. A component that sits well on its own can still leave its page wrong. For example, a card that sits well beside a table leaves a quadrant of dead space beside a short one. Judge every page your change touches as a whole page.
-2. Judge every page at a viewport 1,730 pixels wide. A standard page at that width stops at `--page-measure`, 1,296 px on screen, and centres with even margins. `make table-check` measures every data table at 1,024, 1,440 and 1,730 px.
+2. Judge every page at a viewport 1,730 pixels wide. A standard page at that width stops at `--page-measure`, 1,296 px on screen, and centres with even margins. `make table-check` measures the tables on a sample of pages at 1,024, 1,440 and 1,730 px.
 3. First, as the author, take a screenshot of your change and compare it with the page around it. Then, before the change ships, someone other than you looks at every page the change touches. That reviewer did not build the page and knows nothing of the plan behind the change. They answer one question: "Would you put this in front of a client?" An answer of no makes the page a design task. Tests, probes and measurements stay as regression checks, but only a reader's look at the page can tell whether it looks right.
 
 ### A screen explains itself
@@ -122,8 +122,8 @@ input from a modal by editing one line in `tokens.css` rather than re-pointing
 1. **`border-radius: 50%` is a circle, not a radius.** Avatars, status dots,
    the data-freshness pips, the map legend's swatch dot. Leave every `50%`
    alone.
-2. **A status chip and a switch take `--radius-pill`, never a literal.** They read
-   as a different kind of thing from a panel, and a squared pill reads as a
+2. **A status chip takes `--radius-pill`, never a literal.** It reads as a
+   different kind of thing from a panel, and a squared pill reads as a
    different control.
 
 **Never write a literal radius.** Every corner reads one of the five tokens.
@@ -177,8 +177,9 @@ the same idea always looks the same. All live in `static/css/app.css`.
   Used on the dashboard, period detail and account detail.
 - `.receipt-panel` is a modifier used with `.budget-panel` and `.budget-panel--centered`. It holds
   the equation on the page titled Groundwater extraction (estimated). The page is shown for a month
-  on a use area with a well and no meter reading. Each row keeps the equation's left-to-right shape,
-  so it reads as one step of the sum:
+  whose calculation left its remainder to groundwater: a use area with a well and no meter reading,
+  once the month's crop ET has arrived. Each row keeps the equation's left-to-right shape, so it
+  reads as one step of the sum:
   - Crop ET minus Effective precipitation equals ETAW.
   - ETAW minus ETAW met by surface water equals ETAW met by groundwater.
   - ETAW met by groundwater divided by Irrigation efficiency equals Groundwater extraction
@@ -189,15 +190,15 @@ the same idea always looks the same. All live in `static/css/app.css`.
   secondary text colour, and its label is in tertiary colour.
 
   Each row in a panel at least 700 px wide lies on five tracks: its three figures and the two
-  operators between them. The first track, `minmax(15rem, 0.8fr)`, is narrower than the others. A
-  subgrid puts a row's labels on one line, its figures on one and its captions on one. Each cell's
-  breakdown starts below them. Each cell's content inside the panel starts at the cell's left edge,
-  with `--space-lg` padding to its right.
+  operators between them. The tracks are `minmax(15rem, 0.8fr) auto minmax(0, 1.2fr) auto minmax(0,
+  1fr)`. A subgrid puts a row's labels on one line, its figures on one and its captions on one. Each
+  cell's breakdown starts below them. Each cell's content inside the panel starts at the cell's left
+  edge, with `--space-lg` padding to its right.
 
-  A rule and `--space-lg` of space separate each row from the one above. `.budget-seg--result` is
-  the panel's one band, with an elevated background, `--radius-md` corners and `--space-md` by
-  `--space-lg` padding. It closes the last row: the third row, or the second when the third is
-  absent.
+  Each row after the first has a rule above it, with `--space-lg` on each side of the rule.
+  `.budget-seg--result` is the panel's one band, with an elevated background, `--radius-md` corners
+  and `--space-md` by `--space-lg` padding. It closes the last row: the third row, or the second
+  when the third is absent.
 
   In a panel narrower than 700 px the five tracks do not apply. Each row's cells stack down the
   page, and each operator sits beside the figure it applies to.
@@ -292,8 +293,8 @@ rules are in `static/js/map-core.js` and `static/css/map-engine.css`.
   their content's height. The left column holds the Water use card, then the ledger. The right
   column holds the map at its own 380 px height, the Use area card, zones and wells. No card waits
   for a taller neighbour, no gap opens and the map is never stretched, because each column is its
-  own stack. The two columns stack into one when the content pane, `.app-content`, is 1,150 px wide
-  or less.
+  own stack. The two columns stack into one when the use area's pane, `.pane-stack`, is 1,150 px
+  wide or less.
 
 The space between the content and the footer stays empty on a short page, and no layout fix fills
 it. Keep the shell as it is. `.app-shell` has `min-height: 100vh`, `.app-main` is a flex column and
@@ -316,7 +317,7 @@ pins the rest.
   names on the map and no fill. Layer group Management areas.
 - Other zones: a dotted teal line, `--color-entity-service-area` #46B3C4, under the panel label
   Subbasins and other areas. It is off when the Map page opens. No zone layer on the Map page is a
-  fill, and on other maps a zone's fill is clear.
+  fill, and on the overview and detail maps a zone's fill is clear.
 - Rivers and canals: one blue hue in two shades. Rivers are `--color-entity-river` #4FA3E0, wider by
   stream order. Canals are `--color-entity-canal` #6F9FC4, thinner and greyer, and drawn from zoom
   11.
@@ -324,18 +325,20 @@ pins the rest.
   `--color-entity-selection` ring over a dark casing. No two kinds share a shape, and a test checks
   this.
 - Wells: gold circles, 13 px, `--color-entity-well` #E0A446, `OH2O.marks.well`. The token has the
-  value of `--color-gold` but is its own token. No layer but the wells paints gold. A picked well's
-  share lines take the well colour, so they are gold too.
+  value of `--color-gold` but is its own token. Only the wells and a picked well's share lines are
+  gold.
 - Points of diversion: teal squares, 13 px, `--color-entity-pod` #46B3C4.
 - Recharge sites: purple, `--color-entity-recharge` #9B87F5. A point is a 15 px diamond. A basin is
-  a purple fill at 0.3 opacity with a purple outline.
+  a purple fill with a purple outline, at 0.3 opacity on the Map page and detail maps and 0.35 on
+  the Recharge sites overview.
 - Drinking-water facilities: a light-blue ring, 21 px, `--color-entity-drinking` #A9DCFF. The ring
   sits around the well's circle where a facility shares a place with a well. The layer is off when
   the Map page opens.
 - Use areas: on overview and detail maps, a fill of `--color-entity-use-area` #1B7FAF at 0.35
-  opacity, with a 2 px outline of `--color-entity-use-area-line` #3DB4E0. The Map page draws them
-  differently. It fills them with the lighter outline blue, #3DB4E0, at an opacity that runs from
-  0.5 to 0.2 with zoom. Its outline runs from 0.8 to 1.6 px wide with zoom.
+  opacity, with an outline of `--color-entity-use-area-line` #3DB4E0, 2 px on the use area's own map
+  and 1.5 px on the Use Areas overview and a zone's map. The Map page draws them differently. It
+  fills them with the lighter outline blue, #3DB4E0, at an opacity that runs from 0.5 to 0.2 with
+  zoom. Its outline runs from 0.8 to 1.6 px wide with zoom.
 - Monitoring stations: grey triangles, 14 px, `--color-entity-station` #C3CDD6. The layer is off
   when the Map page opens. The station colour is never red, and a test checks that it is neutral.
 - Crop ET: the only fill graded by value. It shades OpenET fields by crop ET in inches, per month or

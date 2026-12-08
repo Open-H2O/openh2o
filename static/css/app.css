@@ -2642,7 +2642,7 @@ html { color-scheme: dark; }
 }
 
 /* The error token, not a literal (the one hard-coded colour the
-   badge system still carried; CLAUDE.md "never hardcode a colour"). */
+   badge system still carried; CLAUDE.md "never hardcode a color"). */
 .badge-red {
     background-color: color-mix(in srgb, var(--color-error) 18%, transparent);
     color: var(--color-error);

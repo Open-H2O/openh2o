@@ -24,9 +24,9 @@ psycopg is two separate Python packages, `psycopg` 3.3.4 and `psycopg-binary`
 3.3.4, each under `LGPL-3.0-only`. Both install from PyPI through
 `requirements.lock` as the release wheels, unmodified, and Django imports them
 at run time. The `psycopg-binary` wheel also carries its own copies of libpq
-5.18, OpenSSL 3 and 1.1.1k, and the Kerberos, OpenLDAP and Cyrus SASL libraries
-in `psycopg_binary.libs`. These notices do not list the licenses of those
-libraries.
+5.18, OpenSSL 3 and 1.1.1k, and the Kerberos, OpenLDAP, Cyrus SASL, libxcrypt,
+keyutils, PCRE2 and SELinux libraries in `psycopg_binary.libs`. These notices do
+not list the licenses of those libraries.
 
 GEOS 3.13.1-1 is the Debian package `libgeos-dev`, which pulls in
 `libgeos-c1t64` and `libgeos3.13.1`. Its Debian copyright file lists LGPL-2.1+
@@ -35,8 +35,9 @@ GeoDjango loads the unmodified library `libgeos_c` dynamically at run time, and
 OpenH2O's source does not contain GEOS code.
 
 The image holds the whole Debian package `gettext` 0.23.1-2. Its tools, `msgfmt`
-among them, are under GPL-3+. Of its LGPL-2.1+ libintl, the image holds only
-`preloadable_libintl.so`. The repository has no `.po` file and no
+among them, are under GPL-3+. Of its LGPL-2.1+ libintl, the package holds only
+`preloadable_libintl.so`; the `gettext-base` package adds the Java libintl,
+`libintl.jar`, under the same license. The repository has no `.po` file and no
 `compilemessages` call, and Django reads catalogues through Python's own gettext
 module.
 
@@ -82,8 +83,8 @@ They do not settle what a license requires of a given user.
 > - PostgreSQL 16.4, package `postgresql-16` 16.4-1.pgdg110+2. The PostgreSQL
 >   license covers the main files; the regex files add a regex license and Tcl.
 > - PostGIS 3.4.3, package `postgresql-16-postgis-3` 3.4.3+dfsg-2.pgdg110+1.
->   GPL-2+ covers the main files; some parts are under Expat, BSD-3-Clause,
->   Apache-2.0 and BSL-1.0.
+>   GPL-2+ covers the main files, and the package's copyright file lists other
+>   licenses for some parts.
 >
 > PostGIS in that image uses its own copies of GEOS and PROJ, separate from the
 > web image's. These notices do not list the licenses of those copies. The
@@ -97,9 +98,8 @@ They do not settle what a license requires of a given user.
 
 Most components in this section are under MIT (Expat), MIT-CMU, BSD-2-Clause,
 BSD-3-Clause or Apache-2.0. These licenses ask that the copyright and license
-notice be kept when the component is redistributed. Components under other
-licenses are named after each table. "The Docker image" in the headings below is
-the web image.
+notice be kept when the component is redistributed. "The Docker image" in the
+headings below is the web image.
 
 ### Python dependencies (shipped in the Docker image)
 
@@ -153,7 +153,7 @@ The lock includes the test packages `pytest`, `pytest-django`, `pytest-xdist`,
 | psycopg 3.3.4 | LGPL-3.0-only |
 | psycopg-binary 3.3.4 | LGPL-3.0-only |
 | pyasn1 0.6.5 | BSD-2-Clause |
-| pyasn1_modules 0.4.2 | BSD (clause count not read) |
+| pyasn1_modules 0.4.2 | BSD-2-Clause |
 | pycparser 3.0 | BSD-3-Clause |
 | Pygments 2.20.0 | BSD-2-Clause |
 | PyJWT 2.14.0 | MIT |
@@ -171,14 +171,14 @@ The lock includes the test packages `pytest`, `pytest-django`, `pytest-xdist`,
 
 `psycopg` and `psycopg-binary` are the LGPL component described above. Two
 packages are under licenses other than the lead's: `certifi` (MPL-2.0) and
-`typing_extensions` (PSF-2.0). `pyasn1_modules` states its license only as BSD,
-without saying whether it is the two- or three-clause form.
+`typing_extensions` (PSF-2.0).
 
-The `pillow` wheel bundles FreeType (FTL), libjpeg (IJG, BSD-3-Clause), libtiff,
-libwebp, zlib, HarfBuzz and more in `pillow.libs`. FTL and IJG are outside the
-lead's licenses. The wheel's SBOM, `pillow-13.0.0.cdx.json`, lists the rest. The
-SBOM also lists FriBiDi (LGPL-2.1-or-later) and libimagequant (GPL-3.0-or-later)
-as optional parts; neither is in the image.
+The `pillow` wheel bundles its own copies of FreeType (FTL), libjpeg (IJG,
+BSD-3-Clause), libtiff, libwebp, libpng, HarfBuzz and other libraries in
+`pillow.libs`. These notices do not list each one's license, and the wheel's
+SBOM, `pillow-13.0.0.cdx.json`, lists some of them. The SBOM also lists FriBiDi
+(LGPL-2.1-or-later) and libimagequant (GPL-3.0-or-later) as optional parts;
+neither is in the image.
 
 The `google-crc32c` wheel bundles `libcrc32c`. These notices do not list its
 license.
@@ -187,12 +187,12 @@ license.
 
 | Component | License |
 |---|---|
-| GDAL 3.10.3+dfsg-1 | Expat (MIT) for most files; Qhull and HPND-p-sl-sgi for parts |
+| GDAL 3.10.3+dfsg-1 | Expat (MIT) for most files; many other licenses for parts, GPL-3+ with the Bison exception and LGPL-2+ among them |
 | PROJ 9.6.0-1 | Expat (MIT) and Apache-2.0 among others |
 | GEOS 3.13.1-1 | LGPL-2.1+; Expat, Apache-2.0 or BSL-1.0, zlib for bundled parts |
 | gettext 0.23.1-2 | GPL-3+ (package and tools); LGPL-2.1+ (libintl, libasprintf, gettext.sh) |
-| curl 8.14.1-2 | curl license; ISC and OLDAP-2.8 parts |
-| gosu 1.17-3 | Apache-2.0 |
+| curl 8.14.1-2+deb13u7 | curl license; other licenses for parts |
+| gosu 1.17-3+b4 | Apache-2.0 |
 | gcc | Not listed |
 | python3-dev | Not listed |
 | Tailwind CSS standalone v4.3.5 | MIT |
@@ -208,9 +208,11 @@ is in its copyright file in the web image:
 - curl: `/usr/share/doc/curl/copyright`
 - gosu: `/usr/share/doc/gosu/copyright`
 
-GEOS and gettext are the LGPL components described above. The curl license and
-the Qhull, HPND-p-sl-sgi, BSL-1.0, zlib, ISC and OLDAP-2.8 parts are outside the
-lead's licenses.
+GEOS and gettext are the LGPL components described above. Several packages in
+this table carry licenses beyond the lead's for some of their files, and each
+copyright file lists them. The GDAL library also loads libraries this table does
+not name, among them Poppler (GPL-2 or GPL-3), SpatiaLite and FreeXL; their
+copyright files are under `/usr/share/doc/` in the web image.
 
 The standalone `tailwindcss` binary v4.3.5 compiles `static/css/output.css` at
 build and stays in the image at `/app/tailwindcss`. The image does not contain
@@ -264,8 +266,9 @@ every page built on `base.html`. Its license, Zero-Clause BSD, is outside the
 lead's licenses. The text is at https://unpkg.com/htmx.org@2.0.4/LICENSE.
 
 MapLibre GL JS 4.7.1 loads `maplibre-gl.css` and `maplibre-gl.js` from
-`https://unpkg.com/maplibre-gl@4.7.1/dist/`. Its license, copyright MapLibre
-contributors, is at https://unpkg.com/maplibre-gl@4.7.1/LICENSE.txt.
+`https://unpkg.com/maplibre-gl@4.7.1/dist/`. Its license file, copyright
+MapLibre contributors, with notices for code MapLibre includes, is at
+https://unpkg.com/maplibre-gl@4.7.1/LICENSE.txt.
 
 Chart.js loads from `https://cdn.jsdelivr.net/npm/chart.js@4` on the station
 detail page. Its license, copyright Chart.js Contributors, is at

@@ -46,7 +46,7 @@ jobs:
         run: pip install ruff==0.16.10
       - name: Lint
         run: ruff check .
-      # CLAUDE.md "Never hardcode a colour": the pre-Deep-Water values may only
+      # CLAUDE.md "Never hardcode a color": the pre-Deep-Water values may only
       # fall. Standard library only, so it needs nothing installed.
       - name: Color literals
         run: python scripts/check_colour_literals.py
