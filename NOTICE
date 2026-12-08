@@ -15,9 +15,10 @@ with this program. If not, see <https://www.gnu.org/licenses/>.
 
 ----------------------------------------------------------------------------
 
-AGPL Section 13 (network use): if you run a modified version of this software
-and let users interact with it over a network, you must offer those users
-access to the corresponding source code. The running application links to its
+AGPL Section 13 (network use): if you modify this software, your modified
+version must prominently offer all users interacting with it remotely through
+a computer network an opportunity to receive its corresponding source code,
+from a network server at no charge. The running application links to its
 source repository in the page footer and on the About page to satisfy this
 requirement; keep that link pointing at your published source if you modify it.
 

@@ -24,9 +24,11 @@ psycopg is two separate Python packages, `psycopg` 3.3.4 and `psycopg-binary`
 3.3.4, each under `LGPL-3.0-only`. Both install from PyPI through
 `requirements.lock` as the release wheels, unmodified, and Django imports them
 at run time. The `psycopg-binary` wheel also carries its own copies of libpq
-5.18, OpenSSL 3 and 1.1.1k, and the Kerberos, OpenLDAP, Cyrus SASL, libxcrypt,
-keyutils, PCRE2 and SELinux libraries in `psycopg_binary.libs`. These notices do
-not list the licenses of those libraries.
+5.18, OpenSSL 3.5.4, and the Kerberos, OpenLDAP, Cyrus SASL, libcrypt, keyutils,
+PCRE and SELinux libraries in `psycopg_binary.libs`. The copies differ with the
+processor: the x86-64 (amd64) wheel holds PCRE 8.32, and the 64-bit ARM (arm64)
+wheel holds PCRE2 10.32, libxcrypt 4.1.1 and a second OpenSSL, 1.1.1k. Neither
+the wheel nor these notices list the licenses of these libraries.
 
 GEOS 3.13.1-1 is the Debian package `libgeos-dev`, which pulls in
 `libgeos-c1t64` and `libgeos3.13.1`. Its Debian copyright file lists LGPL-2.1+
@@ -190,7 +192,7 @@ license.
 | GDAL 3.10.3+dfsg-1 | Expat (MIT) for most files; many other licenses for parts, GPL-3+ with the Bison exception and LGPL-2+ among them |
 | PROJ 9.6.0-1 | Expat (MIT) and Apache-2.0 among others |
 | GEOS 3.13.1-1 | LGPL-2.1+; Expat, Apache-2.0 or BSL-1.0, zlib for bundled parts |
-| gettext 0.23.1-2 | GPL-3+ (package and tools); LGPL-2.1+ (libintl, libasprintf, gettext.sh) |
+| gettext 0.23.1-2 | GPL-3+ for the tools; LGPL-2.1+ for libintl; GPL-2+ and FDL-1.2+ for parts |
 | curl 8.14.1-2+deb13u7 | curl license; other licenses for parts |
 | gosu 1.17-3+b4 | Apache-2.0 |
 | gcc | Not listed |
@@ -211,7 +213,8 @@ is in its copyright file in the web image:
 GEOS and gettext are the LGPL components described above. Several packages in
 this table carry licenses beyond the lead's for some of their files, and each
 copyright file lists them. The GDAL library also loads libraries this table does
-not name, among them Poppler (GPL-2 or GPL-3), SpatiaLite and FreeXL; their
+not name, among them Poppler (GPL-2 or GPL-3; one test file Apache-2.0),
+SpatiaLite and FreeXL (each MPL-1.1, GPL-2+ or LGPL-2.1+ for most files); their
 copyright files are under `/usr/share/doc/` in the web image.
 
 The standalone `tailwindcss` binary v4.3.5 compiles `static/css/output.css` at
@@ -229,7 +232,7 @@ own license notices, and every package apt pulls in for the nine named ones.
 |---|---|
 | PostgreSQL 16.4 | PostgreSQL license |
 | PostGIS 3.4.3 | GPL-2+ for main files |
-| Caddy v2.11.3 | Apache-2.0 |
+| Caddy 2, the version the `caddy:2-alpine` tag names when pulled | Apache-2.0 |
 
 PostgreSQL and PostGIS run in the `postgis/postgis:16-3.4` image, described in
 the note under the LGPL table. Their licenses, the PostgreSQL license and

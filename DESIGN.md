@@ -127,10 +127,11 @@ input from a modal by editing one line in `tokens.css` rather than re-pointing
    different control.
 
 **Never write a literal radius.** Every corner reads one of the five tokens.
-Two deliberate `0` values remain (an input nested inside an already-bordered
-wrapper, and MapLibre's scale bar); both are square by intent and carry a
-comment saying so. `tests/test_radius_drift.py` fails the build on a new
-hardcoded value.
+Three literal `0` values remain (an input nested inside an already-bordered
+wrapper, MapLibre's scale bar, and a layer checkbox inside a map's toolbar);
+each is square by intent and carries a comment saying so.
+`tests/test_radius_drift.py` fails the build on a new hardcoded value, and on a
+`0` outside `app.css` and `map-engine.css` or without that comment.
 
 ## Spacing Scale
 
