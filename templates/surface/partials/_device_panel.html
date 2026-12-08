@@ -54,6 +54,6 @@
   </div>
   {% endif %}
   {% else %}
-  <p class="text-secondary text-sm">This point of diversion has no current measuring device. Use Add device to link one.</p>
+  <p class="text-secondary text-sm">This point of diversion has no current measuring device.{% if user_can_write %} Use Add device to link one.{% endif %}</p>
   {% endif %}
 </div>
