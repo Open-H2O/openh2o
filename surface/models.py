@@ -95,8 +95,8 @@ class WaterRight(models.Model):
         null=True,
         blank=True,
         help_text="The right's maximum direct diversion rate, in cubic feet per second "
-        "(MAX_DD_APPL in California's eWRIMS list, filled only when "
-        "MAX_DD_UNITS reads cubic feet per second).",
+        "(MAX_DD_APPL in California's eWRIMS list, left blank when "
+        "MAX_DD_UNITS names another unit).",
     )
     direct_season_start_month = models.PositiveSmallIntegerField(
         null=True,

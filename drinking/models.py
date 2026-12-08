@@ -195,8 +195,8 @@ class WaterSystem(models.Model):
         help_text="The system's class in the water system classification of "
         "California's Division of Drinking Water (DDW): Community (C), "
         "Noncommunity (transient) (NC), Nontransient-noncommunity (NTNC) or "
-        "NonPublic (NP); entered by hand only, because EPA's record does not "
-        "carry it. A system outside California leaves it blank.",
+        "NonPublic (NP); entered by hand, because EPA's record does not carry "
+        "it. A system outside California leaves it blank.",
     )
     owner_type = models.CharField(
         max_length=1, choices=OWNER_TYPE_CHOICES, blank=True
