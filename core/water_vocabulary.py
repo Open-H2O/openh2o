@@ -19,8 +19,15 @@ of one of two shapes::
     `phrase` in `templates/<dir>/`
     `phrase` anywhere
 
-Each becomes one :class:`Rule`: the phrase is wrong wherever it appears inside
-that scope, so the gate holds every rule at a strict zero. A row whose misuse is
+An entry may name several phrases and several folders, joined by commas or
+"and"::
+
+    `crop water use` and `Crop water use` in `templates/help/` and `templates/parcels/`
+
+That entry is the same four rules the short shape would spell out one by one:
+each phrase in each folder. Each becomes one :class:`Rule`: the phrase is wrong
+wherever it appears inside that scope, so the gate holds every rule at a strict
+zero. A row whose misuse is
 a concept rather than a string says ``no gated phrase`` in that cell, so a row
 that parses to nothing is a deliberate statement and not a silent gap.
 
@@ -42,11 +49,17 @@ END_MARKER = "<!-- vocabulary: end -->"
 #: The literal a row uses to say, on purpose, that nothing in it is gated.
 NO_GATED_PHRASE = "no gated phrase"
 
-#: One entry in the "Never called" cell. The scope is a repo-relative template
-#: directory ending in a slash, or the word ``anywhere``.
+#: One entry in the "Never called" cell: one or more phrases, then ``in`` and
+#: one or more repo-relative template directories ending in a slash, or the
+#: word ``anywhere``. Phrases and directories are joined by commas or "and".
+_JOIN = r"\s*(?:,\s*and\s+|,\s*|\s+and\s+)"
+_PHRASE = r"`[^`]+`"
+_FOLDER = r"`templates/[^`]+/`"
 _ENTRY = re.compile(
-    r"`(?P<phrase>[^`]+)`\s+(?:in\s+`(?P<scope>templates/[^`]+/)`|(?P<anywhere>anywhere))"
+    rf"(?P<phrases>{_PHRASE}(?:{_JOIN}{_PHRASE})*)\s+"
+    rf"(?:in\s+(?P<scopes>{_FOLDER}(?:{_JOIN}{_FOLDER})*)|(?P<anywhere>anywhere))"
 )
+_TICKED = re.compile(r"`([^`]+)`")
 
 
 @dataclass(frozen=True)
@@ -134,11 +147,11 @@ def parse_rules(markdown: str) -> list:
                 f"or say {NO_GATED_PHRASE!r} on purpose."
             )
         for match in entries:
-            rules.append(Rule(
-                term=term,
-                phrase=match.group("phrase"),
-                scope=None if match.group("anywhere") else match.group("scope"),
-            ))
+            phrases = _TICKED.findall(match.group("phrases"))
+            scopes = [None] if match.group("anywhere") else _TICKED.findall(match.group("scopes"))
+            for phrase in phrases:
+                for scope in scopes:
+                    rules.append(Rule(term=term, phrase=phrase, scope=scope))
 
     if not rules:
         raise AssertionError(
