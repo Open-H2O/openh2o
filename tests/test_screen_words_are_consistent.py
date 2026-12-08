@@ -83,6 +83,9 @@ shapes = _load()
 #: keep the word, each with its reason. A ceiling may fall and never rise; an
 #: entry above the file's count fails.
 FIELD_WORD_KEPT: dict = {
+    # "Location field": the facility's data field a host administrator fills in at /admin/, named
+    # where the page says where a position comes from off the demonstration. A data field. 2026-12-07.
+    "templates/drinking/facility_detail.html": 2,
     # A month that counted no rain: "OpenET fields" and "any field" are OpenET's own fields
     # inside the use area, whose rain the record holds or lacks; not a use area. 2026-11-24.
     "templates/accounting/calculation_run_detail.html": 2,
