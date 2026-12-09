@@ -141,3 +141,22 @@ def test_an_accounts_infiltration_is_the_sum_of_its_use_areas():
     result = account_consumptive_balance(account, rp)
 
     assert result["water_not_consumed"] == Decimal("14")
+
+
+def test_a_floor_above_zero_adds_no_canal_water_that_was_not_delivered():
+    """A floor step set above 0 raises the month's running figure and stores the raise as
+    over-delivery, canal water or not.
+
+    No delivery, a 2 AF floor raise: the canal part is 0, not 2. 4 AF delivered, 3 AF
+    counted, a 5 AF raise: 4 - (3 - 5) = 6 is more than was delivered, so the canal part
+    is the 4 AF delivery.
+    """
+    rp = ReportingPeriodFactory()
+    dry = _canal_only("FLOOR-DRY")
+    _run(dry, "2024-03", gross_et=1, net_cu=1, precip=0, delivered=0, counted=0, excess=2)
+    wet = _canal_only("FLOOR-WET")
+    _run(wet, "2024-03", gross_et=4, net_cu=4, precip=0, delivered=4, counted=3, excess=5)
+    _canal(wet, rp, date(2024, 3, 1), 4)
+
+    assert consumptive_use_balance([dry.id], rp)["water_not_consumed"] == Decimal("0")
+    assert consumptive_use_balance([wet.id], rp)["water_not_consumed"] == Decimal("4")
