@@ -3,7 +3,7 @@
 
 * The line reads Supplies minus Uses equals Balance, in acre-feet, for the water year.
 * The figure is the account page's and the Dashboard's (supplies minus crop ET and
-  infiltration of applied groundwater), so a use area shows one balance on every page.
+  infiltration of applied water), so a use area shows one balance on every page.
 * The balance is coloured by its sign and carries no word: "Surplus" is never printed
   on the use area page (WRITING.md, the vocabulary table).
 * One sentence under it names what went into each side.
@@ -112,7 +112,7 @@ def test_pumped_water_not_consumed_is_named_with_its_amount_when_there_is_some()
     calculated_row(parcel, rp, NOV, af="2.4000")
     line = words(balance_line(card(parcel, rp)))
     assert "Uses 4.60 AF" in line
-    assert "Uses are crop ET plus 0.60 AF of infiltration of applied groundwater." in line
+    assert "Uses are crop ET plus 0.60 AF of infiltration of applied water." in line
 
 
 def test_the_balance_is_the_one_the_account_page_prints_for_the_use_area():

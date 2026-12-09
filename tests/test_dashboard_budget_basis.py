@@ -301,14 +301,14 @@ def _header_rows(table_html):
 
 def test_the_accounts_table_reads_as_the_equation():
     """Design B: Account | Supplies (Surface, Groundwater, Rain, Total) |
-    Uses (Crop ET, Infiltration of applied groundwater) | Balance | Groundwater budget (Allocation, Remaining)."""
+    Uses (Crop ET, Infiltration of applied water) | Balance | Groundwater budget (Allocation, Remaining)."""
     period, _zone, _parcel, _account = _basin()
 
     table = _accounts_table(_dashboard(period).content.decode())
 
     assert _header_rows(table) == [
         ["Account", "Supplies", "Uses", "Balance", "Groundwater budget"],
-        ["Surface", "Groundwater", "Effective precipitation", "Total", "Crop ET", "Infiltration of applied groundwater", "Allocation", "Remaining"],
+        ["Surface", "Groundwater", "Effective precipitation", "Total", "Crop ET", "Infiltration of applied water", "Allocation", "Remaining"],
     ]
     assert 'colspan="4"' in table
     assert 'colspan="2"' in table
@@ -322,7 +322,7 @@ def test_the_zones_table_spans_the_accounts_two_budget_columns():
 
     assert _header_rows(table) == [
         ["Zone", "Supplies", "Uses", "Balance", "Groundwater budget"],
-        ["Surface", "Groundwater", "Effective precipitation", "Total", "Crop ET", "Infiltration of applied groundwater", "Allocation", "Remaining"],
+        ["Surface", "Groundwater", "Effective precipitation", "Total", "Crop ET", "Infiltration of applied water", "Allocation", "Remaining"],
     ]
     assert 'colspan="2"' in table
     assert 'colspan="3"' not in table

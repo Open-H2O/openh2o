@@ -10,7 +10,7 @@ calculator, never recomputed with the engine's formula.
   type, or of none, is not groundwater, and a satellite estimate on a field with
   no well is unmet demand, never pumping.
 * Groundwater is counted as pumped (extraction) on a metered field and on an
-  estimated one alike, with infiltration of applied groundwater shown as a use,
+  estimated one alike, with infiltration of applied water shown as a use,
   so two fields farmed alike balance alike. An account with no calculation runs
   adds nothing to the balance in the footer.
 * The Use Ledger's "Delivered and pumped" adds estimated pumping, not the

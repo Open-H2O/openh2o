@@ -70,7 +70,7 @@
         {% else %}
         <div class="budget-seg-value text-usage">{{ grand_uses_total|floatformat:2|intcomma }}<span class="budget-seg-unit">AF</span></div>
         {% endif %}
-        <div class="budget-seg-caption">crop ET plus infiltration of applied groundwater</div>
+        <div class="budget-seg-caption">crop ET plus infiltration of applied water</div>
         {% comment %}
           The parts of this figure are its coverage, as on the account
           page -- how many of the active accounts the estimate reaches, and
@@ -85,7 +85,7 @@
         <div class="budget-breakdown-group">
           <div class="budget-breakdown-title">Uses by destination</div>
           <div class="budget-breakdown-row"><span>Crop ET</span><b>{{ grand_consumptive_use|floatformat:2|intcomma }}</b></div>
-          <div class="budget-breakdown-row"><span>Infiltration of<br>applied groundwater</span><b>{{ grand_not_consumed|floatformat:2|intcomma }}</b></div>
+          <div class="budget-breakdown-row"><span>Infiltration of<br>applied water</span><b>{{ grand_not_consumed|floatformat:2|intcomma }}</b></div>
         </div>
         {% endif %}
         <div class="budget-breakdown-group">
@@ -170,7 +170,7 @@
 {% comment %}
   Both tables read as the equation the
   panel above states: Supplies (Surface, Groundwater, Effective precipitation, Total) minus
-  Uses (Crop ET, Infiltration of applied groundwater) equals Balance, then one vertical rule, then the Groundwater
+  Uses (Crop ET, Infiltration of applied water) equals Balance, then one vertical rule, then the Groundwater
   budget, which is an allocation on paper from a different framework and not
   water that moved. Two header rows: group labels over their columns, leaf
   labels under them. The unit is stated once in each card's subtitle, never on
@@ -232,7 +232,7 @@
         <th class="th-right"><span class="th-stack">Effective precipitation</span></th>
         <th class="th-right">Total</th>
         <th class="th-right">Crop ET</th>
-        <th class="th-right"><span class="th-stack">Infiltration of applied groundwater</span></th>
+        <th class="th-right"><span class="th-stack">Infiltration of applied water</span></th>
         {% if has_allocations %}
         <th class="th-right col-sep">Allocation</th>
         <th class="th-right">Remaining</th>

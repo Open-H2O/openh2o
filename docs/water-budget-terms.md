@@ -76,10 +76,13 @@ whichever is smaller. OpenH2O stores the full product as `surface_water_af`.
 
 **Infiltration of applied water**
 
-Infiltration of applied water is the applied canal water the crop did not take up and,
-on a use area with a well and no meter reading, the applied pumped water the crop did
-not take up. No page prints infiltration of applied water; it is a term of the use
-area's mass balance, and it has two parts.
+Infiltration of applied water is the canal water and pumped water applied to a use area
+that its crop did not take up, counted alike as a canal part plus a pumped part and
+summed over the months that have a calculation run; the Dashboard and the water account
+pages list it under Uses, beside crop ET. A use area's mass balance has a term of the
+same name, which the pages do not print: the Dashboard's figure reads the delivery each
+month's run used, while the mass balance's term reads the deliveries on the ledger, and
+the paragraphs below set that term out.
 
 The surface part (`deep_percolation_surface_af`) is the canal water delivered to the use
 area less the part the crop used:

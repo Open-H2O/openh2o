@@ -978,7 +978,7 @@ STATEMENT_FIGURES = (
     ("effective_precipitation", "Effective precipitation"),
     ("supplies", "Supplies"),
     ("uses", "Uses"),
-    ("water_not_consumed", "Infiltration of applied groundwater"),
+    ("water_not_consumed", "Infiltration of applied water"),
     ("balance", "Balance"),
     ("allocation", "Allocation"),
     ("carryover", "Carry-over"),

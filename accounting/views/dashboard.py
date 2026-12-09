@@ -424,7 +424,7 @@ def dashboard(request):
         selected_period, reading
     )
 
-    # The bottom line (supplies minus crop ET and infiltration of applied groundwater) is
+    # The bottom line (supplies minus crop ET and infiltration of applied water) is
     # rolled up in `totals`, over the accounts that have calculation runs.
 
     engine_has_never_run, has_calculation_plan = _engine_run_status(selected_period)
