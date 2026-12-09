@@ -755,7 +755,7 @@
     "MER-APN-001",
     null,
     "uses",
-    "D:442.8213",
+    "D:479.9196",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -764,7 +764,7 @@
     "MER-APN-001",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:37.0983",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -773,7 +773,7 @@
     "MER-APN-001",
     null,
     "balance",
-    "D:-115.1306",
+    "D:-152.2289",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -1763,7 +1763,7 @@
     "MER-APN-003",
     null,
     "uses",
-    "D:272.7405",
+    "D:345.8488",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -1772,7 +1772,7 @@
     "MER-APN-003",
     null,
     "water_not_consumed",
-    "D:5.4106",
+    "D:78.5189",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -1781,7 +1781,7 @@
     "MER-APN-003",
     null,
     "balance",
-    "D:73.1082",
+    "D:-0.0001",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -2150,7 +2150,7 @@
     "MER-APN-004",
     null,
     "uses",
-    "D:341.8717",
+    "D:387.3088",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -2159,7 +2159,7 @@
     "MER-APN-004",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:45.4371",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -2168,7 +2168,7 @@
     "MER-APN-004",
     null,
     "balance",
-    "D:-40.4680",
+    "D:-85.9051",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -2654,7 +2654,7 @@
     "MER-APN-005",
     null,
     "uses",
-    "D:279.7849",
+    "D:353.9270",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -2663,7 +2663,7 @@
     "MER-APN-005",
     null,
     "water_not_consumed",
-    "D:10.8195",
+    "D:84.9616",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -2672,7 +2672,7 @@
     "MER-APN-005",
     null,
     "balance",
-    "D:60.0205",
+    "D:-14.1216",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -3545,7 +3545,7 @@
     "MER-APN-007",
     null,
     "uses",
-    "D:276.7273",
+    "D:362.7945",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -3554,7 +3554,7 @@
     "MER-APN-007",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:86.0672",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -3563,7 +3563,7 @@
     "MER-APN-007",
     null,
     "balance",
-    "D:47.1237",
+    "D:-38.9435",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -3932,7 +3932,7 @@
     "MER-APN-008",
     null,
     "uses",
-    "D:415.1461",
+    "D:462.0412",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -3941,7 +3941,7 @@
     "MER-APN-008",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:46.8951",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -3950,7 +3950,7 @@
     "MER-APN-008",
     null,
     "balance",
-    "D:-105.8507",
+    "D:-152.7458",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -4319,7 +4319,7 @@
     "MER-APN-009",
     null,
     "uses",
-    "D:162.5387",
+    "D:272.3472",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -4328,7 +4328,7 @@
     "MER-APN-009",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:109.8085",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -4337,7 +4337,7 @@
     "MER-APN-009",
     null,
     "balance",
-    "D:105.6135",
+    "D:-4.1950",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -4706,7 +4706,7 @@
     "MER-APN-010",
     null,
     "uses",
-    "D:330.2771",
+    "D:385.1990",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -4715,7 +4715,7 @@
     "MER-APN-010",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:54.9219",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -4724,7 +4724,7 @@
     "MER-APN-010",
     null,
     "balance",
-    "D:-141.7160",
+    "D:-196.6379",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -5093,7 +5093,7 @@
     "MER-APN-011",
     null,
     "uses",
-    "D:437.0138",
+    "D:482.2075",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -5102,7 +5102,7 @@
     "MER-APN-011",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:45.1937",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -5111,7 +5111,7 @@
     "MER-APN-011",
     null,
     "balance",
-    "D:-217.5137",
+    "D:-262.7074",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -5480,7 +5480,7 @@
     "MER-APN-012",
     null,
     "uses",
-    "D:317.5773",
+    "D:391.7548",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -5489,7 +5489,7 @@
     "MER-APN-012",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:74.1775",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -5498,7 +5498,7 @@
     "MER-APN-012",
     null,
     "balance",
-    "D:-16.3747",
+    "D:-90.5522",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -5867,7 +5867,7 @@
     "MER-APN-013",
     null,
     "uses",
-    "D:317.2447",
+    "D:354.9459",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -5876,7 +5876,7 @@
     "MER-APN-013",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:37.7012",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -5885,7 +5885,7 @@
     "MER-APN-013",
     null,
     "balance",
-    "D:-139.3676",
+    "D:-177.0688",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -6254,7 +6254,7 @@
     "MER-APN-014",
     null,
     "uses",
-    "D:329.4245",
+    "D:359.1260",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -6263,7 +6263,7 @@
     "MER-APN-014",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:29.7015",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -6272,7 +6272,7 @@
     "MER-APN-014",
     null,
     "balance",
-    "D:-162.1216",
+    "D:-191.8231",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -6758,7 +6758,7 @@
     "MER-APN-015",
     null,
     "uses",
-    "D:167.9782",
+    "D:198.7468",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -6767,7 +6767,7 @@
     "MER-APN-015",
     null,
     "water_not_consumed",
-    "D:15.3218",
+    "D:46.0904",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -6776,7 +6776,7 @@
     "MER-APN-015",
     null,
     "balance",
-    "D:28.6555",
+    "D:-2.1131",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -7262,7 +7262,7 @@
     "MER-APN-016",
     null,
     "uses",
-    "D:132.2555",
+    "D:163.6254",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -7271,7 +7271,7 @@
     "MER-APN-016",
     null,
     "water_not_consumed",
-    "D:11.1573",
+    "D:42.5272",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -7280,7 +7280,7 @@
     "MER-APN-016",
     null,
     "balance",
-    "D:31.3698",
+    "D:-0.0001",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -7766,7 +7766,7 @@
     "MER-APN-017",
     null,
     "uses",
-    "D:498.5300",
+    "D:550.2959",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -7775,7 +7775,7 @@
     "MER-APN-017",
     null,
     "water_not_consumed",
-    "D:116.8609",
+    "D:168.6268",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -7784,7 +7784,7 @@
     "MER-APN-017",
     null,
     "balance",
-    "D:38.6108",
+    "D:-13.1551",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -8657,7 +8657,7 @@
     "MER-APN-019",
     null,
     "uses",
-    "D:449.3089",
+    "D:495.4506",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -8666,7 +8666,7 @@
     "MER-APN-019",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:46.1417",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -8675,7 +8675,7 @@
     "MER-APN-019",
     null,
     "balance",
-    "D:-217.0656",
+    "D:-263.2073",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -9548,7 +9548,7 @@
     "MER-APN-021",
     null,
     "uses",
-    "D:178.7167",
+    "D:220.6903",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -9557,7 +9557,7 @@
     "MER-APN-021",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:41.9736",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -9566,7 +9566,7 @@
     "MER-APN-021",
     null,
     "balance",
-    "D:12.3516",
+    "D:-29.6220",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -9935,7 +9935,7 @@
     "MER-APN-022",
     null,
     "uses",
-    "D:24.4208",
+    "D:30.2725",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -9944,7 +9944,7 @@
     "MER-APN-022",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:5.8517",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -9953,7 +9953,7 @@
     "MER-APN-022",
     null,
     "balance",
-    "D:2.2795",
+    "D:-3.5722",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -10322,7 +10322,7 @@
     "MER-APN-023",
     null,
     "uses",
-    "D:568.3388",
+    "D:699.8242",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -10331,7 +10331,7 @@
     "MER-APN-023",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:131.4854",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -10340,7 +10340,7 @@
     "MER-APN-023",
     null,
     "balance",
-    "D:31.9724",
+    "D:-99.5130",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -10709,7 +10709,7 @@
     "MER-APN-024",
     null,
     "uses",
-    "D:614.2470",
+    "D:740.7674",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -10718,7 +10718,7 @@
     "MER-APN-024",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:126.5204",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -10727,7 +10727,7 @@
     "MER-APN-024",
     null,
     "balance",
-    "D:-21.3435",
+    "D:-147.8639",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -11096,7 +11096,7 @@
     "MER-APN-025",
     null,
     "uses",
-    "D:429.6789",
+    "D:527.4793",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -11105,7 +11105,7 @@
     "MER-APN-025",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:97.8004",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -11114,7 +11114,7 @@
     "MER-APN-025",
     null,
     "balance",
-    "D:-0.1381",
+    "D:-97.9385",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -11483,7 +11483,7 @@
     "MER-APN-026",
     null,
     "uses",
-    "D:41.0191",
+    "D:50.5169",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -11492,7 +11492,7 @@
     "MER-APN-026",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:9.4978",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -11501,7 +11501,7 @@
     "MER-APN-026",
     null,
     "balance",
-    "D:1.5940",
+    "D:-7.9038",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -11870,7 +11870,7 @@
     "MER-APN-027",
     null,
     "uses",
-    "D:78.5272",
+    "D:94.1045",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -11879,7 +11879,7 @@
     "MER-APN-027",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:15.5773",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -11888,7 +11888,7 @@
     "MER-APN-027",
     null,
     "balance",
-    "D:-5.9412",
+    "D:-21.5185",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -12257,7 +12257,7 @@
     "MER-APN-028",
     null,
     "uses",
-    "D:117.6009",
+    "D:142.8276",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -12266,7 +12266,7 @@
     "MER-APN-028",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:25.2267",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -12275,7 +12275,7 @@
     "MER-APN-028",
     null,
     "balance",
-    "D:-1.9359",
+    "D:-27.1626",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -12644,7 +12644,7 @@
     "MER-APN-029",
     null,
     "uses",
-    "D:474.3646",
+    "D:588.3322",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -12653,7 +12653,7 @@
     "MER-APN-029",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:113.9676",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -12662,7 +12662,7 @@
     "MER-APN-029",
     null,
     "balance",
-    "D:38.0811",
+    "D:-75.8865",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -13031,7 +13031,7 @@
     "MER-APN-030",
     null,
     "uses",
-    "D:33.4598",
+    "D:40.3518",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -13040,7 +13040,7 @@
     "MER-APN-030",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:6.8920",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -13049,7 +13049,7 @@
     "MER-APN-030",
     null,
     "balance",
-    "D:-1.3603",
+    "D:-8.2523",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -13418,7 +13418,7 @@
     "MER-APN-031",
     null,
     "uses",
-    "D:193.1198",
+    "D:236.2472",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -13427,7 +13427,7 @@
     "MER-APN-031",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:43.1274",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -13436,7 +13436,7 @@
     "MER-APN-031",
     null,
     "balance",
-    "D:-2.6224",
+    "D:-45.7498",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -13922,7 +13922,7 @@
     "MER-APN-032",
     null,
     "uses",
-    "D:654.4161",
+    "D:765.2815",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -13931,7 +13931,7 @@
     "MER-APN-032",
     null,
     "water_not_consumed",
-    "D:61.8279",
+    "D:172.6933",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -13940,7 +13940,7 @@
     "MER-APN-032",
     null,
     "balance",
-    "D:110.8653",
+    "D:-0.0001",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -14309,7 +14309,7 @@
     "MER-APN-033",
     null,
     "uses",
-    "D:106.4134",
+    "D:128.3699",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -14318,7 +14318,7 @@
     "MER-APN-033",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:21.9565",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -14327,7 +14327,7 @@
     "MER-APN-033",
     null,
     "balance",
-    "D:-4.1448",
+    "D:-26.1013",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -14696,7 +14696,7 @@
     "MER-APN-034",
     null,
     "uses",
-    "D:201.5824",
+    "D:245.7904",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -14705,7 +14705,7 @@
     "MER-APN-034",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:44.2080",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -14714,7 +14714,7 @@
     "MER-APN-034",
     null,
     "balance",
-    "D:2.1798",
+    "D:-42.0282",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -15083,7 +15083,7 @@
     "MER-APN-035",
     null,
     "uses",
-    "D:59.5277",
+    "D:72.8297",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -15092,7 +15092,7 @@
     "MER-APN-035",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:13.3020",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -15101,7 +15101,7 @@
     "MER-APN-035",
     null,
     "balance",
-    "D:2.2587",
+    "D:-11.0433",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -15470,7 +15470,7 @@
     "MER-APN-036",
     null,
     "uses",
-    "D:409.9835",
+    "D:497.8502",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -15479,7 +15479,7 @@
     "MER-APN-036",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:87.8667",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -15488,7 +15488,7 @@
     "MER-APN-036",
     null,
     "balance",
-    "D:-2.0737",
+    "D:-89.9404",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -15857,7 +15857,7 @@
     "MER-APN-037",
     null,
     "uses",
-    "D:323.8772",
+    "D:394.6046",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -15866,7 +15866,7 @@
     "MER-APN-037",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:70.7274",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -15875,7 +15875,7 @@
     "MER-APN-037",
     null,
     "balance",
-    "D:6.1590",
+    "D:-64.5684",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -16244,7 +16244,7 @@
     "MER-APN-038",
     null,
     "uses",
-    "D:168.4203",
+    "D:203.7673",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -16253,7 +16253,7 @@
     "MER-APN-038",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:35.3470",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -16262,7 +16262,7 @@
     "MER-APN-038",
     null,
     "balance",
-    "D:-3.5575",
+    "D:-38.9045",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -16748,7 +16748,7 @@
     "MER-APN-039",
     null,
     "uses",
-    "D:334.0975",
+    "D:380.3954",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -16757,7 +16757,7 @@
     "MER-APN-039",
     null,
     "water_not_consumed",
-    "D:6.7018",
+    "D:52.9997",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -16766,7 +16766,7 @@
     "MER-APN-039",
     null,
     "balance",
-    "D:32.7597",
+    "D:-13.5382",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -17135,7 +17135,7 @@
     "MER-APN-040",
     null,
     "uses",
-    "D:347.1386",
+    "D:400.3279",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -17144,7 +17144,7 @@
     "MER-APN-040",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:53.1893",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -17153,7 +17153,7 @@
     "MER-APN-040",
     null,
     "balance",
-    "D:-92.1857",
+    "D:-145.3750",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -17639,7 +17639,7 @@
     "MER-APN-041",
     null,
     "uses",
-    "D:82.7300",
+    "D:95.7312",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -17648,7 +17648,7 @@
     "MER-APN-041",
     null,
     "water_not_consumed",
-    "D:8.7566",
+    "D:21.7578",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -17657,7 +17657,7 @@
     "MER-APN-041",
     null,
     "balance",
-    "D:13.0011",
+    "D:-0.0001",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -18143,7 +18143,7 @@
     "MER-APN-042",
     null,
     "uses",
-    "D:82.0167",
+    "D:95.3695",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -18152,7 +18152,7 @@
     "MER-APN-042",
     null,
     "water_not_consumed",
-    "D:3.2317",
+    "D:16.5845",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -18161,7 +18161,7 @@
     "MER-APN-042",
     null,
     "balance",
-    "D:13.1873",
+    "D:-0.1655",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -18647,7 +18647,7 @@
     "MER-APN-043",
     null,
     "uses",
-    "D:98.9120",
+    "D:115.9009",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -18656,7 +18656,7 @@
     "MER-APN-043",
     null,
     "water_not_consumed",
-    "D:9.3899",
+    "D:26.3788",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -18665,7 +18665,7 @@
     "MER-APN-043",
     null,
     "balance",
-    "D:16.9890",
+    "D:0.0001",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -19034,7 +19034,7 @@
     "MER-APN-044",
     null,
     "uses",
-    "D:169.8765",
+    "D:239.2965",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -19043,7 +19043,7 @@
     "MER-APN-044",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:69.4200",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -19052,7 +19052,7 @@
     "MER-APN-044",
     null,
     "balance",
-    "D:69.4199",
+    "D:-0.0001",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -19538,7 +19538,7 @@
     "MER-APN-045",
     null,
     "uses",
-    "D:70.6307",
+    "D:81.9922",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -19547,7 +19547,7 @@
     "MER-APN-045",
     null,
     "water_not_consumed",
-    "D:1.5478",
+    "D:12.9093",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -19556,7 +19556,7 @@
     "MER-APN-045",
     null,
     "balance",
-    "D:4.7678",
+    "D:-6.5937",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -19925,7 +19925,7 @@
     "MER-APN-046",
     null,
     "uses",
-    "D:178.9442",
+    "D:250.2779",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -19934,7 +19934,7 @@
     "MER-APN-046",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:71.3337",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -19943,7 +19943,7 @@
     "MER-APN-046",
     null,
     "balance",
-    "D:69.7751",
+    "D:-1.5586",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -21320,7 +21320,7 @@
     "MER-APN-049",
     null,
     "uses",
-    "D:339.3109",
+    "D:445.4261",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -21329,7 +21329,7 @@
     "MER-APN-049",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:106.1152",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -21338,7 +21338,7 @@
     "MER-APN-049",
     null,
     "balance",
-    "D:89.5255",
+    "D:-16.5897",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -21824,7 +21824,7 @@
     "MER-APN-050",
     null,
     "uses",
-    "D:171.0036",
+    "D:194.4738",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -21833,7 +21833,7 @@
     "MER-APN-050",
     null,
     "water_not_consumed",
-    "D:20.2695",
+    "D:43.7397",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -21842,7 +21842,7 @@
     "MER-APN-050",
     null,
     "balance",
-    "D:23.4701",
+    "D:-0.0001",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -29690,7 +29690,7 @@
     "MER-APN-067",
     null,
     "uses",
-    "D:18.3145",
+    "D:29.0316",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -29699,7 +29699,7 @@
     "MER-APN-067",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:10.7171",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -29708,7 +29708,7 @@
     "MER-APN-067",
     null,
     "balance",
-    "D:9.4354",
+    "D:-1.2817",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -30077,7 +30077,7 @@
     "MER-APN-068",
     null,
     "uses",
-    "D:10.1669",
+    "D:17.2784",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -30086,7 +30086,7 @@
     "MER-APN-068",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:7.1115",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -30095,7 +30095,7 @@
     "MER-APN-068",
     null,
     "balance",
-    "D:6.5334",
+    "D:-0.5781",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -30464,7 +30464,7 @@
     "MER-APN-069",
     null,
     "uses",
-    "D:32.5905",
+    "D:41.0640",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -30473,7 +30473,7 @@
     "MER-APN-069",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:8.4735",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -30482,7 +30482,7 @@
     "MER-APN-069",
     null,
     "balance",
-    "D:5.0357",
+    "D:-3.4378",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -30851,7 +30851,7 @@
     "MER-APN-070",
     null,
     "uses",
-    "D:7.8353",
+    "D:12.9893",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -30860,7 +30860,7 @@
     "MER-APN-070",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:5.1540",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -30869,7 +30869,7 @@
     "MER-APN-070",
     null,
     "balance",
-    "D:4.7633",
+    "D:-0.3907",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -31238,7 +31238,7 @@
     "MER-APN-071",
     null,
     "uses",
-    "D:14.9014",
+    "D:24.3488",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -31247,7 +31247,7 @@
     "MER-APN-071",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:9.4474",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -31256,7 +31256,7 @@
     "MER-APN-071",
     null,
     "balance",
-    "D:8.2765",
+    "D:-1.1709",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -31625,7 +31625,7 @@
     "MER-APN-072",
     null,
     "uses",
-    "D:18.0531",
+    "D:30.0543",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -31634,7 +31634,7 @@
     "MER-APN-072",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:12.0012",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -31643,7 +31643,7 @@
     "MER-APN-072",
     null,
     "balance",
-    "D:10.6553",
+    "D:-1.3459",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -32012,7 +32012,7 @@
     "MER-APN-073",
     null,
     "uses",
-    "D:19.4563",
+    "D:30.6990",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -32021,7 +32021,7 @@
     "MER-APN-073",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:11.2427",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -32030,7 +32030,7 @@
     "MER-APN-073",
     null,
     "balance",
-    "D:9.7844",
+    "D:-1.4583",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -32399,7 +32399,7 @@
     "MER-APN-074",
     null,
     "uses",
-    "D:21.5472",
+    "D:35.0378",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -32408,7 +32408,7 @@
     "MER-APN-074",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:13.4906",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -32417,7 +32417,7 @@
     "MER-APN-074",
     null,
     "balance",
-    "D:11.8344",
+    "D:-1.6562",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -32786,7 +32786,7 @@
     "MER-APN-075",
     null,
     "uses",
-    "D:294.9144",
+    "D:367.9922",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -32795,7 +32795,7 @@
     "MER-APN-075",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:73.0778",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -32804,7 +32804,7 @@
     "MER-APN-075",
     null,
     "balance",
-    "D:25.6007",
+    "D:-47.4771",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -33173,7 +33173,7 @@
     "MER-APN-076",
     null,
     "uses",
-    "D:481.8987",
+    "D:603.4228",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -33182,7 +33182,7 @@
     "MER-APN-076",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:121.5241",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -33191,7 +33191,7 @@
     "MER-APN-076",
     null,
     "balance",
-    "D:51.6903",
+    "D:-69.8338",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -33245,7 +33245,7 @@
     "MER-ACCT-001 \u00b7 Ashvale Orchards Inc.",
     null,
     "uses",
-    "D:4677.7142",
+    "D:5679.9075",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -33254,7 +33254,7 @@
     "MER-ACCT-001 \u00b7 Ashvale Orchards Inc.",
     null,
     "water_not_consumed",
-    "D:61.8279",
+    "D:1064.0212",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -33263,7 +33263,7 @@
     "MER-ACCT-001 \u00b7 Ashvale Orchards Inc.",
     null,
     "balance",
-    "D:164.6240",
+    "D:-837.5693",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -33443,7 +33443,7 @@
     "MER-ACCT-003 \u00b7 Dunmoor Bottoms Farming",
     null,
     "uses",
-    "D:1874.6607",
+    "D:2299.1914",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -33452,7 +33452,7 @@
     "MER-ACCT-003 \u00b7 Dunmoor Bottoms Farming",
     null,
     "water_not_consumed",
-    "D:49.8973",
+    "D:474.4280",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -33461,7 +33461,7 @@
     "MER-ACCT-003 \u00b7 Dunmoor Bottoms Farming",
     null,
     "balance",
-    "D:240.7098",
+    "D:-183.8209",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -33839,7 +33839,7 @@
     "MER-ACCT-007 \u00b7 Saddlebow Ag Holdings",
     null,
     "uses",
-    "D:2979.6100",
+    "D:3381.3519",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -33848,7 +33848,7 @@
     "MER-ACCT-007 \u00b7 Saddlebow Ag Holdings",
     null,
     "water_not_consumed",
-    "D:143.3400",
+    "D:545.0819",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -33857,7 +33857,7 @@
     "MER-ACCT-007 \u00b7 Saddlebow Ag Holdings",
     null,
     "balance",
-    "D:-795.5231",
+    "D:-1197.2650",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -33938,7 +33938,7 @@
     "MER-ACCT-008 \u00b7 Tulepine Bottomlands Ranch",
     null,
     "uses",
-    "D:919.6783",
+    "D:1191.9182",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -33947,7 +33947,7 @@
     "MER-ACCT-008 \u00b7 Tulepine Bottomlands Ranch",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:272.2399",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -33956,7 +33956,7 @@
     "MER-ACCT-008 \u00b7 Tulepine Bottomlands Ranch",
     null,
     "balance",
-    "D:143.6094",
+    "D:-128.6305",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -34235,7 +34235,7 @@
     "MER-ACCT-011 \u00b7 Wrenfield Land & Cattle",
     null,
     "uses",
-    "D:2191.6305",
+    "D:2664.1871",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -34244,7 +34244,7 @@
     "MER-ACCT-011 \u00b7 Wrenfield Land & Cattle",
     null,
     "water_not_consumed",
-    "D:16.2301",
+    "D:488.7867",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -34253,7 +34253,7 @@
     "MER-ACCT-011 \u00b7 Wrenfield Land & Cattle",
     null,
     "balance",
-    "D:24.4166",
+    "D:-448.1400",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -34667,7 +34667,7 @@
     "Halvern Irrigation-Urban GSA",
     null,
     "water_not_consumed",
-    "D:25.7379",
+    "D:277.8555",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -34676,7 +34676,7 @@
     "Halvern Irrigation-Urban GSA",
     null,
     "balance",
-    "D:12.0682",
+    "D:-240.0494",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -34775,7 +34775,7 @@
     "Halvern Valley GSA",
     null,
     "water_not_consumed",
-    "D:807.5861",
+    "D:3128.7309",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -34784,7 +34784,7 @@
     "Halvern Valley GSA",
     null,
     "balance",
-    "D:-308.6188",
+    "D:-2629.7636",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -34991,7 +34991,7 @@
     "MER Surface Service Area: Ashvale-Dunmoor Water District (MER-WR-005-DEMO)",
     null,
     "water_not_consumed",
-    "D:61.8279",
+    "D:1064.0212",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -35000,7 +35000,7 @@
     "MER Surface Service Area: Ashvale-Dunmoor Water District (MER-WR-005-DEMO)",
     null,
     "balance",
-    "D:164.6240",
+    "D:-837.5693",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -35063,7 +35063,7 @@
     "MER Surface Service Area: Halvern Irrigation District (MER-WR-004-DEMO)",
     null,
     "water_not_consumed",
-    "D:49.8973",
+    "D:474.4280",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -35072,7 +35072,7 @@
     "MER Surface Service Area: Halvern Irrigation District (MER-WR-004-DEMO)",
     null,
     "balance",
-    "D:166.3224",
+    "D:-258.2083",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -35135,7 +35135,7 @@
     "MER Surface Service Area: Saddlebow Irrigation District (MER-WR-009-DEMO)",
     null,
     "water_not_consumed",
-    "D:143.3400",
+    "D:545.0819",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -35144,7 +35144,7 @@
     "MER Surface Service Area: Saddlebow Irrigation District (MER-WR-009-DEMO)",
     null,
     "balance",
-    "D:-795.5231",
+    "D:-1197.2650",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -35207,7 +35207,7 @@
     "MER Surface Service Area: Tulepine Bottomlands Ranch (MER-WR-008-DEMO)",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:272.2399",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -35216,7 +35216,7 @@
     "MER Surface Service Area: Tulepine Bottomlands Ranch (MER-WR-008-DEMO)",
     null,
     "balance",
-    "D:143.6094",
+    "D:-128.6305",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -35279,7 +35279,7 @@
     "MER Surface Service Area: Wrenfield Water District (MER-WR-006-DEMO)",
     null,
     "water_not_consumed",
-    "D:16.2301",
+    "D:488.7867",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -35288,7 +35288,7 @@
     "MER Surface Service Area: Wrenfield Water District (MER-WR-006-DEMO)",
     null,
     "balance",
-    "D:24.4166",
+    "D:-448.1400",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -35351,7 +35351,7 @@
     "",
     null,
     "uses",
-    "D:16613.5150",
+    "D:19186.7774",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -35360,7 +35360,7 @@
     "",
     null,
     "water_not_consumed",
-    "D:1141.0743",
+    "D:3714.3367",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -35369,7 +35369,7 @@
     "",
     null,
     "balance",
-    "D:-328.6415",
+    "D:-2901.9039",
     "Default Methodology 721bc1ae69a9",
     ""
    ]
@@ -35408,13 +35408,13 @@
      "amount": "D:1873.48"
     }
    ],
-   "grand_not_consumed": "D:1141.0743",
-   "grand_uses_total": "D:16613.5150",
-   "grand_net": "D:-328.6415",
+   "grand_not_consumed": "D:3714.3367",
+   "grand_uses_total": "D:19186.7774",
+   "grand_net": "D:-2901.9039",
    "accounts_with_estimates": 11,
    "grand_calculation_runs": 912,
-   "accounts_in_surplus": 4,
-   "accounts_in_deficit": 3,
+   "accounts_in_surplus": 0,
+   "accounts_in_deficit": 7,
    "accounts_balanced": 4,
    "has_allocations": true,
    "engine_has_never_run": false,
@@ -35666,8 +35666,8 @@
       "groundwater": "D:247.3117",
       "precip": "D:787.7923",
       "supply_total": "D:4842.3382",
-      "water_not_consumed": "D:61.8279",
-      "net_vs_supply": "D:164.6240",
+      "water_not_consumed": "D:1064.0212",
+      "net_vs_supply": "D:-837.5693",
       "allocation": "D:995.0842",
       "remaining": "D:747.7725",
       "calculation_runs": 216
@@ -35700,8 +35700,8 @@
       "groundwater": "D:351.7904",
       "precip": "D:475.1800",
       "supply_total": "D:2115.3705",
-      "water_not_consumed": "D:49.8973",
-      "net_vs_supply": "D:240.7098",
+      "water_not_consumed": "D:474.4280",
+      "net_vs_supply": "D:-183.8209",
       "allocation": "D:442.0296",
       "remaining": "D:90.2392",
       "calculation_runs": 120
@@ -35768,8 +35768,8 @@
       "groundwater": "D:464.1291",
       "precip": "D:597.1937",
       "supply_total": "D:2184.0869",
-      "water_not_consumed": "D:143.3400",
-      "net_vs_supply": "D:-795.5231",
+      "water_not_consumed": "D:545.0819",
+      "net_vs_supply": "D:-1197.2650",
       "allocation": "D:599.9926",
       "remaining": "D:135.8635",
       "calculation_runs": 108
@@ -35785,8 +35785,8 @@
       "groundwater": "D:0.0000",
       "precip": "D:137.8302",
       "supply_total": "D:1063.2877",
-      "water_not_consumed": "D:0",
-      "net_vs_supply": "D:143.6094",
+      "water_not_consumed": "D:272.2399",
+      "net_vs_supply": "D:-128.6305",
       "allocation": "D:341.3908",
       "remaining": "D:341.3908",
       "calculation_runs": 120
@@ -35802,7 +35802,7 @@
       "groundwater": "D:0.0000",
       "precip": "D:27.5180",
       "supply_total": "D:27.5180",
-      "water_not_consumed": "D:0",
+      "water_not_consumed": "D:0.0000",
       "net_vs_supply": "D:-74.3874",
       "allocation": "D:103.4400",
       "remaining": "D:103.4400",
@@ -35836,8 +35836,8 @@
       "groundwater": "D:75.4535",
       "precip": "D:429.1214",
       "supply_total": "D:2216.0471",
-      "water_not_consumed": "D:16.2301",
-      "net_vs_supply": "D:24.4166",
+      "water_not_consumed": "D:488.7867",
+      "net_vs_supply": "D:-448.1400",
       "allocation": "D:493.8120",
       "remaining": "D:418.3585",
       "calculation_runs": 84
@@ -35872,8 +35872,8 @@
       "groundwater": "D:142.0525",
       "precip": "D:200.2746",
       "supply_total": "D:1189.9991",
-      "water_not_consumed": "D:25.7379",
-      "net_vs_supply": "D:12.0682",
+      "water_not_consumed": "D:277.8555",
+      "net_vs_supply": "D:-240.0494",
       "allocation": "D:750.3200",
       "carryover": "D:0",
       "remaining": "D:608.2675",
@@ -35890,8 +35890,8 @@
       "groundwater": "D:3216.8051",
       "precip": "D:2602.0888",
       "supply_total": "D:13826.5500",
-      "water_not_consumed": "D:807.5861",
-      "net_vs_supply": "D:-308.6188",
+      "water_not_consumed": "D:3128.7309",
+      "net_vs_supply": "D:-2629.7636",
       "allocation": "D:2660.4716",
       "carryover": "D:0",
       "remaining": "D:-556.3335",
@@ -35926,8 +35926,8 @@
       "groundwater": "D:247.3117",
       "precip": "D:787.7923",
       "supply_total": "D:4842.3382",
-      "water_not_consumed": "D:61.8279",
-      "net_vs_supply": "D:164.6240",
+      "water_not_consumed": "D:1064.0212",
+      "net_vs_supply": "D:-837.5693",
       "allocation": null,
       "carryover": null,
       "remaining": null,
@@ -35944,8 +35944,8 @@
       "groundwater": "D:351.7904",
       "precip": "D:502.6980",
       "supply_total": "D:2142.8885",
-      "water_not_consumed": "D:49.8973",
-      "net_vs_supply": "D:166.3224",
+      "water_not_consumed": "D:474.4280",
+      "net_vs_supply": "D:-258.2083",
       "allocation": null,
       "carryover": null,
       "remaining": null,
@@ -35962,8 +35962,8 @@
       "groundwater": "D:464.1291",
       "precip": "D:597.1937",
       "supply_total": "D:2184.0869",
-      "water_not_consumed": "D:143.3400",
-      "net_vs_supply": "D:-795.5231",
+      "water_not_consumed": "D:545.0819",
+      "net_vs_supply": "D:-1197.2650",
       "allocation": null,
       "carryover": null,
       "remaining": null,
@@ -35980,8 +35980,8 @@
       "groundwater": "D:0.0000",
       "precip": "D:137.8302",
       "supply_total": "D:1063.2877",
-      "water_not_consumed": "D:0",
-      "net_vs_supply": "D:143.6094",
+      "water_not_consumed": "D:272.2399",
+      "net_vs_supply": "D:-128.6305",
       "allocation": null,
       "carryover": null,
       "remaining": null,
@@ -35998,8 +35998,8 @@
       "groundwater": "D:75.4535",
       "precip": "D:429.1214",
       "supply_total": "D:2216.0471",
-      "water_not_consumed": "D:16.2301",
-      "net_vs_supply": "D:24.4166",
+      "water_not_consumed": "D:488.7867",
+      "net_vs_supply": "D:-448.1400",
       "allocation": null,
       "carryover": null,
       "remaining": null,
@@ -36014,8 +36014,8 @@
    "grand_supply_surface": "D:8855.3281",
    "grand_supply_groundwater": "D:4470.9724",
    "grand_supply_precip": "D:2958.5730",
-   "grand_not_consumed": "D:1141.0743",
-   "grand_net": "D:-328.6415",
+   "grand_not_consumed": "D:3714.3367",
+   "grand_net": "D:-2901.9039",
    "has_allocations": true,
    "engine_has_never_run": false,
    "total_count": 12,
@@ -36031,8 +36031,8 @@
       "groundwater": "D:247.3117",
       "precip": "D:787.7923",
       "supply_total": "D:4842.3382",
-      "water_not_consumed": "D:61.8279",
-      "net_vs_supply": "D:164.6240",
+      "water_not_consumed": "D:1064.0212",
+      "net_vs_supply": "D:-837.5693",
       "allocation": "D:995.0842",
       "remaining": "D:747.7725",
       "calculation_runs": 216
@@ -36065,8 +36065,8 @@
       "groundwater": "D:351.7904",
       "precip": "D:475.1800",
       "supply_total": "D:2115.3705",
-      "water_not_consumed": "D:49.8973",
-      "net_vs_supply": "D:240.7098",
+      "water_not_consumed": "D:474.4280",
+      "net_vs_supply": "D:-183.8209",
       "allocation": "D:442.0296",
       "remaining": "D:90.2392",
       "calculation_runs": 120
@@ -36133,8 +36133,8 @@
       "groundwater": "D:464.1291",
       "precip": "D:597.1937",
       "supply_total": "D:2184.0869",
-      "water_not_consumed": "D:143.3400",
-      "net_vs_supply": "D:-795.5231",
+      "water_not_consumed": "D:545.0819",
+      "net_vs_supply": "D:-1197.2650",
       "allocation": "D:599.9926",
       "remaining": "D:135.8635",
       "calculation_runs": 108
@@ -36150,8 +36150,8 @@
       "groundwater": "D:0.0000",
       "precip": "D:137.8302",
       "supply_total": "D:1063.2877",
-      "water_not_consumed": "D:0",
-      "net_vs_supply": "D:143.6094",
+      "water_not_consumed": "D:272.2399",
+      "net_vs_supply": "D:-128.6305",
       "allocation": "D:341.3908",
       "remaining": "D:341.3908",
       "calculation_runs": 120
@@ -36167,7 +36167,7 @@
       "groundwater": "D:0.0000",
       "precip": "D:27.5180",
       "supply_total": "D:27.5180",
-      "water_not_consumed": "D:0",
+      "water_not_consumed": "D:0.0000",
       "net_vs_supply": "D:-74.3874",
       "allocation": "D:103.4400",
       "remaining": "D:103.4400",
@@ -36201,8 +36201,8 @@
       "groundwater": "D:75.4535",
       "precip": "D:429.1214",
       "supply_total": "D:2216.0471",
-      "water_not_consumed": "D:16.2301",
-      "net_vs_supply": "D:24.4166",
+      "water_not_consumed": "D:488.7867",
+      "net_vs_supply": "D:-448.1400",
       "allocation": "D:493.8120",
       "remaining": "D:418.3585",
       "calculation_runs": 84
@@ -36595,7 +36595,7 @@
     "MER-APN-001",
     null,
     "uses",
-    "D:471.9321",
+    "D:541.7287",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -36604,7 +36604,7 @@
     "MER-APN-001",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:69.7966",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -36613,7 +36613,7 @@
     "MER-APN-001",
     null,
     "balance",
-    "D:-158.8961",
+    "D:-228.6927",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -37603,7 +37603,7 @@
     "MER-APN-003",
     null,
     "uses",
-    "D:220.2505",
+    "D:304.3622",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -37612,7 +37612,7 @@
     "MER-APN-003",
     null,
     "water_not_consumed",
-    "D:2.5785",
+    "D:86.6902",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -37621,7 +37621,7 @@
     "MER-APN-003",
     null,
     "balance",
-    "D:84.1117",
+    "D:0.0000",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -37990,7 +37990,7 @@
     "MER-APN-004",
     null,
     "uses",
-    "D:359.0838",
+    "D:403.5489",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -37999,7 +37999,7 @@
     "MER-APN-004",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:44.4651",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -38008,7 +38008,7 @@
     "MER-APN-004",
     null,
     "balance",
-    "D:-67.9997",
+    "D:-112.4648",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -38494,7 +38494,7 @@
     "MER-APN-005",
     null,
     "uses",
-    "D:236.5527",
+    "D:326.0968",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -38503,7 +38503,7 @@
     "MER-APN-005",
     null,
     "water_not_consumed",
-    "D:21.6390",
+    "D:111.1831",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -38512,7 +38512,7 @@
     "MER-APN-005",
     null,
     "balance",
-    "D:83.4002",
+    "D:-6.1439",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -39385,7 +39385,7 @@
     "MER-APN-007",
     null,
     "uses",
-    "D:233.4507",
+    "D:325.7139",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -39394,7 +39394,7 @@
     "MER-APN-007",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:92.2632",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -39403,7 +39403,7 @@
     "MER-APN-007",
     null,
     "balance",
-    "D:71.2799",
+    "D:-20.9833",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -39772,7 +39772,7 @@
     "MER-APN-008",
     null,
     "uses",
-    "D:368.1027",
+    "D:414.2047",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -39781,7 +39781,7 @@
     "MER-APN-008",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:46.1020",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -39790,7 +39790,7 @@
     "MER-APN-008",
     null,
     "balance",
-    "D:-71.0746",
+    "D:-117.1766",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -40159,7 +40159,7 @@
     "MER-APN-009",
     null,
     "uses",
-    "D:157.4621",
+    "D:260.5917",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -40168,7 +40168,7 @@
     "MER-APN-009",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:103.1296",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -40177,7 +40177,7 @@
     "MER-APN-009",
     null,
     "balance",
-    "D:89.5725",
+    "D:-13.5571",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -45388,7 +45388,7 @@
     "MER-APN-021",
     null,
     "uses",
-    "D:180.0051",
+    "D:225.1628",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -45397,7 +45397,7 @@
     "MER-APN-021",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:45.1577",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -45406,7 +45406,7 @@
     "MER-APN-021",
     null,
     "balance",
-    "D:15.8444",
+    "D:-29.3133",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -45775,7 +45775,7 @@
     "MER-APN-022",
     null,
     "uses",
-    "D:25.0841",
+    "D:31.3952",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -45784,7 +45784,7 @@
     "MER-APN-022",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:6.3111",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -45793,7 +45793,7 @@
     "MER-APN-022",
     null,
     "balance",
-    "D:2.1857",
+    "D:-4.1254",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -46162,7 +46162,7 @@
     "MER-APN-023",
     null,
     "uses",
-    "D:588.2915",
+    "D:729.8578",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -46171,7 +46171,7 @@
     "MER-APN-023",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:141.5663",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -46180,7 +46180,7 @@
     "MER-APN-023",
     null,
     "balance",
-    "D:27.4207",
+    "D:-114.1456",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -46549,7 +46549,7 @@
     "MER-APN-024",
     null,
     "uses",
-    "D:616.4032",
+    "D:756.2288",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -46558,7 +46558,7 @@
     "MER-APN-024",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:139.8256",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -46567,7 +46567,7 @@
     "MER-APN-024",
     null,
     "balance",
-    "D:-6.5792",
+    "D:-146.4048",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -46936,7 +46936,7 @@
     "MER-APN-025",
     null,
     "uses",
-    "D:451.8624",
+    "D:556.0830",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -46945,7 +46945,7 @@
     "MER-APN-025",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:104.2206",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -46954,7 +46954,7 @@
     "MER-APN-025",
     null,
     "balance",
-    "D:-7.3509",
+    "D:-111.5715",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -47323,7 +47323,7 @@
     "MER-APN-026",
     null,
     "uses",
-    "D:43.0706",
+    "D:53.3599",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -47332,7 +47332,7 @@
     "MER-APN-026",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:10.2893",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -47341,7 +47341,7 @@
     "MER-APN-026",
     null,
     "balance",
-    "D:0.7828",
+    "D:-9.5065",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -47710,7 +47710,7 @@
     "MER-APN-027",
     null,
     "uses",
-    "D:79.6873",
+    "D:97.0993",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -47719,7 +47719,7 @@
     "MER-APN-027",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:17.4120",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -47728,7 +47728,7 @@
     "MER-APN-027",
     null,
     "balance",
-    "D:-5.0207",
+    "D:-22.4327",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -48097,7 +48097,7 @@
     "MER-APN-028",
     null,
     "uses",
-    "D:121.4465",
+    "D:149.3271",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -48106,7 +48106,7 @@
     "MER-APN-028",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:27.8806",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -48115,7 +48115,7 @@
     "MER-APN-028",
     null,
     "balance",
-    "D:-2.4426",
+    "D:-30.3232",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -48484,7 +48484,7 @@
     "MER-APN-029",
     null,
     "uses",
-    "D:486.7206",
+    "D:610.1919",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -48493,7 +48493,7 @@
     "MER-APN-029",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:123.4713",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -48502,7 +48502,7 @@
     "MER-APN-029",
     null,
     "balance",
-    "D:38.6927",
+    "D:-84.7786",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -48871,7 +48871,7 @@
     "MER-APN-030",
     null,
     "uses",
-    "D:33.6689",
+    "D:41.3862",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -48880,7 +48880,7 @@
     "MER-APN-030",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:7.7173",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -48889,7 +48889,7 @@
     "MER-APN-030",
     null,
     "balance",
-    "D:-0.6731",
+    "D:-8.3904",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -49258,7 +49258,7 @@
     "MER-APN-031",
     null,
     "uses",
-    "D:198.3964",
+    "D:244.6430",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -49267,7 +49267,7 @@
     "MER-APN-031",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:46.2466",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -49276,7 +49276,7 @@
     "MER-APN-031",
     null,
     "balance",
-    "D:-1.6407",
+    "D:-47.8873",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -49762,7 +49762,7 @@
     "MER-APN-032",
     null,
     "uses",
-    "D:658.4025",
+    "D:781.9614",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -49771,7 +49771,7 @@
     "MER-APN-032",
     null,
     "water_not_consumed",
-    "D:61.9806",
+    "D:185.5395",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -49780,7 +49780,7 @@
     "MER-APN-032",
     null,
     "balance",
-    "D:123.5590",
+    "D:0.0001",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -50149,7 +50149,7 @@
     "MER-APN-033",
     null,
     "uses",
-    "D:109.7810",
+    "D:134.1470",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -50158,7 +50158,7 @@
     "MER-APN-033",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:24.3660",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -50167,7 +50167,7 @@
     "MER-APN-033",
     null,
     "balance",
-    "D:-4.1744",
+    "D:-28.5404",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -50536,7 +50536,7 @@
     "MER-APN-034",
     null,
     "uses",
-    "D:208.3453",
+    "D:257.4683",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -50545,7 +50545,7 @@
     "MER-APN-034",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:49.1230",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -50554,7 +50554,7 @@
     "MER-APN-034",
     null,
     "balance",
-    "D:0.8790",
+    "D:-48.2440",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -50923,7 +50923,7 @@
     "MER-APN-035",
     null,
     "uses",
-    "D:61.2506",
+    "D:76.0603",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -50932,7 +50932,7 @@
     "MER-APN-035",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:14.8097",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -50941,7 +50941,7 @@
     "MER-APN-035",
     null,
     "balance",
-    "D:2.3015",
+    "D:-12.5082",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -51310,7 +51310,7 @@
     "MER-APN-036",
     null,
     "uses",
-    "D:415.2811",
+    "D:513.3899",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -51319,7 +51319,7 @@
     "MER-APN-036",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:98.1088",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -51328,7 +51328,7 @@
     "MER-APN-036",
     null,
     "balance",
-    "D:5.2612",
+    "D:-92.8476",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -51697,7 +51697,7 @@
     "MER-APN-037",
     null,
     "uses",
-    "D:319.2010",
+    "D:398.2401",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -51706,7 +51706,7 @@
     "MER-APN-037",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:79.0391",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -51715,7 +51715,7 @@
     "MER-APN-037",
     null,
     "balance",
-    "D:19.5380",
+    "D:-59.5011",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -52084,7 +52084,7 @@
     "MER-APN-038",
     null,
     "uses",
-    "D:167.2681",
+    "D:206.9032",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -52093,7 +52093,7 @@
     "MER-APN-038",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:39.6351",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -52102,7 +52102,7 @@
     "MER-APN-038",
     null,
     "balance",
-    "D:2.0894",
+    "D:-37.5457",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -52588,7 +52588,7 @@
     "MER-APN-039",
     null,
     "uses",
-    "D:345.8449",
+    "D:395.7737",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -52597,7 +52597,7 @@
     "MER-APN-039",
     null,
     "water_not_consumed",
-    "D:11.7281",
+    "D:61.6569",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -52606,7 +52606,7 @@
     "MER-APN-039",
     null,
     "balance",
-    "D:34.1641",
+    "D:-15.7647",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -52975,7 +52975,7 @@
     "MER-APN-040",
     null,
     "uses",
-    "D:354.6112",
+    "D:412.1459",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -52984,7 +52984,7 @@
     "MER-APN-040",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:57.5347",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -52993,7 +52993,7 @@
     "MER-APN-040",
     null,
     "balance",
-    "D:-94.2911",
+    "D:-151.8258",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -53479,7 +53479,7 @@
     "MER-APN-041",
     null,
     "uses",
-    "D:87.2807",
+    "D:101.0203",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -53488,7 +53488,7 @@
     "MER-APN-041",
     null,
     "water_not_consumed",
-    "D:9.6438",
+    "D:23.3834",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -53497,7 +53497,7 @@
     "MER-APN-041",
     null,
     "balance",
-    "D:13.7396",
+    "D:0.0000",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -53983,7 +53983,7 @@
     "MER-APN-042",
     null,
     "uses",
-    "D:85.8991",
+    "D:100.0070",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -53992,7 +53992,7 @@
     "MER-APN-042",
     null,
     "water_not_consumed",
-    "D:4.9031",
+    "D:19.0110",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -54001,7 +54001,7 @@
     "MER-APN-042",
     null,
     "balance",
-    "D:13.2586",
+    "D:-0.8493",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -54487,7 +54487,7 @@
     "MER-APN-043",
     null,
     "uses",
-    "D:101.3576",
+    "D:119.1862",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -54496,7 +54496,7 @@
     "MER-APN-043",
     null,
     "water_not_consumed",
-    "D:9.7695",
+    "D:27.5981",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -54505,7 +54505,7 @@
     "MER-APN-043",
     null,
     "balance",
-    "D:17.8285",
+    "D:-0.0001",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -54874,7 +54874,7 @@
     "MER-APN-044",
     null,
     "uses",
-    "D:203.4535",
+    "D:264.4274",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -54883,7 +54883,7 @@
     "MER-APN-044",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:60.9739",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -54892,7 +54892,7 @@
     "MER-APN-044",
     null,
     "balance",
-    "D:44.6968",
+    "D:-16.2771",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -55378,7 +55378,7 @@
     "MER-APN-045",
     null,
     "uses",
-    "D:73.3620",
+    "D:85.6297",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -55387,7 +55387,7 @@
     "MER-APN-045",
     null,
     "water_not_consumed",
-    "D:2.7087",
+    "D:14.9764",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -55396,7 +55396,7 @@
     "MER-APN-045",
     null,
     "balance",
-    "D:5.1440",
+    "D:-7.1237",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -55765,7 +55765,7 @@
     "MER-APN-046",
     null,
     "uses",
-    "D:208.8323",
+    "D:272.4816",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -55774,7 +55774,7 @@
     "MER-APN-046",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:63.6493",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -55783,7 +55783,7 @@
     "MER-APN-046",
     null,
     "balance",
-    "D:49.2571",
+    "D:-14.3922",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -57160,7 +57160,7 @@
     "MER-APN-049",
     null,
     "uses",
-    "D:326.0945",
+    "D:458.8888",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -57169,7 +57169,7 @@
     "MER-APN-049",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:132.7943",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -57178,7 +57178,7 @@
     "MER-APN-049",
     null,
     "balance",
-    "D:119.3668",
+    "D:-13.4275",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -57664,7 +57664,7 @@
     "MER-APN-050",
     null,
     "uses",
-    "D:177.9687",
+    "D:203.4853",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -57673,7 +57673,7 @@
     "MER-APN-050",
     null,
     "water_not_consumed",
-    "D:21.8950",
+    "D:47.4116",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -57682,7 +57682,7 @@
     "MER-APN-050",
     null,
     "balance",
-    "D:25.5167",
+    "D:0.0001",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -65530,7 +65530,7 @@
     "MER-APN-067",
     null,
     "uses",
-    "D:17.3264",
+    "D:29.0488",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -65539,7 +65539,7 @@
     "MER-APN-067",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:11.7224",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -65548,7 +65548,7 @@
     "MER-APN-067",
     null,
     "balance",
-    "D:10.8394",
+    "D:-0.8830",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -65917,7 +65917,7 @@
     "MER-APN-068",
     null,
     "uses",
-    "D:9.8532",
+    "D:17.4057",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -65926,7 +65926,7 @@
     "MER-APN-068",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:7.5525",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -65935,7 +65935,7 @@
     "MER-APN-068",
     null,
     "balance",
-    "D:7.1542",
+    "D:-0.3983",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -66304,7 +66304,7 @@
     "MER-APN-069",
     null,
     "uses",
-    "D:32.5138",
+    "D:41.4139",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -66313,7 +66313,7 @@
     "MER-APN-069",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:8.9001",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -66322,7 +66322,7 @@
     "MER-APN-069",
     null,
     "balance",
-    "D:5.3624",
+    "D:-3.5377",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -66691,7 +66691,7 @@
     "MER-APN-070",
     null,
     "uses",
-    "D:7.6693",
+    "D:13.0731",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -66700,7 +66700,7 @@
     "MER-APN-070",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:5.4038",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -66709,7 +66709,7 @@
     "MER-APN-070",
     null,
     "balance",
-    "D:5.1563",
+    "D:-0.2475",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -67078,7 +67078,7 @@
     "MER-APN-071",
     null,
     "uses",
-    "D:13.9247",
+    "D:24.0811",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -67087,7 +67087,7 @@
     "MER-APN-071",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:10.1564",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -67096,7 +67096,7 @@
     "MER-APN-071",
     null,
     "balance",
-    "D:9.6377",
+    "D:-0.5187",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -67465,7 +67465,7 @@
     "MER-APN-072",
     null,
     "uses",
-    "D:17.1062",
+    "D:29.7828",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -67474,7 +67474,7 @@
     "MER-APN-072",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:12.6766",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -67483,7 +67483,7 @@
     "MER-APN-072",
     null,
     "balance",
-    "D:12.0550",
+    "D:-0.6216",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -67852,7 +67852,7 @@
     "MER-APN-073",
     null,
     "uses",
-    "D:18.3931",
+    "D:30.5981",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -67861,7 +67861,7 @@
     "MER-APN-073",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:12.2050",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -67870,7 +67870,7 @@
     "MER-APN-073",
     null,
     "balance",
-    "D:11.1831",
+    "D:-1.0219",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -68239,7 +68239,7 @@
     "MER-APN-074",
     null,
     "uses",
-    "D:19.5627",
+    "D:34.4567",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -68248,7 +68248,7 @@
     "MER-APN-074",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:14.8940",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -68257,7 +68257,7 @@
     "MER-APN-074",
     null,
     "balance",
-    "D:14.3662",
+    "D:-0.5278",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -68626,7 +68626,7 @@
     "MER-APN-075",
     null,
     "uses",
-    "D:294.8222",
+    "D:371.4216",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -68635,7 +68635,7 @@
     "MER-APN-075",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:76.5994",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -68644,7 +68644,7 @@
     "MER-APN-075",
     null,
     "balance",
-    "D:27.9906",
+    "D:-48.6088",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -69013,7 +69013,7 @@
     "MER-APN-076",
     null,
     "uses",
-    "D:486.0487",
+    "D:613.7790",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -69022,7 +69022,7 @@
     "MER-APN-076",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:127.7303",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -69031,7 +69031,7 @@
     "MER-APN-076",
     null,
     "balance",
-    "D:50.8481",
+    "D:-76.8822",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -69085,7 +69085,7 @@
     "MER-ACCT-001 \u00b7 Ashvale Orchards Inc.",
     null,
     "uses",
-    "D:4764.1662",
+    "D:5862.9052",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -69094,7 +69094,7 @@
     "MER-ACCT-001 \u00b7 Ashvale Orchards Inc.",
     null,
     "water_not_consumed",
-    "D:61.9806",
+    "D:1160.7196",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -69103,7 +69103,7 @@
     "MER-ACCT-001 \u00b7 Ashvale Orchards Inc.",
     null,
     "balance",
-    "D:210.6728",
+    "D:-888.0662",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -69283,7 +69283,7 @@
     "MER-ACCT-003 \u00b7 Dunmoor Bottoms Farming",
     null,
     "uses",
-    "D:1964.7045",
+    "D:2413.0459",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -69292,7 +69292,7 @@
     "MER-ACCT-003 \u00b7 Dunmoor Bottoms Farming",
     null,
     "water_not_consumed",
-    "D:60.6482",
+    "D:508.9896",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -69301,7 +69301,7 @@
     "MER-ACCT-003 \u00b7 Dunmoor Bottoms Farming",
     null,
     "balance",
-    "D:228.6811",
+    "D:-219.6603",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -69778,7 +69778,7 @@
     "MER-ACCT-008 \u00b7 Tulepine Bottomlands Ranch",
     null,
     "uses",
-    "D:917.2203",
+    "D:1205.0608",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -69787,7 +69787,7 @@
     "MER-ACCT-008 \u00b7 Tulepine Bottomlands Ranch",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:287.8405",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -69796,7 +69796,7 @@
     "MER-ACCT-008 \u00b7 Tulepine Bottomlands Ranch",
     null,
     "balance",
-    "D:154.5930",
+    "D:-133.2475",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -70075,7 +70075,7 @@
     "MER-ACCT-011 \u00b7 Wrenfield Land & Cattle",
     null,
     "uses",
-    "D:2046.8346",
+    "D:2576.2469",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -70084,7 +70084,7 @@
     "MER-ACCT-011 \u00b7 Wrenfield Land & Cattle",
     null,
     "water_not_consumed",
-    "D:24.2175",
+    "D:553.6298",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -70093,7 +70093,7 @@
     "MER-ACCT-011 \u00b7 Wrenfield Land & Cattle",
     null,
     "balance",
-    "D:30.3939",
+    "D:-499.0184",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -70381,7 +70381,7 @@
     "Halvern Irrigation-Urban GSA",
     null,
     "water_not_consumed",
-    "D:27.9071",
+    "D:300.4395",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -70390,7 +70390,7 @@
     "Halvern Irrigation-Urban GSA",
     null,
     "balance",
-    "D:-0.7022",
+    "D:-273.2346",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -70489,7 +70489,7 @@
     "Halvern Valley GSA",
     null,
     "water_not_consumed",
-    "D:831.5762",
+    "D:2923.3770",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -70498,7 +70498,7 @@
     "Halvern Valley GSA",
     null,
     "balance",
-    "D:-1337.5147",
+    "D:-3429.3155",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -70705,7 +70705,7 @@
     "MER Surface Service Area: Ashvale-Dunmoor Water District (MER-WR-005-DEMO)",
     null,
     "water_not_consumed",
-    "D:61.9806",
+    "D:1160.7196",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -70714,7 +70714,7 @@
     "MER Surface Service Area: Ashvale-Dunmoor Water District (MER-WR-005-DEMO)",
     null,
     "balance",
-    "D:210.6728",
+    "D:-888.0662",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -70777,7 +70777,7 @@
     "MER Surface Service Area: Halvern Irrigation District (MER-WR-004-DEMO)",
     null,
     "water_not_consumed",
-    "D:60.6482",
+    "D:508.9896",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -70786,7 +70786,7 @@
     "MER Surface Service Area: Halvern Irrigation District (MER-WR-004-DEMO)",
     null,
     "balance",
-    "D:130.7087",
+    "D:-317.6327",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -70921,7 +70921,7 @@
     "MER Surface Service Area: Tulepine Bottomlands Ranch (MER-WR-008-DEMO)",
     null,
     "water_not_consumed",
-    "D:0.0000",
+    "D:287.8405",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -70930,7 +70930,7 @@
     "MER Surface Service Area: Tulepine Bottomlands Ranch (MER-WR-008-DEMO)",
     null,
     "balance",
-    "D:154.5930",
+    "D:-133.2475",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -70993,7 +70993,7 @@
     "MER Surface Service Area: Wrenfield Water District (MER-WR-006-DEMO)",
     null,
     "water_not_consumed",
-    "D:24.2175",
+    "D:553.6298",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -71002,7 +71002,7 @@
     "MER Surface Service Area: Wrenfield Water District (MER-WR-006-DEMO)",
     null,
     "balance",
-    "D:30.3939",
+    "D:-499.0184",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -71065,7 +71065,7 @@
     "",
     null,
     "uses",
-    "D:16363.9269",
+    "D:18728.2601",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -71074,7 +71074,7 @@
     "",
     null,
     "water_not_consumed",
-    "D:1149.0558",
+    "D:3513.3890",
     "Default Methodology 721bc1ae69a9",
     ""
    ],
@@ -71083,7 +71083,7 @@
     "",
     null,
     "balance",
-    "D:-1368.3251",
+    "D:-3732.6583",
     "Default Methodology 721bc1ae69a9",
     ""
    ]
@@ -71122,13 +71122,13 @@
      "amount": "D:1878.37"
     }
    ],
-   "grand_not_consumed": "D:1149.0558",
-   "grand_uses_total": "D:16363.9269",
-   "grand_net": "D:-1368.3251",
+   "grand_not_consumed": "D:3513.3890",
+   "grand_uses_total": "D:18728.2601",
+   "grand_net": "D:-3732.6583",
    "accounts_with_estimates": 11,
    "grand_calculation_runs": 912,
-   "accounts_in_surplus": 4,
-   "accounts_in_deficit": 3,
+   "accounts_in_surplus": 0,
+   "accounts_in_deficit": 7,
    "accounts_balanced": 4,
    "has_allocations": true,
    "engine_has_never_run": false,
@@ -71385,8 +71385,8 @@
       "groundwater": "D:247.9221",
       "precip": "D:703.3323",
       "supply_total": "D:4974.8390",
-      "water_not_consumed": "D:61.9806",
-      "net_vs_supply": "D:210.6728",
+      "water_not_consumed": "D:1160.7196",
+      "net_vs_supply": "D:-888.0662",
       "allocation": "D:995.0842",
       "remaining": "D:747.1621",
       "calculation_runs": 216
@@ -71419,8 +71419,8 @@
       "groundwater": "D:375.1907",
       "precip": "D:445.3235",
       "supply_total": "D:2193.3856",
-      "water_not_consumed": "D:60.6482",
-      "net_vs_supply": "D:228.6811",
+      "water_not_consumed": "D:508.9896",
+      "net_vs_supply": "D:-219.6603",
       "allocation": "D:442.0296",
       "remaining": "D:66.8389",
       "calculation_runs": 120
@@ -71504,8 +71504,8 @@
       "groundwater": "D:0.0000",
       "precip": "D:143.7663",
       "supply_total": "D:1071.8133",
-      "water_not_consumed": "D:0",
-      "net_vs_supply": "D:154.5930",
+      "water_not_consumed": "D:287.8405",
+      "net_vs_supply": "D:-133.2475",
       "allocation": "D:341.3908",
       "remaining": "D:341.3908",
       "calculation_runs": 120
@@ -71521,7 +71521,7 @@
       "groundwater": "D:0.0000",
       "precip": "D:26.3716",
       "supply_total": "D:26.3716",
-      "water_not_consumed": "D:0",
+      "water_not_consumed": "D:0.0000",
       "net_vs_supply": "D:-97.9724",
       "allocation": "D:103.4400",
       "remaining": "D:103.4400",
@@ -71555,8 +71555,8 @@
       "groundwater": "D:51.9627",
       "precip": "D:408.4687",
       "supply_total": "D:2077.2285",
-      "water_not_consumed": "D:24.2175",
-      "net_vs_supply": "D:30.3939",
+      "water_not_consumed": "D:553.6298",
+      "net_vs_supply": "D:-499.0184",
       "allocation": "D:493.8120",
       "remaining": "D:441.8493",
       "calculation_runs": 84
@@ -71591,8 +71591,8 @@
       "groundwater": "D:153.2493",
       "precip": "D:196.5438",
       "supply_total": "D:1220.7524",
-      "water_not_consumed": "D:27.9071",
-      "net_vs_supply": "D:-0.7022",
+      "water_not_consumed": "D:300.4395",
+      "net_vs_supply": "D:-273.2346",
       "allocation": "D:750.3200",
       "carryover": "D:0",
       "remaining": "D:597.0707",
@@ -71609,8 +71609,8 @@
       "groundwater": "D:3149.4548",
       "precip": "D:2320.1749",
       "supply_total": "D:12539.9705",
-      "water_not_consumed": "D:831.5762",
-      "net_vs_supply": "D:-1337.5147",
+      "water_not_consumed": "D:2923.3770",
+      "net_vs_supply": "D:-3429.3155",
       "allocation": "D:2660.4716",
       "carryover": "D:0",
       "remaining": "D:-488.9832",
@@ -71645,8 +71645,8 @@
       "groundwater": "D:247.9221",
       "precip": "D:703.3323",
       "supply_total": "D:4974.8390",
-      "water_not_consumed": "D:61.9806",
-      "net_vs_supply": "D:210.6728",
+      "water_not_consumed": "D:1160.7196",
+      "net_vs_supply": "D:-888.0662",
       "allocation": null,
       "carryover": null,
       "remaining": null,
@@ -71663,8 +71663,8 @@
       "groundwater": "D:375.1907",
       "precip": "D:471.6951",
       "supply_total": "D:2219.7572",
-      "water_not_consumed": "D:60.6482",
-      "net_vs_supply": "D:130.7087",
+      "water_not_consumed": "D:508.9896",
+      "net_vs_supply": "D:-317.6327",
       "allocation": null,
       "carryover": null,
       "remaining": null,
@@ -71699,8 +71699,8 @@
       "groundwater": "D:0.0000",
       "precip": "D:143.7663",
       "supply_total": "D:1071.8133",
-      "water_not_consumed": "D:0",
-      "net_vs_supply": "D:154.5930",
+      "water_not_consumed": "D:287.8405",
+      "net_vs_supply": "D:-133.2475",
       "allocation": null,
       "carryover": null,
       "remaining": null,
@@ -71717,8 +71717,8 @@
       "groundwater": "D:51.9627",
       "precip": "D:408.4687",
       "supply_total": "D:2077.2285",
-      "water_not_consumed": "D:24.2175",
-      "net_vs_supply": "D:30.3939",
+      "water_not_consumed": "D:553.6298",
+      "net_vs_supply": "D:-499.0184",
       "allocation": null,
       "carryover": null,
       "remaining": null,
@@ -71733,8 +71733,8 @@
    "grand_supply_surface": "D:7941.3001",
    "grand_supply_groundwater": "D:4380.1292",
    "grand_supply_precip": "D:2674.1725",
-   "grand_not_consumed": "D:1149.0558",
-   "grand_net": "D:-1368.3251",
+   "grand_not_consumed": "D:3513.3890",
+   "grand_net": "D:-3732.6583",
    "has_allocations": true,
    "engine_has_never_run": false,
    "total_count": 12,
@@ -71750,8 +71750,8 @@
       "groundwater": "D:247.9221",
       "precip": "D:703.3323",
       "supply_total": "D:4974.8390",
-      "water_not_consumed": "D:61.9806",
-      "net_vs_supply": "D:210.6728",
+      "water_not_consumed": "D:1160.7196",
+      "net_vs_supply": "D:-888.0662",
       "allocation": "D:995.0842",
       "remaining": "D:747.1621",
       "calculation_runs": 216
@@ -71784,8 +71784,8 @@
       "groundwater": "D:375.1907",
       "precip": "D:445.3235",
       "supply_total": "D:2193.3856",
-      "water_not_consumed": "D:60.6482",
-      "net_vs_supply": "D:228.6811",
+      "water_not_consumed": "D:508.9896",
+      "net_vs_supply": "D:-219.6603",
       "allocation": "D:442.0296",
       "remaining": "D:66.8389",
       "calculation_runs": 120
@@ -71869,8 +71869,8 @@
       "groundwater": "D:0.0000",
       "precip": "D:143.7663",
       "supply_total": "D:1071.8133",
-      "water_not_consumed": "D:0",
-      "net_vs_supply": "D:154.5930",
+      "water_not_consumed": "D:287.8405",
+      "net_vs_supply": "D:-133.2475",
       "allocation": "D:341.3908",
       "remaining": "D:341.3908",
       "calculation_runs": 120
@@ -71886,7 +71886,7 @@
       "groundwater": "D:0.0000",
       "precip": "D:26.3716",
       "supply_total": "D:26.3716",
-      "water_not_consumed": "D:0",
+      "water_not_consumed": "D:0.0000",
       "net_vs_supply": "D:-97.9724",
       "allocation": "D:103.4400",
       "remaining": "D:103.4400",
@@ -71920,8 +71920,8 @@
       "groundwater": "D:51.9627",
       "precip": "D:408.4687",
       "supply_total": "D:2077.2285",
-      "water_not_consumed": "D:24.2175",
-      "net_vs_supply": "D:30.3939",
+      "water_not_consumed": "D:553.6298",
+      "net_vs_supply": "D:-499.0184",
       "allocation": "D:493.8120",
       "remaining": "D:441.8493",
       "calculation_runs": 84
