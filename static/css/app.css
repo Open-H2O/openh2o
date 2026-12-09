@@ -2189,6 +2189,14 @@ html { color-scheme: dark; }
     pointer-events: auto;
 }
 
+/* A pinned header cell (`.data-table thead th`, z-index 10) holds its own
+   pop-out, and the header cells after it, pinned at the same level, painted
+   over the open panel: the Balance pop-out sat under Groundwater budget. The
+   cell whose pop-out is open is lifted above its row. */
+.data-table thead th:has(.explainer-panel.is-open) {
+    z-index: 11;
+}
+
 .explainer-title {
     font-size: 0.875rem;
     font-weight: 700;
