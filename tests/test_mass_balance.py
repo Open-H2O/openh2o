@@ -128,8 +128,8 @@ def test_no_well_flood_mar_closes_with_zero_personal_recharge():
     FLOOD_MAR (crop, no well) over-delivery month no longer closes via a
     `recharge` output term — that term is real recharge ledger rows only, and
     an over-delivery is never one. The 4 AF the crop could not use shows up
-    only as `over_delivery_af` on the run, and the books close with it on the
-    "infiltration of applied water" line (never as a manufactured recharge
+    only as `over_delivery_af` on the run, and the books close with it in the mass
+    balance's infiltration of applied water term (never as a manufactured recharge
     figure, ISS-158). No personal groundwater is
     pumped and no personal recharge credit is left on the parcel."""
     rp = ReportingPeriodFactory()

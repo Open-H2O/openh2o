@@ -15,7 +15,7 @@ calculator, never recomputed with the engine's formula.
   adds nothing to the balance in the footer.
 * The Use Ledger's "Delivered and pumped" adds estimated pumping, not the
   consumption an estimate was made from.
-* The field page's line for infiltration of applied water counts canal water beyond
+* The field's mass balance term infiltration of applied water counts canal water beyond
   what the crop could use, canal water beyond its need, and pumped water beyond
   what it consumed.
 """
