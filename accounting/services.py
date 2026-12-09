@@ -1842,16 +1842,18 @@ def _run_canal_not_taken_up(run: CalculationRun) -> Decimal:
     its need (``surface_water_af``) less any excess over that need (``over_delivery_af``).
     A run with no canal step (``surface_delivered_af`` null) has none, and so does a run
     stored before the delivery was. ``over_delivery_af`` is the canal excess only with the
-    floor step at 0, the seeded plan's value: a floor above 0 adds its raise there, and a
-    plan with no floor step stores 0, so the excess then counts as crop use.
+    floor step at 0, the seeded plan's value: a floor above 0 adds its raise there, so the
+    figure is held to the delivery, and a plan with no floor step stores 0, so the excess
+    then counts as crop use.
     """
     if run.surface_delivered_af is None:
         return Decimal("0")
-    return (
+    not_taken_up = (
         run.surface_delivered_af
         - (run.surface_water_af or Decimal("0"))
         + (run.over_delivery_af or Decimal("0"))
     )
+    return min(not_taken_up, run.surface_delivered_af)
 
 
 def _run_water_not_consumed(run: CalculationRun, metered: Decimal | None) -> Decimal:
