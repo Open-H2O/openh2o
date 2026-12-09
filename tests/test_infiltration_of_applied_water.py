@@ -82,7 +82,7 @@ def test_canal_water_the_crop_did_not_take_up_counts_under_uses():
 def test_a_short_canal_month_leaves_the_unmet_need_as_the_balance():
     """8 AF delivered, 6 counted against a 9 AF need: 2 AF not taken up, 3 AF of need unmet.
 
-    Supplies 8 + 1 = 9; uses 10 + 2 = 12; balance -3, the need no recorded water met.
+    Supplies 8 + 1 = 9; uses 10 + 2 = 12; balance -3, the 3 AF of unmet need.
     """
     rp = ReportingPeriodFactory()
     parcel = _canal_only("CANAL-SHORT-1")
