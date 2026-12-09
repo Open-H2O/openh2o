@@ -724,9 +724,11 @@ class CalculationRun(models.Model):
         decimal_places=4,
         null=True,
         blank=True,
-        help_text="Estimated groundwater extraction for this run less the ETAW met by "
-        "groundwater, in acre-feet. This field is blank on a metered run and on a run"
-        " with no well.",
+        help_text="This field is the pumped part of Infiltration of applied water for a use "
+        "area with a well and no meter reading: the run's estimated extraction less "
+        "ETAW met by groundwater, in acre-feet. It is blank on a metered run and on a"
+        " run with no well. The account's groundwater budget is charged the full "
+        "estimated extraction.",
     )
     unmet_demand_af = models.DecimalField(
         verbose_name="Water use recorded, no supply reported (AF)",

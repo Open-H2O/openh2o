@@ -521,9 +521,7 @@ def _balance_line(consumptive_balance, water_use, has_well, finalized=False):
         supplies.insert(0, "surface water delivered")
     named = supplies[0] if len(supplies) == 1 else f"{', '.join(supplies[:-1])} and {supplies[-1]}"
     not_consumed = consumptive_balance["water_not_consumed"].quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-    uses = "crop ET"
-    if not_consumed > 0:
-        uses = f"crop ET plus {not_consumed:,.2f} AF of infiltration of applied water"
+    uses = f"crop ET plus {not_consumed:,.2f} AF of infiltration of applied water"
     sentence = f"Supplies are {named}. Uses are {uses}."
     covers = coverage_sentence(consumptive_balance, finalized)
     return {

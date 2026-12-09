@@ -87,7 +87,7 @@ def test_the_sentence_names_each_side_on_a_use_area_with_no_well():
     run(parcel, NOV, et="4.0000", precip="1.0000")
     delivery(parcel, rp, NOV, "5.0000")
     assert (
-        "Supplies are surface water delivered and effective precipitation. Uses are crop ET."
+        "Supplies are surface water delivered and effective precipitation. Uses are crop ET plus 0.00 AF of infiltration of applied water."
     ) in words(balance_line(card(parcel, rp)))
 
 
@@ -102,7 +102,8 @@ def test_the_sentence_names_groundwater_on_a_use_area_with_a_well():
     ) in words(balance_line(card(parcel, rp)))
 
 
-def test_pumped_water_not_consumed_is_named_with_its_amount_when_there_is_some():
+# Default wording, approved by the maintainer on 2026-12-09. To change the wording, update this test in the same commit.
+def test_the_uses_sentence_names_infiltration_of_applied_water_with_its_amount():
     # The estimated run stamps 3.0000 AF extracted, 0.6000 AF of it infiltration of applied
     # groundwater. Uses: 4.00 crop ET + 0.60 = 4.60.
     rp = water_year()

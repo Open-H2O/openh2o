@@ -20,8 +20,11 @@
 {% comment %}
   2026-10-10: rebuilt from twelve facts, each checked against the calculation code (accounting/
   engine_run.py, accounting/models.py residual_disposition, surface/
-  services.py). The page says those twelve things and nothing else; the
-  worked example below is shared with Methods behind the numbers.
+  services.py). The first worked example below is shared with Methods
+  behind the numbers. 2026-12-09: a second section, "Infiltration of
+  applied water: a worked example", was added; its figures were checked
+  through the calculation functions its entry in tests/document_sources.toml
+  lists, so the page now says more than the twelve facts.
 
   This page names `accounting`, `parcels`, `surface` and `wells` as its
   subject (config/views.py EXPLAINER_MODULES), so it is 404'd rather than
@@ -83,11 +86,11 @@
         <tbody>
           <tr>
             <td class="col-name">A well and no meter reading</td>
-            <td>The remainder is ETAW met by groundwater. OpenH2O divides ETAW met by groundwater by the use area's irrigation efficiency to estimate groundwater extraction, and charges that extraction against the groundwater allocation. On the Dashboard the estimated extraction counts as the use area's groundwater supply, and the extraction less the ETAW met by groundwater counts under Uses as the pumped part of infiltration of applied water.</td>
+            <td>The remainder is ETAW met by groundwater. OpenH2O divides ETAW met by groundwater by the use area's irrigation efficiency to estimate groundwater extraction, and charges that extraction against the groundwater allocation. The Dashboard counts the estimated extraction as supply, and counts the extraction less ETAW met by groundwater under Uses as Infiltration of applied water.</td>
           </tr>
           <tr>
             <td class="col-name">A meter reading</td>
-            <td>OpenH2O uses the reading and keeps its own calculation beside it for comparison. On the Dashboard the reading counts as the use area's groundwater supply, and any part of the reading beyond the ETAW that canal water left unmet counts under Uses as the pumped part of infiltration of applied water, never below 0.</td>
+            <td>OpenH2O uses the reading and keeps its own calculation beside it for comparison. The Dashboard counts the reading as supply, and under Uses it counts, as Infiltration of applied water, the reading less the ETAW that canal water left unmet.</td>
           </tr>
           <tr>
             <td class="col-name">No well</td>
@@ -96,7 +99,105 @@
         </tbody>
       </table>
     </div>
-    <p class="text-secondary text-sm">Canal water applied to a use area that its crop did not take up now counts under Uses as the canal part of infiltration of applied water, beside the pumped part described in the rows above.</p>
+    <p class="text-secondary text-sm">Canal water delivered to a use area that its crop did not take up also counts under Uses, as Infiltration of applied water.</p>
+  </div>
+
+  <div class="card-raised">
+    <h2 class="section-header">Infiltration of applied water: a worked example</h2>
+    <p class="text-secondary">This example follows one use area for one month under the default calculation plan, with canal water, a well, no meter reading and 80% irrigation efficiency. The 5.00 delivered meets 4.00 of ETAW at 80%; groundwater meets the other 4.00, which at 80% takes an estimated extraction of 5.00.</p>
+    <div class="table-scroll">
+      <table class="data-table help-cases-table">
+        <thead>
+          <tr>
+            <th>Figure</th>
+            <th class="th-right">Acre-feet</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="col-name">Crop ET</td>
+            <td class="td-num">10.00</td>
+          </tr>
+          <tr>
+            <td class="col-name">Effective precipitation</td>
+            <td class="td-num">2.00</td>
+          </tr>
+          <tr>
+            <td class="col-name">ETAW</td>
+            <td class="td-num">8.00</td>
+          </tr>
+          <tr>
+            <td class="col-name">Surface</td>
+            <td class="td-num">5.00</td>
+          </tr>
+          <tr>
+            <td class="col-name">ETAW met by surface water</td>
+            <td class="td-num">4.00</td>
+          </tr>
+          <tr>
+            <td class="col-name">ETAW met by groundwater</td>
+            <td class="td-num">4.00</td>
+          </tr>
+          <tr>
+            <td class="col-name">Groundwater</td>
+            <td class="td-num">5.00</td>
+          </tr>
+          <tr>
+            <td class="col-name">Supplies</td>
+            <td class="td-num">12.00</td>
+          </tr>
+          <tr>
+            <td class="col-name">Infiltration of applied water</td>
+            <td class="td-num">2.00</td>
+          </tr>
+          <tr>
+            <td class="col-name">Uses</td>
+            <td class="td-num">12.00</td>
+          </tr>
+          <tr>
+            <td class="col-name">Balance</td>
+            <td class="td-num">0.00</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="text-secondary">Uses are Crop ET plus infiltration, the canal water and pumped water applied that the crop did not take up. Its canal part is 5.00 delivered less 4.00 taken up: 1.00. Its pumped part is 5.00 extracted less 4.00 taken up: 1.00. Supplies are Surface, Groundwater and Effective precipitation. Both come to 12.00, so the balance is 0.00.</p>
+    <div class="table-scroll mt-md">
+      <table class="data-table help-cases-table">
+        <thead>
+          <tr>
+            <th>Case</th>
+            <th>What happens</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="col-name">A meter reading above the need</td>
+            <td>The reading, 6.00, is the Groundwater supply. The pumped part of infiltration is the reading less the ETAW still unmet after canal water: 6.00 less 4.00, or 2.00. Supplies and Uses are both 13.00, and the balance is 0.00.</td>
+          </tr>
+          <tr>
+            <td class="col-name">A meter reading below the need</td>
+            <td>A reading of 3.00 against 4.00 still unmet gives a pumped part of 0, never a negative figure. Supplies are 10.00 and Uses are 11.00 (crop ET plus the 1.00 canal part), so the balance is -1.00, the 1.00 the reading fell short.</td>
+          </tr>
+          <tr>
+            <td class="col-name">A plan with no canal water step</td>
+            <td>The 5.00 delivered is still a supply, with no canal part under Uses. The estimate covers all 8.00 of ETAW, so Groundwater is 10.00 and the pumped part is 2.00. Supplies are 17.00 and Uses 12.00, a balance of +5.00, the delivery.</td>
+          </tr>
+          <tr>
+            <td class="col-name">Other groundwater rows</td>
+            <td>A Use Ledger pumping row from Manual entry, CSV import or Adjustment (not Meter reading or Calculated) is a supply, with nothing of it under Uses. A 2.00 row in the example month makes supplies 14.00, uses 12.00 and the balance +2.00.</td>
+          </tr>
+          <tr>
+            <td class="col-name">A fallow month</td>
+            <td>Crop ET counts as 0, and no headgate water is shared to it. The plan&rsquo;s floor holds the ETAW left after canal water at 0, so estimated extraction is 0. Effective precipitation, 1.50, stays a supply, capped by the month&rsquo;s own OpenET crop ET, 3.00. Supplies are 1.50, uses 0.00, balance +1.50.</td>
+          </tr>
+          <tr>
+            <td class="col-name">A month with no calculation run for the use area, such as one waiting for OpenET</td>
+            <td>It is left out of the balance whole, including its surface water, groundwater, effective precipitation and crop ET.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </div>
 
   <div class="card-raised">

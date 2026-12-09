@@ -413,7 +413,16 @@ BASELINE: dict = {
     #   dashboard's name for crop water use ..." and "A groundwater allocation
     #   is charged with ..." open with an article before a term and define
     #   platform figures and screen names.
-    "config/views.py::glossary": 6,
+    #   2026-12-09: 6 -> 7 for the "Infiltration of applied water" entry,
+    #   which now reads "The canal water and pumped water applied to a use
+    #   area that its crop did not take up, listed under Uses beside crop ET
+    #   on the Dashboard and the water account pages. See Help > How water
+    #   balances work.", in words the maintainer approved on 2026-12-09. The
+    #   scanner reads "The canal water" as opening a definition of canal
+    #   water; the entry names which recorded water the platform's own
+    #   figure counts and where the screens list it, the same shape as "The
+    #   part of the canal water ..." above, a false positive.
+    "config/views.py::glossary": 7,
     #   2026-10-10 12:49 PDT: 2 -> 3 for help/getting_started.html, whose wizard
     #   row reads "The wizard then brings in the groundwater subbasins, ...", in
     #   the approved words. The scanner reads "The ... groundwater" as

@@ -30,10 +30,10 @@ Resources based that crosswalk on an older sample IWFM model.
 | Effective precipitation | Effective precipitation: "Effective precipitation is the amount of precipitation stored in the root zone that is available for crop ET." (section 3.2.1, p. 52) | Ag. Effective Precipitation | Same name as IWFM's "Ag. Effective Precipitation"; compared by name only (see the note under the table). |
 | Delivered | Surface Water (SW) Delivery: "Volume of surface water delivered to a water budget zone." The definition goes on to say that a delivery is smaller than the diversion by the amount lost to conveyance seepage and evaporation along the way. (Table 1-1, p. 11) | Ag. Deliveries (-). The handbook's Figure 7-55 matches Surface Water Delivery to the sum of Ag. Deliveries and Urban Deliveries. | OpenH2O's figure and the handbook's term match closely. Each counts the water that reaches the land after conveyance losses. |
 | ETAW met by surface water | None found. | None found. | OpenH2O defines this figure itself. |
-| Infiltration of applied water | Percolation: "Volume of applied water and precipitation that travels from the root zone to the unsaturated zone of the aquifer; this water then travels either vertically into the groundwater system or horizontally into the surface stream system." (Table 1-1, p. 10) | Ag. Percolation (-) in the root zone budget. The matching line in the groundwater budget is Deep Percolation (+). | The handbook's term covers applied water and rain together. OpenH2O's figure covers canal water and pumped water, and OpenH2O calculates it from the irrigation efficiency and the month's ETAW. The name Infiltration of applied water follows the state's wording: 23 CCR 354.18(b)(2) lists inflow to the groundwater system by water source type, including "infiltration of precipitation, applied water, and surface water systems." |
+| Infiltration of applied water | Percolation: "Volume of applied water and precipitation that travels from the root zone to the unsaturated zone of the aquifer; this water then travels either vertically into the groundwater system or horizontally into the surface stream system." (Table 1-1, p. 10) | Ag. Percolation (-) in the root zone budget. The matching line in the groundwater budget is Deep Percolation (+). | The handbook's term covers applied water and rain together. OpenH2O's figure covers canal water and pumped water, and OpenH2O calculates it from the irrigation efficiency and the month's ETAW. The name comes from 23 CCR 354.18(b)(2), which lists inflow to the groundwater system by water source type, including "infiltration of precipitation, applied water, and surface water systems." |
 | ETAW met by groundwater | None found. | Ag. ET from Groundwater is the nearest by name. | Compared by name only (see the note under the table). |
 | Groundwater extraction | Groundwater (GW) Extraction: "Volume of groundwater pumped (extracted) from the underlying aquifer(s) for use within the water budget zone. It does not include groundwater export, stored water extraction, and stored water export." (Table 1-1, p. 9) | Ag. Pumping (-). The handbook's Figure 7-55 matches Groundwater Extraction to the sum of Ag. Pumping and Urban Pumping. | OpenH2O's figure matches the handbook's term closely. It is an estimate on a use area without a meter, and a measurement on a use area with one. |
-| Surface water in excess of ETAW | None found. | None found. | OpenH2O defines this figure itself. The use area's mass balance counts it under Uses, in Infiltration of applied water, with the rest of the delivery that does not become ETAW. |
+| Surface water in excess of ETAW | None found. | None found. | OpenH2O defines this figure itself. On the Dashboard, surface water in excess of ETAW counts under Uses, as part of Infiltration of applied water, whatever is chosen in the setting on Delivery Settings that decides what happens to that water. |
 | Canal evaporation | Conveyance Evaporation: "Volume of water evaporated into the atmosphere from conveyance facilities, other than streams, during water delivery." (Table 1-1, p. 9) | Non-recoverable Loss, in the diversion budget. Section 7.4.4 of the handbook names the same column. | OpenH2O's figure matches the handbook's term. OpenH2O deducts the share from the headgate total before dividing the rest among the use areas, and does not credit this water to any zone or use area. |
 | Canal seepage | Conveyance Seepage: "Volume of water recharged to the groundwater system from the conveyance facilities, other than streams, during water delivery." (Table 1-1, p. 9) | Recoverable Loss, in the diversion budget. Section 7.4.5 of the handbook names the same column. | OpenH2O's figure matches the handbook's term. OpenH2O deducts the share from the headgate total before dividing the rest among the use areas. |
 | Spill | No term in Table 1-1. The handbook's guidance on return flow says to count operational spills as Return Flow (p. 143). | None found. | OpenH2O deducts the share from the headgate total before dividing the rest among the use areas, and does not credit this water to any zone or use area. The handbook counts the same water as return flow. |
@@ -77,32 +77,26 @@ whichever is smaller. OpenH2O stores the full product as `surface_water_af`.
 **Infiltration of applied water**
 
 Infiltration of applied water is the canal water and pumped water applied to a use area
-that its crop did not take up, counted alike as a canal part plus a pumped part and
-summed over the months that have a calculation run; the Dashboard and the water account
-pages list it under Uses, beside crop ET. A use area's mass balance has a term of the
-same name, which the pages do not print: the Dashboard's figure reads the delivery each
-month's run used, while the mass balance's term reads the deliveries on the ledger, and
-the paragraphs below set that term out.
+that its crop did not take up. The figure is a canal part plus a pumped part. It is
+listed under Uses, beside crop ET.
 
-The surface part (`deep_percolation_surface_af`) is the canal water delivered to the use
-area less the part the crop used:
+The canal part for one month is the calculation run's delivery (`surface_delivered_af`)
+less the part the crop took up. The part the crop took up is the delivery times the
+irrigation efficiency (`surface_water_af`) less surface water in excess of ETAW
+(`over_delivery_af`).
 
-- The delivery comes from the ledger's `surface_diversion` rows, before the irrigation
-  efficiency is applied.
-- The part the crop used is ETAW met by surface water. It is the surface water counted
-  against ETAW (`surface_water_af`) minus the surface water in excess of ETAW
-  (`over_delivery_af`).
+How the pumped part is worked out depends on how the use area's groundwater is measured:
 
-The surface part is the surface part of the mass balance's `deep_percolation_af`.
+- The pumped part on a use area with a well and no meter reading is the estimated
+  extraction (`gw_extracted_af`) less ETAW met by groundwater (`final_af`). It is stored
+  on the run as `deep_percolation_gw_af`.
+- The pumped part on a metered use area is the month's reading less the ETAW still unmet
+  after canal water. It is never below 0. That unmet ETAW is ETAW
+  (`net_consumptive_use_af`) less the delivery times the irrigation efficiency
+  (`surface_water_af`), and it is never below 0 either.
 
-The pumped part (`deep_percolation_gw_af`) applies on a use area with a well and no
-meter reading. It is the groundwater extraction estimate (`gw_extracted_af`) less ETAW
-met by groundwater (`final_af`).
-
-The pumped part for a period is summed over the period's calculated months. The surface
-part is every delivery in the period less the crop's use summed over the calculated
-months. A delivery in a month with no calculation therefore counts in full. When the
-period has no calculated month, infiltration of applied water is 0.
+Infiltration for a period is the sum over the months in that period that have a
+calculation run.
 
 **ETAW met by groundwater**
 

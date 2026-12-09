@@ -27,7 +27,7 @@ budget); a unit stated once in the caller's own subtitle, never on a column.
       <th rowspan="2" style="min-width: 146px;">Account</th>
       <th colspan="4" class="th-group-label">Supplies</th>
       <th colspan="2" class="th-group-label">Uses</th>
-      <th rowspan="2" class="th-right">Balance{% include "partials/_explainer_popout.html" with title="Balance" text="Balance is the account's total supplies less its uses for the period, where uses are crop ET plus infiltration of applied water." link=wb_help_url link_label="How water balances work" %}</th>
+      <th rowspan="2" class="th-right">Balance{% include "partials/_explainer_popout.html" with title="Balance" text="Balance is the account's supplies minus its uses: crop ET and infiltration of applied water." link=wb_help_url link_label="How water balances work" %}</th>
       {% if has_allocations %}
       {% comment %}The label is "Groundwater budget", same as the Zones table's identical group
            header in _dashboard_content.html -- one label, both tables (rule

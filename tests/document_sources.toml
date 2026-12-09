@@ -3092,11 +3092,25 @@ files = [
   "accounting/services.py",
   "templates/accounting/partials/_needs_attention.html",
   "templates/accounting/partials/_dashboard_content.html",
+  "accounting/year_reading.py",
 ]
 labels = [
   { text = "water use recorded, no supply reported", where = "templates/accounting/partials/_needs_attention.html" },
 ]
 checked_at = "e720eb19"
+
+[[section]]
+document = "templates/help/water_balances.html"
+heading = "Infiltration of applied water: a worked example"
+files = [
+  "accounting/management/commands/run_calculations.py",
+  "accounting/services.py",
+  "accounting/steps.py",
+  "accounting/year_reading.py",
+  "accounting/management/commands/seed_calculation_plan.py",
+]
+labels = []
+checked_at = "f395ccc2"
 
 [[section]]
 document = "templates/help/water_balances.html"

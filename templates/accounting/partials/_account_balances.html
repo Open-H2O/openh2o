@@ -91,7 +91,7 @@
       </div>
       <div class="budget-op">&equals;</div>
       <div class="budget-seg budget-seg--result">
-        <div class="budget-seg-label" style="display: flex; align-items: center; gap: var(--space-xs);">Balance{% include "partials/_explainer_popout.html" with title="How this balance is built" text="Supplies are surface water deliveries, groundwater and effective precipitation. Groundwater is the pumping on record for the month. Where a use area has a well and no meter reading, it is ETAW met by groundwater divided by the irrigation efficiency. The uses are crop ET, which comes from OpenET, and infiltration of applied water, which is the water applied to the use area that its crop did not take up, whether canal water or pumped water. The balance is the supplies less the uses, crop ET plus infiltration of applied water." link=wb_help_url link_label="How water balances work" %}</div>
+        <div class="budget-seg-label" style="display: flex; align-items: center; gap: var(--space-xs);">Balance{% include "partials/_explainer_popout.html" with title="How this balance is built" text="Balance is supplies (surface water, groundwater, effective precipitation) minus uses (crop ET and infiltration of applied water)." link=wb_help_url link_label="How water balances work" %}</div>
         <div class="budget-seg-value {{ balance.net_vs_supply|balance_class }}">{{ balance.net_vs_supply|floatformat:2|intcomma }}<span class="budget-seg-unit">AF</span></div>
         <div class="budget-seg-caption">supplies minus uses</div>
         <div class="budget-breakdown-group">
@@ -209,7 +209,7 @@
       <th rowspan="2">Use area</th>
       <th colspan="4" class="th-group-label">Supplies</th>
       <th colspan="2" class="th-group-label">Uses</th>
-      <th rowspan="2" class="th-right col-sep">Balance{% include "partials/_explainer_popout.html" with title="Balance" text="Balance is the use area's total supplies less its uses for the period, where uses are crop ET plus infiltration of applied water." link=wb_help_url link_label="How water balances work" %}</th>
+      <th rowspan="2" class="th-right col-sep">Balance{% include "partials/_explainer_popout.html" with title="Balance" text="Balance is the use area's supplies minus its uses: crop ET and infiltration of applied water." link=wb_help_url link_label="How water balances work" %}</th>
     </tr>
     <tr>
       <th class="th-right">Surface</th>

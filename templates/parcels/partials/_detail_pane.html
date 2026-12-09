@@ -154,11 +154,7 @@
           <span><span class="statement-balance-label">Uses</span> <b>{{ balance_line.uses|floatformat:2|intcomma }}</b> <span class="statement-balance-unit">AF</span></span>
           <span class="statement-balance-op">=</span>
           <span><span class="statement-balance-label">Balance</span> <b class="statement-balance-value{% with cls=balance_line.balance|balance_class %}{% if cls %} {{ cls }}{% endif %}{% endwith %}">{{ balance_line.balance|floatformat:2|intcomma }}</b> <span class="statement-balance-unit">AF</span></span>
-          {% if balance_period.is_finalized %}
-          {% include "partials/_explainer_popout.html" with title="Water balance" text="Water balance is this use area's supplies less its uses for the water year, where uses are crop ET plus infiltration of applied water. A month that had no crop ET when the year was finalized is left out of the balance whole, with all its supplies and uses. A negative balance shows more uses on record than supplies on record." link=wb_help_url link_label="How water balances work" %}
-          {% else %}
-          {% include "partials/_explainer_popout.html" with title="Water balance" text="Water balance is this use area's supplies less its uses for the water year, where uses are crop ET plus infiltration of applied water. A month still waiting for OpenET is left out of the balance whole, with all its supplies and uses. A negative balance shows more uses on record than supplies on record." link=wb_help_url link_label="How water balances work" %}
-          {% endif %}
+          {% include "partials/_explainer_popout.html" with title="Water balance" text="Balance is this use area's supplies minus its uses for the water year shown." link=wb_help_url link_label="How water balances work" %}
         </div>
         <p class="statement-balance-note">{{ balance_line.sentence }}</p>
         {% if filed_line %}{% include "accounting/partials/_filed_line.html" %}{% endif %}

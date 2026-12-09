@@ -13,12 +13,12 @@ class Migration(migrations.Migration):
         migrations.AlterField(
             model_name='calculationrun',
             name='deep_percolation_gw_af',
-            field=models.DecimalField(blank=True, decimal_places=4, help_text='Estimated groundwater extraction for this run less the ETAW met by groundwater, in acre-feet. This field is blank on a metered run and on a run with no well.', max_digits=12, null=True, verbose_name='Infiltration of applied groundwater (AF)'),
+            field=models.DecimalField(blank=True, decimal_places=4, help_text="This field is the pumped part of Infiltration of applied water for a use area with a well and no meter reading: the run's estimated extraction less ETAW met by groundwater, in acre-feet. It is blank on a metered run and on a run with no well. The account's groundwater budget is charged the full estimated extraction.", max_digits=12, null=True, verbose_name='Infiltration of applied groundwater (AF)'),
         ),
         migrations.AlterField(
             model_name='calculationrunevent',
             name='deep_percolation_gw_af',
-            field=models.DecimalField(blank=True, decimal_places=4, help_text='Estimated groundwater extraction for this run less the ETAW met by groundwater, in acre-feet. This field is blank on a metered run and on a run with no well.', max_digits=12, null=True, verbose_name='Infiltration of applied groundwater (AF)'),
+            field=models.DecimalField(blank=True, decimal_places=4, help_text="This field is the pumped part of Infiltration of applied water for a use area with a well and no meter reading: the run's estimated extraction less ETAW met by groundwater, in acre-feet. It is blank on a metered run and on a run with no well. The account's groundwater budget is charged the full estimated extraction.", max_digits=12, null=True, verbose_name='Infiltration of applied groundwater (AF)'),
         ),
         migrations.AlterField(
             model_name='periodstatementrow',

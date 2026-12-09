@@ -79,7 +79,7 @@
           </tr>
           <tr>
             <td class="col-name">Groundwater extraction</td>
-            <td>A well&rsquo;s meter reading is divided evenly among the well&rsquo;s use areas where no shares are entered. The use area&rsquo;s share of the well&rsquo;s meter reading is the extraction where the well has a meter. Otherwise OpenH2O divides ETAW met by groundwater by the use area&rsquo;s irrigation efficiency to calculate the extraction. Where the extraction is calculated, the extraction less the ETAW met by groundwater is the pumped part of infiltration of applied water, which the Dashboard and the water account pages list under Uses.</td>
+            <td>A well&rsquo;s meter reading is divided evenly among the well&rsquo;s use areas where no shares are entered. The use area&rsquo;s share of the well&rsquo;s meter reading is the extraction where the well has a meter. Otherwise OpenH2O divides ETAW met by groundwater by the use area&rsquo;s irrigation efficiency to calculate the extraction. The extraction less ETAW met by groundwater is the pumped part of Infiltration of applied water, listed under Uses on the Dashboard and the water account pages.</td>
           </tr>
           <tr>
             <td class="col-name">A fallow period</td>
@@ -87,7 +87,7 @@
           </tr>
           <tr>
             <td class="col-name">The surplus</td>
-            <td>OpenH2O records a surplus in two parts when effective precipitation plus the delivery times irrigation efficiency exceeds crop ET. The parts are effective precipitation in excess of crop ET and surface water in excess of ETAW. What happens to surface water in excess of ETAW depends on a setting described in {% if show_settings %}<a class="prose-link" href="{% url 'settings_explained' %}">Settings explained</a>{% else %}Settings explained{% endif %}.</td>
+            <td>OpenH2O records a surplus in two parts when effective precipitation plus the delivery times irrigation efficiency exceeds crop ET. The parts are effective precipitation in excess of crop ET and surface water in excess of ETAW. What happens to surface water in excess of ETAW depends on a setting described in {% if show_settings %}<a class="prose-link" href="{% url 'settings_explained' %}">Settings explained</a>{% else %}Settings explained{% endif %}. On the Dashboard it counts under Uses as infiltration, whatever the setting.</td>
           </tr>
           <tr>
             <td class="col-name">Rounding</td>
