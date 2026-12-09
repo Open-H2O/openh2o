@@ -334,7 +334,7 @@ def test_no_well_flat_delivery_residual_equals_its_over_delivery():
     (Q1); it shows up ONLY as `CalculationRun.over_delivery_af`, unchanged
     across a re-run. Unlike the AMPLE closure tests above, this residual is
     NOT recharge: the canal water beyond what the crop could use is shown on
-    the "Applied water not consumed" line, so the books close, and no
+    the "Infiltration of applied water" line, so the books close, and no
     recharge output is manufactured for it."""
     rp = _setup_period()
     parcel = _parcel("MER-APN-FLAT-OVER")

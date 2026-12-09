@@ -1236,7 +1236,7 @@ def _mass_balance_run_terms(
     precip = Decimal("0")
     et = Decimal("0")
     delta_storage = Decimal("0")
-    # The canal water not consumed is worked out in `_mass_balance_result`,
+    # The canal water's part of infiltration of applied water is worked out in `_mass_balance_result`,
     # from the ledger's delivered figure and `surface_crop_use` below.
     deep_percolation_surface = Decimal("0")
     deep_percolation_gw = Decimal("0")
@@ -1255,8 +1255,8 @@ def _mass_balance_run_terms(
             efficiencies.add(run.surface_efficiency)
         et += run.gross_et_af or Decimal("0")
         precip += run.effective_precip_af or Decimal("0")
-        # Pumped water that returned to the aquifer rather than reaching the
-        # crop. Null on a metered or no-well run (same absent-term convention).
+        # Infiltration of applied groundwater: pumped water that returned to the aquifer rather than
+        # reaching the crop. Null on a metered or no-well run (same absent-term convention).
         deep_percolation_gw += run.deep_percolation_gw_af or Decimal("0")
     return (
         precip, et, delta_storage, deep_percolation_surface,
@@ -1299,7 +1299,8 @@ def _mass_balance_result(
         precip, et, delta_storage, deep_percolation_surface,
         deep_percolation_gw, surface_usable, efficiencies, surface_crop_use,
     ) = run_terms
-    # All the canal water that reached the field and its crop did not use: what
+    # The surface part of infiltration of applied water, all the canal water that reached the field
+    # and its crop did not take up: what
     # the efficiency withheld, and what exceeded the crop's need. Read off the
     # ledger's delivered figure. A field with no run keeps 0.
     if surface_crop_use is not None:
@@ -1416,7 +1417,7 @@ def parcel_mass_balance(
       absent CalculationRun term above. ``surface`` above stays the delivered
       magnitude; this is what the delivered figure did NOT become.
     * ``deep_percolation_gw_af`` (output): summed straight off
-      each run's own ``deep_percolation_gw_af`` column (null → 0) — the pumped
+      each run's own ``deep_percolation_gw_af`` column (null → 0) — infiltration of applied groundwater, the pumped
       water that returned to the aquifer rather than reaching the crop.
       Physically: pumped water in, the crop's share to ET, the rest back to
       the aquifer. Without this term, ``gw_recovered`` becoming the extracted
@@ -1835,7 +1836,7 @@ def supply_kinds(
 
 
 def _run_water_not_consumed(run: CalculationRun, metered: Decimal | None) -> Decimal:
-    """Pumped water this run's crop did not consume (AF, never negative).
+    """Infiltration of applied groundwater for this run (AF, never negative).
 
     An estimated run stamped it (``deep_percolation_gw_af``). A metered month
     has the reading less what the crop still needed from groundwater after
@@ -1865,9 +1866,9 @@ def consumptive_use_balance(
     * ``supplies["groundwater"]`` == ``charged_groundwater(qs)``:
       groundwater as PUMPED (extraction) on a metered field and an estimated one
       alike. The consumed magnitude stays available as ``groundwater_consumed``
-      (``_recorded_usage``). The pumped water the crop did not consume is
+      (``_recorded_usage``). Infiltration of applied groundwater is
       ``water_not_consumed`` and is a use beside crop ET, so
-      ``net_vs_supply`` = supplies - crop ET - water not consumed.
+      ``net_vs_supply`` = supplies - crop ET - infiltration of applied groundwater.
     * ``groundwater_charged``: the BUDGET figure —
       ``charged_groundwater(qs)`` — read by
       ``zone_groundwater_budget`` and the account-row "remaining" arithmetic
@@ -1910,7 +1911,7 @@ def consumptive_use_balance(
     already visits exactly these rows.
     """
     # Groundwater is counted as pumped on every field, metered or estimated, and
-    # the pumped water the crop did not consume is a use beside crop ET, so two
+    # infiltration of applied groundwater is a use beside crop ET, so two
     # fields farmed alike balance alike. The sums are added up by a reading of
     # these use areas' rows (accounting.year_reading), the same reading a page
     # that adds up many places shares, so one place and many agree.

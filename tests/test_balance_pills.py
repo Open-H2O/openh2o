@@ -16,7 +16,7 @@ small "How measured" heading: green "Metered", amber "Estimated", grey "Unknown"
   it (a use area's own delivery, or a share written before shares named their
   point) is Unknown.
 
-Crop ET, effective precipitation, pumped water not consumed, balance, available
+Crop ET, effective precipitation, infiltration of applied groundwater, balance, available
 and remaining carry no pill. Where a figure holds two or more kinds it becomes one
 line per kind and the lines add exactly to the figure shown.
 

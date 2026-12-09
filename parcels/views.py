@@ -523,7 +523,7 @@ def _balance_line(consumptive_balance, water_use, has_well, finalized=False):
     not_consumed = consumptive_balance["water_not_consumed"].quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
     uses = "crop ET"
     if not_consumed > 0:
-        uses = f"crop ET and the pumped water not consumed, {not_consumed:,.2f} AF"
+        uses = f"crop ET plus {not_consumed:,.2f} AF of infiltration of applied groundwater"
     sentence = f"Supplies are {named}. Uses are {uses}."
     covers = coverage_sentence(consumptive_balance, finalized)
     return {

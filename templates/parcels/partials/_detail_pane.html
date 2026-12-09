@@ -145,7 +145,7 @@
         </table>
 
         {% comment %} The year's balance, the account page's and the Dashboard's figure
-           (supplies minus crop ET and the pumped water not consumed), coloured by its sign
+           (supplies minus crop ET and infiltration of applied groundwater), coloured by its sign
            and never named Surplus. `balance_line` is parcels.views._balance_line(). {% endcomment %}
         <div class="statement-table-title">Water balance</div>
         <div class="statement-balance">
@@ -155,9 +155,9 @@
           <span class="statement-balance-op">=</span>
           <span><span class="statement-balance-label">Balance</span> <b class="statement-balance-value{% with cls=balance_line.balance|balance_class %}{% if cls %} {{ cls }}{% endif %}{% endwith %}">{{ balance_line.balance|floatformat:2|intcomma }}</b> <span class="statement-balance-unit">AF</span></span>
           {% if balance_period.is_finalized %}
-          {% include "partials/_explainer_popout.html" with title="Water balance" text="This use area's supplies minus its uses for the water year: crop ET and the pumped water it did not consume. A month with no crop ET when the year was finalized is left out. The account page and the Dashboard show the same figure." link=wb_help_url link_label="How water balances work" %}
+          {% include "partials/_explainer_popout.html" with title="Water balance" text="Balance is this use area's supplies for the water year less its uses: crop ET plus infiltration of applied groundwater. A month with no crop ET when the year was finalized is left out of the balance entirely, supplies and uses alike." link=wb_help_url link_label="How water balances work" %}
           {% else %}
-          {% include "partials/_explainer_popout.html" with title="Water balance" text="This use area's supplies minus its uses for the water year: crop ET and the pumped water it did not consume. A month waiting for OpenET is left out. The account page and the Dashboard show the same figure." link=wb_help_url link_label="How water balances work" %}
+          {% include "partials/_explainer_popout.html" with title="Water balance" text="Balance is this use area's supplies for the water year less its uses: crop ET plus infiltration of applied groundwater. A month still waiting for crop ET from OpenET is left out of the balance entirely, supplies and uses alike." link=wb_help_url link_label="How water balances work" %}
           {% endif %}
         </div>
         <p class="statement-balance-note">{{ balance_line.sentence }}</p>

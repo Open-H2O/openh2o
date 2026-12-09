@@ -151,7 +151,7 @@ Rounding happens in a fixed order. The chain carries gross crop ET and effective
 - ETAW, `net_consumptive_use_af`: the stored crop ET minus the stored effective precipitation (0 if blank), rounded again.
 - ETAW met by groundwater, `final_af`: the chain's last figure, stored on every run. Only on a run for a use area with a well and no meter does the calculated ledger row hold this amount, with the opposite sign.
 - groundwater extraction (estimated), `gw_extracted_af`: the stored `final_af` divided by the irrigation efficiency. It is stored only for a use area with a well and no meter, and it is blank on a metered run and on a run with no well.
-- pumped water not consumed, `deep_percolation_gw_af`: the stored extraction minus the stored `final_af`, stored on the same runs as the extraction.
+- infiltration of applied groundwater, `deep_percolation_gw_af`: the stored extraction minus the stored `final_af`, stored on the same runs as the extraction.
 - surface water in excess of ETAW, `over_delivery_af`: the floor step's `incidental_recharge_af`, on every run.
 - water use recorded, no supply reported, `unmet_demand_af`: the larger of 0 and the chain's last figure on a use area with no well and no meter reading that month, and 0 elsewhere.
 

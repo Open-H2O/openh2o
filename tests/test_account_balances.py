@@ -178,7 +178,7 @@ def test_the_leaf_headers_run_in_equation_order(page):
         "Effective precipitation",
         "Total",
         "Crop ET",
-        "Pumped water not consumed",
+        "Infiltration of applied groundwater",
     ], f"the header no longer reads as the equation: {header_cells}"
 
 

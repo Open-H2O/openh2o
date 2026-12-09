@@ -83,6 +83,9 @@ shapes = _load()
 #: keep the word, each with its reason. A ceiling may fall and never rise; an
 #: entry above the file's count fails.
 FIELD_WORD_KEPT: dict = {
+    # "This field is blank": the administration site's help text under one data field of a
+    # calculation run (deep_percolation_gw_af). A data field. 2026-12-08.
+    "accounting/models.py": 1,
     # "Location field": the facility's data field a host administrator fills in at /admin/, named
     # where the page says where a position comes from off the demonstration. A data field. 2026-12-07.
     "templates/drinking/facility_detail.html": 2,

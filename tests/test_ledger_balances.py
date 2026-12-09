@@ -10,12 +10,12 @@ calculator, never recomputed with the engine's formula.
   type, or of none, is not groundwater, and a satellite estimate on a field with
   no well is unmet demand, never pumping.
 * Groundwater is counted as pumped (extraction) on a metered field and on an
-  estimated one alike, with the water the crop did not consume shown as a use,
+  estimated one alike, with infiltration of applied groundwater shown as a use,
   so two fields farmed alike balance alike. An account with no calculation runs
   adds nothing to the balance in the footer.
 * The Use Ledger's "Delivered and pumped" adds estimated pumping, not the
   consumption an estimate was made from.
-* The field page's line for applied water not consumed counts canal water beyond
+* The field page's line for infiltration of applied water counts canal water beyond
   what the crop could use, canal water beyond its need, and pumped water beyond
   what it consumed.
 """
@@ -142,7 +142,7 @@ def test_delivered_and_pumped_adds_estimated_pumping_not_consumption(client):
     assert response.context["ledger_total_water"] == D("25.0000")
 
 
-# ------------------------------------------------------------------ applied water not consumed
+# ------------------------------------------------------------------ infiltration of applied water
 def test_ten_af_of_canal_water_at_0_80_against_a_need_of_six_shows_four():
     ld.seed_reference()
     gsa = ld.make_zone("Canal GSA", "management_area", -120.6, 37.1, -120.4, 37.3)

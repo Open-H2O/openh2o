@@ -252,7 +252,7 @@ def _zone_figures(period, has_allocations, reading):
     found = []
     for row in dashboard._zone_summary_rows(period, has_allocations, reading):
         zone = row["zone"]
-        # The Dashboard dashes a zone's crop ET, pumped water not consumed,
+        # The Dashboard dashes a zone's crop ET, infiltration of applied groundwater,
         # balance and remaining when no run is behind it: the row keeps the dash.
         measured = row["has_calculations"]
         method = _method(reading.zone_parcel_ids(zone), period, reading)

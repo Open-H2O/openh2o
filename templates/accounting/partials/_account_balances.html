@@ -69,7 +69,7 @@
       <div class="budget-seg">
         <div class="budget-seg-label">Uses</div>
         <div class="budget-seg-value text-usage">{{ balance.uses_total|floatformat:2|intcomma }}<span class="budget-seg-unit">AF</span></div>
-        <div class="budget-seg-caption">crop ET and pumped water not consumed</div>
+        <div class="budget-seg-caption">crop ET plus infiltration of applied groundwater</div>
         {% comment %}
           The parts of this figure are its coverage -- how many of the
           account's use areas the estimate reaches, and the calculation runs
@@ -80,7 +80,7 @@
           <div class="budget-breakdown-title">Uses by destination</div>
           <div class="budget-breakdown-row"><span>Crop ET</span><b>{{ balance.consumptive_use_gross|floatformat:2|intcomma }}</b></div>
           {% comment %} Two lines: on one, its figure ran 17px across the divider at 1,730 (staging read, 2026-10-27). {% endcomment %}
-          <div class="budget-breakdown-row"><span>Pumped water<br>not consumed</span><b>{{ balance.water_not_consumed|floatformat:2|intcomma }}</b></div>
+          <div class="budget-breakdown-row"><span>Infiltration of<br>applied groundwater</span><b>{{ balance.water_not_consumed|floatformat:2|intcomma }}</b></div>
         </div>
         <div class="budget-breakdown-group">
           <div class="budget-breakdown-title">Estimate coverage</div>
@@ -91,7 +91,7 @@
       </div>
       <div class="budget-op">&equals;</div>
       <div class="budget-seg budget-seg--result">
-        <div class="budget-seg-label" style="display: flex; align-items: center; gap: var(--space-xs);">Balance{% include "partials/_explainer_popout.html" with title="How this balance is built" text="Supplies are surface water deliveries, groundwater and effective precipitation. Groundwater is the pumping on record for the month. Where a use area has a well and no meter reading, it is ETAW met by groundwater divided by the irrigation efficiency. Uses are OpenET crop ET and the pumped water the crop did not consume. The balance is supplies minus uses." link=wb_help_url link_label="How water balances work" %}</div>
+        <div class="budget-seg-label" style="display: flex; align-items: center; gap: var(--space-xs);">Balance{% include "partials/_explainer_popout.html" with title="How this balance is built" text="Supplies are surface water deliveries, groundwater and effective precipitation. Groundwater is the pumping on record for the month. Where a use area has a well and no meter reading, it is ETAW met by groundwater divided by the irrigation efficiency. Uses are crop ET from OpenET plus infiltration of applied groundwater. The balance is supplies minus uses." link=wb_help_url link_label="How water balances work" %}</div>
         <div class="budget-seg-value {{ balance.net_vs_supply|balance_class }}">{{ balance.net_vs_supply|floatformat:2|intcomma }}<span class="budget-seg-unit">AF</span></div>
         <div class="budget-seg-caption">supplies minus uses</div>
         <div class="budget-breakdown-group">
@@ -209,7 +209,7 @@
       <th rowspan="2">Use area</th>
       <th colspan="4" class="th-group-label">Supplies</th>
       <th colspan="2" class="th-group-label">Uses</th>
-      <th rowspan="2" class="th-right col-sep">Balance{% include "partials/_explainer_popout.html" with title="Balance" text="This use area's total supplies minus its uses for the period: crop ET and the water it did not consume. A positive balance means the supplies on record were more than those uses." link=wb_help_url link_label="How water balances work" %}</th>
+      <th rowspan="2" class="th-right col-sep">Balance{% include "partials/_explainer_popout.html" with title="Balance" text="Balance is this use area's total supplies for the period less its uses: crop ET plus infiltration of applied groundwater. A positive balance means the supplies on record exceed those uses." link=wb_help_url link_label="How water balances work" %}</th>
     </tr>
     <tr>
       <th class="th-right">Surface</th>
@@ -217,7 +217,7 @@
       <th class="th-right"><span class="th-stack">Effective precipitation</span></th>
       <th class="th-right">Total</th>
       <th class="th-right">Crop ET</th>
-      <th class="th-right"><span class="th-stack">Pumped water not consumed</span></th>
+      <th class="th-right"><span class="th-stack">Infiltration of applied groundwater</span></th>
     </tr>
   </thead>
   <tbody>

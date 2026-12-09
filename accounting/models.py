@@ -719,15 +719,14 @@ class CalculationRun(models.Model):
     # gw_extracted_af minus final_af. Feeds parcel_mass_balance's own output term of the
     # same name so an estimated use-area year still closes.
     deep_percolation_gw_af = models.DecimalField(
-        verbose_name="Pumped water not consumed (AF)",
+        verbose_name="Infiltration of applied groundwater (AF)",
         max_digits=12,
         decimal_places=4,
         null=True,
         blank=True,
-        help_text="Pumped water the crop did not use, which returns to the aquifer; "
-        "it equals the estimated extraction minus ETAW met by groundwater. It is not "
-        "counted as crop use or credited back; the account's budget is still charged "
-        "the full estimated extraction.",
+        help_text="Estimated groundwater extraction for this run less the ETAW met by "
+        "groundwater, in acre-feet. This field is blank on a metered run and on a run"
+        " with no well.",
     )
     unmet_demand_af = models.DecimalField(
         verbose_name="Water use recorded, no supply reported (AF)",
@@ -979,7 +978,7 @@ STATEMENT_FIGURES = (
     ("effective_precipitation", "Effective precipitation"),
     ("supplies", "Supplies"),
     ("uses", "Uses"),
-    ("water_not_consumed", "Pumped water not consumed"),
+    ("water_not_consumed", "Infiltration of applied groundwater"),
     ("balance", "Balance"),
     ("allocation", "Allocation"),
     ("carryover", "Carry-over"),
