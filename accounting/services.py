@@ -1835,8 +1835,24 @@ def supply_kinds(
     return {key: supply_kind_lines(value) for key, value in terms.items()}
 
 
+def _run_canal_not_taken_up(run: CalculationRun) -> Decimal:
+    """The canal water this run's crop did not take up (AF): the canal part of infiltration of applied water.
+
+    The month's delivery less the part the crop used, which is the part counted against
+    its need (``surface_water_af``) less any excess over that need (``over_delivery_af``).
+    A run with no canal step (``surface_delivered_af`` null) has none.
+    """
+    if run.surface_delivered_af is None:
+        return Decimal("0")
+    return (
+        run.surface_delivered_af
+        - (run.surface_water_af or Decimal("0"))
+        + (run.over_delivery_af or Decimal("0"))
+    )
+
+
 def _run_water_not_consumed(run: CalculationRun, metered: Decimal | None) -> Decimal:
-    """Infiltration of applied groundwater for this run (AF, never negative).
+    """The pumped water this run's crop did not take up (AF, never negative): the groundwater part of infiltration of applied water.
 
     An estimated run stamped it (``deep_percolation_gw_af``). A metered month
     has the reading less what the crop still needed from groundwater after
@@ -1866,9 +1882,12 @@ def consumptive_use_balance(
     * ``supplies["groundwater"]`` == ``charged_groundwater(qs)``:
       groundwater as PUMPED (extraction) on a metered field and an estimated one
       alike. The consumed magnitude stays available as ``groundwater_consumed``
-      (``_recorded_usage``). Infiltration of applied groundwater is
-      ``water_not_consumed`` and is a use beside crop ET, so
-      ``net_vs_supply`` = supplies - crop ET - infiltration of applied groundwater.
+      (``_recorded_usage``). Infiltration of applied water, the canal water and
+      the pumped water the crop did not take up (``_run_canal_not_taken_up`` and
+      ``_run_water_not_consumed``, as ``infiltration_canal`` and
+      ``infiltration_pumped``), is ``water_not_consumed`` and is a use beside crop
+      ET, so ``net_vs_supply`` = supplies - crop ET - infiltration of applied water:
+      the crop's need that no recorded water met, zero or negative.
     * ``groundwater_charged``: the BUDGET figure —
       ``charged_groundwater(qs)`` — read by
       ``zone_groundwater_budget`` and the account-row "remaining" arithmetic
@@ -1898,6 +1917,7 @@ def consumptive_use_balance(
              "supplies": {"surface": Decimal, "groundwater": Decimal,
                           "precip": Decimal},
              "supply_total": Decimal,            # surface + groundwater + precip
+             "water_not_consumed": Decimal,      # infiltration of applied water, canal and pumped
              "net_vs_supply": Decimal,           # supply_total − consumptive_use_gross − water_not_consumed
              "groundwater_charged": Decimal,     # the budget-spend figure
              "calculation_runs": int}            # how many runs the sums came from
@@ -1911,8 +1931,8 @@ def consumptive_use_balance(
     already visits exactly these rows.
     """
     # Groundwater is counted as pumped on every field, metered or estimated, and
-    # infiltration of applied groundwater is a use beside crop ET, so two
-    # fields farmed alike balance alike. The sums are added up by a reading of
+    # infiltration of applied water, canal and pumped alike, is a use beside crop
+    # ET, so two fields farmed alike balance alike whatever their water's source. The sums are added up by a reading of
     # these use areas' rows (accounting.year_reading), the same reading a page
     # that adds up many places shares, so one place and many agree.
     from accounting.year_reading import YearReading

@@ -62,6 +62,7 @@ class _Run:
     surface_water_af: Decimal | None
     surface_delivered_af: Decimal | None
     surface_efficiency: Decimal | None
+    over_delivery_af: Decimal | None
     residual_disposition: str
     unmet_demand_af: Decimal | None
     methodology_plan_name: str
@@ -413,7 +414,7 @@ class YearReading:
         counted. ``last_counted`` is the latest month with a run and ``waiting`` the months
         waiting for OpenET, for the line that says what the balance covers.
         """
-        from accounting.services import _run_water_not_consumed
+        from accounting.services import _run_canal_not_taken_up, _run_water_not_consumed
 
         ids = frozenset(parcel_ids)
         found = self._balances.get(ids)
@@ -421,7 +422,7 @@ class YearReading:
             counted = self._counted(ids)
             consumed = other = calculated_charged = surface = ZERO
             all_other = all_calculated_charged = all_surface = ZERO
-            gross = net = precip = not_consumed = ZERO
+            gross = net = precip = pumped_not_taken_up = canal_not_taken_up = ZERO
             run_count = 0
             last_counted = None
             waiting: set[date] = set()
@@ -448,9 +449,10 @@ class YearReading:
                     net += run.net_consumptive_use_af or ZERO
                     precip += run.effective_precip_af or ZERO
                     month_metered = metered.get(run.period_start)
-                    not_consumed += _run_water_not_consumed(
+                    pumped_not_taken_up += _run_water_not_consumed(
                         run, None if month_metered is None else abs(month_metered)
                     )
+                    canal_not_taken_up += _run_canal_not_taken_up(run)
                     run_count += 1
                     if last_counted is None or run.period_start > last_counted:
                         last_counted = run.period_start
@@ -461,6 +463,9 @@ class YearReading:
             charged = (abs(other) + calculated_charged).quantize(_Q4)
             surface = abs(surface)
             supply_total = surface + charged + precip
+            # Infiltration of applied water: the canal water and the pumped water the crop
+            # did not take up, counted alike as a use beside crop ET.
+            not_consumed = pumped_not_taken_up + canal_not_taken_up
             found = {
                 "consumptive_use_gross": gross,
                 "consumptive_use_net": net,
@@ -468,6 +473,8 @@ class YearReading:
                 "supply_total": supply_total,
                 "groundwater_consumed": abs(consumed),
                 "water_not_consumed": not_consumed,
+                "infiltration_pumped": pumped_not_taken_up,
+                "infiltration_canal": canal_not_taken_up,
                 "uses_total": gross + not_consumed,
                 "net_vs_supply": supply_total - gross - not_consumed,
                 "groundwater_charged": (abs(all_other) + all_calculated_charged).quantize(_Q4),
