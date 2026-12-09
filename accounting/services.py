@@ -1840,7 +1840,10 @@ def _run_canal_not_taken_up(run: CalculationRun) -> Decimal:
 
     The month's delivery less the part the crop used, which is the part counted against
     its need (``surface_water_af``) less any excess over that need (``over_delivery_af``).
-    A run with no canal step (``surface_delivered_af`` null) has none.
+    A run with no canal step (``surface_delivered_af`` null) has none, and so does a run
+    stored before the delivery was. ``over_delivery_af`` is the canal excess only with the
+    floor step at 0, the seeded plan's value: a floor above 0 adds its raise there, and a
+    plan with no floor step stores 0, so the excess then counts as crop use.
     """
     if run.surface_delivered_af is None:
         return Decimal("0")
@@ -1877,7 +1880,8 @@ def consumptive_use_balance(
     Frames a collection of parcels as **consumptive use (gross ET and net CU)
     against surface + groundwater + precipitation supplies** — the
     consumptive-use lens. Every term is sourced from an EXISTING helper so this read can
-    never drift from the billable ledger or the mass balance:
+    never drift from the billable ledger. It can differ from the mass balance, whose canal
+    term reads the ledger's deliveries where this reads each run's:
 
     * ``supplies["groundwater"]`` == ``charged_groundwater(qs)``:
       groundwater as PUMPED (extraction) on a metered field and an estimated one
@@ -1886,8 +1890,7 @@ def consumptive_use_balance(
       the pumped water the crop did not take up (``_run_canal_not_taken_up`` and
       ``_run_water_not_consumed``, as ``infiltration_canal`` and
       ``infiltration_pumped``), is ``water_not_consumed`` and is a use beside crop
-      ET, so ``net_vs_supply`` = supplies - crop ET - infiltration of applied water:
-      the crop's need that no recorded water met, zero or negative.
+      ET, so ``net_vs_supply`` = supplies - crop ET - infiltration of applied water.
     * ``groundwater_charged``: the BUDGET figure —
       ``charged_groundwater(qs)`` — read by
       ``zone_groundwater_budget`` and the account-row "remaining" arithmetic

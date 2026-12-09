@@ -515,9 +515,9 @@ def test_a_metered_calculation_page_shows_no_extracted_figure(admin_client):
 
 
 def test_the_balance_panel_rows_add_up_to_uses(admin_client):
-    """148-02: the two parts of infiltration of applied water count in Uses, so the
-    panel lists them as one row; without it the rows under Uses fell short of the
-    Uses total by exactly that amount (MER-APN-032, WY 2025-2026: 181.25)."""
+    """148-02: the mass balance's two parts of infiltration of applied water count in
+    its outputs as one term; without it the outputs listed fell short of the
+    outputs total by exactly that amount (MER-APN-032, WY 2025-2026: 181.25)."""
     period = "2025-05"
     parcel = _et_only_parcel("GWX-PANEL", period, et_mm=ET_1_22)
     call_command("seed_calculation_plan")
@@ -538,7 +538,7 @@ def test_the_balance_panel_rows_add_up_to_uses(admin_client):
     assert listed == result["outputs_total"]
 
     # The use area page's Water use card does not list the uses; the rows above
-    # are the reader's, which the dashboard and account pages still print.
+    # are the mass balance's, which no page prints.
     response = admin_client.get(reverse("parcels:detail", args=[parcel.id]))
     assert response.status_code == 200
     assert "Supplies by source" not in response.content.decode()
