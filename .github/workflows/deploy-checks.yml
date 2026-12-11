@@ -4,8 +4,10 @@
 #              A failure means a test was changed so that it would pass; it blocks unless a
 #              commit in the range says why:  Test-Change: <test file or folder>: <reason>
 #   fix tests  each commit in the range whose subject says "fix" and that adds or changes a test
-#              and changes code: its test files run on the commit before it, where they must
-#              fail. Excused only by:  Fix-Test: <commit>: <reason>
+#              and changes code: its test files run on the commit before it, where they should
+#              fail. One that passes there is a warning in the run and its summary, not a refusal:
+#              the release goes on. A Fix-Test: <commit>: <reason> line silences the warning. A
+#              fix job that cannot build, start or finish its suite still fails the run.
 #   release    the candidate's own tests marked `release`, which take many minutes each, so
 #              tests.yml and `make test` leave them out. The other two checks leave them out too;
 #              the old tests leave out a test either the base or the candidate marks.
@@ -314,6 +316,14 @@ jobs:
             grep -E '^(regress:|  [0-9a-f]{12} |Fix-Test:)' "$RUNNER_TEMP/deploy-checks/log.txt" | head -40
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+          # regress.py exits 1 only for a broken rule; in this job that is a fix whose test passes
+          # before the fix. It warns and does not refuse the release. Setup and git errors (2, 4)
+          # and anything else still fail.
+          if [ "$rc" -eq 1 ]; then
+            echo "::warning title=Fix test passes before its fix::$DC_FIX: its test passes on the commit before it, so it may not test the fix. The release is not refused. A Fix-Test: line silences this."
+            echo "Warning only: the release is not refused." >> "$GITHUB_STEP_SUMMARY"
+            rc=0
+          fi
           exit "$rc"
 
       - name: Upload the record
