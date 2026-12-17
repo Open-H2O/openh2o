@@ -24,7 +24,8 @@ ROOT = Path(__file__).resolve().parent.parent
 
 FLOORS = {
     # 2026-11-26: Django's GeoDjango remote code execution fix (5.2.17) and later 5.2 releases.
-    "django": "5.2.19",
+    # 2026-12-17: CVE-2026-132092 (critical), fixed in 5.2.20.
+    "django": "5.2.20",
     "cryptography": "50.0.2",
     "pyasn1": "0.6.5",
     "sqlparse": "0.6.1",
