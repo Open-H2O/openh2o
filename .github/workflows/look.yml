@@ -1,0 +1,141 @@
+name: Look
+
+# Screenshots of the site on GitHub's own machines, in both themes: Linux with Chromium
+# and Firefox, and Windows with Chromium, Microsoft Edge and Firefox, so the font and the
+# colours are seen on systems the maintainer does not own. Each run uploads the PNGs and
+# a JSON saying, per browser, theme and page, whether Inter loaded. Not a gate on a
+# merge: it exists to be looked at. See scripts/look_shots.py.
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Branch, tag or commit to photograph"
+        required: false
+        default: ""
+  pull_request:
+    paths:
+      - ".github/workflows/look.yml"
+      - "scripts/look_shots.py"
+      - "static/**"
+      - "templates/partials/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      # Throwaway values for CI only, not secrets: the account the run signs in with.
+      # The site lives and dies inside this job.
+      LOOK_LOGIN: look@example.org
+      LOOK_PASSWORD: look-ci-throwaway-2026
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+
+      # Same reason as in clean-install.yml: the web service reads a gitignored .env.
+      # ensure_superuser makes the account from the last two lines when the container starts.
+      - name: Write throwaway CI .env
+        run: |
+          cat > .env <<'EOF'
+          SECRET_KEY=ci-look-not-a-secret
+          DJANGO_SETTINGS_MODULE=config.settings.local
+          POSTGRES_DB=openh2o
+          POSTGRES_USER=openh2o
+          POSTGRES_PASSWORD=openh2o
+          OPENH2O_FORWARDED_PROTO=http
+          DJANGO_SUPERUSER_EMAIL=look@example.org
+          DJANGO_SUPERUSER_PASSWORD=look-ci-throwaway-2026
+          EOF
+
+      - name: Start the site (database, web, Caddy on port 80)
+        run: docker compose up -d --build --wait caddy
+
+      - name: Wait for the sign-in page
+        run: |
+          for i in $(seq 1 60); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost/accounts/login/ || true)
+            [ "$code" = 200 ] && exit 0
+            sleep 2
+          done
+          docker compose logs web | tail -50
+          echo "the site never answered 200 on the sign-in page"; exit 1
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Playwright and its browsers
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium firefox
+
+      - name: Screenshot, both themes, Chromium and Firefox
+        run: python scripts/look_shots.py shoot --base http://localhost --out shots/linux --label linux --login "$LOOK_LOGIN" --browsers chromium,firefox
+
+      - name: Save static copies of the pages, with their CSS and fonts
+        if: always()
+        run: python scripts/look_shots.py freeze --base http://localhost --out bundle --login "$LOOK_LOGIN"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: look-linux
+          path: shots/linux
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: look-bundle
+          path: bundle
+          if-no-files-found: error
+
+      - name: Show the web log if anything failed
+        if: failure()
+        run: docker compose logs web | tail -80
+
+      - name: Tear down
+        if: always()
+        run: docker compose down -v
+
+  windows:
+    needs: linux
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: look-bundle
+          path: bundle
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Playwright and its browsers
+        run: |
+          python -m pip install playwright
+          python -m playwright install chromium firefox msedge
+
+      - name: Screenshot the copies, both themes, Chromium, Edge and Firefox
+        run: python scripts/look_shots.py serve-shots --bundle bundle --out shots/windows --label windows --browsers chromium,msedge,firefox
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: look-windows
+          path: shots/windows
+          if-no-files-found: error
