@@ -23,10 +23,17 @@ OLD_LITERALS = ("#22c55e", "#f59e0b", "#9ca3af", "#55b678", "#fbbf24", "#8899aa"
 # must now be spelled only in tokens.css (and the colour palette that owns them).
 ROW_DOT_LITERALS = ("#22c55e", "#f59e0b", "#9ca3af", "#8899aa")
 
+# The dark theme's values (tokens.css `:root`); the light theme sets its own
+# under html[data-theme="light"], read by EXPECTED_LIGHT.
 EXPECTED = {
-    "--color-fresh": "#55b678",
-    "--color-stale": "#fbbf24",
-    "--color-dormant": "#8fa3ae",
+    "--color-fresh": "#62bf87",
+    "--color-stale": "#d9a650",
+    "--color-dormant": "#b3bec6",
+}
+EXPECTED_LIGHT = {
+    "--color-fresh": "#2f7a2b",
+    "--color-stale": "#8a610f",
+    "--color-dormant": "#39424a",
 }
 STATES = {"fresh": "--color-fresh", "stale": "--color-stale", "dead": "--color-dormant"}
 
@@ -35,17 +42,23 @@ def _strip_css_comments(text):
     return re.sub(r"/\*.*?\*/", "", text, flags=re.S)
 
 
-def _declarations():
+def _declarations(theme="dark"):
+    """The tokens of one theme: `:root`, with the light block laid over it for light."""
     source = _strip_css_comments(TOKENS_CSS.read_text())
-    return dict(re.findall(r"(--[a-z0-9-]+)\s*:\s*([^;]+);", source))
+    found = {}
+    for selector, body in re.findall(r"([^{}]+)\{([^{}]*)\}", source):
+        selector = selector.strip()
+        if selector == ":root" or (theme == "light" and selector == 'html[data-theme="light"]'):
+            found.update(re.findall(r"(--[a-z0-9-]+)\s*:\s*([^;]+);", body))
+    return found
 
 
-def _resolve(name, seen=()):
-    value = _declarations()[name].strip()
+def _resolve(name, seen=(), theme="dark"):
+    value = _declarations(theme)[name].strip()
     match = re.fullmatch(r"var\((--[a-z0-9-]+)\)", value)
     if match:
         assert match.group(1) not in seen, "token cycle"
-        return _resolve(match.group(1), seen + (name,))
+        return _resolve(match.group(1), seen + (name,), theme)
     return value.lower()
 
 
@@ -58,6 +71,10 @@ class TestTheThreeTokensExist:
     def test_each_token_resolves_to_its_value(self):
         for name, value in EXPECTED.items():
             assert _resolve(name) == value, name
+
+    def test_each_token_resolves_to_its_light_value(self):
+        for name, value in EXPECTED_LIGHT.items():
+            assert _resolve(name, theme="light") == value, name
 
 
 class TestTheRowDotsReadTheTokens:

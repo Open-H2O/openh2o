@@ -244,7 +244,7 @@ Project Authors (https://github.com/rsms/inter). The license text is
 
 A browser fetches the full file only when a page holds a character outside the
 latin file's range. OpenH2O does not modify either file. The copyright line in
-`static/fonts/OFL.txt` names no Reserved Font Name.
+`static/fonts/OFL.txt` does not name a Reserved Font Name.
 
 ### Images pulled from a registry (not built from this repository)
 
