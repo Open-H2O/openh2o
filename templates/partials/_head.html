@@ -43,16 +43,18 @@
       });
     })();
     </script>
-    <link rel="icon" type="image/png" sizes="32x32" href="{% static 'img/favicon.png' %}?v=3">
-    <link rel="icon" type="image/png" sizes="192x192" href="{% static 'img/favicon-192.png' %}?v=3">
-    <link rel="apple-touch-icon" sizes="180x180" href="{% static 'img/apple-touch-icon.png' %}?v=3">
+    <!-- The tab icon: the drawing first (it turns cyan on a dark tab bar), the pictures after -->
+    <link rel="icon" type="image/svg+xml" href="{% static 'img/favicon.svg' %}?v=4">
+    <link rel="icon" type="image/png" sizes="32x32" href="{% static 'img/favicon.png' %}?v=4">
+    <link rel="icon" type="image/png" sizes="192x192" href="{% static 'img/favicon-192.png' %}?v=4">
+    <link rel="apple-touch-icon" sizes="180x180" href="{% static 'img/apple-touch-icon.png' %}?v=4">
 
     <!-- Inter, served from this site (the latin file; the full file loads only for a character outside it) -->
     <link rel="preload" href="{% static 'fonts/Inter-latin-variable.woff2' %}" as="font" type="font/woff2" crossorigin>
 
     <!-- Design tokens (loaded separately for cache control) -->
-    <link rel="stylesheet" href="{% static 'css/tokens.css' %}?v=101">
+    <link rel="stylesheet" href="{% static 'css/tokens.css' %}?v=102">
     <!-- Compiled Tailwind CSS -->
-    <link rel="stylesheet" href="{% static 'css/output.css' %}?v=101">
+    <link rel="stylesheet" href="{% static 'css/output.css' %}?v=102">
     <!-- App layout and component styles -->
-    <link rel="stylesheet" href="{% static 'css/app.css' %}?v=101">
+    <link rel="stylesheet" href="{% static 'css/app.css' %}?v=102">

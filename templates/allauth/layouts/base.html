@@ -1,9 +1,10 @@
-{% load static %}
+{% load static head %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     {% include "partials/_head.html" %}
-    <title>{% block head_title %}Account{% endblock %} · OpenH2O</title>
+    {% capture as page_title_text %}{% block head_title %}Account{% endblock %} · OpenH2O{% endcapture %}<title>{{ page_title_text }}</title>
+    {% include "partials/_share_meta.html" with share_title=page_title_text %}
     {% block extra_head %}{% endblock %}
 </head>
 <body style="display:flex; align-items:center; justify-content:center; min-height:100vh; padding:var(--space-lg);">

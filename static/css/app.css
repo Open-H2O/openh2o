@@ -4479,10 +4479,12 @@ details[open] > summary .disclosure-mark {
     height: auto;
     border-radius: var(--radius-lg);
     margin-bottom: var(--space-lg);
-    /* logo.png is opaque, its background a shade off the page's, so it showed
-       as a faint square; lighten lets the page show through the dark field. */
-    mix-blend-mode: lighten;
 }
+/* Two pictures of the logo, each on its theme's own ground (logo.png on the
+   paper, logo-dark.png on the navy), so neither shows as a square. */
+.about-logo--dark { display: none; }
+html:not([data-theme="light"]) .about-logo--light { display: none; }
+html:not([data-theme="light"]) .about-logo--dark { display: block; }
 
 .about-title {
     font-size: 2rem;

@@ -1,9 +1,10 @@
-{% load static %}
+{% load static head %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     {% include "partials/_head.html" %}
-    <title>{% block title %}OpenH2O{% endblock %}</title>
+    {% capture as page_title_text %}{% block title %}OpenH2O{% endblock %}{% endcapture %}<title>{{ page_title_text }}</title>
+    {% include "partials/_share_meta.html" with share_title=page_title_text %}
 
     {% if feedback_enabled %}
     {% comment %}

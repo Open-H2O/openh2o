@@ -36,7 +36,8 @@
 
   <section class="about-hero">
     {% if logo_exists %}
-    <img src="{% static 'img/logo.png' %}" alt="OpenH2O logo" class="about-logo">
+    <img src="{% static 'img/logo.png' %}" alt="OpenH2O logo" class="about-logo about-logo--light">
+    <img src="{% static 'img/logo-dark.png' %}" alt="OpenH2O logo" class="about-logo about-logo--dark">
     {% endif %}
     {% comment %} The wordmark, not the page's title: the page head carries the one h1
        (see base.html). {% endcomment %}
