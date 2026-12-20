@@ -64,6 +64,9 @@
     --color-hover: rgba(255, 255, 255, 0.06);
     --color-row-hover: rgba(255, 255, 255, 0.06);
     --color-row-focus: rgba(98, 196, 211, 0.16);
+    /* A status chip's fill and outline: its own text colour at these strengths. */
+    --chip-tint: 18%;
+    --chip-line: 35%;
 
     /* -- Accent ------------------------------------------------------------ */
     --color-accent: #46B3C4;
@@ -283,6 +286,8 @@ html[data-theme="light"] {
     --color-hover: rgba(22, 28, 33, 0.06);
     --color-row-hover: rgba(22, 28, 33, 0.06);
     --color-row-focus: rgba(11, 111, 102, 0.14);
+    --chip-tint: 9%;
+    --chip-line: 30%;
 
     --color-accent: #0B6F66;
     --color-accent-hover: #095A53;
@@ -297,8 +302,8 @@ html[data-theme="light"] {
     --color-gold-muted: rgba(138, 97, 15, 0.10);
     --color-ink-on-gold: #FFFFFF;
 
-    --color-blue: #155E8A;
-    --color-blue-bright: #1B7FAF;
+    --color-blue: #124E74;
+    --color-blue-bright: #165F8C;
 
     --color-primary-bg: #161C21;
     --color-primary-hover: #39424A;

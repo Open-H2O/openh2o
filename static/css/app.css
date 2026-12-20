@@ -2263,7 +2263,7 @@ td a:not([class]):hover {
     min-width: 36px;
     height: 36px;
     border-radius: 50%;
-    background: oklch(0.45 0.12 80 / 0.15);
+    background: color-mix(in srgb, var(--color-accent) var(--chip-tint), transparent);
     color: var(--color-accent);
     font-size: 0.9375rem;
     font-weight: 700;
@@ -2633,32 +2633,32 @@ td a:not([class]):hover {
    `--forest-400` measured about 2.4:1 on the card ("Active" on a recharge site,
    page scan 2026-12-01). */
 .badge-green {
-    background-color: oklch(0.45 0.12 155 / 0.2);
+    background-color: color-mix(in srgb, var(--color-supply) var(--chip-tint), transparent);
     color: var(--color-supply);
 }
 
 /* Lettering is the deficit token (5.0:1 on the card), the colour `.text-deficit`
    paints figures with; `--furnace-400` measured 2.55:1 (2026-09-28). */
 .badge-orange {
-    background-color: oklch(0.45 0.12 55 / 0.2);
+    background-color: color-mix(in srgb, var(--color-deficit) var(--chip-tint), transparent);
     color: var(--color-deficit);
 }
 
 /* The error token, not a literal (the one hard-coded colour the
    badge system still carried; CLAUDE.md "never hardcode a color"). */
 .badge-red {
-    background-color: color-mix(in srgb, var(--color-error) 18%, transparent);
+    background-color: color-mix(in srgb, var(--color-error) var(--chip-tint), transparent);
     color: var(--color-error);
 }
 
 .badge-blue {
-    background-color: oklch(0.45 0.12 240 / 0.2);
+    background-color: color-mix(in srgb, var(--color-blue-bright) var(--chip-tint), transparent);
     color: var(--color-blue-bright); /* Phase F (F2): readable blue badge text */
 }
 
 .badge-teal {
-    background-color: oklch(0.45 0.10 200 / 0.2);
-    color: var(--reservoir-400);
+    background-color: color-mix(in srgb, var(--color-accent) var(--chip-tint), transparent);
+    color: var(--color-accent);
 }
 
 .badge-grey {
@@ -2677,11 +2677,11 @@ td a:not([class]):hover {
 }
 
 .badge-pill.badge-green {
-    border-color: oklch(0.45 0.12 155 / 0.35);
+    border-color: color-mix(in srgb, var(--color-supply) var(--chip-line), transparent);
 }
 
 .badge-pill.badge-orange {
-    border-color: oklch(0.45 0.12 55 / 0.35);
+    border-color: color-mix(in srgb, var(--color-deficit) var(--chip-line), transparent);
 }
 
 .badge-pill.badge-red {
@@ -2701,7 +2701,7 @@ td a:not([class]):hover {
 }
 
 .badge-gold {
-    background-color: color-mix(in srgb, var(--color-gold) 15%, transparent);
+    background-color: color-mix(in srgb, var(--color-gold) var(--chip-tint), transparent);
     /* Gold text, not `--color-accent`. This rule was written when `--color-accent`
        WAS California Gold; the Deep-Water palette moved that token to teal and
        silently left a gold-backed badge with teal lettering. */
@@ -2925,7 +2925,7 @@ td a:not([class]):hover {
    live-figure panel has the same body: one row of figure cells, each figure
    with its own parts beneath it, the rules below. */
 .budget-panel {
-    background: linear-gradient(180deg, var(--color-card), var(--color-inset));
+    background: var(--color-card);
     border: 1px solid var(--color-border-hover);
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-pop-sm);
@@ -4037,7 +4037,7 @@ div[id$="-map"] {
 /* -- Required field asterisk -------------------------------------------- */
 
 .required-mark {
-    color: var(--furnace-500);
+    color: var(--color-deficit);
 }
 
 /* -- Inset info card ----------------------------------------------------- */
@@ -5081,7 +5081,7 @@ details[open] > summary .disclosure-mark {
     width: 28px;
     height: 28px;
     border-radius: 50%;
-    background: oklch(0.45 0.12 80 / 0.15);
+    background: color-mix(in srgb, var(--color-accent) var(--chip-tint), transparent);
     color: var(--color-accent);
     font-size: 0.8125rem;
     font-weight: 700;
@@ -5327,21 +5327,21 @@ details[open] > summary .disclosure-mark {
 
 /* Periods to close — an administrative reminder, the calmest of the three. */
 .attention-count--warn {
-    background-color: oklch(0.45 0.12 55 / 0.2);
-    color: var(--furnace-400);
-    border-color: oklch(0.45 0.12 55 / 0.35);
+    background-color: color-mix(in srgb, var(--color-warning) var(--chip-tint), transparent);
+    color: var(--color-warning);
+    border-color: color-mix(in srgb, var(--color-warning) var(--chip-line), transparent);
 }
 
 /* Accounts over budget — an attention item, burnt orange: "look at me next". */
 .attention-count--over {
-    background-color: color-mix(in srgb, var(--color-deficit) 16%, transparent);
+    background-color: color-mix(in srgb, var(--color-deficit) var(--chip-tint), transparent);
     color: var(--color-deficit);
     border-color: color-mix(in srgb, var(--color-deficit) 40%, transparent);
 }
 
 /* Stations down — the hard-failure rung of the ladder. */
 .attention-count--down {
-    background-color: color-mix(in srgb, var(--color-error) 14%, transparent);
+    background-color: color-mix(in srgb, var(--color-error) var(--chip-tint), transparent);
     color: var(--color-error);
     border-color: color-mix(in srgb, var(--color-error) 38%, transparent);
 }

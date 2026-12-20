@@ -218,7 +218,7 @@
     user-select: none;
 }
 .layer-section-header:hover { color: var(--color-text-secondary, #8899aa); }
-.section-chevron { font-size: 8px; transition: transform .2s; opacity:0.8; }
+.section-chevron { font-size: 8px; transition: transform .2s; }
 .layer-section.collapsed .section-chevron { transform: rotate(-90deg); }
 .layer-section.collapsed .layer-toggle { display: none; }
 

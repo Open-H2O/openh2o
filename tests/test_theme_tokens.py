@@ -27,6 +27,7 @@ TEXT_TOKENS = (
     "--color-deficit",
     "--color-error",
     "--color-gold",
+    "--color-blue-bright",
 )
 GROUNDS = ("--color-base", "--color-inset", "--color-elevated")
 
