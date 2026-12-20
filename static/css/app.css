@@ -2015,7 +2015,7 @@ td a:not([class]):hover {
        same line when they fit, the page's status and actions at the row's end.
        No rule and no fill: the head sits on the ground. Its side padding keeps
        it on the body's measure, so the title and the page body share one axis. */
-    --head-measure: var(--page-measure);
+    --head-measure: calc(var(--page-measure) * var(--content-zoom));
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
@@ -2073,9 +2073,10 @@ td a:not([class]):hover {
    share one axis: the standard width by default, and a page with a narrower
    body (a form at 640px, the report at 800, help at 1,100) names the same
    modifier on its head. The body sits under .app-content's zoom and this head
-   does not, so the head's measure is the body's measure times that zoom: 640
-   renders at 680, 1,220 at 1,296. Measured 2026-09-11 at 1,730: the unzoomed
-   640 put the title 20px inside the card's edge on every narrow page. The map
+   does not, so the head's measure is the body's measure times that zoom (1 for
+   now, so the two are equal). Measured 2026-09-11 at 1,730, when the zoom was
+   above 1: the unzoomed 640 put the title 20px inside the card's edge on every
+   narrow page. The map
    page's head runs full width over its full-width map (page-head--full). */
 .page-head--narrow { --head-measure: calc(640px * var(--content-zoom)); }
 .page-head--medium { --head-measure: calc(800px * var(--content-zoom)); }
@@ -4382,7 +4383,7 @@ details[open] > summary .disclosure-mark {
 /* The standard content width. Every direct child of the content pane (the
    demonstration notice, the as-of line, messages and the page's own content)
    stops at --page-measure and centres, so a page that names no width class
-   still stops there: on a wide screen the column holds at 1,296 px on screen
+   still stops there: on a wide screen the column holds at 1,600 px on screen
    with even margins either side, instead of running to the window's edge.
    The narrower classes below keep their own widths, and the map page opts out
    (`page-full` on <main>, set by its template). */

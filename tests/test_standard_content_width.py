@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Every page stops at one standard content width unless it asks for a narrower one.
 
-The width is 1,220 CSS px inside the content pane, which `.app-content` enlarges by its zoom
-factor, so it is 1,296 px on screen. A page that names no width class must still stop there:
+The width is 1,600 CSS px inside the content pane. `.app-content` is enlarged by its zoom
+factor, now 1, so it is 1,600 px on screen; the factor stays as the one setting that scales
+the content. A page that names no width class must still stop there:
 26 of 100 full pages once carried none and ran to the window's edge on a wide screen.
 
 Two halves. The stylesheet: the zoom factor and the measure are each declared once, the default
@@ -50,10 +51,10 @@ def _declarations(selector):
 
 
 def test_the_zoom_factor_and_the_measure_are_each_declared_once():
-    assert re.findall(r"--content-zoom:\s*([\d.]+)\s*;", APP_CSS) == ["1.0625"]
-    assert re.findall(r"--page-measure:\s*(\d+px)\s*;", APP_CSS) == ["1220px"]
-    # Nowhere else does a rule carry the factor as a literal.
-    assert "1.0625" not in APP_CSS.replace("--content-zoom: 1.0625", "")
+    assert re.findall(r"--content-zoom:\s*([\d.]+)\s*;", APP_CSS) == ["1"]
+    assert re.findall(r"--page-measure:\s*(\d+px)\s*;", APP_CSS) == ["1600px"]
+    # The old factor is gone from every rule.
+    assert "1.0625" not in APP_CSS
 
 
 def test_the_pane_zooms_by_the_factor():
@@ -77,10 +78,11 @@ def test_the_narrower_widths_are_kept():
 
 
 def test_the_page_head_sits_on_the_same_measure():
-    """The head is outside the zoomed pane, so its measure is the body's times the factor."""
-    rule = _declarations(".page-head > *")
-    assert rule["max-width"] == "calc(var(--page-measure) * var(--content-zoom))"
-    assert rule["margin-inline"] == "auto"
+    """The head is outside the zoomed pane, so its measure is the body's times the factor; it pads
+    its sides so its row is that wide, centred on the same axis."""
+    rule = _declarations(".page-head")
+    assert rule["--head-measure"] == "calc(var(--page-measure) * var(--content-zoom))"
+    assert "calc((100% - var(--head-measure)) / 2)" in rule["padding"]
 
 
 # -- The pages --------------------------------------------------------------------------------
