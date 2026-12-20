@@ -102,8 +102,9 @@ class TestReportPageLeadsWithItsDownload:
         # breadcrumb, the pane-header title and subtitle standing in for the
         # crumb row, and the metadata card's first field) and now prints only
         # where the head itself says it once: the <title> tag, the page's h1
-        # and the breadcrumb's current-page span.
-        assert body.count(template.name) == 3
+        # and the breadcrumb's current-page span. The og:title tag a shared
+        # link reads repeats the <title>, so the head holds it a fourth time.
+        assert body.count(template.name) == 4
 
     def test_a_submission_with_no_file_shows_no_download_button(self, auth_client):
         template, _ = ReportTemplate.objects.get_or_create(

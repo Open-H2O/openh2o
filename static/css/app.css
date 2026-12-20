@@ -2903,7 +2903,9 @@ td a:not([class]):hover {
    assert on raw HTML substrings. */
 .notice-badge,
 .demo-notice .notice-badge {
-    background-color: var(--color-gold-muted);
+    /* The gold at the theme's chip strength, like every status chip: the
+       light theme's 10% gold-muted fill left the label at 4.41:1. */
+    background-color: color-mix(in srgb, var(--color-gold) var(--chip-tint), transparent);
     color: var(--color-gold);
     border: 0;
     border-radius: var(--radius-pill);
@@ -3921,8 +3923,9 @@ div[id$="-map"] {
        applied to a `.budget-seg-value` it painted a red box behind the digit
        that no other segment on any budget panel carries (checked against
        `.text-tertiary` / `.text-gold` on this same class elsewhere). Same
-       red the badge uses, color only. */
-    color: oklch(0.65 0.20 25);
+       red the badge uses, color only, read from the error token so it holds
+       its contrast in both themes. */
+    color: var(--color-error);
 }
 
 /* -- Inline links ------------------------------------------------------- */

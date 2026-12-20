@@ -77,6 +77,7 @@ def test_the_narrower_widths_are_kept():
     assert _declarations(".page-help")["max-width"] == "1100px"
 
 
+# not wording: CSS declarations the stylesheet must hold, read by no person on a page.
 def test_the_page_head_sits_on_the_same_measure():
     """The head is outside the zoomed pane, so its measure is the body's times the factor; it pads
     its sides so its row is that wide, centred on the same axis."""
