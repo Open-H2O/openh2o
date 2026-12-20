@@ -395,7 +395,6 @@ td a:not([class]):hover {
     background-color: var(--color-card);
     border-bottom: 1px solid var(--color-border);
     /* Subtle lift so the chrome reads as a layer above the content pane. */
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
     position: relative;
     z-index: 20;
     min-height: 48px;
@@ -738,11 +737,10 @@ td a:not([class]):hover {
 
 .home-hero-dot--ok {
     background-color: var(--forest-500);
-    box-shadow: 0 0 0 3px rgba(78, 205, 196, 0.12);
 }
 
 .home-hero-dot--idle {
-    background-color: #9ca3af;
+    background-color: var(--color-muted);
 }
 
 /* Primary task cards — bigger and more deliberate than dashboard cards,
@@ -1220,7 +1218,7 @@ td a:not([class]):hover {
 .assignment-chip-remove:hover,
 .assignment-chip-remove:focus-visible {
     color: var(--color-error);
-    background-color: rgba(239, 68, 68, 0.12);
+    background-color: var(--color-error-soft);
     outline: none;
 }
 /* Two columns need room for the balance panel's three cells: 700px of panel
@@ -1335,7 +1333,7 @@ td a:not([class]):hover {
 
 .data-table {
     /* The depth under a pinned header, shared by every header cell's shadow. */
-    --th-depth: 0 2px 4px rgba(5, 8, 12, 0.45);
+    --th-depth: 0 1px 0 var(--color-border-hover);
     width: 100%;
     border-collapse: collapse;
     font-size: 0.875rem;
@@ -2951,7 +2949,7 @@ td a:not([class]):hover {
     font-size: 0.72rem;
     font-weight: 600;
     color: var(--color-text-secondary);
-    background: rgba(0, 0, 0, 0.28);
+    background: var(--color-elevated);
     border: 1px solid var(--color-border);
     padding: 3px 10px;
     border-radius: var(--radius-pill);
@@ -3636,8 +3634,8 @@ td a:not([class]):hover {
 
 .alert-error {
     padding: var(--space-sm) var(--space-md);
-    background: rgba(239, 68, 68, 0.1);
-    border: 1px solid rgba(239, 68, 68, 0.3);
+    background: var(--color-error-soft);
+    border: 1px solid var(--color-error-line);
     border-radius: var(--radius-md);
     font-size: 0.8125rem;
     color: var(--color-error);
@@ -3645,8 +3643,8 @@ td a:not([class]):hover {
 
 .alert-warning {
     padding: var(--space-sm) var(--space-md);
-    background: rgba(234, 179, 8, 0.1);
-    border: 1px solid rgba(234, 179, 8, 0.3);
+    background: var(--color-warning-soft);
+    border: 1px solid var(--color-warning-line);
     border-radius: var(--radius-md);
     font-size: 0.8125rem;
     color: var(--color-warning);
@@ -5091,7 +5089,7 @@ details[open] > summary .disclosure-mark {
     flex-shrink: 0;
 }
 .methodology-step--off .methodology-step-num {
-    background: rgba(120, 150, 185, 0.1);
+    background: var(--color-hover);
     color: var(--color-text-tertiary);
 }
 
@@ -5218,7 +5216,7 @@ details[open] > summary .disclosure-mark {
     display: flex;
     align-items: center;
     padding: 0 var(--space-md);
-    background: rgba(0, 0, 0, 0.2);
+    background: var(--color-hover);
     border-left: 1px solid var(--color-border);
     color: var(--color-text-secondary);
     font-weight: 600;
@@ -5686,7 +5684,7 @@ details[open] > summary .disclosure-mark {
 
 .skip-link:focus {
     top: var(--space-md);
-    outline: 2px solid #ffffff;
+    outline: 2px solid var(--color-focus);
     outline-offset: 2px;
 }
 

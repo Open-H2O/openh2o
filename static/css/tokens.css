@@ -99,6 +99,10 @@
     --color-deficit: #E38B48;
     --color-error: #EE8C8C;
     --color-warning: #D9A650;
+    --color-error-soft: rgba(238, 140, 140, 0.12);
+    --color-error-line: rgba(238, 140, 140, 0.35);
+    --color-warning-soft: rgba(217, 166, 80, 0.12);
+    --color-warning-line: rgba(217, 166, 80, 0.35);
     --color-fresh: var(--color-supply);
     --color-stale: var(--color-warning);
     --color-dormant: var(--color-text-secondary);
@@ -265,103 +269,6 @@
     --radius-xl: 0;
     --radius-pill: 100px;
 }
-
-html[data-theme="light"]`
- * sets the light value of every colour (tests/test_theme_tokens.py holds that,
- * and holds every text colour at 4.5:1 or better on each ground).
- *
- * The material rules:
- *   - one ground and no cards: hierarchy comes from rules, type and space;
- *     nothing has a shadow and nothing glows
- *   - a hairline under every table row; hover and keyboard focus change colour
- *     only, never geometry; nothing moves
- *   - supplies green, uses neutral ink, a deficit burnt orange, red only for a
- *     hard error; gold marks the Demo label and an estimated reading
- *
- * The older names below (base, nav, tile, card, inset, elevated, hover) are
- * kept so every page reads its colours from the same names it always has; in
- * design E the first four are all the ground.
- */
-
-:root {
-    color-scheme: dark;
-
-    /* -- Grounds ---------------------------------------------------------- */
-    --color-base: #10161D;      /* the page ground */
-    --color-nav: #10161D;       /* the sidebar: the same ground, a hairline apart */
-    --color-tile: #10161D;
-    --color-card: #10161D;      /* design E has no cards: a panel is the ground */
-    --color-inset: #0A0F14;     /* a field to type in: darker than the ground */
-    --color-field: #0A0F14;
-    --color-elevated: #18212B;  /* an opaque surface: chips, menus, pop-outs */
-    --color-float: #18212B;     /* anything that floats over the page */
-    --color-hover: rgba(255, 255, 255, 0.06);
-    --color-row-hover: rgba(255, 255, 255, 0.06);
-    --color-row-focus: rgba(98, 196, 211, 0.16);
-
-    /* -- Accent ------------------------------------------------------------ */
-    --color-accent: #46B3C4;
-    --color-accent-hover: #62C4D3;
-    --color-accent-muted: rgba(70, 179, 196, 0.10);
-    --color-accent-soft: rgba(70, 179, 196, 0.18);
-    --color-ink-on-accent: #06141C;
-    --color-link: #62C4D3;
-    --color-focus: #7FD6E3;
-
-    /* Gold marks the Demo label and an estimated reading, nothing else. */
-    --color-gold: #D9A650;
-    --color-gold-hover: #E3B76A;
-    --color-gold-muted: rgba(217, 166, 80, 0.12);
-    --color-ink-on-gold: #201607;
-
-    --color-blue: #1B7FAF;
-    --color-blue-bright: #3DB4E0;
-
-    /* -- The primary button: ink on paper, light on navy -------------------- */
-    --color-primary-bg: #EDF1F3;
-    --color-primary-hover: #FFFFFF;
-    --color-primary-ink: #10161D;
-
-    /* -- Text --------------------------------------------------------------- */
-    --color-text-primary: #E6EBEE;
-    --color-text-secondary: #B3BEC6;
-    --color-text-tertiary: #8494A0;
-
-    /* -- Water-balance and status meaning ----------------------------------- */
-    --color-supply: #62BF87;
-    --color-supply-cell: #9DC9AE;
-    --color-deficit: #E38B48;
-    --color-error: #EE8C8C;
-    --color-warning: #D9A650;
-    --color-fresh: var(--color-supply);
-    --color-stale: var(--color-warning);
-    --color-dormant: var(--color-text-secondary);
-    --color-muted: #94A3B8;
-
-    /* -- Rules and edges ---------------------------------------------------- */
-    --color-border: rgba(255, 255, 255, 0.13);        /* a section's rule */
-    --color-border-hover: rgba(255, 255, 255, 0.22);  /* a table head's rule */
-    --color-row-rule: rgba(255, 255, 255, 0.07);      /* under every row */
-    --color-rule-strong: rgba(255, 255, 255, 0.34);   /* above a total */
-    /* A control's outline keeps a 3:1 boundary against the ground (WCAG 1.4.11). */
-    --color-border-interactive: rgba(255, 255, 255, 0.34);
-    --edge: transparent;
-    --ring: rgba(255, 255, 255, 0.13);
-
-    /* -- No shadows, no glow ------------------------------------------------ */
-    --sh-d: transparent;
-    --sh-l: transparent;
-    --shadow-raised: none;
-    --shadow-raised-sm: none;
-    --shadow-raised-lg: none;
-    --shadow-raised-hov: none;
-    --shadow-inset-sm: none;
-    --shadow-pop-sm: none;
-    --shadow-pop-lg: none;
-    --shadow-inset: none;
-    --ambient: none;
-}
-
 html[data-theme="light"] {
     color-scheme: light;
 
@@ -406,6 +313,10 @@ html[data-theme="light"] {
     --color-deficit: #AE4A0A;
     --color-error: #B3261E;
     --color-warning: #8A610F;
+    --color-error-soft: rgba(179, 38, 30, 0.07);
+    --color-error-line: rgba(179, 38, 30, 0.35);
+    --color-warning-soft: rgba(138, 97, 15, 0.08);
+    --color-warning-line: rgba(138, 97, 15, 0.35);
     --color-fresh: var(--color-supply);
     --color-stale: var(--color-warning);
     --color-dormant: var(--color-text-secondary);
