@@ -106,10 +106,10 @@ The surface is square. Five tokens are the only place a corner is decided.
 
 | Token | Value | Used by |
 |---|---|---|
-| `--radius-sm` | 2px | buttons, inputs, chips, focus rings, swatches |
-| `--radius-md` | 2px | cards, popups, map panels |
-| `--radius-lg` | 2px | large containers, budget/result panels |
-| `--radius-xl` | 2px | the largest surfaces |
+| `--radius-sm` | 4px | buttons, inputs, chips, focus rings, swatches |
+| `--radius-md` | 4px | cards, popups, map panels |
+| `--radius-lg` | 0 | large containers, budget/result panels |
+| `--radius-xl` | 0 | the largest surfaces |
 | `--radius-pill` | 100px | status chips only |
 
 **The four non-pill tokens are deliberately the same value.** The scale is flat,
