@@ -69,6 +69,7 @@
 
     <!-- User menu -->
     <div class="app-header-user">
+        {% include "partials/_theme_switch.html" %}
         {% if user.is_authenticated %}
             {% comment %}The Settings button follows the rule the Settings page
             applies (core.access.admin_required): an administrator always, any

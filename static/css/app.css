@@ -53,7 +53,7 @@ td a:not([class]):hover {
 
 [hidden] { display: none !important; }
 
-html { color-scheme: dark; }
+/* color-scheme is set per theme in tokens.css. */
 
 ::selection { background: var(--color-accent-soft); }
 
@@ -115,15 +115,14 @@ html { color-scheme: dark; }
 
 /* -- Buttons ------------------------------------------------------------- */
 
-/* Primary = California Gold, the one action color. Carries the caught-light
-   top edge; hover adds a soft bloom (light moves, geometry never does). */
+/* Primary: ink on paper in the light theme, light on navy in the dark (design E). */
 .btn-primary {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     padding: var(--space-sm) var(--space-lg);
-    background-color: var(--color-gold);
-    color: var(--color-ink-on-gold);
+    background-color: var(--color-primary-bg);
+    color: var(--color-primary-ink);
     font-family: var(--font-display);
     font-weight: 600;
     font-size: 0.875rem;
@@ -132,13 +131,11 @@ html { color-scheme: dark; }
     cursor: pointer;
     text-decoration: none;
     white-space: nowrap;
-    box-shadow: var(--shadow-raised-sm), inset 0 1px 0 rgba(255, 255, 255, 0.28);
     transition: background-color 250ms cubic-bezier(0.25, 1, 0.5, 1), box-shadow 250ms cubic-bezier(0.25, 1, 0.5, 1);
 }
 
 .btn-primary:hover {
-    background-color: var(--color-gold-hover);
-    box-shadow: var(--shadow-raised-sm), inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 0 14px var(--color-gold-muted);
+    background-color: var(--color-primary-hover);
 }
 
 .btn-primary:focus-visible {
@@ -6533,3 +6530,11 @@ details[open] > summary .disclosure-mark {
 @media (max-width: 1100px) {
     .openet-field-band { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* -- The Light | Dark switch (partials/_theme_switch.html) ----------------- */
+.theme-switch { display: inline-flex; align-items: center; gap: var(--space-sm); font-size: 0.8125rem; color: var(--color-text-tertiary); }
+.theme-switch-divider { opacity: 0.6; }
+.theme-switch-option { font: inherit; background: none; border: 0; padding: 0; cursor: pointer; color: var(--color-link); }
+.theme-switch-option:hover { text-decoration: underline; }
+.theme-switch-option[aria-pressed="true"] { color: var(--color-text-primary); font-weight: 500; cursor: default; text-decoration: none; }
+.auth-theme-footer { position: fixed; bottom: 0; left: 0; right: 0; padding: 0.6rem; text-align: center; }

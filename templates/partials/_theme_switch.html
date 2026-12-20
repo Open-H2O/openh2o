@@ -1,0 +1,10 @@
+{% comment %}
+  The Light | Dark switch. The theme script in partials/_head.html sets which
+  button is pressed and answers the click; the button for the theme on screen
+  reads as plain text, the other as a link. Placed in the top bar, and in the
+  footer of the signed-out pages.
+{% endcomment %}<div class="theme-switch" role="group" aria-label="Theme">
+    <button type="button" class="theme-switch-option" data-theme-pick="light" aria-pressed="false">Light</button>
+    <span class="theme-switch-divider" aria-hidden="true">|</span>
+    <button type="button" class="theme-switch-option" data-theme-pick="dark" aria-pressed="false">Dark</button>
+</div>
