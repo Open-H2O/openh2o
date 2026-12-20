@@ -2712,7 +2712,7 @@ td a:not([class]):hover {
    furnace — the deficit/over-budget colour — and using it for a warning
    flattened two rungs of tokens.css's ladder into one. */
 .badge-amber {
-    background-color: color-mix(in srgb, var(--color-warning) 15%, transparent);
+    background-color: color-mix(in srgb, var(--color-warning) var(--chip-tint), transparent);
     color: var(--color-warning);
 }
 

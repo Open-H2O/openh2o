@@ -171,6 +171,10 @@ NOT_READ: tuple = (
      "here parses yet; their printed lines wait for a PowerShell reader."),
     (r"^scripts/table_balance\.js$", "a script table_check.py runs inside a page to measure "
      "its tables; it returns numbers and prints no words."),
+    (r"^scripts/contrast\.js$", "a script contrast_check.py runs inside a page to measure "
+     "the contrast of its text; it returns numbers and prints no words."),
+    (r"^static/fonts/OFL\.txt$", "the SIL Open Font License that comes with Inter, word for word, "
+     "whose text may not be changed; THIRD-PARTY-NOTICES.md, which a person reads, is read."),
     (r"^scripts/(?:regress\.py|regress-gate\.sh|smoke\.sh)$", "verbatim copies of the testing "
      "program's files, whose headers say to change them there; their words are fixed in that "
      "program and copied back."),
@@ -180,7 +184,7 @@ NOT_READ: tuple = (
 #: data (a station's name, a parcel's owner), not to OpenH2O's writing.
 DATA_KINDS: tuple = (
     ".csv", ".geojson", ".gitkeep", ".gz", ".jpg", ".json", ".kml", ".lock", ".png", ".svg",
-    ".tab", ".tsv", ".xml", ".zip")
+    ".tab", ".tsv", ".woff2", ".xml", ".zip")
 
 #: Between two words of one run of text. A lone dash standing for "no value"
 #: is a glyph, not a sentence, and is not counted.

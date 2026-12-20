@@ -81,7 +81,7 @@
     display:flex; align-items:center; justify-content:space-between;
     padding:12px 16px 10px;
     border-bottom:1px solid var(--color-border, rgba(100,140,180,0.07));
-    background: linear-gradient(180deg, var(--color-accent-muted, rgba(70,179,196,0.10)), transparent);
+    background: var(--color-accent-muted);
 }
 #controls h3, .panel-head h3 {
     font-size:11px; font-weight:800; color:var(--color-accent, #46B3C4);
@@ -278,7 +278,7 @@
 }
 .maplibregl-popup-content strong:first-child {
     display:block;
-    background: linear-gradient(180deg, var(--color-accent-muted, rgba(70,179,196,0.10)), transparent);
+    background: var(--color-accent-muted);
     color:var(--color-text-primary, #e8edf4);
     font-size:13px; font-weight:700; letter-spacing:0.2px;
     /* full-bleed banner; extra right pad clears the close (×) button */
