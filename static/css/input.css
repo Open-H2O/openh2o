@@ -4,9 +4,9 @@
 
 @layer base {
   body {
-    font-family: 'Public Sans', sans-serif;
+    font-family: var(--font-display);
   }
   code, pre, .font-mono {
-    font-family: 'Public Sans', sans-serif;
+    font-family: var(--font-display);
   }
 }

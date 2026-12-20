@@ -18,7 +18,7 @@ etc.) are gathered silently at submit time.
     max-height: calc(100vh - 3rem); overflow-y: auto;
     background: var(--color-elevated,#1A2633); border: 1px solid rgba(255,255,255,0.1); border-radius: var(--radius-lg);
     box-shadow: 0 12px 40px rgba(0,0,0,0.5); padding: 1.1rem 1.1rem 1.2rem;
-    color: var(--color-text-primary,#E7EEF2); font-family: 'Public Sans', sans-serif;
+    color: var(--color-text-primary,#E7EEF2); font-family: var(--font-display);
     opacity: 0; transform: translateY(12px) scale(.98); pointer-events: none;
     transition: opacity .18s ease, transform .18s ease;
   }
@@ -33,7 +33,7 @@ etc.) are gathered silently at submit time.
   .oh2o-fb-panel input[type=text], .oh2o-fb-panel input[type=email], .oh2o-fb-panel textarea {
     width: 100%; box-sizing: border-box; background: var(--color-card,#141E2A); color: var(--color-text-primary,#E7EEF2);
     border: 1px solid rgba(255,255,255,0.12); border-radius: var(--radius-sm); padding: .5rem .6rem;
-    font: 400 .85rem 'Public Sans', sans-serif; resize: vertical;
+    font: 400 .85rem var(--font-display); resize: vertical;
   }
   .oh2o-fb-panel input:focus, .oh2o-fb-panel textarea:focus { outline: none; border-color: var(--color-blue-bright,#3DB4E0); }
 
@@ -42,7 +42,7 @@ etc.) are gathered silently at submit time.
   .oh2o-fb-cat {
     display: inline-flex; align-items: center; justify-content: center; gap: .4rem;
     background: var(--color-card,#141E2A); border: 1px solid rgba(255,255,255,0.12); border-radius: var(--radius-sm);
-    color: var(--color-text-secondary,#8FA3AE); padding: .4rem .3rem; font: 600 .78rem 'Public Sans', sans-serif;
+    color: var(--color-text-secondary,#8FA3AE); padding: .4rem .3rem; font: 600 .78rem var(--font-display);
     cursor: pointer; text-align: center; transition: border-color .12s, color .12s, background .12s;
   }
   .oh2o-fb-cat svg { width: 15px; height: 15px; flex-shrink: 0; }
@@ -53,7 +53,7 @@ etc.) are gathered silently at submit time.
   .oh2o-fb-attach {
     display: inline-flex; align-items: center; gap: .4rem; margin-top: .35rem;
     background: none; border: 1px dashed rgba(255,255,255,0.2); border-radius: var(--radius-sm);
-    color: var(--color-text-secondary,#8FA3AE); padding: .45rem .6rem; font: 600 .78rem 'Public Sans', sans-serif; cursor: pointer;
+    color: var(--color-text-secondary,#8FA3AE); padding: .45rem .6rem; font: 600 .78rem var(--font-display); cursor: pointer;
   }
   .oh2o-fb-attach:hover { color: var(--color-text-primary,#E7EEF2); border-color: var(--color-blue-bright,#3DB4E0); }
   .oh2o-fb-hint { font-size: .68rem; color: var(--color-text-tertiary,#7E93A4); margin: .3rem 0 0; }
@@ -67,7 +67,7 @@ etc.) are gathered silently at submit time.
 
   .oh2o-fb-send {
     width: 100%; margin-top: .9rem; padding: .6rem; border: none; border-radius: var(--radius-sm); cursor: pointer;
-    background: #1B7FAF; color: #fff; font: 600 .9rem 'Public Sans', sans-serif; transition: background .15s;
+    background: #1B7FAF; color: #fff; font: 600 .9rem var(--font-display); transition: background .15s;
   }
   .oh2o-fb-send:hover { background: var(--color-blue-bright,#3DB4E0); }
   .oh2o-fb-send:disabled { opacity: .6; cursor: default; }

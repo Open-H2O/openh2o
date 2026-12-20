@@ -89,7 +89,7 @@ Three OKLCH tonal ramps (8 stops each, 100-800):
 
 ## Typography
 
-- One typeface: Public Sans sitewide (system-like, government identity);
+- One typeface: Inter sitewide, served from the site itself (system-like, government identity);
   numeric columns use `tabular-nums`, not a separate monospace face
 - Body line length: 65-75ch max
 

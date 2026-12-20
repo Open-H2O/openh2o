@@ -2,12 +2,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    {% include "partials/_head.html" %}
     <title>{% block title %}OpenH2O{% endblock %}</title>
-    <link rel="icon" type="image/png" sizes="32x32" href="{% static 'img/favicon.png' %}?v=3">
-    <link rel="icon" type="image/png" sizes="192x192" href="{% static 'img/favicon-192.png' %}?v=3">
-    <link rel="apple-touch-icon" sizes="180x180" href="{% static 'img/apple-touch-icon.png' %}?v=3">
 
     {% if feedback_enabled %}
     {% comment %}
@@ -55,18 +51,6 @@
     })();
     </script>
     {% endif %}
-
-    <!-- Google Fonts: Public Sans (single sitewide typeface) -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-
-    <!-- Design tokens (loaded separately for cache control) -->
-    <link rel="stylesheet" href="{% static 'css/tokens.css' %}?v=11">
-    <!-- Compiled Tailwind CSS -->
-    <link rel="stylesheet" href="{% static 'css/output.css' %}">
-    <!-- App layout and component styles -->
-    <link rel="stylesheet" href="{% static 'css/app.css' %}?v=94">
 
     <!-- MapLibre GL JS (available in map pages via block) -->
     {% block map_styles %}{% endblock %}

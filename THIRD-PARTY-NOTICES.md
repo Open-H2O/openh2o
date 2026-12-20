@@ -229,6 +229,23 @@ These notices do not itemise the rest of the web image. That rest is the Debian
 13 base of `python:3.12-slim` (Debian 13 with CPython 3.12), the base image's
 own license notices, and every package apt pulls in for the nine named ones.
 
+### Fonts served by OpenH2O (held in the repository)
+
+Inter is the site's one typeface. OpenH2O serves it from `static/fonts/`, so a
+visitor's browser asks no other host for a font. Inter is licensed under the SIL
+Open Font License 1.1, which is outside the lead's licenses; copyright The Inter
+Project Authors (https://github.com/rsms/inter). The license text is
+`static/fonts/OFL.txt`, copied unmodified from the 4.1 release.
+
+| File | What it is | Version | SHA-256 |
+|---|---|---|---|
+| `static/fonts/InterVariable.woff2` | the full variable font (every character, weights 100 to 900), from the `Inter-4.1.zip` asset of release v4.1 at https://github.com/rsms/inter/releases/tag/v4.1, unmodified | 4.001 (git 9221beed3) | `693b77d4f32ee9b8bfc995589b5fad5e99adf2832738661f5402f9978429a8e3` |
+| `static/fonts/Inter-latin-variable.woff2` | a latin-only subset of Inter (230 characters) prepared for the design mock-ups and used here as received; pages fetch it first | 4.001 (git 66647c0bb) | `dd8a4575be9806105ac3decd02805cd2782fe7c05abb02c582316bc436ce03ae` |
+
+A browser fetches the full file only when a page holds a character outside the
+latin file's range. OpenH2O does not modify either file. The copyright line in
+`static/fonts/OFL.txt` names no Reserved Font Name.
+
 ### Images pulled from a registry (not built from this repository)
 
 | Component | License |
@@ -254,18 +271,9 @@ credits them here as a courtesy.
 
 | Component | License |
 |---|---|
-| Public Sans (Google Fonts) | SIL Open Font License 1.1 |
 | HTMX 2.0.4 (unpkg) | Zero-Clause BSD |
 | MapLibre GL JS 4.7.1 (unpkg) | BSD-3-Clause |
 | Chart.js 4 (jsDelivr) | MIT |
-
-Public Sans loads from
-`https://fonts.googleapis.com/css2?family=Public+Sans:wght@300;400;500;600;700;800&display=swap`,
-with preconnects to `https://fonts.googleapis.com` and
-`https://fonts.gstatic.com`. Its license is the SIL Open Font License 1.1, which
-is outside the lead's licenses; copyright The Public Sans Project Authors. The
-text is at
-https://raw.githubusercontent.com/google/fonts/main/ofl/publicsans/OFL.txt.
 
 HTMX 2.0.4 loads from `https://unpkg.com/htmx.org@2.0.4/dist/htmx.min.js` on
 every page built on `base.html`. Its license, Zero-Clause BSD, is outside the

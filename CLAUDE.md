@@ -115,7 +115,7 @@ OpenH2O is dark mode only, with a written design system and named components: fo
 - Text: primary (#E7EEF2), secondary (#8FA3AE), tertiary (#7E93A4)
 - Status: supply green (#55B678), deficit burnt-orange (#D1742E), warning amber (#fbbf24), error red (#f87171)
 - OKLCH tonal ramps for data visualization (furnace-orange, reservoir-blue, forest-teal)
-- Typography: Public Sans sitewide (one typeface; numeric columns use `tabular-nums`)
+- Typography: Inter sitewide, served from `static/fonts/` (one typeface; numeric columns use `tabular-nums`)
 
 Never hardcode a color. Use a token, `var(--color-...)`, in CSS and in templates. Two checks catch only part of this rule. `scripts/check_colour_literals.py` fails CI when one of the six color values it lists appears in a new file or grows past its count in a listed one. `tests/test_template_hygiene.py` fails when a template outside the map templates hard-codes `#E4A317`. Any other hard-coded color passes both, so a passing run does not prove a change clean. The one exception is `--color-entity-*` in `tokens.css`, the map layer palette described under "Map symbols" in `DESIGN.md`.
 
