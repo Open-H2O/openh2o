@@ -8,9 +8,9 @@
 </head>
 <body style="display:flex; align-items:center; justify-content:center; min-height:100vh; padding:var(--space-lg);">
     <div style="display:flex; flex-direction:column; align-items:center; gap:var(--space-lg); width:100%; max-width:440px;">
-        <a href="/" style="display:flex; align-items:center; gap:var(--space-sm); text-decoration:none;">
-            <img src="{% static 'img/favicon-192.png' %}?v=3" alt="" height="40" style="width:auto; border-radius:var(--radius-md); box-shadow: var(--shadow-raised-sm), 0 0 0 1px var(--ring);">
-            <span style="font-size:1.6rem; font-weight:800; color:var(--color-text-primary); letter-spacing:-0.02em;">Open<span style="color:var(--color-accent);">H2O</span></span>
+        <a href="/" class="auth-brand">
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><path fill="currentColor" d="M6.02 14h11.96a6 6 0 0 1-11.96 0z"/><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" d="M12 2.6s6 6.4 6 10.9a6 6 0 0 1-12 0C6 9 12 2.6 12 2.6z"/></svg>
+            <span class="auth-brand-name">Open<span class="text-accent">H2O</span></span>
         </a>
         <div class="card-raised" style="width:100%;">
             {% if messages %}

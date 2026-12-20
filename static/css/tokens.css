@@ -208,6 +208,18 @@
     --space-2xl: 48px;
     --space-3xl: 64px;
 
+    /* -- The frame (design E) --------------------------------------------
+       The sidebar, the top bar and the page's side margin, as drawn. The
+       gutter is 28 px, and app.css takes it to 24 px below a 1,600 px window.
+       The three sizes are the frame's own type: a section title and a note,
+       a control's text, and the page title. */
+    --side-w: 196px;
+    --top-h: 44px;
+    --gutter: 28px;
+    --fs-xs: 11.5px;
+    --fs-sm: 12.5px;
+    --fs-h1: 20px;
+
     /* -- Motion ------------------------------------------------------------ */
     /* One easing + two durations applied everywhere. Honoured only when the
        user has NOT asked the OS to reduce motion (see app.css guard). */

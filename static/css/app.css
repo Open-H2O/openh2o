@@ -8,13 +8,20 @@
 /* -- Page width ------------------------------------------------------------
    The content pane is enlarged by --content-zoom (see .app-content), and every
    rule that has to undo or match that enlargement reads this one value.
-   --page-measure is the standard content width: 1,220 px inside the zoomed
-   pane, 1,296 px on screen, the default for every page that names no narrower
-   width (.page-narrow, .page-medium, .page-help); see "Utility: constrained
-   page widths" below. */
+   --page-measure is the standard content width, 1,600 px as design E draws
+   it, the default for every page that names no narrower width (.page-narrow,
+   .page-medium, .page-help); see "Utility: constrained page widths" below.
+   The zoom is 1: design E's sizes are the sizes on screen, and this stays the
+   one knob if the text should grow. The side margin (--gutter, tokens.css) is
+   28 px, and 24 px in a window narrower than 1,600 px. */
 :root {
-    --content-zoom: 1.0625;
-    --page-measure: 1220px;
+    --content-zoom: 1;
+    --page-measure: 1600px;
+}
+@media (max-width: 1599px) {
+    :root {
+        --gutter: 24px;
+    }
 }
 
 /* -- Base ---------------------------------------------------------------- */
@@ -205,7 +212,7 @@ td a:not([class]):hover {
 
 .app-content {
     flex: 1;
-    padding: var(--space-lg);
+    padding: 0 var(--gutter) 40px;
     /* The pane is NOT a scroll container. `overflow-y: auto`
        is not used: the pane does not scroll internally and
        the document scrolls; measured 2026-10-09 on the dashboard, the ledger
@@ -232,13 +239,12 @@ td a:not([class]):hover {
 /* -- Sidebar ------------------------------------------------------------- */
 
 .sidebar {
-    width: 240px;
+    width: var(--side-w);
     background-color: var(--color-nav);
     border-right: 1px solid var(--color-border);
     display: flex;
     flex-direction: column;
     flex-shrink: 0;
-    transition: width 200ms ease, transform 200ms ease;
     overflow: hidden;
     z-index: 40;
     /* One viewport tall, and it stays put while the page scrolls.
@@ -268,34 +274,32 @@ td a:not([class]):hover {
 .sidebar-brand {
     display: flex;
     align-items: center;
-    gap: var(--space-sm);
-    padding: calc(var(--space-md) + 4px) var(--space-md);
+    flex: none;
+    gap: 8px;
+    height: var(--top-h);
+    padding: 0 16px 0 24px;
     color: var(--color-text-primary);
-    font-weight: 800;
-    font-size: 1.125rem;
+    font-weight: 700;
+    font-size: 16px;
     letter-spacing: -0.01em;
     white-space: nowrap;
-    border-bottom: 1px solid var(--color-border);
 }
 
 .sidebar-brand-accent {
     color: var(--color-accent);
 }
 
-.sidebar-brand-icon img {
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-raised-sm), 0 0 0 1px var(--ring);
-}
-
-.sidebar[data-collapsed="true"] .sidebar-brand-icon img {
-    height: 24px;
-}
-
+/* The mark: the half-full drop, inline so it takes the accent through
+   currentColor. */
 .sidebar-brand-icon {
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    flex: none;
+    width: 20px;
+    height: 20px;
+    color: var(--color-accent);
+}
+
+.sidebar[data-collapsed="true"] .sidebar-brand {
+    padding-inline: 18px;
 }
 
 .sidebar[data-collapsed="true"] .sidebar-brand-text {
@@ -306,24 +310,35 @@ td a:not([class]):hover {
 .sidebar-nav {
     display: flex;
     flex-direction: column;
-    gap: 3px;
-    padding: var(--space-sm);
+    gap: 0;
+    padding: 0 8px 16px 16px;
     flex: 1;
     overflow-y: auto;
+}
+
+.sidebar[data-collapsed="true"] .sidebar-nav {
+    padding-inline: 12px;
 }
 
 .sidebar-link {
     display: flex;
     align-items: center;
-    gap: var(--space-sm);
-    padding: var(--space-sm);
+    gap: 10px;
+    min-height: 26px;
+    padding: 0 8px;
     border-radius: var(--radius-sm);
     color: var(--color-text-secondary);
     text-decoration: none;
-    font-size: 0.875rem;
-    font-weight: 600;
+    font-size: var(--fs-sm);
+    font-weight: 400;
     white-space: nowrap;
-    transition: color 150ms, background-color 150ms;
+    position: relative;
+}
+
+.sidebar-link > svg {
+    width: 16px;
+    height: 16px;
+    color: var(--color-text-tertiary);
 }
 
 .sidebar-link:hover {
@@ -332,12 +347,27 @@ td a:not([class]):hover {
 }
 
 .sidebar-link.active {
-    color: var(--color-accent);
-    /* Deep Water selected state: the item rises off the nav — a lit tile with
-       the raised shadow + edge catch — rather than a colored halo. */
-    background-color: var(--color-tile);
-    box-shadow: var(--shadow-raised-sm), inset 0 1px 0 var(--edge);
-    font-weight: 600;
+    /* The lit entry: the page's ink, nothing else. Design E marks it by colour
+       alone, so it needs no tile, no shadow and no change of size. */
+    color: var(--color-text-primary);
+    font-weight: 500;
+}
+
+/* The lit entry's mark: a short accent bar at the link's left edge, as design
+   E draws it (14 px tall, 2 px wide). */
+.sidebar-link.active::before {
+    content: "";
+    position: absolute;
+    left: -2px;
+    top: 50%;
+    width: 2px;
+    height: 14px;
+    margin-top: -7px;
+    background-color: var(--color-accent);
+}
+
+.sidebar-link.active > svg {
+    color: var(--color-text-primary);
 }
 
 .sidebar-link:focus-visible {
@@ -350,19 +380,19 @@ td a:not([class]):hover {
 }
 
 /* A section that is switched off and shown as under development (Reporting,
-   2026-10-12): greyed, no hover, no pointer, not a link. */
+   2026-10-12): the tertiary ink, no hover, no pointer, not a link. */
 .sidebar-link-disabled,
 .sidebar-link-disabled:hover {
     color: var(--color-text-tertiary);
     background-color: transparent;
     cursor: default;
-    opacity: 0.6;
 }
 
 .sidebar-link-note {
-    margin-left: var(--space-xs);
-    font-size: 0.75rem;
-    font-weight: 400;
+    margin-left: 2px;
+    font-size: 11px;
+    font-weight: 500;
+    white-space: nowrap;
 }
 
 .sidebar[data-collapsed="true"] .sidebar-link-text {
@@ -383,40 +413,37 @@ td a:not([class]):hover {
 /* -- Header -------------------------------------------------------------- */
 
 .app-header {
-    /* 3-column grid (toggle | title | user) with equal 1fr side columns keeps
-       the title visually centered AND stable: the center column is bracketed by
-       two symmetric flex columns, so the title does not drift when the user's
-       email on the right changes width (the old flex layout let it float left). */
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
+    /* One row, 44 px, as design E draws it: the toggle and the search at the
+       left, the Light | Dark switch, Settings, the email and Sign out at the
+       right, a hairline underneath. */
+    display: flex;
     align-items: center;
-    gap: var(--space-md);
-    padding: var(--space-sm) var(--space-lg);
-    background-color: var(--color-card);
+    gap: 12px;
+    height: var(--top-h);
+    padding: 0 var(--gutter);
+    background-color: var(--color-base);
     border-bottom: 1px solid var(--color-border);
-    /* Subtle lift so the chrome reads as a layer above the content pane. */
     position: relative;
     z-index: 20;
-    min-height: 48px;
 }
 
 .sidebar-toggle {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    justify-self: start;
-    padding: var(--space-xs);
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 28px;
+    height: 28px;
+    padding: 0;
     background: none;
-    border: 1px solid var(--color-border);
+    border: 0;
     border-radius: var(--radius-sm);
-    color: var(--color-text-secondary);
+    color: var(--color-text-tertiary);
     cursor: pointer;
-    transition: color 150ms, border-color 150ms;
 }
 
 .sidebar-toggle:hover {
     color: var(--color-text-primary);
-    border-color: var(--color-border-hover);
+    background-color: var(--color-hover);
 }
 
 .sidebar-toggle:focus-visible {
@@ -427,13 +454,52 @@ td a:not([class]):hover {
 .app-header-user {
     display: flex;
     align-items: center;
-    gap: var(--space-sm);
-    justify-self: end;
+    gap: 16px;
+    margin-left: auto;
+    font-size: var(--fs-sm);
 }
 
 .app-header-email {
-    font-size: 0.8125rem;
+    font-size: var(--fs-sm);
+    color: var(--color-text-tertiary);
+    text-decoration: none;
+}
+.app-header-email:hover {
+    color: var(--color-text-primary);
+    text-decoration: underline;
+}
+
+/* Settings, Sign out and Sign in read as plain links in the bar, not as
+   buttons. They keep their button classes (the pages and tests name them); the
+   bar's own rule takes the box off. */
+.app-header-user .btn-secondary,
+.app-header-user .btn-primary,
+.app-header-user .btn-secondary:hover,
+.app-header-user .btn-primary:hover {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: auto;
+    padding: 0;
+    background: none;
+    border: 0;
     color: var(--color-text-secondary);
+    font-size: var(--fs-sm);
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.app-header-user .btn-secondary:hover,
+.app-header-user .btn-primary:hover {
+    color: var(--color-text-primary);
+    text-decoration: underline;
+}
+
+.app-header-user .btn-secondary:focus-visible,
+.app-header-user .btn-primary:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
 }
 
 /* -- Global search ------------------------------------------------------- */
@@ -441,46 +507,54 @@ td a:not([class]):hover {
 .app-header-left {
     display: flex;
     align-items: center;
-    gap: var(--space-sm);
-    justify-self: start;
-    /* Let the search field shrink rather than push the centered title off. */
+    gap: 12px;
+    /* Let the search field shrink rather than push the right-hand links off. */
     min-width: 0;
 }
 
+/* The box is 380 by 28 px on the field colour, as design E draws it. */
 .global-search {
     position: relative;
     display: flex;
     align-items: center;
-    width: clamp(180px, 24vw, 320px);
+    flex: 0 1 380px;
+    width: 380px;
+    min-width: 0;
+}
+
+.global-search:focus-within {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
 }
 
 .global-search-icon {
     position: absolute;
-    left: var(--space-sm);
+    left: 8px;
     color: var(--color-text-tertiary);
     pointer-events: none;
 }
 
 .global-search-input {
     width: 100%;
-    /* Extra left padding clears the magnifier glyph. */
-    padding: var(--space-xs) var(--space-md) var(--space-xs) calc(var(--space-md) + 1.1rem);
-    background-color: var(--color-inset);
-    border: 1px solid var(--color-border-interactive); /* Phase F (F6): >=3:1 control edge */
-    border-radius: var(--radius-md);
+    height: 28px;
+    /* The left padding clears the 16 px magnifier and its 8 px gap. */
+    padding: 0 8px 0 32px;
+    background-color: var(--color-field);
+    border: 1px solid var(--color-border-interactive); /* >=3:1 control edge */
+    border-radius: var(--radius-sm);
     color: var(--color-text-primary);
-    font-size: 0.8125rem;
+    font-size: var(--fs-sm);
     font-family: var(--font-display);
-    box-shadow: var(--shadow-inset);
 }
 
 .global-search-input::placeholder {
     color: var(--color-text-tertiary);
+    opacity: 1;
 }
 
 .global-search-input:focus {
     outline: none;
-    border-color: var(--color-accent);
 }
 
 /* The dropdown. Empty container (short/blank query) collapses on its own. */
@@ -1937,49 +2011,64 @@ td a:not([class]):hover {
    (display: contents) so the crumbs, the description and any action row a
    template still carries become items of this column, placed by `order`. */
 .page-head {
+    /* Design E's head: the crumbs, then the title with its description on the
+       same line when they fit, the page's status and actions at the row's end.
+       No rule and no fill: the head sits on the ground. Its side padding keeps
+       it on the body's measure, so the title and the page body share one axis. */
+    --head-measure: var(--page-measure);
     display: flex;
-    flex-direction: column;
-    gap: var(--space-xs);
-    padding: var(--space-md) var(--space-lg);
-    background-color: var(--color-card);
-    border-bottom: 1px solid var(--color-border);
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 16px;
+    padding: 12px max(var(--gutter), calc((100% - var(--head-measure)) / 2)) 10px;
+    background-color: var(--color-base);
 }
 .page-head .breadcrumb-bar { display: contents; }
-.page-head .breadcrumb { order: 1; }
+.page-head .breadcrumb { order: 1; flex-basis: 100%; }
 /* The title says the current page; the crumb strip keeps it for a screen reader
    (aria) but does not print it twice, nor the separator before it. */
 .page-head .breadcrumb-current,
 .page-head .breadcrumb > .breadcrumb-separator:has(+ .breadcrumb-current) { display: none; }
 .page-head-row {
-    order: 2;
-    display: flex;
-    align-items: center;
-    gap: var(--space-md);
-    flex-wrap: wrap;
-    min-height: 2rem;
+    /* Dissolved: the title, the status and the actions become items of the
+       head, so the description can sit on the title's line. */
+    display: contents;
 }
 .page-title {
-    font-size: 1.5rem;
-    line-height: 1.2;
-    font-weight: 700;
+    order: 2;
+    font-size: var(--fs-h1);
+    line-height: 1.15;
+    font-weight: 600;
     letter-spacing: -0.01em;
     color: var(--color-text-primary);
     font-variant-numeric: tabular-nums;
     margin: 0;
 }
-.page-head-meta { display: flex; align-items: center; gap: var(--space-sm); }
+.page-head-meta { order: 2; display: flex; align-items: center; gap: var(--space-sm); }
 .page-head-meta:empty { display: none; }
 .page-head-actions {
+    order: 5;
     display: flex;
     align-items: center;
     gap: var(--space-sm);
     flex-wrap: wrap;
     margin-left: auto;
+    align-self: center;
 }
 .page-head-actions:empty { display: none; }
-.page-head .page-description { order: 3; margin: 0; }
+/* The description shares the title's line while 40 characters of it fit there,
+   and drops below the title when they do not. */
+.page-head .page-description {
+    order: 3;
+    flex: 1 1 0;
+    min-width: 40ch;
+    max-width: none;
+    margin: 0;
+    font-size: var(--fs-sm);
+    color: var(--color-text-tertiary);
+}
 /* An action row a template has not yet moved into page_actions lands last. */
-.page-head .breadcrumb-bar > .row-end { order: 4; }
+.page-head .breadcrumb-bar > .row-end { order: 6; flex-basis: 100%; }
 /* The head sits on the body's measure, so the top of the page and its body
    share one axis: the standard width by default, and a page with a narrower
    body (a form at 640px, the report at 800, help at 1,100) names the same
@@ -1988,16 +2077,10 @@ td a:not([class]):hover {
    renders at 680, 1,220 at 1,296. Measured 2026-09-11 at 1,730: the unzoomed
    640 put the title 20px inside the card's edge on every narrow page. The map
    page's head runs full width over its full-width map (page-head--full). */
-.page-head > *,
-.page-head .breadcrumb-bar > * { width: 100%; max-width: calc(var(--page-measure) * var(--content-zoom)); margin-inline: auto; }
-.page-head--narrow > *,
-.page-head--narrow .breadcrumb-bar > * { max-width: calc(640px * var(--content-zoom)); }
-.page-head--medium > *,
-.page-head--medium .breadcrumb-bar > * { max-width: calc(800px * var(--content-zoom)); }
-.page-head--help > *,
-.page-head--help .breadcrumb-bar > * { max-width: calc(1100px * var(--content-zoom)); }
-.page-head--full > *,
-.page-head--full .breadcrumb-bar > * { max-width: none; }
+.page-head--narrow { --head-measure: calc(640px * var(--content-zoom)); }
+.page-head--medium { --head-measure: calc(800px * var(--content-zoom)); }
+.page-head--help { --head-measure: calc(1100px * var(--content-zoom)); }
+.page-head--full { --head-measure: 100%; }
 
 /* -- The feedback trigger in the sidebar ---------------- */
 /* A .sidebar-link that is a <button>: same row, same type, no button chrome.
@@ -2027,17 +2110,23 @@ td a:not([class]):hover {
     gap: var(--space-sm);
     text-decoration: none;
 }
-.auth-brand img {
-    width: auto;
-    height: 40px;
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-raised-sm), 0 0 0 1px var(--ring);
+.auth-brand {
+    gap: 8px;
+    justify-content: center;
+}
+/* The brand row as the sidebar draws it: the mark in the accent, 20 px, and
+   the name at 16 px, Inter 700. */
+.auth-brand svg {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    color: var(--color-accent);
 }
 .auth-brand-name {
-    font-size: 1.6rem;
-    font-weight: 800;
+    font-size: 16px;
+    font-weight: 700;
     color: var(--color-text-primary);
-    letter-spacing: -0.02em;
+    letter-spacing: -0.01em;
 }
 
 /* -- Help tooltip -------------------------------------------------------- */
@@ -2790,33 +2879,46 @@ td a:not([class]):hover {
    calls a tinted accent box around a lone paragraph the generic look to avoid.
    This is the plain house panel, distinguished only by the badge and a quieter
    type size — a notice ABOUT the data, not another status on it. */
-.demo-notice {
+.demo-notice,
+.card-raised.demo-notice {
+    /* One line, no card: a Demo chip and the sentence. */
     display: flex;
-    align-items: baseline;
-    gap: var(--space-sm);
-    margin-bottom: var(--space-md);
-    padding: var(--space-sm) var(--space-md);
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 0;
+    padding: 5px 0;
+    background: none;
+    border: 0;
 }
 
 /* Its own class, not `.badge-demo`. That one is the row-level marker meaning
    "this value is sample data"; this one scopes the whole deployment. The name
    deliberately does not contain `badge-demo` either, because the tests
    assert on raw HTML substrings. */
-.notice-badge {
-    background-color: transparent;
-    color: var(--color-text-tertiary);
-    border: 1px solid var(--color-border-hover);
-    letter-spacing: 0.04em;
-    font-size: 0.625rem;
-    font-weight: 700;
+.notice-badge,
+.demo-notice .notice-badge {
+    background-color: var(--color-gold-muted);
+    color: var(--color-gold);
+    border: 0;
+    border-radius: var(--radius-pill);
+    padding: 0 7px;
+    letter-spacing: 0;
+    font-size: 11px;
+    line-height: 18px;
+    font-weight: 600;
     flex: 0 0 auto;
 }
 
 .demo-notice-text {
     margin: 0;
-    font-size: 0.8125rem;
-    line-height: 1.5;
+    font-size: 12px;
+    line-height: 1.4;
     color: var(--color-text-secondary);
+}
+
+.demo-notice-text a {
+    text-decoration: underline;
+    text-underline-offset: 2px;
 }
 
 .demo-notice-text strong {
@@ -3853,18 +3955,16 @@ div[id$="-map"] {
 /* -- Sidebar section divider --------------------------------------------- */
 
 .sidebar-section {
-    margin-top: var(--space-md);
-    padding-top: var(--space-sm);
-    border-top: 1px solid var(--color-border);
+    margin-top: 10px;
+    padding-top: 0;
 }
 
 .sidebar-section-label {
     display: block;
-    padding: var(--space-xs) var(--space-sm);
-    font-size: 0.6875rem;
-    font-weight: 600;
+    padding: 4px 8px;
+    font-size: var(--fs-xs);
+    font-weight: 500;
     color: var(--color-text-tertiary);
-    letter-spacing: 0.04em;
 }
 
 /* A group break INSIDE a section: quieter than .sidebar-section, which
@@ -3872,7 +3972,7 @@ div[id$="-map"] {
    given less vertical room, so it reads as "these belong together". Drawn
    before an entry that sets `starts_group`. */
 .sidebar-divider {
-    margin: var(--space-sm) var(--space-sm);
+    margin: 4px 8px;
     border: 0;
     border-top: 1px solid var(--color-border);
 }
@@ -3896,9 +3996,8 @@ div[id$="-map"] {
 }
 .sidebar-collapsible-chevron {
     flex-shrink: 0;
-    margin-right: var(--space-sm);
+    margin-right: 8px;
     color: var(--color-text-tertiary);
-    transition: transform 150ms;
 }
 .sidebar-group-drinking:not([open]) {
     /* A closed group is one heading line; the gap keeps the next heading from
@@ -3917,12 +4016,10 @@ div[id$="-map"] {
    current-page state (`active`, with aria-current) on the Settings page and on
    each page the Settings page lists. */
 .header-settings {
-    gap: var(--space-xs);
+    gap: 6px;
 }
-.header-settings.active {
-    color: var(--color-accent);
-    border-color: var(--color-accent);
-    background-color: var(--color-accent-muted);
+.app-header-user .header-settings.active {
+    color: var(--color-text-primary);
 }
 
 /* -- Settings page list --------------------------------------------------- */
@@ -4670,16 +4767,20 @@ details[open] > summary .disclosure-mark {
         top: 0;
         left: 0;
         height: 100vh;
-        width: 240px;
+        width: var(--side-w);
         transform: translateX(0);
         box-shadow: var(--shadow-pop-lg);
     }
 
     .sidebar[data-collapsed="true"] {
-        width: 240px;
+        width: var(--side-w);
         transform: translateX(-100%);
         box-shadow: none;
     }
+
+    /* Open on a phone the sidebar is the full one, never the 56 px rail. */
+    .sidebar[data-collapsed="true"] .sidebar-brand { padding-inline: 24px 16px; }
+    .sidebar[data-collapsed="true"] .sidebar-nav { padding-inline: 16px 8px; }
 
     .stat-grid-3col {
         grid-template-columns: 1fr;
@@ -4705,8 +4806,12 @@ details[open] > summary .disclosure-mark {
         padding: var(--space-sm) var(--space-md);
     }
 
+    .page-head .page-description {
+        min-width: 100%;
+    }
+
     .app-header {
-        padding: var(--space-sm) var(--space-md);
+        padding: 0 var(--space-md);
     }
 
     .app-header-email {
@@ -5674,12 +5779,11 @@ details[open] > summary .disclosure-mark {
     top: -56px;
     z-index: 2000;
     padding: 8px 16px;
-    background: var(--color-gold);
-    color: var(--color-ink-on-gold);
+    background: var(--color-primary-bg);
+    color: var(--color-primary-ink);
     font-weight: 700;
     text-decoration: none;
     border-radius: var(--radius-sm);
-    transition: top 130ms ease;
 }
 
 .skip-link:focus {
@@ -5694,24 +5798,21 @@ details[open] > summary .disclosure-mark {
     display: flex;
     align-items: center;
     justify-content: center;
-    min-height: 3rem;
-    padding: 0 var(--space-lg);
-    font-size: 0.8rem;
+    padding: 12px var(--gutter) 16px;
+    font-size: var(--fs-xs);
     color: var(--color-text-tertiary);
     border-top: 1px solid var(--color-border);
     text-align: center;
 }
 
 .app-footer a {
-    color: var(--color-text-secondary);
-    text-decoration: none;
-    border-bottom: 1px solid var(--color-border);
-    transition: color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard);
+    color: var(--color-text-tertiary);
+    text-decoration: underline;
+    text-underline-offset: 2px;
 }
 
 .app-footer a:hover {
-    color: var(--color-accent);
-    border-color: var(--color-accent);
+    color: var(--color-text-primary);
 }
 
 .app-footer .app-footer-version {
@@ -6530,10 +6631,10 @@ details[open] > summary .disclosure-mark {
 }
 
 /* -- The Light | Dark switch (partials/_theme_switch.html) ----------------- */
-.theme-switch { display: inline-flex; align-items: center; gap: var(--space-sm); font-size: 0.8125rem; color: var(--color-text-tertiary); }
-.theme-switch-divider { opacity: 0.6; }
-.theme-switch-option { font: inherit; background: none; border: 0; padding: 0; cursor: pointer; color: var(--color-link); }
-.theme-switch-option:hover { text-decoration: underline; }
+.theme-switch { display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-sm); color: var(--color-text-tertiary); }
+.theme-switch-divider { opacity: 0.5; }
+.theme-switch-option { font: inherit; background: none; border: 0; padding: 0; cursor: pointer; color: var(--color-text-tertiary); }
+.theme-switch-option:hover { color: var(--color-text-primary); }
 .theme-switch-option[aria-pressed="true"] { color: var(--color-text-primary); font-weight: 500; cursor: default; text-decoration: none; }
 .auth-theme-footer { position: fixed; bottom: 0; left: 0; right: 0; padding: 0.6rem; text-align: center; }
 /* In the signed-out footer the switch follows the footer line. */
