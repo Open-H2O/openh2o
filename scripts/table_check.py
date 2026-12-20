@@ -111,6 +111,18 @@ def faults(table):
     return out
 
 
+def sign_in(page, base, login, password, tool="table_check"):
+    """Sign in through the login form; exit with a plain message if it does not leave the form."""
+    page.goto(base + "/accounts/login/", wait_until="networkidle")
+    page.fill("input[name=login]", login)
+    page.fill("input[name=password]", password)
+    page.click("button[type=submit]")
+    try:
+        page.wait_for_url(lambda u: "/accounts/login" not in u, timeout=20000)
+    except Exception:
+        sys.exit(f"{tool}: the sign-in did not leave the login page; check the account")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--base", required=True, help="the site, e.g. https://localhost")
@@ -133,14 +145,7 @@ def main():
         ctx = browser.new_context(ignore_https_errors=True, viewport={"width": 1440, "height": 1000})
         try:
             page = ctx.new_page()
-            page.goto(base + "/accounts/login/", wait_until="networkidle")
-            page.fill("input[name=login]", args.login)
-            page.fill("input[name=password]", password)
-            page.click("button[type=submit]")
-            try:
-                page.wait_for_url(lambda u: "/accounts/login" not in u, timeout=20000)
-            except Exception:
-                sys.exit("table_check: the sign-in did not leave the login page; check the account")
+            sign_in(page, base, args.login, password, "table_check")
 
             queue, seen = deque(args.start), set(args.start)
             visits, has_rule = {}, {}
