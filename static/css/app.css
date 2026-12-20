@@ -1352,8 +1352,8 @@ td a:not([class]):hover {
 .auth-title {
     font-size: 1rem;
     font-weight: 600;
-    color: var(--color-accent);
-    margin: 0 0 var(--space-sm) 0;
+    color: var(--color-text-primary);
+    margin: 0 0 var(--space-md) 0;
 }
 
 .field-group {
@@ -2115,16 +2115,21 @@ td a:not([class]):hover {
     gap: 8px;
     justify-content: center;
 }
-/* The brand row as the sidebar draws it: the mark in the accent, 20 px, and
-   the name at 16 px, Inter 700. */
+/* The brand row as the sidebar draws it, at one and a half times its size:
+   alone above a card on an empty page, the sidebar's 20 px mark and 16 px
+   name were too small to hold the page. The mark in the accent, the name in
+   Inter 700. */
+.auth-brand {
+    gap: 12px;
+}
 .auth-brand svg {
     flex: none;
-    width: 20px;
-    height: 20px;
+    width: 30px;
+    height: 30px;
     color: var(--color-accent);
 }
 .auth-brand-name {
-    font-size: 16px;
+    font-size: 24px;
     font-weight: 700;
     color: var(--color-text-primary);
     letter-spacing: -0.01em;
@@ -2886,7 +2891,7 @@ td a:not([class]):hover {
     display: flex;
     align-items: center;
     gap: 10px;
-    margin-bottom: 0;
+    margin-bottom: var(--space-sm);
     padding: 5px 0;
     background: none;
     border: 0;
