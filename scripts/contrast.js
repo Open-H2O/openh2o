@@ -106,7 +106,13 @@
     const layers = [];
     for (let n = el; n && n.nodeType === 1; n = n.parentElement) {
       const cs = getComputedStyle(n);
-      if (cs.backgroundImage && cs.backgroundImage !== 'none') return { unmeasured: 'background image or gradient on ' + selectorOf(n) };
+      // A gradient, or an image that repeats behind the text, cannot be measured. A single
+      // icon drawn at one spot (a select's arrow, a search field's glass) is not behind the
+      // text: the element's own background colour is what the text sits on.
+      if (cs.backgroundImage && cs.backgroundImage !== 'none') {
+        const icon = !/gradient/.test(cs.backgroundImage) && /^no-repeat/.test(cs.backgroundRepeat);
+        if (!icon) return { unmeasured: 'background image or gradient on ' + selectorOf(n) };
+      }
       const c = parse(cs.backgroundColor);
       if (c.a > 0) layers.push(c);
       if (c.a === 1) break;

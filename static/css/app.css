@@ -3213,12 +3213,12 @@ td a:not([class]):hover {
 }
 .kind-pill--metered {
     color: var(--color-supply);
-    background: color-mix(in srgb, var(--color-supply) 14%, transparent);
+    background: color-mix(in srgb, var(--color-supply) var(--chip-tint), transparent);
     border-color: color-mix(in srgb, var(--color-supply) 35%, transparent);
 }
 .kind-pill--estimated {
     color: var(--color-warning);
-    background: color-mix(in srgb, var(--color-warning) 14%, transparent);
+    background: color-mix(in srgb, var(--color-warning) var(--chip-tint), transparent);
     border-color: color-mix(in srgb, var(--color-warning) 35%, transparent);
 }
 .kind-pill--unknown {
@@ -3230,12 +3230,12 @@ td a:not([class]):hover {
    Estimated amber for a figure OpenET may still revise, the Metered green for its final one. */
 .kind-pill--provisional {
     color: var(--color-warning);
-    background: color-mix(in srgb, var(--color-warning) 14%, transparent);
+    background: color-mix(in srgb, var(--color-warning) var(--chip-tint), transparent);
     border-color: color-mix(in srgb, var(--color-warning) 35%, transparent);
 }
 .kind-pill--final {
     color: var(--color-supply);
-    background: color-mix(in srgb, var(--color-supply) 14%, transparent);
+    background: color-mix(in srgb, var(--color-supply) var(--chip-tint), transparent);
     border-color: color-mix(in srgb, var(--color-supply) 35%, transparent);
 }
 /* The use area's lead figure: "How measured" and its pills sit on their own line
@@ -6536,3 +6536,5 @@ details[open] > summary .disclosure-mark {
 .theme-switch-option:hover { text-decoration: underline; }
 .theme-switch-option[aria-pressed="true"] { color: var(--color-text-primary); font-weight: 500; cursor: default; text-decoration: none; }
 .auth-theme-footer { position: fixed; bottom: 0; left: 0; right: 0; padding: 0.6rem; text-align: center; }
+/* In the signed-out footer the switch follows the footer line. */
+footer > span + .theme-switch { margin-left: var(--space-md); }
