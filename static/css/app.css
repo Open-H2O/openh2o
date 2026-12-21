@@ -3364,13 +3364,30 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
    panel, not inside it. */
 .page-grid-dashboard-top {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 360px;
-    gap: var(--space-lg);
+    grid-template-columns: minmax(0, 1fr) 385px;
+    gap: 0;
     align-items: stretch;
+}
+/* A vertical rule parts the balance from This period. The two top rules meet
+   it, so the pair reads as one section in two columns. */
+.page-grid-dashboard-top > .budget-panel {
+    padding-right: var(--space-lg);
+}
+.page-grid-dashboard-top > .period-card {
+    border-left: 1px solid var(--color-border);
+    padding-left: var(--space-lg);
 }
 @media (max-width: 1200px) {
     .page-grid-dashboard-top {
         grid-template-columns: minmax(0, 1fr);
+        row-gap: var(--space-lg);
+    }
+    .page-grid-dashboard-top > .budget-panel {
+        padding-right: 0;
+    }
+    .page-grid-dashboard-top > .period-card {
+        border-left: 0;
+        padding-left: 0;
     }
 }
 .page-grid-dashboard-top > .budget-panel {
