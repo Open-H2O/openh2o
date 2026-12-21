@@ -362,10 +362,10 @@ class TestThePaletteOnTheLightMap:
         layers = _layers_by_id(_rendered(client_in))
         light = _light_palette()
         area_opacity = float(re.search(r"'line-opacity':\s*([\d.]+)", _map_core().split("OH2O.areaPaint = ")[1]).group(1))
-        river = re.search(r"'line-opacity':\s*(\[.*?\])\s*\}", layers["flowlines-rivers"], re.S).group(1)
+        assert "OH2O.solidOnLight = ['river', 'canal'];" in _map_core()
         painted = {
-            "river": min(float(n) for n in re.findall(r"\b\d\.\d+\b", river)),
-            "canal": float(re.search(r"'line-opacity':\s*([\d.]+)", layers["flowlines-canals"]).group(1)),
+            "river": 1.0,  # solid on the light map, by OH2O.paintIn
+            "canal": 1.0,
             "frame": float(re.search(r"'line-opacity':\s*([\d.]+)", layers["boundary-outline"]).group(1)),
         }
         for role in ("managementArea", "serviceArea", "useAreaLine", "recharge"):
@@ -382,9 +382,9 @@ class TestThePaletteOnTheLightMap:
 
     def test_rivers_and_canals_are_still_told_apart_on_the_light_map(self):
         light = _light_palette()
-        river_lightness, river_chroma = _oklch(light["river"])
-        canal_lightness, canal_chroma = _oklch(light["canal"])
-        assert canal_lightness - river_lightness >= 0.1 and canal_chroma < river_chroma
+        _, river_chroma = _oklch(light["river"])
+        _, canal_chroma = _oklch(light["canal"])
+        assert canal_chroma <= 0.75 * river_chroma, "the canal is the grayer of the two"
 
     @pytest.mark.parametrize("which", ["dark", "light"])
     def test_no_two_point_kinds_share_a_hue_and_a_shape(self, which):

@@ -44,15 +44,15 @@ OH2O.colors = {
 };
 /* The same names on the light base map. The palette follows the background, not the theme: the aerial
    photo and the dark map take OH2O.colors in either theme, and only the light map takes these darker
-   shades (each line and mark 3:1 and each label 4.5:1 on its ground, #EFECE4; a line's painted
-   result, its color at the layer's opacity over the ground, reads 3:1 as well, which is why the
-   river is a deep blue and the canal a lighter grey-blue). Two roles that share a
+   shades (each line and mark 3:1 and each label 4.5:1 on its ground, #EFECE4). A river or a canal is
+   see-through on the other two grounds and solid here (OH2O.solidOnLight), so that what is painted
+   reads 3:1 as well and a river stays blue beside the black boundary. Two roles that share a
    value above share one here as well, because a layer is repainted by looking its value up. The casing
    is the paper, selection (a picked use area's outline, the measuring line) is ink, and markRing, the
    ring inside every filled mark, stays white. tokens.css holds the same values under
    [data-map-base="light"] for every key to read; tests/test_map_palette_single_source.py keeps them equal. */
 OH2O.colorsOnLight = {
-    river: '#0E3C5C', canal: '#496A85',
+    river: '#2F7FB8', canal: '#5C86A8',
     openet: '#161C21',
     frame: '#161C21', frameCasing: '#F6F4EF', managementArea: '#7A6234', serviceArea: '#0B6F66',
     useArea: '#1B7FAF', useAreaLine: '#165F8C',
@@ -107,6 +107,16 @@ OH2O.tokenize = function (text) {
         return role ? 'var(--color-entity-' + role.replace(/([A-Z])/g, '-$1').replace(/(\d+)$/, '-$1').toLowerCase() + ')' : hex;
     });
 };
+/* A layer's paint in the named palette. Waterways lose their transparency on the light map: thinned
+   by the paper under them, neither blue would read. */
+OH2O.solidOnLight = ['river', 'canal'];
+OH2O.paintIn = function (paint, name) {
+    var out = OH2O.toPalette(OH2O._clone(paint) || {}, OH2O.palette(name)), color = (paint || {})['line-color'];
+    if (typeof color === 'string' && OH2O.solidOnLight.indexOf(OH2O._roleByValue[color.toLowerCase()]) >= 0) {
+        out['line-opacity'] = name === 'light' ? 1 : out['line-opacity'];
+    }
+    return out;
+};
 OH2O._clone = function (v) { return v === undefined ? v : JSON.parse(JSON.stringify(v)); };
 
 /* Wrap addLayer, setPaintProperty and removeLayer once. Needs MapLibre; called wherever a
@@ -122,7 +132,7 @@ OH2O._patchMapClass = function () {
         if (def && def.id && def.type !== 'raster') {
             (this.__oh2oOrig = this.__oh2oOrig || {})[def.id] = OH2O._clone(def.paint) || {};
             if (this.__oh2oPalette === 'light') {
-                def = Object.assign({}, def, { paint: OH2O.toPalette(def.paint || {}, OH2O.colorsOnLight) });
+                def = Object.assign({}, def, { paint: OH2O.paintIn(def.paint, 'light') });
             }
         }
         return add.apply(this, [def].concat(rest));
@@ -152,9 +162,8 @@ OH2O._repaint = function (map, name) {
     map.__oh2oPalette = name;
     Object.keys(orig).forEach(function (id) {
         if (!map.getLayer(id)) { delete orig[id]; return; }
-        Object.keys(orig[id]).forEach(function (prop) {
-            raw.call(map, id, prop, OH2O.toPalette(OH2O._clone(orig[id][prop]), pal));
-        });
+        var paint = OH2O.paintIn(orig[id], name);
+        Object.keys(paint).forEach(function (prop) { raw.call(map, id, prop, paint[prop]); });
     });
     var images = map.__oh2oImages || {};
     Object.keys(images).forEach(function (image) {

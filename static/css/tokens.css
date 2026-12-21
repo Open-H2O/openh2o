@@ -384,8 +384,8 @@ html[data-theme="light"] {
    label 4.5:1 (tests/test_map_symbols.py). Two roles that share a value in the
    :root block share one here too. */
 [data-map-base="light"] {
-    --color-entity-river: #0E3C5C;
-    --color-entity-canal: #496A85;
+    --color-entity-river: #2F7FB8;
+    --color-entity-canal: #5C86A8;
     --color-entity-openet: #161C21;
     --color-entity-frame: #161C21;
     --color-entity-frame-casing: #F6F4EF;     /* The paper: casing under lines and marks, label halos */
