@@ -138,7 +138,7 @@
         table.style.width = '';
 
         // 3. Settle the rule on what is drawn (a text column that wraps, a
-        //    border, a rounding): the left side follows the right.
+        //    border, a rounding): the two sides meet in the middle.
         if (rule > 0) {
             for (var i = 0; i < 2; i++) {
                 var x = first.getBoundingClientRect().left;
@@ -147,9 +147,14 @@
                 cols[rule - 1].body.forEach(function (c) { var k = ink(c); if (k) { left = Math.min(left, x - half - k.r); } });
                 cols[rule].body.forEach(function (c) { var k = ink(c); if (k) { right = Math.min(right, k.l - x - half); } });
                 if (!isFinite(left) || !isFinite(right) || Math.abs(right - left) < 0.25) { break; }
-                var now = parseFloat(getComputedStyle(row.cells[rule - 1]).paddingRight);
-                var want = px(Math.max(0, now + (right - left) / zoom));
-                cols[rule - 1].cells.forEach(function (c) { c.style.paddingRight = want; });
+                // Half the difference goes to one side and comes off the
+                // other, so the table keeps its width inside its holder.
+                var move = (right - left) / zoom / 2;
+                var nowL = parseFloat(getComputedStyle(row.cells[rule - 1]).paddingRight);
+                var nowR = parseFloat(getComputedStyle(first).paddingLeft);
+                move = Math.max(-nowL, Math.min(nowR, move));
+                cols[rule - 1].cells.forEach(function (c) { c.style.paddingRight = px(nowL + move); });
+                cols[rule].cells.forEach(function (c) { c.style.paddingLeft = px(nowR - move); });
             }
         }
 
