@@ -27,7 +27,7 @@
 
 {% block map_styles %}
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="{% static 'css/map-engine.css' %}?v=3">
+<link rel="stylesheet" href="{% static 'css/map-engine.css' %}?v=4">
 <style>
     /* Full-page map: lock the shell to the viewport so the map fills the screen
        and the document does NOT scroll. ROOT CAUSE of the outer-scrollbar bug:
@@ -41,20 +41,17 @@
        header/breadcrumb. overflow:hidden everywhere then guarantees no scrollbar. */
     .app-shell { height: 100vh; overflow: hidden; }
     .app-main { overflow: hidden; }
-    /* Also drop the global .app-content { zoom: 1.0625 } info-pane magnification
-       (app.css ~127) on this page — a map is not text-to-read, and left on it
-       would re-inflate the now-definite map area ~6% past the viewport. #map
-       carries a global counter-zoom calc(1/1.0625) (app.css ~1599) that only
-       exists to cancel that pane zoom, so reset #map to native too. */
     /* `flex-direction: column` is what stacks the banner above the map. The
        chain above needs .app-content to be a flex CONTAINER, but a ROW makes
-       every other child of .app-content a column BESIDE the map — and base.html
+       every other child of .app-content a column BESIDE the map, and base.html
        renders the demo banner as exactly such a child. Measured on staging at
        1920x1080 with a row: banner 981px, map 679px, in a 1680px content
        area. A column stacks the banner above the map the way every other page
        does, and leaves the map the growing row beneath it. */
-    .app-content { padding: 0 !important; overflow: hidden; display: flex; flex-direction: column; zoom: 1; }
-    #map { zoom: 1; }
+    .app-content { padding: 0 !important; overflow: hidden; display: flex; flex-direction: column; }
+    /* The pane has no padding here, so the demonstration strip takes the page's
+       gutter itself and starts where the title starts. */
+    .app-content > .demo-notice { margin-left: var(--gutter); margin-right: var(--gutter); }
     #map-wrapper {
         position: relative;
         flex: 1;

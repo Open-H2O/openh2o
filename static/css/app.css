@@ -3800,10 +3800,10 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
 
 /* -- Map embed ----------------------------------------------------------- */
 
+/* A record's map sits in its card with no frame of its own: square, under the card head. */
 .map-embed {
     height: 300px;
     width: 100%;
-    border-radius: var(--radius-md);
 }
 
 /* Render embedded maps at native scale inside the zoomed .app-content.
