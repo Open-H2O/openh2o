@@ -910,7 +910,8 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
 .home-stat-bar {
     display: flex;
     flex-wrap: wrap;
-    gap: 12px 44px;
+    justify-content: space-between;
+    gap: 12px clamp(24px, 1.9vw, 44px);
 }
 
 .home-stat {
@@ -1421,15 +1422,12 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
 }
 
 /* The header's rule runs under the last header row and under a cell that spans
-   both rows of a grouped header. It is a background line, not a border: a
-   collapsed border stays put while a pinned cell moves, a background moves with
-   the cell. A group label's cell carries no rule; its underline is its own. */
+   both rows of a grouped header. It is drawn inside the cell, not as a
+   border: a collapsed border stays put while a pinned cell moves, a line inside
+   the cell moves with it. A group label's cell carries no rule; its underline is its own. */
 .data-table thead tr:last-child th,
 .data-table thead th[rowspan] {
-    background-image: linear-gradient(var(--color-border-hover), var(--color-border-hover));
-    background-size: 100% 1px;
-    background-position: bottom;
-    background-repeat: no-repeat;
+    box-shadow: inset 0 -1px 0 var(--color-border-hover);
 }
 
 /* `:where()` contributes ZERO specificity, so this base rule ranks at (0,1,0),
@@ -1655,7 +1653,6 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
        word balances it from the middle. */
     text-align: center;
     color: var(--color-text-secondary);
-    background-image: none;
 }
 /* The underline is 2 px and spans the group's figures: green for Supplies, gray
    for Uses (and for any other two-column group), the accent for a group that
@@ -3400,6 +3397,13 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
        - Used = Remaining). */
     .budget-panel--centered .budget-panel-body .budget-panel-row--four {
         grid-template-columns: minmax(min-content, 1fr) auto minmax(min-content, 1fr) auto minmax(min-content, 1fr) auto minmax(min-content, 1fr);
+    }
+}
+/* Where the other figures carry a caption line, a figure without one leaves
+   that line's height above its parts, so all the parts start level. */
+@container (min-width: 700px) {
+    .budget-panel--centered .budget-panel-row:has(> .budget-seg > .budget-seg-caption) > .budget-seg:not(:has(> .budget-seg-caption)) > .budget-seg-value + .budget-breakdown-group {
+        margin-top: calc(var(--space-md) + 23px);
     }
 }
 /* The account's credits, listed under the Groundwater budget's sum (ruling
@@ -6390,6 +6394,8 @@ html:not([data-theme="light"]) .about-logo--dark { display: block; }
     .receipt-panel .budget-panel-row > .budget-seg > .crop-et-figure > .budget-seg-caption { grid-row: 3; }
     .receipt-panel .budget-panel-row > .budget-seg > .budget-breakdown-group { grid-row: 4; align-self: start; margin-top: var(--space-md); margin-bottom: var(--space-sm); }
 }
+/* A figure's parts stay beside it: the cells here are wider than the parts need. */
+.receipt-panel .budget-seg > .budget-breakdown-group { max-width: 21rem; }
 .receipt-panel .budget-seg--carried .budget-seg-value { font-size: 1.1rem; color: var(--color-text-secondary); }
 .receipt-panel .budget-seg--carried .budget-seg-label { color: var(--color-text-tertiary); }
 .receipt-panel.budget-panel--centered .budget-panel-body .budget-seg.budget-seg--result {
