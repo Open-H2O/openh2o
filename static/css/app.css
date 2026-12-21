@@ -11,7 +11,7 @@
    --page-measure is the standard content width, 1,600 px as design E draws
    it, the default for every page that names no narrower width (.page-narrow,
    .page-medium, .page-help); see "Utility: constrained page widths" below.
-   The zoom is 1: design E's sizes are the sizes on screen, and this stays the
+   The zoom is 1: the sizes written here are the sizes on screen, and this stays the
    one knob if the text should grow. The side margin (--gutter, tokens.css) is
    28 px, and 24 px in a window narrower than 1,600 px. */
 :root {
@@ -285,7 +285,7 @@ td a:not([class]):hover {
     padding: 0 16px 0 24px;
     color: var(--color-text-primary);
     font-weight: 700;
-    font-size: 16px;
+    font-size: 17px;
     letter-spacing: -0.01em;
     white-space: nowrap;
 }
@@ -298,8 +298,8 @@ td a:not([class]):hover {
    currentColor. */
 .sidebar-brand-icon {
     flex: none;
-    width: 20px;
-    height: 20px;
+    width: 22px;
+    height: 22px;
     color: var(--color-accent);
 }
 
@@ -329,7 +329,7 @@ td a:not([class]):hover {
     display: flex;
     align-items: center;
     gap: 10px;
-    min-height: 26px;
+    min-height: 28px;
     padding: 3px 8px;
     border-radius: var(--radius-sm);
     color: var(--color-text-secondary);
@@ -395,7 +395,7 @@ td a:not([class]):hover {
 
 .sidebar-link-note {
     margin-left: 2px;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 500;
     white-space: nowrap;
 }
@@ -422,7 +422,7 @@ td a:not([class]):hover {
 /* -- Header -------------------------------------------------------------- */
 
 .app-header {
-    /* One row, 44 px, as design E draws it: the toggle and the search at the
+    /* One row, 48 px, design E's drawing one step larger: the toggle and the search at the
        left, the Light | Dark switch, Settings, the email and Sign out at the
        right, a hairline underneath. */
     display: flex;
@@ -521,13 +521,13 @@ td a:not([class]):hover {
     min-width: 0;
 }
 
-/* The box is 380 by 28 px on the field colour, as design E draws it. */
+/* The box is 410 by 30 px on the field colour: design E's, one step larger. */
 .global-search {
     position: relative;
     display: flex;
     align-items: center;
-    flex: 0 1 380px;
-    width: 380px;
+    flex: 0 1 410px;
+    width: 410px;
     min-width: 0;
 }
 
@@ -546,7 +546,7 @@ td a:not([class]):hover {
 
 .global-search-input {
     width: 100%;
-    height: 28px;
+    height: 30px;
     /* The left padding clears the 16 px magnifier and its 8 px gap. */
     padding: 0 8px 0 32px;
     background-color: var(--color-field);
@@ -2126,7 +2126,7 @@ td a:not([class]):hover {
     justify-content: center;
 }
 /* The brand row as the sidebar draws it, at one and a half times its size:
-   alone above a card on an empty page, the sidebar's 20 px mark and 16 px
+   alone above a card on an empty page, the sidebar's 22 px mark and 17 px
    name were too small to hold the page. The mark in the accent, the name in
    Inter 700. */
 .auth-brand {
@@ -2134,12 +2134,12 @@ td a:not([class]):hover {
 }
 .auth-brand svg {
     flex: none;
-    width: 30px;
-    height: 30px;
+    width: 33px;
+    height: 33px;
     color: var(--color-accent);
 }
 .auth-brand-name {
-    font-size: 24px;
+    font-size: 25.5px;
     font-weight: 700;
     color: var(--color-text-primary);
     letter-spacing: -0.01em;
@@ -2922,15 +2922,15 @@ td a:not([class]):hover {
     border-radius: var(--radius-pill);
     padding: 0 7px;
     letter-spacing: 0;
-    font-size: 11px;
-    line-height: 18px;
+    font-size: 12px;
+    line-height: 19px;
     font-weight: 600;
     flex: 0 0 auto;
 }
 
 .demo-notice-text {
     margin: 0;
-    font-size: 12px;
+    font-size: 13px;
     line-height: 1.4;
     color: var(--color-text-secondary);
 }

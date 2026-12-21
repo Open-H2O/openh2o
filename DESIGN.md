@@ -9,7 +9,7 @@ OpenH2O has a dark theme and a light theme. Its design tokens (colors, spacing, 
 A finished page is balanced, is filled out logically, and looks right at a viewport 1,730 pixels wide to a reader who knows nothing of the plan behind it. This is the acceptance test for every visual change, and it comes before every other rule in this file. Read it before you change anything on screen.
 
 1. The page is the unit of acceptance. A component that sits well on its own can still leave its page wrong. For example, a card that sits well beside a table leaves a quadrant of dead space beside a short one. Judge every page your change touches as a whole page.
-2. Judge every page at a viewport 1,730 pixels wide, in both themes. At that width the sidebar (196 px) and the two side margins (28 px each) leave the content 1,478 px wide. The standard width, `--page-measure`, is 1,600 px, so a page reaches it only in a window wider than about 1,850 px, where the column stops and centers with even margins. `make table-check` measures the tables on a sample of pages at 1,024, 1,440 and 1,730 px.
+2. Judge every page at a viewport 1,730 pixels wide, in both themes. At that width the sidebar (212 px) and the two side margins (28 px each) leave the content 1,462 px wide. The standard width, `--page-measure`, is 1,600 px, so a page reaches it only in a window wider than about 1,870 px, where the column stops and centers with even margins. `make table-check` measures the tables on a sample of pages at 1,024, 1,440 and 1,730 px.
 3. First, as the author, take a screenshot of your change and compare it with the page around it. Then, before the change ships, someone other than you looks at every page the change touches. That reviewer did not build the page and knows nothing of the plan behind the change. They answer one question: "Would you put this in front of a client?" An answer of no makes the page a design task. Tests, probes and measurements stay as regression checks, but only a reader's look at the page can tell whether it looks right.
 
 ### A screen explains itself
@@ -182,9 +182,9 @@ The frame's type sizes are three tokens:
 
 | Token | Value | Used for |
 |---|---|---|
-| `--fs-xs` | 11.5px | A section title in the sidebar, the footer |
-| `--fs-sm` | 12.5px | A sidebar link, the top bar, the page head's breadcrumbs and description |
-| `--fs-h1` | 20px | The page title, weight 600 |
+| `--fs-xs` | 12.5px | A section title in the sidebar, the footer |
+| `--fs-sm` | 13.5px | A sidebar link, the top bar, the page head's breadcrumbs and description |
+| `--fs-h1` | 21.5px | The page title, weight 600 |
 
 `--content-zoom` in `static/css/app.css` scales the content pane (`.app-content`). It is 1, so the sizes in the stylesheets are the sizes on screen. It is the one setting to change if the text should grow.
 
@@ -247,21 +247,21 @@ The frame is what every page built on `templates/base.html` sits in: the sidebar
 
 ### Sidebar
 
-The sidebar is 196 px wide (`--side-w`), on the ground, with a hairline on its right.
+The sidebar is 212 px wide (`--side-w`), on the ground, with a hairline on its right.
 
-The brand row is 44 px high, the same as the top bar. The mark is the half-full drop, an inline SVG drawn in `currentColor`, which is the accent here, at 20 px. The wordmark follows 8 px after it in Inter 700 at 16 px, letter-spacing -0.01em, with "Open" in the text color and "H2O" in the accent.
+The brand row is 48 px high, the same as the top bar. The mark is the half-full drop, an inline SVG drawn in `currentColor`, which is the accent here, at 22 px. The wordmark follows 8 px after it in Inter 700 at 17 px, letter-spacing -0.01em, with "Open" in the text color and "H2O" in the accent.
 
-- Section title: 11.5 px in the tertiary text color.
-- Link: 12.5 px in the secondary text color, at least 26 px high (a long label wraps), with a 16 px icon at stroke width 1.6 in the tertiary color.
+- Section title: 12.5 px in the tertiary text color.
+- Link: 13.5 px in the secondary text color, at least 28 px high (a long label wraps), with a 16 px icon at stroke width 1.6 in the tertiary color.
 - Current page's link: the primary text color at weight 500, with a short accent bar (2 by 14 px) at its left edge, no filled background and no shadow.
 
 The module entries and their order come from `core/modules.py`. Home, the Help pages, the grayed Reports entry and Send feedback are written in `templates/partials/_sidebar.html`. `lit_entry` in `core/modules.py` decides which link is the current page's. `tests/test_sidebar_lighting.py` and the sidebar goldens (`tests/test_nav_golden.py`) hold the entries and the lit link in place.
 
-The toggle in the top bar (`#sidebar-toggle`) narrows the sidebar to a 56 px rail of icons and back. The sidebar starts off screen in a window of 767 px or less, where the toggle opens the full 196 px sidebar over the page.
+The toggle in the top bar (`#sidebar-toggle`) narrows the sidebar to a 56 px rail of icons and back. The sidebar starts off screen in a window of 767 px or less, where the toggle opens the full 212 px sidebar over the page.
 
 ### Top bar
 
-The top bar is 44 px high (`--top-h`), on the ground, with a hairline underneath. The sidebar toggle and the search field are at the left; the search field is 380 by 28 px, on the field color with a control outline. These are at the right, 16 px apart:
+The top bar is 48 px high (`--top-h`), on the ground, with a hairline underneath. The sidebar toggle and the search field are at the left; the search field is 410 by 30 px, on the field color with a control outline. These are at the right, 16 px apart:
 
 - the Light | Dark switch
 - Settings, for an administrator, or for everyone when roles are off
@@ -270,21 +270,21 @@ The top bar is 44 px high (`--top-h`), on the ground, with a hairline underneath
 
 ### Page head
 
-The breadcrumbs come first. They do not print the current page, because the title names it. The title follows at 20 px, weight 600, with a status pill beside it when the page has one. The page's description, at 12.5 px, sits on the title's line when at least 40 characters of it fit there, and below the title when they do not. The page's actions sit at the end of the row.
+The breadcrumbs come first. They do not print the current page, because the title names it. The title follows at 21.5 px, weight 600, with a status pill beside it when the page has one. The page's description, at 13.5 px, sits on the title's line when at least 40 characters of it fit there, and below the title when they do not. The page's actions sit at the end of the row.
 
 The head has 12 px above and 10 px below, with no rule and no fill. It has 8 px above and below in a window of 767 px or less, where the description always sits below the title.
 
 ### Demonstration strip
 
-Every page in the frame shows the strip (`.demo-notice`) under the page head on a site holding the demonstration data. It is one line on a wide window, not a card: a Demo chip and three short sentences. The chip is a pill, gold text on the gold tint at 11 px. The sentences are 12 px in the secondary text color, with their bold words in the primary color. The strip has 5 px above and below, and 8 px before the content.
+Every page in the frame shows the strip (`.demo-notice`) under the page head on a site holding the demonstration data. It is one line on a wide window, not a card: a Demo chip and three short sentences. The chip is a pill, gold text on the gold tint at 12 px. The sentences are 13 px in the secondary text color, with their bold words in the primary color. The strip has 5 px above and below, and 8 px before the content.
 
 ### Footer
 
-The footer has a hairline above and centered text at 11.5 px in the tertiary text color: "OpenH2O", the About link, the source code link and, on a build that carries one, the version.
+The footer has a hairline above and centered text at 12.5 px in the tertiary text color: "OpenH2O", the About link, the source code link and, on a build that carries one, the version.
 
 ### Signed-out pages
 
-The sign-in and account pages show the brand row centered above a flat card, which is a hairline frame. The mark is 30 px and the name 24 px, one and a half times the sidebar's. The Light | Dark switch is in their footer.
+The sign-in and account pages show the brand row centered above a flat card, which is a hairline frame. The mark is 33 px and the name 25.5 px, one and a half times the sidebar's. The Light | Dark switch is in their footer.
 
 ### Widths
 
