@@ -2,15 +2,14 @@
 
 # OpenH2O Design System
 
-OpenH2O is dark mode only, and its data colors use OKLCH ramps. The rules for the words on screen are in
-[WRITING.md](WRITING.md).
+OpenH2O has a dark theme and a light theme. Its design tokens (colors, spacing, corners and the sizes of the frame around each page) are in `static/css/tokens.css`, the authority this file mirrors; the page measure and the zoom are in `static/css/app.css`. The rules for the words on screen are in [WRITING.md](WRITING.md).
 
 ## What a finished page is
 
 A finished page is balanced, is filled out logically, and looks right at a viewport 1,730 pixels wide to a reader who knows nothing of the plan behind it. This is the acceptance test for every visual change, and it comes before every other rule in this file. Read it before you change anything on screen.
 
 1. The page is the unit of acceptance. A component that sits well on its own can still leave its page wrong. For example, a card that sits well beside a table leaves a quadrant of dead space beside a short one. Judge every page your change touches as a whole page.
-2. Judge every page at a viewport 1,730 pixels wide. A standard page at that width stops at `--page-measure`, 1,296 px on screen, and centres with even margins. `make table-check` measures the tables on a sample of pages at 1,024, 1,440 and 1,730 px.
+2. Judge every page at a viewport 1,730 pixels wide, in both themes. At that width the sidebar (196 px) and the two side margins (28 px each) leave the content 1,478 px wide. The standard width, `--page-measure`, is 1,600 px, so a page reaches it only in a window wider than about 1,850 px, where the column stops and centers with even margins. `make table-check` measures the tables on a sample of pages at 1,024, 1,440 and 1,730 px.
 3. First, as the author, take a screenshot of your change and compare it with the page around it. Then, before the change ships, someone other than you looks at every page the change touches. That reviewer did not build the page and knows nothing of the plan behind the change. They answer one question: "Would you put this in front of a client?" An answer of no makes the page a design task. Tests, probes and measurements stay as regression checks, but only a reader's look at the page can tell whether it looks right.
 
 ### A screen explains itself
@@ -37,140 +36,299 @@ A list page takes one of two layouts. Code comments call them by number, so the 
 
 ## Colors
 
-### Surfaces
-Authoritative values live
-in `static/css/tokens.css`; this list mirrors them:
-- Base: #090E14 (page ground)
-- Nav: #0B121B (sidebar ground, one step below base)
-- Tile: #111A24 (low-lift tiles, nav active)
-- Card: #141E2A (panels and cards)
-- Inset: #0E1620 (recessed: fields, wells for content)
-- Elevated: #1A2633 (raised chips, hover-lit surfaces)
-- Hover: #22303F (topmost interactive lift)
+Read every color through its token, so that it changes with the theme by itself.
 
-### Accent
+### The two themes
 
-There are three accents, each with a distinct job; authoritative values live in
-`static/css/tokens.css`:
+The theme is the `data-theme` attribute on `<html>`. `:root` in `static/css/tokens.css` holds every token with its dark value, and `html[data-theme="light"]` in the same file sets the light value of every `--color-*` token except the map palette (`--color-entity-*`). The map palette and the data ramps keep one value in both themes.
 
-- **Water Teal: the primary accent.** `--color-accent: #46B3C4` (hover
-  `#5FC2D2`, muted `rgba(70,179,196,0.10)`, soft `rgba(70,179,196,0.18)`). This
-  is OpenH2O's identity: logo,
-  page title, links, active states, and the everyday emphasis accent. When in
-  doubt, the accent is teal.
-- **Gold: primary calls to action and a page's single figure, used sparingly.** `--color-gold: #E0A446`
-  (hover `#EAB25E`, muted `rgba(224,164,70,0.10)`). Reserved for primary
-  call-to-action buttons and the single figure a page produces. Do **not** use gold as a general-purpose emphasis or callout
-  color; that is the mistake that makes a page look off-brand. A raw gold hex in a diff
-  is a regression. On the map, wells use their own token, `--color-entity-well`, set to the same value.
-- **Pacific Blue: data affordances.** `--color-blue: #1B7FAF` (bright
-  `#3DB4E0`). Parcels, map elements, and links that point out to water data.
+The Light | Dark switch (`templates/partials/_theme_switch.html`) sits in the top bar, and in the footer of the signed-out pages. A pick is kept in this browser under the localStorage key `oh2o-theme`. A page follows the computer's own light or dark setting (`prefers-color-scheme`) when there is no pick, and keeps following it if that changes. Without JavaScript the page is dark.
 
-**Emphasizing prose:** do not reach for a color at all. Body and intro text is
-plain left-aligned prose; when a passage needs lifting, wrap it in the same
-`.card-raised` panel the Help "short version" blocks use, with no
-colored left-stripe.
+The first script in `templates/partials/_head.html` sets the theme before the page paints, so a page never flashes the other theme. Two pages load no theme script and stay dark whatever the reader picks: the server-error page `templates/500.html` and the outage page `error-pages/503.html`.
+
+### Grounds
+
+The ground is the one background color a page sits on. A plain panel's fill at rest is the ground too.
+
+| Token | Dark | Light | Used for |
+|---|---|---|---|
+| `--color-base`, `--color-nav`, `--color-tile`, `--color-card` | #10161D | #F6F4EF | The ground |
+| `--color-field`, `--color-inset` | #0A0F14 | #FFFFFF | A field to type in; a `.card-inset` panel |
+| `--color-float`, `--color-elevated` | #18212B | #FFFFFF | Most opaque things that float over the page, such as a menu or a pop-out |
+| `--color-hover` | white at 6% | the text color at 6% | Hover |
 
 ### Text
-- Primary: #E7EEF2 (body text, headings)
-- Secondary: #8FA3AE (labels, descriptions, metadata)
-- Tertiary: #7E93A4 (subtle text, placeholders: the dimmest ink that still clears WCAG AA on the worst surface)
 
-### Borders
-- Default: rgba(255, 255, 255, 0.07) (hairline)
-- Hover: rgba(255, 255, 255, 0.13)
-- Interactive controls: rgba(125, 165, 205, 0.6) (a ≥3:1 perceivable boundary)
+| Token | Dark | Light | Used for |
+|---|---|---|---|
+| `--color-text-primary` | #E6EBEE | #161C21 | Body text, headings, the page title |
+| `--color-text-secondary` | #B3BEC6 | #39424A | Form labels, sidebar links, the demonstration strip's sentences |
+| `--color-text-tertiary` | #8494A0 | #576169 | Field and card labels, notes, the page head's description, sidebar section titles, the footer of a page in the frame |
 
-### Data Visualization
-Three OKLCH tonal ramps (8 stops each, 100-800):
-- Furnace Orange (hue 50): heat, usage, extraction
-- Reservoir Blue (hue 200): water levels, supply, precipitation
-- Forest Teal (hue 145): recharge, conservation, positive change
+Body text is plain, left-aligned prose. Do not reach for a color to emphasize a passage.
+
+### Rules and outlines
+
+| Token | Dark | Light | Named for |
+|---|---|---|---|
+| `--color-border` | white at 13% | #D9D4C9 | A section's rule and a panel's frame |
+| `--color-row-rule` | white at 7% | #E5E1D7 | The rule under a table row |
+| `--color-rule-strong` | white at 34% | #6F767B | The rule above a total |
+| `--color-border-interactive` | white at 34% | #8F897D | A control's outline; keeps a 3:1 boundary against the ground (WCAG 1.4.11) |
+
+Use `.data-table` for a new table; it draws its own rules, its rows with `--color-border` and its totals with a 2 px `--color-accent-muted` line. It reads neither `--color-row-rule` nor `--color-rule-strong`.
+
+### Accent and focus
+
+| Token | Dark | Light | Used for |
+|---|---|---|---|
+| `--color-accent` | #46B3C4 | #0B6F66 | The logo, the bar beside the current page's link in the sidebar, links in body text, a data table's column headers, section labels and most keyboard focus rings, among other uses |
+| `--color-focus` | #7FD6E3 | #0B6F66 | The focus ring on the search field, on the top bar's Settings, Sign out and Sign in links, and on the skip link |
+
+### The primary button
+
+The primary button reads its own tokens, not the accent and not gold. It is a light button in the dark theme and a dark button in the light theme.
+
+| Token | Dark | Light | Used for |
+|---|---|---|---|
+| `--color-primary-bg` | #EDF1F3 | #161C21 | The fill |
+| `--color-primary-ink` | #10161D | #F6F4EF | The text |
+| `--color-primary-hover` | #FFFFFF | #39424A | The fill on hover |
+
+One older button, Record as filed at state on a report's page, overrides these with a green fill. Do not copy it.
+
+### Gold
+
+`--color-gold` (#D9A650 dark, #8A610F light) marks the Demo chip in the demonstration strip. An estimated reading's pill, a warning and a stale station read `--color-warning`, which holds the same two values. Gold marks nothing else. The small DEMO marker beside a record is gray on purpose.
+
+Some older components break this rule. Do not copy them:
+
+- the `.badge-gold` pills, among them an open period, an administrator and a pending use area
+- the Home page's task icons
+- a checked radio option's tint
+- the `.text-gold` class
+
+### Lead figures and status
+
+Print a page's lead figure in the text color or in its status color, never gold. Meaning comes from the status colors: supplies are green, uses stay in the neutral text color, a deficit or negative balance is burnt orange, and red is only for a hard error.
+
+| Token | Dark | Light | Used for |
+|---|---|---|---|
+| `--color-supply` | #62BF87 | #2F7A2B | Supplies |
+| `--color-deficit` | #E38B48 | #AE4A0A | A deficit or a negative balance |
+| `--color-error` | #EE8C8C | #B3261E | A hard error |
+
+### Blue
+
+| Token | Dark | Light | Used for |
+|---|---|---|---|
+| `--color-blue-bright` | #3DB4E0 | #165F8C | The record links in a data table (`.data-table-link`) and the blue status chips, among a few other uses |
+| `--color-blue` | #1B7FAF | #124E74 | A blue pill's outline, among a few other uses |
+
+Use `--color-blue-bright` for small text: it is the one of the two that is readable at that size in both themes.
+
+### Hover and keyboard focus
+
+Hover and keyboard focus change color only, never geometry, and nothing moves. Older components that break this rule, not to be copied, include these:
+
+- `.card-raised`, `.dashboard-card` and `.home-task-card` glow on hover; the glow is what not to copy, and `.card-raised` is still the panel to use
+- a toast slides in
+- a disclosure's chevron turns
+- the station sync toggle's knob slides
+
+### Map palette
+
+The map has a palette of its own, the `--color-entity-*` tokens. `OH2O.colors` in `static/js/map-core.js` holds the same names and values for the JavaScript, and `tests/test_map_palette_single_source.py` fails when the two disagree. Wells are gold circles on the map, but `--color-entity-well` (#E0A446) is a value of its own, so a change to `--color-gold` repaints no well. The section Map symbols lists each mark.
+
+### Data visualization
+
+`static/css/tokens.css` defines three OKLCH tonal ramps of 8 stops each (100 to 800), 24 stops in all:
+
+- Furnace Orange (hue 50)
+- Reservoir Blue (hue 200)
+- Forest Teal (hue 145)
+
+The ramps are a published range: a chart takes a stop when it needs one, so keep a stop that nothing reads. The pages read `--furnace-400` and `--furnace-500` for form and upload errors, and `--forest-400` and `--forest-500` for success marks and the station sync toggle, among a few other uses.
+
+### Color checks
+
+`tests/test_theme_tokens.py` fails when:
+
+- a `--color-*` token outside the map palette has no value in the light block
+- one of the ten text colors it names reads under 4.5:1 on the ground, the field or the opaque surface, in either theme
+- a shadow token is not `none`
+
+`make contrast-check THEME=both` signs in to a running site, visits up to 15 pages of each URL shape in both themes, and fails on text too faint to read. It lists text over an image or a gradient as unmeasured, not as a pass.
 
 ## Typography
 
-- One typeface: Inter sitewide, served from the site itself (system-like, government identity);
-  numeric columns use `tabular-nums`, not a separate monospace face
-- Body line length: 65-75ch max
+The interface uses one typeface, Inter, served from the site itself out of `static/fonts/` (SIL Open Font License 1.1, listed in `THIRD-PARTY-NOTICES.md`). No interface font is fetched from another host. Three places do not use Inter:
+
+- The Django admin under `/admin/` keeps Django's own styles.
+- MapLibre draws the map's labels in Noto Sans, whose glyphs come from the map tile host.
+- The outage page `error-pages/503.html` requests no stylesheet or font and shows the computer's own font.
+
+The full stack is `"Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif`. Numbers and identifiers use the same face with tabular figures (`tabular-nums`), never a separate monospace; `--font-mono` is the same stack.
+
+### Font files
+
+`Inter-latin-variable.woff2` (73 KB) holds the Latin characters, and `InterVariable.woff2` (352 KB) is declared for every other code point. Their declared unicode ranges do not overlap, so a page holding only Latin characters fetches only the small file. The full file loads when a page holds a character outside that range, such as a check mark or a triangle.
+
+`scripts/font_coverage.py --range` and `--range-rest` print the two ranges from the Latin file. Regenerate both if that file changes.
+
+### Sizes
+
+The frame's type sizes are three tokens:
+
+| Token | Value | Used for |
+|---|---|---|
+| `--fs-xs` | 11.5px | A section title in the sidebar, the footer |
+| `--fs-sm` | 12.5px | A sidebar link, the top bar, the page head's breadcrumbs and description |
+| `--fs-h1` | 20px | The page title, weight 600 |
+
+`--content-zoom` in `static/css/app.css` scales the content pane (`.app-content`). It is 1, so the sizes in the stylesheets are the sizes on screen. It is the one setting to change if the text should grow.
+
+Body prose runs at 65 to 75 characters a line.
 
 ## Elevation
 
-- Pop shadow (small): 2px 2px 4px rgba(4,3,2,0.70), -2px -2px 4px rgba(42,32,24,0.50)
-- Pop shadow (large): 6px 6px 12px rgba(4,3,2,0.80), -6px -6px 12px rgba(42,32,24,0.60)
-- Inset shadow: inset 2px 2px 4px rgba(4,3,2,0.70), inset -2px -2px 4px rgba(42,32,24,0.50)
+Use no shadows and no glow. Hierarchy comes from rules, type and space on one ground. Every shadow token (`--shadow-raised`, `--shadow-pop-sm`, `--shadow-pop-lg`, `--shadow-inset` and the rest) is `none`.
+
+A one-color ring drawn with `box-shadow`, such as a form field's focus ring, is a line and not a shadow.
+
+Older exceptions, not to be copied:
+
+- the hover glow on `.card-raised`, `.dashboard-card` and `.home-task-card`
+- the glow on the map legend's `.swatch-dot`
+- the blurred text shadow on the map's scale bar
 
 ## Border Radius
 
-The surface is square. Five tokens are the only place a corner is decided.
-`static/css/tokens.css` is the authority; this section mirrors it.
-
 | Token | Value | Used by |
 |---|---|---|
-| `--radius-sm` | 4px | buttons, inputs, chips, focus rings, swatches |
-| `--radius-md` | 4px | cards, popups, map panels |
-| `--radius-lg` | 0 | large containers, budget/result panels |
-| `--radius-xl` | 0 | the largest surfaces |
-| `--radius-pill` | 100px | status chips only |
+| `--radius-sm` | 4px | Small parts (a chip, a swatch) and `.badge` |
+| `--radius-md` | 4px | Among others, the buttons (`.btn-primary`, `.btn-secondary`), the form fields, the search results menu (`.global-search-results`), the station sync toggle, and some older cards (`.dashboard-card` and `.home-task-card` among them), map frames and pop-ups |
+| `--radius-lg` | 0 | A panel, which is square |
+| `--radius-xl` | 0 | Kept for the largest surfaces; no rule reads it |
+| `--radius-pill` | 100px | Status chips |
 
-**The four non-pill tokens are deliberately the same value.** The scale is flat,
-not a ladder. They keep separate names so a later pass can differentiate an
-input from a modal by editing one line in `tokens.css` rather than re-pointing
-100+ call sites. Do not "simplify" them into one token.
+The names stay separate where the values match, so that one line in `static/css/tokens.css` can move one kind of corner.
 
-**Two exemptions from the five tokens: circles and pills.**
+A new status chip takes `--radius-pill`, never a literal. `.badge` on its own reads `--radius-sm`; `.badge-pill` makes it a pill. `border-radius: 50%` is a circle (status dots, the data-freshness pips, the map legend's swatch dot) and needs no token.
 
-1. **`border-radius: 50%` is a circle, not a radius.** Avatars, status dots,
-   the data-freshness pips, the map legend's swatch dot. Leave every `50%`
-   alone.
-2. **A status chip takes `--radius-pill`, never a literal.** It reads as a
-   different kind of thing from a panel, and a squared pill reads as a
-   different control.
+`tests/test_radius_drift.py` reads every `border-radius` in `static/css/app.css`, `static/css/map-engine.css` and the templates. It fails on:
 
-**Never write a literal radius.** Every corner reads one of the five tokens,
-except the ones below.
-Three corners are wholly square, written `0` (an input nested inside an
-already-bordered wrapper, MapLibre's scale bar, and a layer checkbox inside a
-map's toolbar), and each carries a comment saying so. A few corners mix `0`
-with a token. `tests/test_radius_drift.py` reads the `border-radius` values in
-`app.css`, `map-engine.css` and the templates. It fails the build on a value
-that does not read a token, on a wholly square corner outside the two
-stylesheets, and on one without that comment. Two literal radii sit in files it
-does not read: `static/js/map-core.js` and `feedback/admin.py`.
+- a value that does not read a token and is not `50%` or `0`
+- a literal `0` outside those two stylesheets
+- a `0` without the words "Deliberately square" in a comment on its line or in the six lines above
+- a token read with a fallback value, such as `var(--radius-md, 10px)`
+- fewer than 15 circles remaining
+- a token whose row is missing from the table above or states a value other than the token's
+
+Four literal radii sit in files the test does not read: `static/js/map-core.js` (2px), `feedback/admin.py` (6px), `scripts/table_balance.js` (2px, the table check's overlay) and `error-pages/503.html` (10px).
 
 ## Spacing Scale
 
-4px / 8px / 16px / 24px / 32px / 48px / 64px
+| Token | Value |
+|---|---|
+| `--space-xs` | 4px |
+| `--space-sm` | 8px |
+| `--space-md` | 16px |
+| `--space-lg` | 24px |
+| `--space-xl` | 32px |
+| `--space-2xl` | 48px |
+| `--space-3xl` | 64px |
+
+The frame adds `--gutter`, the page's side margin: 28px, or 24px in a window narrower than 1,600 px. The page uses `--space-md`, 16px, in place of `--gutter` at 767 px and below.
+
+## The frame
+
+The frame is what every page built on `templates/base.html` sits in: the sidebar, the top bar, the page head, the demonstration strip and the footer. Nearly every signed-in page has it, and so do Home, About and the demonstration sources page for a visitor who has not signed in. The sign-in, sign-up and password-reset pages, the choose-a-password and sign-out pages, and the error pages 500 and 503 do not.
+
+### Sidebar
+
+The sidebar is 196 px wide (`--side-w`), on the ground, with a hairline on its right.
+
+The brand row is 44 px high, the same as the top bar. The mark is the half-full drop, an inline SVG drawn in `currentColor`, which is the accent here, at 20 px. The wordmark follows 8 px after it in Inter 700 at 16 px, letter-spacing -0.01em, with "Open" in the text color and "H2O" in the accent.
+
+- Section title: 11.5 px in the tertiary text color.
+- Link: 12.5 px in the secondary text color, at least 26 px high (a long label wraps), with a 16 px icon at stroke width 1.6 in the tertiary color.
+- Current page's link: the primary text color at weight 500, with a short accent bar (2 by 14 px) at its left edge, no filled background and no shadow.
+
+The module entries and their order come from `core/modules.py`. Home, the Help pages, the grayed Reports entry and Send feedback are written in `templates/partials/_sidebar.html`. `lit_entry` in `core/modules.py` decides which link is the current page's. `tests/test_sidebar_lighting.py` and the sidebar goldens (`tests/test_nav_golden.py`) hold the entries and the lit link in place.
+
+The toggle in the top bar (`#sidebar-toggle`) narrows the sidebar to a 56 px rail of icons and back. The sidebar starts off screen in a window of 767 px or less, where the toggle opens the full 196 px sidebar over the page.
+
+### Top bar
+
+The top bar is 44 px high (`--top-h`), on the ground, with a hairline underneath. The sidebar toggle and the search field are at the left; the search field is 380 by 28 px, on the field color with a control outline. These are at the right, 16 px apart:
+
+- the Light | Dark switch
+- Settings, for an administrator, or for everyone when roles are off
+- the signed-in email, in the tertiary text color
+- Sign out, or Sign in for a visitor who has not signed in
+
+### Page head
+
+The breadcrumbs come first. They do not print the current page, because the title names it. The title follows at 20 px, weight 600, with a status pill beside it when the page has one. The page's description, at 12.5 px, sits on the title's line when at least 40 characters of it fit there, and below the title when they do not. The page's actions sit at the end of the row.
+
+The head has 12 px above and 10 px below, with no rule and no fill. It has 8 px above and below in a window of 767 px or less, where the description always sits below the title.
+
+### Demonstration strip
+
+Every page in the frame shows the strip (`.demo-notice`) under the page head on a site holding the demonstration data. It is one line on a wide window, not a card: a Demo chip and three short sentences. The chip is a pill, gold text on the gold tint at 11 px. The sentences are 12 px in the secondary text color, with their bold words in the primary color. The strip has 5 px above and below, and 8 px before the content.
+
+### Footer
+
+The footer has a hairline above and centered text at 11.5 px in the tertiary text color: "OpenH2O", the About link, the source code link and, on a build that carries one, the version.
+
+### Signed-out pages
+
+The sign-in and account pages show the brand row centered above a flat card, which is a hairline frame. The mark is 30 px and the name 24 px, one and a half times the sidebar's. The Light | Dark switch is in their footer.
+
+### Widths
+
+Every direct child of `.app-content` stops at `--page-measure`, 1,600 px, and centers, so a page that names no width class still stops there. `.page-wide` gives the same width to a block that sits deeper. The page head pads its sides to the same measure (its `--head-measure`), so the title and the body share one left edge.
+
+A narrower page names a width class on its body and the matching class on its head:
+
+| Body class | Head class | Width | Used for |
+|---|---|---|---|
+| `.page-narrow` | `page-head--narrow` | 640 px | A very short form; only the Generate report page uses it |
+| `.page-medium` | `page-head--medium` | 800 px | Most forms, and a short reading page |
+| `.page-help` | `page-head--help` | 1,100 px | A help page of tables |
+
+Each centers with `margin-inline: auto`. The demonstration strip and the as-of line take the same narrower width.
+
+Only the map runs full width: its template sets `page-full` on the pane and `page-head--full` on the head. A page of wide tables does not opt out of the measure; its tables scroll inside `.table-scroll`.
+
+The phone layout starts at 767 px and below. Other parts of a page switch at widths of their own, most often 1,100 px.
+
+### Ids the scripts read
+
+Keep these ids when changing the frame's markup:
+
+- `sidebar-toggle`
+- `sidebar`
+- `global-search`
+- `global-search-input`
+- `global-search-results`
+- `loading-bar`
+- `toast-container`
+- `oh2o-fb-open`, the Send feedback button
+
+Keep `main-content` too: it is the target of the skip link.
 
 ## Components
 
-- Cards: `.card-raised`: var(--color-card) background, 1px border, `--radius-lg`.
-  Add `.card-inset` for a quieter, recessed variant (references, secondary aids).
+- Cards: `.card-raised` is at rest a square hairline frame filled with the ground's color: a 1px border, a `var(--color-card)` background, which is the ground, and `--radius-lg`, which is 0. On hover its fill changes and it glows; do not copy the glow to anything else. Add `.card-inset` beside `.card-raised` on the same element for references and secondary aids; it fills the panel with `--color-inset`, the field color (#0A0F14 dark, #FFFFFF light). `.card-inset` alone is only the fill, with no frame and no padding.
 - Form inputs: .form-input, .form-select, .form-textarea utility classes
 - Tables: .table-scroll wrapper for horizontal overflow
 - Toolbar: `.toolbar-row` for the filter bar above a table: it bottom-aligns its
   controls with a 16px gap. `.row-end` is the other one: it right-aligns a row of
   action buttons with an 8px gap. Filters pack to the start of the row; actions pack to the end.
-- Layout, the standard width: every page stops at one content width, 1,296 px on
-  screen, centred with even margins on a wider window. In CSS it is
-  `--page-measure` (1,220px) inside `.app-content`, which is enlarged by
-  `--content-zoom`; any rule that matches or undoes that enlargement reads the
-  variable, never the number. The default needs no class: every direct child of
-  `.app-content` takes it. `.page-wide` is the same width, for a block that sits
-  deeper. The page head takes the same measure, and the demonstration notice and
-  the as-of line follow the column below them.
-- Layout, narrower: `.page-narrow` (640px, a form), `.page-medium` (800px, a
-  short reading page), `.page-help` (1,100px, a help page of tables). Each
-  centres with `margin-inline: auto`, and its head names the matching
-  `page-head--narrow`, `--medium` or `--help` so the title starts at the body's
-  edge.
-- Layout, full width: only the map. Its template sets `page-full` on the pane
-  (the `content_class` block) and `page-head--full` on the head. A page of wide
-  tables does not opt out; its tables scroll inside their `.table-scroll`.
-- Responsive: tablet 1023px, mobile 767px breakpoints
 - Empty states: SVG inline icons with secondary text
 - Toasts: HTMX-driven notifications
-- Breadcrumbs: "/" separated links in secondary text; the page title names the
-  current page, so the strip does not print it
 
 ### House "concept" components
 
@@ -329,9 +487,8 @@ pins the rest.
 - Point marks: each kind is registered as the map image `mark-<kind>`. Every filled mark has a light
   `--color-entity-selection` ring over a dark casing. No two kinds share a shape, and a test checks
   this.
-- Wells: gold circles, 13 px, `--color-entity-well` #E0A446, `OH2O.marks.well`. The token has the
-  value of `--color-gold` but is its own token. Only the wells and a picked well's share lines are
-  gold.
+- Wells: gold circles, 13 px, `--color-entity-well` #E0A446, `OH2O.marks.well`. Only the wells
+  and a picked well's share lines are gold.
 - Points of diversion: teal squares, 13 px, `--color-entity-pod` #46B3C4.
 - Recharge sites: purple, `--color-entity-recharge` #9B87F5. A point is a 15 px diamond. A basin is
   a purple fill with a purple outline, at 0.3 opacity on the Map page and detail maps and 0.35 on
