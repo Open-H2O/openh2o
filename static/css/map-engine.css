@@ -179,6 +179,17 @@ div.maplibregl-map { font-family: var(--font-display); }
 .swatch-mark.state-stale { color:var(--color-stale); }
 .swatch-mark.state-dead { color:var(--color-dormant); }
 
+/* A key on the light theme's panel over the aerial palette. The aerial's pale colors sit on a pale
+   panel, where the map draws each over a dark casing; the swatch gets the same casing, one pixel
+   on every side, following its shape (a dash, a triangle, a ring, a diamond, a circle, a square).
+   The hue is unchanged. Nothing is added where the panel is dark or the palette is the light one,
+   whose colors are dark already. */
+html[data-theme="light"] [data-map-base="dark"] :is(.swatch-line, .swatch-dot, .swatch-square, .swatch-custom,
+    .layer-swatch-dashed, .swatch-mark, .swatch-triangle, .swatch-diamond) {
+    filter: drop-shadow(1px 0 0 var(--color-entity-frame-casing)) drop-shadow(-1px 0 0 var(--color-entity-frame-casing))
+        drop-shadow(0 1px 0 var(--color-entity-frame-casing)) drop-shadow(0 -1px 0 var(--color-entity-frame-casing));
+}
+
 /* ── Layer section groupings ── */
 .layer-section { margin-bottom: 4px; padding-bottom:4px; border-bottom:1px solid var(--color-border); }
 .layer-section:last-child { border-bottom:none; margin-bottom:0; }

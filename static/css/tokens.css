@@ -406,4 +406,20 @@ html[data-theme="light"] {
     --color-entity-crop-et-4: #2F97C1;
     --color-entity-crop-et-5: #1B5AA6;
     --color-entity-no-figure: #6F828C;
+    /* The station freshness marks and their keys take the light theme's three values over
+       the light map. */
+    --color-fresh: #2F7A2B;
+    --color-stale: #8A610F;
+    --color-dormant: #39424A;
+}
+
+/* A map on the aerial photo or the dark map takes the dark theme's three freshness values
+   in either theme: a mark, its key in the card head and its popup dot all read them from the
+   map's own element. The status dots in a table below the map read the root and keep the
+   page's theme. The same values as --color-fresh, --color-stale and --color-dormant under :root;
+   tests/test_map_follows_the_background.py holds them equal. */
+[data-map-base="dark"] {
+    --color-fresh: #62BF87;
+    --color-stale: #D9A650;
+    --color-dormant: #B3BEC6;
 }

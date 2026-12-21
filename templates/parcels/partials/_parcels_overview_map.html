@@ -94,7 +94,7 @@ The Use Areas list passes neither, so its map is the one described above.
           // No list to follow: frame every feature the source holds, once.
           var bounds = OH2O._geojsonBounds(data);
           if (bounds) {
-            map.fitBounds(bounds, { padding: { top: 64, bottom: 64, left: 40, right: 40 }, maxZoom: 13 });
+            map.fitBounds(bounds, { padding: { top: 40, bottom: 40, left: 40, right: 40 }, maxZoom: 13 });
           }
 {% else %}
           // Filter to the list's pks and frame them: now, and after every swap
@@ -105,7 +105,7 @@ The Use Areas list passes neither, so its map is the one described above.
             data: data,
             pksEl: 'results-map-pks',
             resultsEl: 'results',
-            padding: { top: 64, bottom: 64, left: 40, right: 40 },
+            padding: { top: 40, bottom: 40, left: 40, right: 40 },
             maxZoom: 13,
             singleZoom: 11
           });

@@ -118,6 +118,8 @@ function countFeatures(layer, sourceCounts) {
             swatch.style.color = OH2O.tokenize(layer.swatchColor || '#44aaff');
             swatch.textContent = layer.swatchText || '◆';
         } else if (st === 'custom') {
+            // A mark in its own shape; the crop ET ramp is a fill, not a mark, and takes no casing.
+            if (!/gradient/.test(layer.swatchStyle || '')) swatch.className = 'swatch-custom';
             if (layer.swatchStyle) swatch.style.cssText = styled;
         }
 

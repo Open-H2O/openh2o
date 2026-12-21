@@ -8,7 +8,7 @@
     map's card head and under the section headers below, never a row of
     tiles). freshness_line is built in the view (datasync/views.py).
   {% endcomment %}
-  <div class="card-raised" style="padding: 0; overflow: hidden;">
+  <div class="card-raised" data-map-base="dark" style="padding: 0; overflow: hidden;">
     {% include "datasync/partials/_stations_map_card_head.html" with head_id="monitoring-map-head" line=freshness_line hand_key=hand_key %}
     <div id="monitoring-freshness-map" style="height: 320px; width: 100%;"></div>
   </div>
