@@ -387,6 +387,63 @@ class TestThePaletteOnTheLightMap:
         assert _light_palette()["markRing"].upper() == "#FFFFFF"
 
 
+# -- 7c. One way to draw an area ----------------------------------------------
+
+#: Layers that are not a kind of record's area: the frame, the shape being drawn, a picked
+#: use area's highlight, OpenET's fields, water and the lines of a single detail map.
+NOT_AN_AREA = {
+    "boundary-casing", "boundary-outline", "boundary-line", "drawing-line", "drawing-fill",
+    "parcel-highlight-fill", "parcel-highlight-line", "openet-area-fill", "openet-area-line",
+    "zones-outline", "service-areas-outline", "flowlines-rivers", "flowlines-canals",
+    "flowlines-line", "field-line",
+}
+#: A source that holds areas of a kind of record: use areas, recharge basins, a finished outline.
+AREA_SOURCES = {"parcels", "recharge", "finished"}
+LAYER_DEF = re.compile(r"\{\s*id:\s*'([^']+)',\s*type:\s*'(fill|line)',\s*source:\s*'([^']+)'")
+
+
+class TestOneWayToDrawAnArea:
+    def test_no_map_template_paints_an_area_outside_the_helper(self):
+        """An area's fill and outline come from OH2O.areas through addAreaLayers or
+        areaDefs, so a use area, a basin and a zone look the same on every map."""
+        offenders = []
+        for path in sorted(TEMPLATES.rglob("*.html")):
+            text = re.sub(r"\{% comment %\}.*?\{% endcomment %\}", "", path.read_text(), flags=re.S)
+            for layer_id, kind, source in LAYER_DEF.findall(text):
+                if source in AREA_SOURCES or (kind == "fill" and layer_id not in NOT_AN_AREA):
+                    offenders.append(f"{path.relative_to(TEMPLATES)}: {layer_id} ({kind} of {source})")
+        assert offenders == []
+
+    def test_the_use_area_fill_ramp_lives_in_the_helper_and_every_map_takes_it(self):
+        entry = re.search(r"\bparcel:\s*\{([^\n]*)", _object_literal(_map_core(), "OH2O.areas")).group(1)
+        assert re.search(r"fillOpacity:\s*\['interpolate',\s*\['linear'\],\s*\['zoom'\],\s*9,\s*0\.5,\s*12,\s*0\.35\]", entry), entry
+        assert "fill: 'useArea'" in entry, "a use area's fill is --color-entity-use-area, not its outline blue"
+
+    def test_the_map_page_draws_its_use_areas_and_basins_through_the_helper(self, client_in):
+        html = _rendered(client_in)
+        assert "OH2O.areaDefs('parcels', 'parcels', 'parcel'" in html
+        assert "OH2O.areaDefs('recharge', 'recharge', 'recharge'" in html
+
+    @pytest.mark.parametrize("template", ["geography/zone_create.html", "infrastructure/add.html"])
+    def test_a_finished_outline_goes_through_the_helper(self, template):
+        assert "OH2O.addAreaLayers(map, 'finished', 'finished'," in _source(template)
+
+    def test_the_add_form_draws_its_use_areas_through_the_helper(self):
+        assert "OH2O.addAreaLayers(map, 'parcels', 'parcels', 'parcel')" in _source("infrastructure/add.html")
+
+    @pytest.mark.parametrize("template", ["geography/zone_create.html", "infrastructure/add.html"])
+    def test_the_shape_being_drawn_is_the_frame_colour_with_a_light_fill(self, template):
+        text = _source(template)
+        layer = re.search(r"id: 'drawing-fill'.*?\}\s*\}", text, re.S).group(0)
+        assert "OH2O.colors.frame" in layer and "'fill-opacity': 0.15" in layer
+
+    def test_a_finished_zone_is_a_line_with_a_clear_fill(self):
+        assert re.search(r"\bzone:\s*\{[^\n]*fillOpacity:\s*0\b", _object_literal(_map_core(), "OH2O.areas"))
+        text = _source("geography/zone_create.html")
+        assert "OH2O.addAreaLayers(map, 'finished', 'finished', 'zone')" in text
+        assert "zone_type: 'management_area'" in text
+
+
 # -- 8. What shows when the page opens ---------------------------------------
 
 

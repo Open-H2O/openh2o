@@ -265,24 +265,26 @@ OH2O.addMarkLayer = function (map, id, source, kind, opts) {
 /* An area record's fill and outline by role, on every map: a use area is the
    use-area blue with its brighter outline, a recharge basin the recharge purple,
    a zone a line only (a management area the sand dashed line, any other zone the
-   teal dotted line), its fill left clear so the area can still be clicked. */
+   teal dotted line), its fill left clear so the area can still be clicked. A use
+   area's fill is stronger when the map is zoomed far out: 0.5 at zoom 9, easing to
+   0.35 from zoom 12, on the Map page and on every other map. */
 OH2O.areas = {
-    parcel:   { fill: 'useArea', fillOpacity: 0.35, line: 'useAreaLine', width: 2 },
+    parcel:   { fill: 'useArea', fillOpacity: ['interpolate', ['linear'], ['zoom'], 9, 0.5, 12, 0.35], line: 'useAreaLine', width: 2 },
     recharge: { fill: 'recharge', fillOpacity: 0.3, line: 'recharge', width: 2 },
     zone:     { fill: 'managementArea', fillOpacity: 0, line: 'managementArea', width: 2, dash: [4, 3],
                 other: { line: 'serviceArea', width: 1.5, dash: [1, 2] } }
 };
-/* Adds `<prefix>-fill` and `<prefix>-outline` (a zone also `<prefix>-outline-other`)
-   and returns their ids. opts: filter (fill and outline alike), fillPaint and
-   linePaint (merged over the role's paint), beforeId. */
-OH2O.addAreaLayers = function (map, prefix, source, key, opts) {
+/* The layer definitions for one kind of area: `<prefix>-fill` and `<prefix>-outline` (a zone also
+   `<prefix>-outline-other`). opts: filter (fill and outline alike), fillPaint and linePaint (merged
+   over the role's paint). panel: { fill, outline, other }, extra keys merged into each definition,
+   for the Map page, whose layers carry the Layers panel's row (label, group, swatch). */
+OH2O.areaDefs = function (prefix, source, key, opts) {
     opts = opts || {};
-    var a = OH2O.areas[key] || OH2O.areas.parcel, C = OH2O.colors, ids = [];
-    function add(def, extraFilter) {
+    var a = OH2O.areas[key] || OH2O.areas.parcel, C = OH2O.colors, panel = opts.panel || {}, defs = [];
+    function add(def, extraFilter, extra) {
         var f = opts.filter && extraFilter ? ['all', opts.filter, extraFilter] : (extraFilter || opts.filter);
         if (f) def.filter = f;
-        map.addLayer(def, opts.beforeId);
-        ids.push(def.id);
+        defs.push(Object.assign(def, extra || {}));
     }
     function line(spec) {
         var p = { 'line-color': C[spec.line], 'line-width': spec.width, 'line-opacity': 0.9 };
@@ -290,15 +292,24 @@ OH2O.addAreaLayers = function (map, prefix, source, key, opts) {
         return Object.assign(p, opts.linePaint || {});
     }
     add({ id: prefix + '-fill', type: 'fill', source: source,
-          paint: Object.assign({ 'fill-color': C[a.fill], 'fill-opacity': a.fillOpacity }, opts.fillPaint || {}) });
+          paint: Object.assign({ 'fill-color': C[a.fill], 'fill-opacity': a.fillOpacity }, opts.fillPaint || {}) },
+        null, panel.fill);
     if (a.other) {
         var isMA = ['==', ['get', 'zone_type'], 'management_area'];
-        add({ id: prefix + '-outline', type: 'line', source: source, paint: line(a) }, isMA);
-        add({ id: prefix + '-outline-other', type: 'line', source: source, paint: line(a.other) }, ['!', isMA]);
+        add({ id: prefix + '-outline', type: 'line', source: source, paint: line(a) }, isMA, panel.outline);
+        add({ id: prefix + '-outline-other', type: 'line', source: source, paint: line(a.other) }, ['!', isMA], panel.other);
     } else {
-        add({ id: prefix + '-outline', type: 'line', source: source, paint: line(a) });
+        add({ id: prefix + '-outline', type: 'line', source: source, paint: line(a) }, null, panel.outline);
     }
-    return ids;
+    return defs;
+};
+/* Adds the layers OH2O.areaDefs describes and returns their ids. opts: as areaDefs, and beforeId. */
+OH2O.addAreaLayers = function (map, prefix, source, key, opts) {
+    opts = opts || {};
+    return OH2O.areaDefs(prefix, source, key, opts).map(function (def) {
+        map.addLayer(def, opts.beforeId);
+        return def.id;
+    });
 };
 
 /* ── One popup for every map ──────────────────────────────────────────────

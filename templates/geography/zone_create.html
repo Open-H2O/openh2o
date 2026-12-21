@@ -122,6 +122,12 @@
     OH2O.frameOnBoundary(map, '{% url "geography:boundaries_geojson" %}').then(function() {
       map.addSource('drawing', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
       // The outline being drawn is in the frame colour, not gold: gold is a well.
+      // While the shape is open it is filled lightly in the same colour, so a person sees what they enclose.
+      map.addLayer({
+        id: 'drawing-fill', type: 'fill', source: 'drawing',
+        filter: ['==', ['geometry-type'], 'Polygon'],
+        paint: { 'fill-color': OH2O.colors.frame, 'fill-opacity': 0.15 }
+      });
       map.addLayer({
         id: 'drawing-line', type: 'line', source: 'drawing',
         paint: { 'line-color': OH2O.colors.frame, 'line-width': 2, 'line-dasharray': [4, 2] }
@@ -133,15 +139,9 @@
       });
 
       map.addSource('finished', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-      // A finished outline is a zone: the management-area sand, as every map draws one.
-      map.addLayer({
-        id: 'finished-fill', type: 'fill', source: 'finished',
-        paint: { 'fill-color': OH2O.colors.managementArea, 'fill-opacity': 0.25 }
-      });
-      map.addLayer({
-        id: 'finished-line', type: 'line', source: 'finished',
-        paint: { 'line-color': OH2O.colors.managementArea, 'line-width': 2 }
-      });
+      // A finished outline is a zone, drawn as every map draws one: a management area's sand
+      // dashed line with a clear fill.
+      OH2O.addAreaLayers(map, 'finished', 'finished', 'zone');
 
       map.getCanvas().style.cursor = 'crosshair';
     });
@@ -178,7 +178,9 @@
     vertices.forEach(function(v) {
       features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: v }, properties: {} });
     });
-    if (vertices.length >= 2) {
+    if (vertices.length >= 3) {
+      features.push({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [vertices.concat([vertices[0]])] }, properties: {} });
+    } else if (vertices.length === 2) {
       features.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: vertices }, properties: {} });
     }
     map.getSource('drawing').setData({ type: 'FeatureCollection', features: features });
@@ -190,7 +192,7 @@
     var ring = vertices.concat([vertices[0]]);
     var geojson = { type: 'Polygon', coordinates: [ring] };
 
-    map.getSource('finished').setData({ type: 'Feature', geometry: geojson, properties: {} });
+    map.getSource('finished').setData({ type: 'Feature', geometry: geojson, properties: { zone_type: 'management_area' } });
     map.getSource('drawing').setData({ type: 'FeatureCollection', features: [] });
     document.getElementById('geometry_json').value = JSON.stringify(geojson);
     document.getElementById('draw-finish').style.display = 'none';
