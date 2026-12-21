@@ -321,7 +321,7 @@
               hx-swap="innerHTML"
               class="edit-btn"
               title="Edit {{ ef.label }}">
-              &#9998;
+              {% include "partials/icons/pencil.html" %}
             </button>{% endif %}
           </div>
           {% if ef.name == "irrigation_method" %}<div id="field-irrigation_method-more">{% include "parcels/partials/_irrigation_more.html" %}</div>{% endif %}

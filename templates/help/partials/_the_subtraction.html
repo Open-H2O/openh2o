@@ -88,7 +88,7 @@
             The delivery record is the headgate's monthly total, from a meter or the ditch tender's estimate.
             {% endif %}
           </td>
-          <td class="col-sure">{% if delivery_split == "own" %}<span class="badge badge-pill badge-grey">Recorded</span>{% else %}<span class="badge badge-pill badge-gold" title="Divided up by the software">Divided up</span>{% endif %}</td>
+          <td class="col-sure">{% if delivery_split == "own" %}<span class="badge badge-pill badge-grey">Recorded</span>{% else %}<span class="badge badge-pill badge-amber" title="Divided up by the software">Divided up</span>{% endif %}</td>
         </tr>
         <tr>
           <td class="col-name">Delivery &times; irrigation efficiency</td>
@@ -101,7 +101,7 @@
           <td class="col-name">Delivery subtracted</td>
           <td class="col-amount td-num">{{ surface_water_af|floatformat:2|intcomma }}</td>
           <td>This is the whole delivery, because this deployment's calculation plan does not apply an irrigation efficiency.</td>
-          <td class="col-sure">{% if delivery_split == "own" %}<span class="badge badge-pill badge-grey">Recorded</span>{% else %}<span class="badge badge-pill badge-gold" title="Divided up by the software">Divided up</span>{% endif %}</td>
+          <td class="col-sure">{% if delivery_split == "own" %}<span class="badge badge-pill badge-grey">Recorded</span>{% else %}<span class="badge badge-pill badge-amber" title="Divided up by the software">Divided up</span>{% endif %}</td>
         </tr>
         {% endif %}
 

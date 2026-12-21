@@ -81,22 +81,7 @@
         class="form-input search-input-icon"
       >
     </div>
-    <div>
-      <label class="form-label" for="filter-point-type">Point type</label>
-      <select
-        id="filter-point-type" name="point_type"
-        hx-get="{% url 'drinking:sampling_points' %}"
-        hx-target="#results"
-        hx-trigger="change"
-        hx-include="#filter-search"
-        class="form-select"
-      >
-        <option value="" {% if not point_type %}selected{% endif %}>All Point Types</option>
-        {% for val, label in point_type_choices %}
-          <option value="{{ val }}" {% if point_type == val %}selected{% endif %}>{{ label }}</option>
-        {% endfor %}
-      </select>
-    </div>
+    {% url 'drinking:sampling_points' as list_url %}{% include "partials/_segmented_filter.html" with id="filter-point-type" name="point_type" legend="Point type" url=list_url include="#filter-search" current=point_type all_label="All Point Types" choices=point_type_choices %}
   </div>
 
   <div id="results">

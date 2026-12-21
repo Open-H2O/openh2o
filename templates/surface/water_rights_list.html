@@ -44,22 +44,7 @@
         class="form-input search-input-icon"
       >
     </div>
-    <div>
-      <label class="form-label" for="filter-status">Status</label>
-      <select
-        id="filter-status" name="status"
-        hx-get="{% url 'surface:water_rights_list' %}"
-        hx-target="#results"
-        hx-trigger="change"
-        hx-include="[name='q']"
-        class="form-select"
-      >
-        <option value="" {% if not status %}selected{% endif %}>All Statuses</option>
-        {% for val, label in status_choices %}
-          <option value="{{ val }}" {% if status == val %}selected{% endif %}>{{ label }}</option>
-        {% endfor %}
-      </select>
-    </div>
+    {% url 'surface:water_rights_list' as list_url %}{% include "partials/_segmented_filter.html" with id="filter-status" name="status" legend="Status" url=list_url include="[name='q']" current=status all_label="All Statuses" choices=status_choices %}
   </div>
 
   <!-- Results (HTMX target) -->

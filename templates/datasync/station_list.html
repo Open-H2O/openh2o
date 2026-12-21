@@ -87,22 +87,7 @@
          entirely.
          The words differ on purpose, so the two cannot be mistaken for each other.
          {% endcomment %}
-    <div>
-      <label class="form-label" for="filter-active">Syncing</label>
-      <select
-        id="filter-active" name="active"
-        hx-get="{% url 'datasync:station_list' %}"
-        hx-target="#results"
-        hx-trigger="change"
-        hx-include="[name='q'],[name='source'],[name='reporting']"
-        class="form-select"
-        title="Whether OpenH2O's scheduled syncs include this station."
-      >
-        <option value="1" {% if active == "1" or not active %}selected{% endif %}>Syncing</option>
-        <option value="0" {% if active == "0" %}selected{% endif %}>Not syncing</option>
-        <option value="all" {% if active == "all" %}selected{% endif %}>All</option>
-      </select>
-    </div>
+    {% url 'datasync:station_list' as list_url %}{% include "partials/_segmented_filter.html" with id="filter-active" name="active" legend="Syncing" url=list_url include="[name='q'],[name='source'],[name='reporting']" current=active|default:'1' all_label="" choices=active_choices title="Whether OpenH2O's scheduled syncs include this station." %}
     {% comment %} And this one is about freshness, in the same three words the map
          legend and the row dots already use. {% endcomment %}
     <div>

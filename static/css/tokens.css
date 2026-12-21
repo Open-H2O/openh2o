@@ -220,6 +220,30 @@
     --fs-xs: 12.5px;
     --fs-sm: 13.5px;
     --fs-h1: 21.5px;
+    --fs-h2: 16px;
+    --fs-tbl: 14px;
+    --fs-th: 12.5px;
+    --fs-fig: 30px;
+    --row-h: 30px;
+    --ctl-h: 30px;
+    --ctl-h-sm: 24px;
+    --ctl-h-bar: 32px;
+    --grp-gap: 28px;
+    --cell-x: 8px;
+
+    /* A select's arrow is a background image, and an image cannot read a token,
+       so its stroke is written out once per theme (--color-text-tertiary of
+       each theme) and nowhere else. */
+    --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238494A0' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+
+    /* Icon shapes, used as masks so the colour always comes from a token. */
+    --icon-info: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1Zm0 1.5a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11ZM7.25 4.5h1.5V6h-1.5Zm0 2.5h1.5v4.5h-1.5Z'/%3E%3C/svg%3E");
+    --icon-success: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1Zm0 1.5a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11ZM4.2 8.3l1.05-1.05L6.9 8.9l3.95-3.95L11.9 6l-5 5Z'/%3E%3C/svg%3E");
+    --icon-warning: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M8 1.2 15.4 14.2H.6ZM8 4.2 3.2 12.7h9.6ZM7.3 6.9h1.4v3H7.3Zm0 3.8h1.4v1.3H7.3Z'/%3E%3C/svg%3E");
+    --icon-error: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1Zm0 1.5a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11ZM7.25 4.5h1.5V9h-1.5Zm0 5.5h1.5v1.5h-1.5Z'/%3E%3C/svg%3E");
+    --icon-chevron-right: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M6 3 11 8 6 13 4.95 11.95 8.9 8 4.95 4.05Z'/%3E%3C/svg%3E");
+    --icon-chevron-down: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 6 8 11 13 6 11.95 4.95 8 8.9 4.05 4.95Z'/%3E%3C/svg%3E");
+    --icon-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.2 8.4 4.6 7l2.2 2.2L11.4 4.6l1.4 1.4-6 6Z'/%3E%3C/svg%3E");
 
     /* -- Motion ------------------------------------------------------------ */
     /* One easing + two durations applied everywhere. Honoured only when the
@@ -287,6 +311,8 @@
 }
 html[data-theme="light"] {
     color-scheme: light;
+
+    --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23576169' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 
     --color-base: #F6F4EF;
     --color-nav: #F6F4EF;

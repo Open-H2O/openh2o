@@ -396,6 +396,7 @@ def station_list(request):
         "source": source,
         "source_phrase": source_phrase,
         "active": active,
+        "active_choices": [("1", "Syncing"), ("0", "Not syncing"), ("all", "All")],
         "reporting": reporting,
         "data_sources": DataSource.objects.filter(is_active=True).order_by("code"),
         "located_count": MonitoredStation.objects.filter(

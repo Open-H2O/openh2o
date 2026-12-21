@@ -72,22 +72,7 @@
         class="form-input search-input-icon"
       >
     </div>
-    <div>
-      <label class="form-label" for="filter-type">Type</label>
-      <select
-        id="filter-type" name="zone_type"
-        hx-get="{% url 'geography:zone_list' %}"
-        hx-target="#results"
-        hx-trigger="change"
-        hx-include="[name='q']"
-        class="form-select"
-      >
-        <option value="" {% if not zone_type %}selected{% endif %}>All types</option>
-        {% for val, label in zone_type_choices %}
-          <option value="{{ val }}" {% if zone_type == val %}selected{% endif %}>{{ label }}</option>
-        {% endfor %}
-      </select>
-    </div>
+    {% url 'geography:zone_list' as list_url %}{% include "partials/_segmented_filter.html" with id="filter-type" name="zone_type" legend="Type" url=list_url include="[name='q']" current=zone_type all_label="All types" choices=zone_type_choices %}
   </div>
 
   <!-- Results (HTMX target) -->
