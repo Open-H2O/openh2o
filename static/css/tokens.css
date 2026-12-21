@@ -136,25 +136,19 @@
 
     /* -- OKLCH data viz ramps ----------------------------------------------
        Three ramps, 8 stops each, 100-800 — the arrangement DESIGN.md describes
-       under "Data Visualization". All 24 are defined; 5 are consumed today:
-
-           furnace-400  furnace-500  reservoir-400  forest-400  forest-500
-
-       Measured 2026-08-26 from the repository root. Any name appearing more
-       than once has a consumer beyond its own definition here:
+       under "Data Visualization". All 24 are defined and nothing reads one
+       today: status colors come from the tokens above, which have a value for
+       each theme. To see which stops a page reads, from the repository root
+       (a name appearing more than once has a reader beyond its own line here):
 
            git grep -oh -E -- '--(furnace|reservoir|forest)-[0-9]{3}' \
              -- '*.css' '*.js' '*.html' '*.py' \
              | sort | uniq -c | awk '$1 > 1 {print $2}'
 
-       5 consumed, 19 reserved. `.text-furnace` in app.css is
-       the only one that reaches a stop through a class; every other consumer is an
-       inline style="color: var(--ramp-step)" in a template. No code builds a
-       ramp name dynamically — checked, because a grep-based unused-token claim
-       is worthless if it does. (`rampLo`/`rampHi` in map-core.js are circle-
-       radius zoom interpolation and have nothing to do with these.)
+       No code builds a ramp name dynamically. (`rampLo`/`rampHi` in map-core.js
+       are circle-radius zoom interpolation and have nothing to do with these.)
 
-       THE OTHER 19 ARE NOT DEAD CODE AND ARE NOT TO BE DELETED. A tonal ramp is
+       THEY ARE NOT DEAD CODE AND ARE NOT TO BE DELETED. A tonal ramp is
        a documented range; a design system publishes the whole scale and reaches
        for a stop when a chart needs one. Deleting the unused stops would leave
        this file contradicting DESIGN.md's "8 stops each", which is the exact

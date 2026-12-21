@@ -836,7 +836,7 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
 }
 
 .home-hero-dot--ok {
-    background-color: var(--forest-500);
+    background-color: var(--color-supply);
 }
 
 .home-hero-dot--idle {
@@ -3903,7 +3903,7 @@ div[id$="-map"] {
 }
 
 .text-furnace {
-    color: var(--furnace-500);
+    color: var(--color-error);
 }
 
 /* -- Semantic water accounting colors ------------------------------------ */
@@ -4325,7 +4325,8 @@ summary > .text-tertiary {
 .statement-head .btn-sm,
 .ledger-card-head .btn-sm,
 .map-card-head .btn-sm,
-.pane-header .btn-sm {
+.pane-header .btn-sm,
+#measurement-history > .row-between:first-child .btn-sm {
     height: var(--ctl-h);
     padding: 0 12px;
     font-size: var(--fs-sm);
@@ -4827,7 +4828,7 @@ html:not([data-theme="light"]) .about-logo--dark { display: block; }
 }
 
 .wizard-step--complete .wizard-step-icon {
-    background: var(--forest-400);
+    background: var(--color-supply);
     color: var(--color-base);
 }
 
@@ -4843,12 +4844,12 @@ html:not([data-theme="light"]) .about-logo--dark { display: block; }
 }
 
 .wizard-step--error .wizard-step-icon {
-    background: var(--furnace-400);
+    background: var(--color-error);
     color: var(--color-base);
 }
 
 .wizard-step--error .wizard-step-count {
-    color: var(--furnace-400);
+    color: var(--color-error);
 }
 
 .wizard-step-body {
@@ -5134,7 +5135,7 @@ html:not([data-theme="light"]) .about-logo--dark { display: block; }
 .coord-warning {
     margin: 0;
     padding: 0 var(--space-sm) var(--space-xs);
-    color: var(--furnace-400);
+    color: var(--color-error);
 }
 
 /* The second .upload-zone rule set stood here until 2026-08-26. It
@@ -5307,7 +5308,7 @@ html:not([data-theme="light"]) .about-logo--dark { display: block; }
 .onboard-status--saved {
     border: 1.5px solid oklch(0.45 0.12 155 / 0.5);
     background-color: oklch(0.45 0.12 155 / 0.15);
-    color: var(--forest-400);
+    color: var(--color-supply);
 }
 
 /* The review's first card: "Not saved yet" and the Preview tag on one line, the

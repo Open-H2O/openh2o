@@ -12,7 +12,7 @@ On submit: PATCH back with field name and new value, which returns _field_value.
   <input type="hidden" name="field" value="{{ field }}">
 
   {% if error %}
-    <span class="text-xs" style="color: var(--furnace-400); width: 100%; flex-basis: 100%;">{{ error }}</span>
+    <span class="text-xs" style="color: var(--color-error); width: 100%; flex-basis: 100%;">{{ error }}</span>
   {% endif %}
 
   {% if field_meta.type == "select" %}

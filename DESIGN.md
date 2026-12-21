@@ -141,7 +141,7 @@ The map has a palette of its own, the `--color-entity-*` tokens. `OH2O.colors` i
 - Reservoir Blue (hue 200)
 - Forest Teal (hue 145)
 
-The ramps are a published range: a chart takes a stop when it needs one, so keep a stop that nothing reads. The pages read `--furnace-400` and `--furnace-500` for form and upload errors, and `--forest-400` and `--forest-500` for success marks and the station sync toggle, among a few other uses.
+The ramps are a published range: a chart takes a stop when it needs one, so keep a stop that nothing reads.
 
 ### Color checks
 

@@ -27,7 +27,7 @@
     <div class="card-raised page-grid-account-full" id="measurement-history">
       <div class="row-between" style="margin-bottom: var(--space-xs);">
         <h2 class="section-header-flush">Measurement history</h2>
-        {% if user_can_write %}<a href="{% url 'wells:water_level_import' %}" class="btn-secondary">Import water levels</a>{% endif %}
+        {% if user_can_write %}<a href="{% url 'wells:water_level_import' %}" class="btn-secondary btn-sm">Import water levels</a>{% endif %}
       </div>
       <p class="text-secondary text-base" style="margin: 0 0 var(--space-md) 0;">Meter reads and depth to water are grouped by water year.</p>
       {% if warning %}<p class="text-sm text-deficit" role="alert" style="margin: 0 0 var(--space-md) 0;">{{ warning }}</p>{% endif %}

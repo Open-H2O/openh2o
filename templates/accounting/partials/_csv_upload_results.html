@@ -24,14 +24,14 @@
       <div class="stat-card-label">
         {% if dry_run %}Would create{% else %}Created{% endif %}
       </div>
-      <div class="stat-card-value-lg" style="color: var(--forest-500);">
+      <div class="stat-card-value-lg" style="color: var(--color-supply);">
         {{ results.created_count }}
       </div>
       <div class="stat-card-unit">entries</div>
     </div>
     <div class="inset-card">
       <div class="stat-card-label">Errors</div>
-      <div class="stat-card-value-lg" style="{% if results.error_count > 0 %}color: var(--furnace-500);{% else %}color: var(--forest-500);{% endif %}">
+      <div class="stat-card-value-lg" style="{% if results.error_count > 0 %}color: var(--color-error);{% else %}color: var(--color-supply);{% endif %}">
         {{ results.error_count }}
       </div>
       <div class="stat-card-unit">rows with errors</div>
@@ -105,7 +105,7 @@
         {% for err in results.errors %}
         <tr>
           <td class="text-secondary text-mono">{{ err.line }}</td>
-          <td style="color: var(--furnace-400);">{{ err.messages|join:", " }}</td>
+          <td style="color: var(--color-error);">{{ err.messages|join:", " }}</td>
         </tr>
         {% endfor %}
       </tbody>
@@ -133,7 +133,7 @@
         <tr>
           <td class="text-mono">{{ entry.parcel_number }}</td>
           <td>{{ entry.effective_date }}</td>
-          <td class="td-num" style="{% if entry.amount >= 0 %}color: var(--forest-500);{% else %}color: var(--furnace-500);{% endif %}">{{ entry.amount }}</td>
+          <td class="td-num" style="{% if entry.amount >= 0 %}color: var(--color-supply);{% else %}color: var(--color-deficit);{% endif %}">{{ entry.amount }}</td>
           <td class="text-secondary">{{ entry.source_type }}</td>
         </tr>
         {% endfor %}

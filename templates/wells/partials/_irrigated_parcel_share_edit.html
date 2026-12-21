@@ -10,7 +10,7 @@ Returned when the pencil icon is clicked on a well's linked-use-area share
   class="row-start" style="gap: var(--space-xs); align-items: center; flex-wrap: wrap; justify-content: flex-end;">
 
   {% if error %}
-    <span class="text-xs" style="color: var(--furnace-400); flex-basis: 100%; text-align: right;">{{ error }}</span>
+    <span class="text-xs" style="color: var(--color-error); flex-basis: 100%; text-align: right;">{{ error }}</span>
   {% endif %}
 
   <input type="number" name="value" value="{{ value|default:wip.fraction }}"
