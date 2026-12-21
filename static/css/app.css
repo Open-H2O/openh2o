@@ -37,11 +37,10 @@ body {
     box-sizing: border-box;
 }
 
-/* A browser gives a button, a field and a menu a typeface of their own, and
-   MapLibre's stylesheet gives the map's controls and pop-ups another. The
-   site has one typeface, so both take the page's. */
+/* A browser gives a button, a field and a menu a typeface of their own. The
+   site has one typeface, so they take the page's (map-engine.css does the same
+   for the map's controls). */
 button, input, select, optgroup, textarea { font-family: inherit; }
-div.maplibregl-map { font-family: var(--font-display); }
 
 a { color: inherit; }
 

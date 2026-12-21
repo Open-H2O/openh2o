@@ -5,6 +5,10 @@
 /* ── Map container ── */
 #map { width: 100%; height: 100%; }
 
+/* MapLibre's stylesheet sets a typeface of its own on the map's controls and
+   pop-ups; the site has one typeface. */
+div.maplibregl-map { font-family: var(--font-display); }
+
 /* Floating glass panel shared base */
 .map-glass {
     background: color-mix(in oklch, var(--color-card) 88%, transparent);
