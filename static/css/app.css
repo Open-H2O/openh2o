@@ -3538,6 +3538,10 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
     letter-spacing: -0.02em;
     font-variant-numeric: tabular-nums;
 }
+/* The lead Uses figure is in the text color; Uses cells in a table keep the quieter one. */
+.budget-seg-value.text-usage {
+    color: var(--color-text-primary);
+}
 /* The result is the same size as the figures it follows from. */
 .budget-seg--result .budget-seg-value {
     font-size: var(--fs-fig);
@@ -5646,7 +5650,7 @@ html:not([data-theme="light"]) .about-logo--dark { display: block; }
     font-variant-numeric: tabular-nums;
 }
 .attention-count--warn {
-    color: var(--color-warning);
+    color: var(--color-deficit);
 }
 .attention-count--over {
     color: var(--color-deficit);
@@ -6489,6 +6493,7 @@ html:not([data-theme="light"]) .about-logo--dark { display: block; }
     color: var(--color-supply);
 }
 .statement-balance b {
+    font-size: 19px;
     font-weight: 600;
 }
 .statement-balance b.statement-balance-value {

@@ -118,7 +118,7 @@
             {% include "partials/_help_tooltip.html" with label="Source" text="The network this station's readings come from, such as CDEC, USGS or CIMIS." %}
           </div>
           <div class="row-start">
-            <span class="pill-tag" style="color: var(--color-error);">{{ station.data_source.code }}</span>
+            <span class="pill-tag">{{ station.data_source.code }}</span>
             <span class="text-secondary text-base">{{ station.data_source.name }}</span>
           </div>
         </div>
