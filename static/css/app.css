@@ -37,6 +37,12 @@ body {
     box-sizing: border-box;
 }
 
+/* A browser gives a button, a field and a menu a typeface of their own, and
+   MapLibre's stylesheet gives the map's controls and pop-ups another. The
+   site has one typeface, so both take the page's. */
+button, input, select, optgroup, textarea { font-family: inherit; }
+div.maplibregl-map { font-family: var(--font-display); }
+
 a { color: inherit; }
 
 /* Accent contract: a link inside running prose must look like a link without
