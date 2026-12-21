@@ -48,11 +48,17 @@ def test_every_page_loads_the_sizing_script():
     assert (ROOT / "static" / "js" / "table-rule.js").exists()
 
 
-def test_a_pinned_header_draws_its_lines_inside_its_cells():
+def test_a_pinned_header_draws_its_line_inside_its_cells():
     # not wording: a collapsed border on a sticky header cell leaves a strip the
-    # rows scrolling beneath show through; the lines are inset or a pseudo-element
+    # rows scrolling beneath show through; the line is a background that moves
+    # with its cell, on an opaque ground, and no cell of the header has a border
     css = CSS.read_text()
-    pinned = re.search(r"^\.data-table thead th \{(.*?)^\}", css, re.S | re.M).group(1)
-    assert "border-bottom: 0" in pinned and "inset 0 -2px 0" in pinned
-    assert re.search(r"\.data-table--grouped thead th\.col-sep::before \{[^}]*left: -1px", css, re.S)
+    cell = re.search(r"^\.data-table th \{(.*?)^\}", css, re.S | re.M).group(1)
+    assert "background-color: var(--color-base)" in cell
+    assert not re.search(r"\bborder(-bottom|-top)?: [1-9]", cell)
+    ruled = re.search(
+        r"^\.data-table thead tr:last-child th,\n\.data-table thead th\[rowspan\] \{(.*?)^\}", css, re.S | re.M
+    ).group(1)
+    assert "background-image" in ruled and "background-position: bottom" in ruled
+    assert "border" not in ruled.replace("--color-border-hover", "")
     assert re.search(r"\.data-table--grouped thead tr\.th-group ~ tr th \{\s*top: var\(--th-group-h, 36px\);", css)
