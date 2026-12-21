@@ -2896,6 +2896,7 @@ td a:not([class]):hover {
     padding: 5px 0;
     background: none;
     border: 0;
+    box-shadow: none;
 }
 
 /* Its own class, not `.badge-demo`. That one is the row-level marker meaning
