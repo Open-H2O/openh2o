@@ -292,6 +292,21 @@ An optional analytics script is off by default. It loads only when the site sets
 both `UMAMI_WEBSITE_ID` and `UMAMI_SCRIPT_URL`, and the license is that of the
 script the site chooses.
 
+The light map is OpenFreeMap's Positron style, which is a fork of the OpenMapTiles
+Positron GL style, recolored here and shown over the same `tiles.openfreemap.org`
+tiles as the dark map. Its layers are copied into `static/js/map-core.js` with the
+three road-shield layers left out. The style is derived from CartoDB Basemaps,
+designed by Stamen and Paul Norman for CartoDB Inc. and licensed CC BY 3.0. Its code
+is BSD-3-Clause, copyright 2024 MapTiler.com and OpenMapTiles contributors and 2015
+CartoDB Inc. Its design is CC BY 4.0, which asks that the style's credit be
+reasonably accessible from the map and that maps drawn from the OpenMapTiles schema
+credit OpenMapTiles (https://openmaptiles.org/) and the OpenStreetMap contributors
+(https://www.openstreetmap.org/copyright). The license text is at
+https://github.com/openmaptiles/positron-gl-style/blob/master/LICENSE.md and
+OpenFreeMap's own license page, which lists the same terms, is at
+https://github.com/hyperknot/openfreemap/blob/main/LICENSE.md. Noto Sans, the font
+the labels use, is under the SIL Open Font License 1.1.
+
 Map tiles and imagery from `tiles.openfreemap.org` and `server.arcgisonline.com`
 are data the browser fetches, not software. These notices do not cover their
 terms.

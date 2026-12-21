@@ -315,6 +315,8 @@ var map = new maplibregl.Map({
 if (MAP_CONFIG.fitBounds) {
     map.fitBounds(MAP_CONFIG.fitBounds, { padding: MAP_CONFIG.fitBoundsPadding || 40, duration: 0 });
 }
+// The base map follows the page's theme while the map is open (map-core.js watches it).
+if (OH2O.switchBasemap) OH2O.switchBasemap(map, currentBase);
 
 // Zoom/compass live TOP-LEFT with the rest of the map controls (basemap, tools,
 // coords) so the entire RIGHT edge belongs to the LAYERS panel and the two can
@@ -327,7 +329,7 @@ map.addControl(new maplibregl.ScaleControl({ maxWidth: 120, unit: 'imperial' }),
 window.switchBase = function(mode) {
     currentBase = OH2O.switchBasemap(map, mode);
     document.querySelectorAll('#toolbar .tb-group:first-child .tb-btn').forEach(function(b) { b.classList.remove('active'); });
-    var btn = document.getElementById(mode === 'dark' ? 'btn-dark' : 'btn-aerial');
+    var btn = document.getElementById(currentBase === 'map' ? 'btn-map' : 'btn-aerial');
     if (btn) btn.classList.add('active');
 };
 
