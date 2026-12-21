@@ -404,6 +404,10 @@ td a:not([class]):hover {
 .sidebar[data-collapsed="true"] .sidebar-link-text {
     opacity: 0;
     width: 0;
+    /* One line, unseen: a wrapped label would still take its height and
+       space the icons unevenly. */
+    white-space: nowrap;
+    overflow: hidden;
 }
 
 /* A label longer than the rail wraps to a second line instead of being
