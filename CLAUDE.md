@@ -120,7 +120,7 @@ OpenH2O has a dark theme, a light theme and a written design system. Follow it, 
 - Type: Inter, served from `static/fonts/`, with tabular figures for numbers.
 - Elevation: no shadows and no glow.
 - Frame: sidebar 196 px, top bar 44 px, page measure 1,600 px.
-- Older components: some still break the gold and hover rules. DESIGN.md names the main ones; copy none of them.
+- Older components: some still break the gold and hover rules.
 
 Never hardcode a color. Use a token, `var(--color-...)`, in CSS and in templates. Two checks catch only part of this rule. `scripts/check_colour_literals.py` fails CI when one of the six color values it lists appears in a new file or grows past its count in a listed one. `tests/test_template_hygiene.py` fails when a template outside the map templates hard-codes `#E4A317`. Any other hard-coded color passes both, so a passing run does not prove a change clean. The one exception is `--color-entity-*` in `tokens.css`, the map layer palette described under "Map symbols" in `DESIGN.md`.
 
