@@ -278,7 +278,8 @@
     --color-entity-drinking: #A9DCFF;         /* Drinking-water facilities: a light-blue ring */
     --color-entity-recharge: #9B87F5;         /* Recharge sites: purple, a diamond for a point */
     --color-entity-station: #C3CDD6;          /* Monitoring stations: grey triangles, never red */
-    --color-entity-selection: #F4F7F9;        /* A picked source's use areas; the light ring on every mark */
+    --color-entity-selection: #F4F7F9;        /* A picked source's use areas and the measuring line */
+    --color-entity-mark-ring: #F4F7F9;        /* The light ring on every filled mark */
     /* Crop ET, least to most: pale straw to deep blue, darker is more water used. */
     --color-entity-crop-et-1: #F3E6B3;
     --color-entity-crop-et-2: #B9DCA0;
@@ -369,4 +370,40 @@ html[data-theme="light"] {
     --color-border-interactive: #8F897D;
     --edge: transparent;
     --ring: #D9D4C9;
+}
+
+/* -- The map palette on the light base map ---------------------------------
+   The palette follows the background, not the theme: the light map (the Map
+   button in the light theme) takes these darker shades, and the aerial photo
+   and the dark map keep the :root values above in either theme. map-core.js sets
+   data-map-base="light" on a map's container and its card while the light map
+   shows, so every key, swatch and popup mark reads the value its mark is drawn in.
+   Same names as the :root block; OH2O.colorsOnLight in map-core.js holds the same
+   values, and tests/test_map_palette_single_source.py fails when they differ.
+   Each line and mark reads 3:1 or better on the map's ground #EFECE4 and each
+   label 4.5:1 (tests/test_map_symbols.py). Two roles that share a value in the
+   :root block share one here too. */
+[data-map-base="light"] {
+    --color-entity-river: #2F7FB8;
+    --color-entity-canal: #5C86A8;
+    --color-entity-openet: #161C21;
+    --color-entity-frame: #161C21;
+    --color-entity-frame-casing: #F6F4EF;     /* The paper: casing under lines and marks, label halos */
+    --color-entity-management-area: #7A6234;
+    --color-entity-service-area: #0B6F66;
+    --color-entity-use-area: #1B7FAF;
+    --color-entity-use-area-line: #165F8C;
+    --color-entity-well: #9A6A0C;
+    --color-entity-pod: #0B6F66;
+    --color-entity-drinking: #2F86C4;
+    --color-entity-recharge: #6E57D6;
+    --color-entity-station: #5F6B75;
+    --color-entity-selection: #161C21;
+    --color-entity-mark-ring: #FFFFFF;
+    --color-entity-crop-et-1: #F3E6B3;
+    --color-entity-crop-et-2: #B9DCA0;
+    --color-entity-crop-et-3: #6FC3B1;
+    --color-entity-crop-et-4: #2F97C1;
+    --color-entity-crop-et-5: #1B5AA6;
+    --color-entity-no-figure: #6F828C;
 }

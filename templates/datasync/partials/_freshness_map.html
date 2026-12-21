@@ -88,6 +88,18 @@ results partial's own pks, which honour all four of the list's filters
           }
         });
 
+        // The three freshness colors are theme tokens, read once above: read them again when
+        // the page's theme changes, and draw the marks again, so a switch of theme in the top
+        // bar leaves no mark in the other theme's color.
+        OH2O.onBase(map, function() {
+          FRESH_META.fresh.color = freshToken('--color-fresh');
+          FRESH_META.stale.color = freshToken('--color-stale');
+          FRESH_META.dead.color = freshToken('--color-dormant');
+          OH2O.recolorMark(map, 'mark-station-fresh', FRESH_META.fresh.color);
+          OH2O.recolorMark(map, 'mark-station-stale', FRESH_META.stale.color);
+          OH2O.recolorMark(map, 'mark-station-other', FRESH_META.dead.color);
+        });
+
         // The always-on label per station (the overview map card):
         // its name beside the dot on whichever side has room; a label that
         // would collide yields and the dot stays, so the dense middle of the

@@ -27,7 +27,7 @@
 
 {% block map_styles %}
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="{% static 'css/map-engine.css' %}?v=2">
+<link rel="stylesheet" href="{% static 'css/map-engine.css' %}?v=3">
 <style>
     /* Full-page map: lock the shell to the viewport so the map fills the screen
        and the document does NOT scroll. ROOT CAUSE of the outer-scrollbar bug:
@@ -277,7 +277,7 @@ var DRINKING_FACILITY_URL = '{% url "drinking:facility_detail" 0 %}';
             label: 'Recharge sites', group: 'recharge', section: 'Records',
             filter: ['!=', '$type', 'Point'],
             paint: { 'fill-color': OH2O.colors.recharge, 'fill-opacity': 0.3 },
-            swatch: 'custom', swatchStyle: 'display:inline-block;width:11px;height:11px;transform:rotate(45deg);background:' + OH2O.colors.recharge + ';border:1.5px solid ' + OH2O.colors.selection + ';flex:none;margin:0 2px'
+            swatch: 'custom', swatchStyle: 'display:inline-block;width:11px;height:11px;transform:rotate(45deg);background:' + OH2O.colors.recharge + ';border:1.5px solid var(--color-entity-mark-ring);flex:none;margin:0 2px'
         },
         {
             id: 'recharge-outline', type: 'line', source: 'recharge',
@@ -304,14 +304,14 @@ var DRINKING_FACILITY_URL = '{% url "drinking:facility_detail" 0 %}';
             id: 'wells-points', type: 'symbol', source: 'wells',
             label: 'Wells', section: 'Records', label_id: 'wells-label',
             layout: OH2O.markLayout('well'),
-            swatch: 'custom', swatchStyle: 'display:inline-block;width:12px;height:12px;border-radius:50%;background:' + OH2O.colors.well + ';border:1.5px solid ' + OH2O.colors.selection + ';box-sizing:border-box;flex:none'
+            swatch: 'custom', swatchStyle: 'display:inline-block;width:12px;height:12px;border-radius:50%;background:' + OH2O.colors.well + ';border:1.5px solid var(--color-entity-mark-ring);box-sizing:border-box;flex:none'
         },
         Object.assign(OH2O.makeLabelLayer('wells-label', 'wells', 'well', { layout: { 'text-variable-anchor': ['top', 'bottom', 'right', 'left'], 'text-radial-offset': 1.1, 'text-justify': 'auto' } }), { panelHidden: true, section: 'Records' }),{% endif %}
         {% if 'surface' in enabled_modules %}{
             id: 'pods-points', type: 'symbol', source: 'pods',
             label: 'Points of diversion', section: 'Records', label_id: 'pods-label',
             layout: OH2O.markLayout('pod'),
-            swatch: 'custom', swatchStyle: 'display:inline-block;width:11px;height:11px;background:' + OH2O.colors.pod + ';border:1.5px solid ' + OH2O.colors.selection + ';box-sizing:border-box;flex:none'
+            swatch: 'custom', swatchStyle: 'display:inline-block;width:11px;height:11px;background:' + OH2O.colors.pod + ';border:1.5px solid var(--color-entity-mark-ring);box-sizing:border-box;flex:none'
         },
         Object.assign(OH2O.makeLabelLayer('pods-label', 'pods', 'pod', { layout: { 'text-variable-anchor': ['top', 'bottom', 'right', 'left'], 'text-radial-offset': 1.1, 'text-justify': 'auto' } }), { panelHidden: true, section: 'Records' }),{% endif %}
 

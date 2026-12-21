@@ -269,7 +269,7 @@ class TestTheCropETConstants:
 ROLE_NAMES = {
     "frame", "frameCasing", "managementArea", "serviceArea", "river", "canal",
     "useArea", "useAreaLine", "well", "pod", "drinking", "recharge", "station",
-    "selection", "noFigure", "cropEt1", "cropEt2", "cropEt3", "cropEt4", "cropEt5",
+    "selection", "markRing", "openet", "noFigure", "cropEt1", "cropEt2", "cropEt3", "cropEt4", "cropEt5",
 }
 
 
@@ -286,6 +286,105 @@ class TestTheRolePaletteIsInBothFiles:
             f"only in neither tokens.css: {sorted(missing_tokens)}; "
             f"not in OH2O.colors: {sorted(missing_js)}"
         )
+
+
+# -- 7b. The palette for the light map ----------------------------------------
+
+#: The light map's ground, E's paper (the light base style's background layer).
+LIGHT_GROUND = "#EFECE4"
+#: Roles drawn as a line, a mark's fill, or a hairline outline: 3:1 on the ground.
+LINE_ROLES = (
+    "frame", "managementArea", "serviceArea", "river", "canal", "useAreaLine", "well", "pod",
+    "drinking", "recharge", "station", "openet", "selection", "noFigure",
+)
+#: Roles that set type on the map (a label's text colour): 4.5:1 on the ground.
+LABEL_ROLES = ("frame", "managementArea", "selection")
+#: Kinds of point mark, in OH2O.marks.
+POINT_KINDS = ("well", "pod", "station", "recharge", "drinking")
+
+
+def _light_palette():
+    body = re.sub(r"//[^\n]*", "", _object_literal(_map_core(), "OH2O.colorsOnLight"))
+    return dict(re.findall(r"([A-Za-z][A-Za-z0-9]*)\s*:\s*'(#[0-9a-fA-F]{6})'", body))
+
+
+def _luminance(hex_color):
+    hex_color = hex_color.lstrip("#")
+    rgb = [int(hex_color[i : i + 2], 16) / 255 for i in (0, 2, 4)]
+    r, g, b = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb]
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def _contrast(a, b):
+    hi, lo = sorted((_luminance(a), _luminance(b)), reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def _hue(hex_color):
+    """OKLCH hue in degrees."""
+    hex_color = hex_color.lstrip("#")
+    rgb = [int(hex_color[i : i + 2], 16) / 255 for i in (0, 2, 4)]
+    r, g, b = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb]
+    l_, m_, s_ = [
+        v ** (1 / 3)
+        for v in (
+            0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b,
+            0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b,
+            0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b,
+        )
+    ]
+    a = 1.9779984951 * l_ - 2.4285922050 * m_ + 0.4505937099 * s_
+    bb = 0.0259040371 * l_ + 0.7827717662 * m_ - 0.8086757660 * s_
+    return math.degrees(math.atan2(bb, a)) % 360
+
+
+class TestThePaletteOnTheLightMap:
+    def test_the_light_palette_reads_on_the_light_ground(self):
+        light = _light_palette()
+        lines = {r: round(_contrast(light[r], LIGHT_GROUND), 2) for r in LINE_ROLES}
+        labels = {r: round(_contrast(light[r], LIGHT_GROUND), 2) for r in LABEL_ROLES}
+        assert {r: c for r, c in lines.items() if c < 3} == {}, f"under 3:1 on {LIGHT_GROUND}: {lines}"
+        assert {r: c for r, c in labels.items() if c < 4.5} == {}, f"under 4.5:1: {labels}"
+
+    def test_roles_that_share_a_dark_value_share_a_light_value(self):
+        """Layers are repainted by looking a value up, so one dark value is one role."""
+        dark, light = _palette(), _light_palette()
+        by_value = {}
+        for role, value in dark.items():
+            if role != "markRing":  # drawn only into mark images, never read back off a layer
+                by_value.setdefault(value.lower(), set()).add(light[role].lower())
+        assert {v: s for v, s in by_value.items() if len(s) > 1} == {}
+
+    @pytest.mark.parametrize("which", ["dark", "light"])
+    def test_no_two_point_kinds_share_a_hue_and_a_shape(self, which):
+        palette = _palette() if which == "dark" else _light_palette()
+        marks = _object_literal(_map_core(), "OH2O.marks")
+        shapes = dict(re.findall(r"(\w+):\s*\{\s*shape:\s*'(\w+)'", marks))
+        chromatic = [k for k in POINT_KINDS if k != "station"]
+        for i, a in enumerate(chromatic):
+            for b in chromatic[i + 1 :]:
+                gap = abs(_hue(palette[a]) - _hue(palette[b]))
+                gap = min(gap, 360 - gap)
+                assert shapes[a] != shapes[b] and gap >= 25, (
+                    f"{a} and {b} are {gap:.0f} degrees apart in the {which} palette"
+                )
+
+    def test_the_station_colour_stays_neutral_on_the_light_map(self):
+        assert _oklch(_light_palette()["station"])[1] < 0.04
+
+    def test_no_figure_stays_neutral_on_the_light_map(self):
+        assert _oklch(_light_palette()["noFigure"])[1] < 0.04
+
+    def test_the_crop_et_ramp_and_its_breaks_do_not_move(self):
+        dark, light = _palette(), _light_palette()
+        for name in ("cropEt1", "cropEt2", "cropEt3", "cropEt4", "cropEt5"):
+            assert dark[name].lower() == light[name].lower()
+
+    def test_the_casing_is_paper_on_the_light_map(self):
+        assert _light_palette()["frameCasing"].upper() == "#F6F4EF"
+
+    def test_the_mark_ring_stays_white_on_the_light_map(self):
+        assert _light_palette()["markRing"].upper() == "#FFFFFF"
 
 
 # -- 8. What shows when the page opens ---------------------------------------

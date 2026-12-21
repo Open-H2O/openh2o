@@ -84,38 +84,41 @@ function countFeatures(layer, sourceCounts) {
 
         var swatch = document.createElement('span');
         var st = layer.swatch || 'dot';
+        // A swatch reads the palette's token, never its hex, so it follows the base map the
+        // layer is painted over (OH2O.tokenize, map-core.js).
+        var tint = OH2O.tokenize(layer.swatchColor || '#888');
+        var styled = OH2O.tokenize(layer.swatchStyle);
         if (st === 'line') {
             swatch.className = 'swatch-line';
-            if (layer.swatchStyle) swatch.style.cssText = layer.swatchStyle;
-            else swatch.style.borderColor = layer.swatchColor || '#888';
+            if (layer.swatchStyle) swatch.style.cssText = styled;
+            else swatch.style.borderColor = tint;
         } else if (st === 'line-dash') {
             swatch.className = 'swatch-line swatch-line-dash';
-            swatch.style.borderColor = layer.swatchColor || '#888';
+            swatch.style.borderColor = tint;
         } else if (st === 'dot') {
             swatch.className = 'swatch-dot';
-            swatch.style.background = layer.swatchColor || '#888';
-            swatch.style.color = layer.swatchColor || '#888'; // drives glow via currentColor
+            swatch.style.background = tint;
         } else if (st === 'square') {
             swatch.className = 'swatch-square';
-            if (layer.swatchStyle) swatch.style.cssText = layer.swatchStyle;
-            else swatch.style.background = layer.swatchColor || '#888';
+            if (layer.swatchStyle) swatch.style.cssText = styled;
+            else swatch.style.background = tint;
         } else if (st === 'fill') {
             swatch.className = 'swatch-fill';
-            if (layer.swatchStyle) swatch.style.cssText = layer.swatchStyle;
-            else swatch.style.background = layer.swatchColor || '#888';
+            if (layer.swatchStyle) swatch.style.cssText = styled;
+            else swatch.style.background = tint;
         } else if (st === 'letter') {
             swatch.className = 'swatch-letter';
             swatch.textContent = layer.swatchText || 'A';
         } else if (st === 'triangle') {
             swatch.className = 'swatch-triangle';
-            swatch.style.color = layer.swatchColor || '#ff6b4a';
+            swatch.style.color = OH2O.tokenize(layer.swatchColor || '#ff6b4a');
             swatch.textContent = layer.swatchText || '▲';
         } else if (st === 'diamond') {
             swatch.className = 'swatch-diamond';
-            swatch.style.color = layer.swatchColor || '#44aaff';
+            swatch.style.color = OH2O.tokenize(layer.swatchColor || '#44aaff');
             swatch.textContent = layer.swatchText || '◆';
         } else if (st === 'custom') {
-            if (layer.swatchStyle) swatch.style.cssText = layer.swatchStyle;
+            if (layer.swatchStyle) swatch.style.cssText = styled;
         }
 
         var name = document.createElement('span');
@@ -246,7 +249,8 @@ function countFeatures(layer, sourceCounts) {
 function buildSwatch(swatchType, color, swatchStyle) {
     var sw = document.createElement('span');
     var st = swatchType || 'dot';
-    if (st === 'dot') { sw.className = 'swatch-dot'; sw.style.background = color; sw.style.color = color; }
+    color = OH2O.tokenize(color); swatchStyle = OH2O.tokenize(swatchStyle);
+    if (st === 'dot') { sw.className = 'swatch-dot'; sw.style.background = color; }
     else if (st === 'square' || st === 'fill') { sw.className = 'swatch-fill'; if (swatchStyle) sw.style.cssText = swatchStyle; else sw.style.background = color; }
     else if (st === 'line') { sw.className = 'swatch-line'; sw.style.borderColor = color; }
     else if (st === 'line-dash') { sw.className = 'swatch-line swatch-line-dash'; sw.style.borderColor = color; }
@@ -380,7 +384,7 @@ map.on('click', function(e) {
     var pt = [e.lngLat.lng, e.lngLat.lat];
     _mPts.push(pt);
     var el = document.createElement('div');
-    el.style.cssText = 'width:10px;height:10px;background:' + MEASURE + ';border:2px solid ' + OH2O.colors.frameCasing + ';border-radius:50%;';
+    el.style.cssText = 'width:10px;height:10px;background:' + OH2O.tokenize(MEASURE) + ';border:2px solid ' + OH2O.tokenize(OH2O.colors.frameCasing) + ';border-radius:50%;';
     _mMarkers.push(new maplibregl.Marker({ element: el }).setLngLat(pt).addTo(map));
     if (_mPts.length > 1) {
         var gj = { type:'Feature', geometry:{ type:'LineString', coordinates:_mPts } };

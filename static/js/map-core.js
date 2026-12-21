@@ -38,9 +38,132 @@ OH2O.colors = {
     frame: '#E7EEF2', frameCasing: '#0B121B', managementArea: '#D8C7A6', serviceArea: '#46B3C4',
     useArea: '#1B7FAF', useAreaLine: '#3DB4E0',
     well: '#E0A446', pod: '#46B3C4', drinking: '#A9DCFF', recharge: '#9B87F5', station: '#C3CDD6',
-    selection: '#F4F7F9',
+    selection: '#F4F7F9', markRing: '#F4F7F9',
     cropEt1: '#F3E6B3', cropEt2: '#B9DCA0', cropEt3: '#6FC3B1', cropEt4: '#2F97C1', cropEt5: '#1B5AA6',
     noFigure: '#8FA3AE'
+};
+/* The same names on the light base map. The palette follows the background, not the theme: the aerial
+   photo and the dark map take OH2O.colors in either theme, and only the light map takes these darker
+   shades (each line and mark 3:1 and each label 4.5:1 on its ground, #EFECE4). Two roles that share a
+   value above share one here as well, because a layer is repainted by looking its value up. The casing
+   is the paper, selection (a picked use area's outline, the measuring line) is ink, and markRing, the
+   ring inside every filled mark, stays white. tokens.css holds the same values under
+   [data-map-base="light"] for every key to read; tests/test_map_palette_single_source.py keeps them equal. */
+OH2O.colorsOnLight = {
+    river: '#2F7FB8', canal: '#5C86A8',
+    openet: '#161C21',
+    frame: '#161C21', frameCasing: '#F6F4EF', managementArea: '#7A6234', serviceArea: '#0B6F66',
+    useArea: '#1B7FAF', useAreaLine: '#165F8C',
+    well: '#9A6A0C', pod: '#0B6F66', drinking: '#2F86C4', recharge: '#6E57D6', station: '#5F6B75',
+    selection: '#161C21', markRing: '#FFFFFF',
+    cropEt1: '#F3E6B3', cropEt2: '#B9DCA0', cropEt3: '#6FC3B1', cropEt4: '#2F97C1', cropEt5: '#1B5AA6',
+    noFigure: '#6F828C'
+};
+
+/* ── The palette follows the background ──────────────────────────────────
+   A map draws on one of three backgrounds: the aerial photo and the dark map take
+   OH2O.colors (pale lines and labels), the light map takes OH2O.colorsOnLight. Every
+   template writes its layers in OH2O.colors; this file alone turns them into the
+   palette the map shows now.
+     - addLayer and setPaintProperty on every map (wrapped once, on MapLibre's Map
+       class) remember the paint as it was written, and paint a layer added while
+       the light map shows in the light palette.
+     - When the background changes (OH2O._applyBase, below), each remembered paint
+       is translated from the original, never from what is on screen, so a run of
+       Map, Aerial, Map, Aerial leaves nothing accumulated.
+     - A color is translated by looking its OH2O.colors value up: one value, one
+       role. markRing is left out of the lookup because only the mark images read it.
+     - Mark images are drawn again with map.updateImage.
+     - data-map-base ("light" or "dark") goes on the map's container, its parent and
+       its card, so every swatch that reads a --color-entity-* token follows. */
+OH2O.palette = function (name) { return name === 'light' ? OH2O.colorsOnLight : OH2O.colors; };
+OH2O._roleByValue = {};
+Object.keys(OH2O.colors).forEach(function (role) {
+    var v = OH2O.colors[role].toLowerCase();
+    if (role !== 'markRing' && !OH2O._roleByValue[v]) OH2O._roleByValue[v] = role;
+});
+/* A color, or any paint value or expression that holds colors, in the named palette. */
+OH2O.toPalette = function (value, pal) {
+    if (typeof value === 'string') {
+        var role = OH2O._roleByValue[value.toLowerCase()];
+        return role ? pal[role] : value;
+    }
+    if (Array.isArray(value)) return value.map(function (v) { return OH2O.toPalette(v, pal); });
+    if (value && typeof value === 'object') {
+        var out = {};
+        Object.keys(value).forEach(function (k) { out[k] = OH2O.toPalette(value[k], pal); });
+        return out;
+    }
+    return value;
+};
+/* A style string or color for a swatch in a key, with each palette color replaced by its
+   --color-entity-* token, so a key reads the value its mark is drawn in. */
+OH2O.tokenize = function (text) {
+    if (typeof text !== 'string') return text;
+    return text.replace(/#[0-9a-fA-F]{6}\b/g, function (hex) {
+        var role = OH2O._roleByValue[hex.toLowerCase()];
+        return role ? 'var(--color-entity-' + role.replace(/([A-Z])/g, '-$1').replace(/(\d+)$/, '-$1').toLowerCase() + ')' : hex;
+    });
+};
+OH2O._clone = function (v) { return v === undefined ? v : JSON.parse(JSON.stringify(v)); };
+
+/* Wrap addLayer, setPaintProperty and removeLayer once. Needs MapLibre; called wherever a
+   style is built, which is before any map is. */
+OH2O._patchMapClass = function () {
+    var M = window.maplibregl && window.maplibregl.Map && window.maplibregl.Map.prototype;
+    if (!M || M.__oh2oPatched) return;
+    M.__oh2oPatched = true;
+    var add = M.addLayer, setPaint = M.setPaintProperty, remove = M.removeLayer;
+    M.__oh2oSetPaint = setPaint;
+    M.addLayer = function (def) {
+        var rest = Array.prototype.slice.call(arguments, 1);
+        if (def && def.id && def.type !== 'raster') {
+            (this.__oh2oOrig = this.__oh2oOrig || {})[def.id] = OH2O._clone(def.paint) || {};
+            if (this.__oh2oPalette === 'light') {
+                def = Object.assign({}, def, { paint: OH2O.toPalette(def.paint || {}, OH2O.colorsOnLight) });
+            }
+        }
+        return add.apply(this, [def].concat(rest));
+    };
+    M.setPaintProperty = function (id, name, value) {
+        var rest = Array.prototype.slice.call(arguments, 3);
+        if (this.__oh2oOrig && this.__oh2oOrig[id]) {
+            this.__oh2oOrig[id][name] = OH2O._clone(value);
+            if (this.__oh2oPalette === 'light') value = OH2O.toPalette(value, OH2O.colorsOnLight);
+        }
+        return setPaint.apply(this, [id, name, value].concat(rest));
+    };
+    M.removeLayer = function (id) {
+        if (this.__oh2oOrig) delete this.__oh2oOrig[id];
+        return remove.apply(this, arguments);
+    };
+};
+OH2O._patchMapClass();
+
+/* Run fn(paletteName) after a map's background, or the theme under it, changes. */
+OH2O.onBase = function (map, fn) { (map.__oh2oFns = map.__oh2oFns || []).push(fn); };
+
+/* Paint every remembered layer and mark in the named palette ('dark' or 'light'). */
+OH2O._repaint = function (map, name) {
+    var pal = OH2O.palette(name), orig = map.__oh2oOrig || {};
+    var raw = window.maplibregl.Map.prototype.__oh2oSetPaint;
+    map.__oh2oPalette = name;
+    Object.keys(orig).forEach(function (id) {
+        if (!map.getLayer(id)) { delete orig[id]; return; }
+        Object.keys(orig[id]).forEach(function (prop) {
+            raw.call(map, id, prop, OH2O.toPalette(OH2O._clone(orig[id][prop]), pal));
+        });
+    });
+    var images = map.__oh2oImages || {};
+    Object.keys(images).forEach(function (image) {
+        if (map.hasImage(image)) map.updateImage(image, OH2O._markPixels(images[image], pal).data);
+    });
+};
+OH2O._setBaseAttr = function (map, name) {
+    var host = map.getContainer();
+    [host, host.parentElement, host.closest('.card-raised')].forEach(function (el) {
+        if (el) el.setAttribute('data-map-base', name);
+    });
 };
 
 /* ── Marks: one shape per kind of record ──────────────────────────────────
@@ -59,12 +182,12 @@ OH2O.marks = {
     recharge: { shape: 'diamond',  color: OH2O.colors.recharge, size: 15 },
     drinking: { shape: 'ring',     color: OH2O.colors.drinking, size: 21 }
 };
-/* Draw one mark onto a canvas and register it as the map image `name`. */
-OH2O.drawMark = function (map, name, m) {
-    if (map.hasImage(name)) return;
+/* A mark's pixels, drawn in a palette: the casing, the ring and the kind's own color. */
+OH2O._markPixels = function (m, pal) {
     var R = 2, s = m.size * R, pad = 3 * R, W = s + pad * 2;
     var c = document.createElement('canvas'); c.width = W; c.height = W;
     var g = c.getContext('2d'), cx = W / 2, r = s / 2;
+    var color = OH2O.toPalette(m.color, pal);
     g.beginPath();
     if (m.shape === 'circle' || m.shape === 'ring') g.arc(cx, cx, r, 0, Math.PI * 2);
     else if (m.shape === 'square') g.rect(cx - r * 0.86, cx - r * 0.86, r * 1.72, r * 1.72);
@@ -72,14 +195,29 @@ OH2O.drawMark = function (map, name, m) {
     else if (m.shape === 'triangle') { g.moveTo(cx, cx - r); g.lineTo(cx + r * 0.95, cx + r * 0.75); g.lineTo(cx - r * 0.95, cx + r * 0.75); g.closePath(); }
     g.lineJoin = 'round';
     if (m.shape === 'ring') {
-        g.lineWidth = 6 * R; g.strokeStyle = OH2O.colors.frameCasing; g.stroke();
-        g.lineWidth = 3 * R; g.strokeStyle = m.color; g.stroke();
+        g.lineWidth = 6 * R; g.strokeStyle = pal.frameCasing; g.stroke();
+        g.lineWidth = 3 * R; g.strokeStyle = color; g.stroke();
     } else {
-        g.lineWidth = 4.5 * R; g.strokeStyle = OH2O.colors.frameCasing; g.stroke();
-        g.lineWidth = 2 * R; g.strokeStyle = OH2O.colors.selection; g.stroke();
-        g.fillStyle = m.color; g.fill();
+        g.lineWidth = 4.5 * R; g.strokeStyle = pal.frameCasing; g.stroke();
+        g.lineWidth = 2 * R; g.strokeStyle = pal.markRing; g.stroke();
+        g.fillStyle = color; g.fill();
     }
-    map.addImage(name, g.getImageData(0, 0, W, W), { pixelRatio: R });
+    return { data: g.getImageData(0, 0, W, W), pixelRatio: R };
+};
+/* Draw one mark onto a canvas and register it as the map image `name`, in the palette the
+   map shows now. The spec is kept so the image is drawn again when the background changes. */
+OH2O.drawMark = function (map, name, m) {
+    if (map.hasImage(name)) return;
+    var px = OH2O._markPixels(m, OH2O.palette(map.__oh2oPalette));
+    map.addImage(name, px.data, { pixelRatio: px.pixelRatio });
+    (map.__oh2oImages = map.__oh2oImages || {})[name] = m;
+};
+/* Give a registered image a new color (the freshness marks follow the theme). */
+OH2O.recolorMark = function (map, name, color) {
+    var spec = map.__oh2oImages && map.__oh2oImages[name];
+    if (!spec) return;
+    spec.color = color;
+    if (map.hasImage(name)) map.updateImage(name, OH2O._markPixels(spec, OH2O.palette(map.__oh2oPalette)).data);
 };
 OH2O.registerMarks = function (map) {
     Object.keys(OH2O.marks).forEach(function (k) { OH2O.drawMark(map, 'mark-' + k, OH2O.marks[k]); });
@@ -612,6 +750,7 @@ OH2O._maps = [];
 /* Build a complete MapLibre style with BOTH vector basemaps and the aerial baked in;
    the inactive ones are just hidden. mode is 'aerial' (the default) or 'map'. */
 OH2O.basemapStyle = function (mode) {
+    OH2O._patchMapClass();
     mode = mode === 'map' || mode === 'dark' ? 'map' : 'aerial';
     var mapShows = mode === 'map', theme = OH2O.theme();
     var sources = {};
@@ -660,10 +799,16 @@ OH2O._applyBase = function (map) {
     show('aerial-tiles', !mapShows);
     show('aerial-labels', !mapShows);
     map.__oh2oTheme = theme;
+    // The palette follows the background: the light one only over the light map.
+    var palette = mapShows && theme === 'light' ? 'light' : 'dark';
+    if (map.__oh2oPalette !== palette) OH2O._repaint(map, palette);
+    OH2O._setBaseAttr(map, palette);
+    (map.__oh2oFns || []).forEach(function (fn) { fn(palette); });
 };
 
 /* Flip basemap by toggling layer visibility. mode is 'aerial' or 'map'; returns it. */
 OH2O.switchBasemap = function (map, mode) {
+    OH2O._patchMapClass();
     mode = mode === 'map' || mode === 'dark' ? 'map' : 'aerial';
     map.__oh2oMode = mode;
     if (OH2O._maps.indexOf(map) < 0) OH2O._maps.push(map);
@@ -736,7 +881,7 @@ OH2O.mountOpenETFieldsToggle = function (map, fc) {
         box.checked = false;
         var swatch = document.createElement('span');
         swatch.className = 'layer-swatch-dashed';
-        swatch.style.borderTopColor = OH2O.colors.openet;
+        swatch.style.borderTopColor = OH2O.tokenize(OH2O.colors.openet);
         var name = document.createElement('span');
         name.textContent = 'OpenET fields';
         label.appendChild(box); label.appendChild(swatch); label.appendChild(name);
@@ -1022,7 +1167,7 @@ Object.assign(OH2O.cropET, {
     },
     swatchStyle: function () {
         return 'display:inline-block;width:14px;height:14px;border-radius:2px;flex:none;' +
-            'background:linear-gradient(90deg,' + OH2O.cropET.RAMP.join(',') + ')';
+            'background:linear-gradient(90deg,' + OH2O.cropET.RAMP.join(',') + ')';  // read through OH2O.tokenize by the key
     }
 });
 
@@ -1056,7 +1201,7 @@ OH2O.mountCropETLayer = function (map, cfg) {
     var noFigure = document.createElement('div');
     noFigure.className = 'legend-row legend-no-figure';
     var grey = document.createElement('span');
-    grey.className = 'swatch-fill'; grey.style.background = C.NO_FIGURE; grey.style.opacity = '0.55';
+    grey.className = 'swatch-fill'; grey.style.background = OH2O.tokenize(C.NO_FIGURE); grey.style.opacity = '0.55';
     noFigure.appendChild(grey); noFigure.appendChild(document.createTextNode(W.noFigure));
     var credit = document.createElement('p');
     credit.className = 'legend-note';
@@ -1082,11 +1227,22 @@ OH2O.mountCropETLayer = function (map, cfg) {
         rows.appendChild(bar); rows.appendChild(ticks);
     }
 
-    var loaded = false, depths = {};
+    var loaded = false, depths = {}, breaks = C.BREAKS.month;
     function fmt(n) { return (Math.round(n * 100) / 100).toString(); }
+    // On the light map the palest class is nearly the paper's own color: its fields take the
+    // no-figure grey as a hairline outline. Elsewhere every field keeps the dark casing.
+    function outline() {
+        if (!map.getLayer('openet-area-line')) return;
+        var casing = OH2O.colors.frameCasing;
+        map.setPaintProperty('openet-area-line', 'line-color', map.__oh2oPalette === 'light'
+            ? ['case', C._has, ['step', ['feature-state', 'd'], C.NO_FIGURE, breaks[1], casing], casing]
+            : casing);
+    }
+    OH2O.onBase(map, outline);
     function draw(choice) {
-        var breaks = C.BREAKS[choice.kind] || C.BREAKS.month;
+        breaks = C.BREAKS[choice.kind] || C.BREAKS.month;
         map.setPaintProperty('openet-area-fill', 'fill-color', C.fillPaint(breaks)['fill-color']);
+        outline();
         ramp(breaks);
         fetch(cfg.depths + '?' + choice.query).then(function (r) { return r.json(); }).then(function (data) {
             depths = data.fields || {};
