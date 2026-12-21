@@ -34,6 +34,8 @@ body {
     color: var(--color-text-primary);
     font-family: var(--font-display);
     margin: 0;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
 }
 
 *, *::before, *::after {
@@ -755,6 +757,7 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
    generic .dashboard-card so the rest of the platform is untouched. */
 
 .home-section-label {
+    margin-top: 28px;
     font-size: var(--fs-h2);
     line-height: 22px;
     font-weight: 600;
@@ -773,15 +776,10 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
 
 /* Status hero — a clean Deep Water panel: the agency name leads, live data
    health beneath. Depth comes from the raised shadow + edge catch alone. */
+/* The Home status line: no frame. The agency's name, then the status sentence. */
 .home-hero {
     position: relative;
-    overflow: hidden;
-    background-color: var(--color-card);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
-    padding: var(--space-lg) var(--space-xl);
-    box-shadow: var(--shadow-pop-sm);
-    margin-bottom: var(--space-xl);
+    margin-bottom: 28px;
 }
 
 .home-hero-inner {
@@ -789,22 +787,22 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
     z-index: 1;
 }
 
+/* The agency's name, in the case it is stored in. */
 .home-hero-greeting {
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--color-accent);
-    margin-bottom: var(--space-xs);
+    font-size: var(--fs-xs);
+    font-weight: 500;
+    color: var(--color-text-tertiary);
+    margin-bottom: 2px;
 }
 
+/* The status sentence: 21.5 px at 600, with its dot. */
 .home-hero-title {
-    font-size: clamp(1.625rem, 1.2rem + 1.2vw, 2.125rem);
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    line-height: 1.12;
+    font-size: var(--fs-h1);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
     color: var(--color-text-primary);
-    margin: 0 0 var(--space-sm);
+    margin: 0 0 var(--space-xs);
 }
 
 /* The title itself is the link when the hero leads with the
@@ -1209,9 +1207,9 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
         gap: var(--space-md);
     }
 }
+/* A head sits on the section's hairline above it; nothing is ruled under it. */
 .page-grid-account-head {
     padding-bottom: var(--space-sm);
-    border-bottom: 1px solid var(--color-border);
 }
 /* The assigned use areas as a flow of chips, one per use area, each with its
    own quiet remove control. As a table, then as a three-column grid,
@@ -1326,7 +1324,19 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
 
 /* -- Section and field --------------------------------------------------- */
 
+/* A section's head: its title and, at the row's end, a note or an action, on one
+   baseline, 10 px above the content. The hairline above the section is the only
+   rule. */
+.section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-md);
+    margin-bottom: 10px;
+}
+
 .section-header {
+    margin-top: 0;
     font-size: var(--fs-h2);
     font-weight: 600;
     color: var(--color-text-primary);
@@ -1358,7 +1368,7 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
 
 .field-value {
     color: var(--color-text-primary);
-    font-size: 0.9375rem;
+    font-size: var(--fs-tbl);
     /* A long unbroken value (an email address, a web address) wraps inside its
        cell instead of running across the next one. */
     overflow-wrap: anywhere;
@@ -1366,7 +1376,7 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
 
 .field-value-mono {
     color: var(--color-text-primary);
-    font-size: 0.9375rem;
+    font-size: var(--fs-tbl);
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
     /* A long file name wraps inside its cell, as .field-value does, instead of
@@ -1434,8 +1444,9 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
    THIS RULE. Rows are 30 px with a hairline above each; the first cell sits
    flush with the panel's title and the last flush with its right edge. */
 .data-table :where(td) {
-    padding: 0 var(--cell-x);
+    padding: 5px var(--cell-x);
     height: var(--row-h);
+    line-height: 1.35;
     border-top: 1px solid var(--color-row-rule);
     font-size: var(--fs-tbl);
     color: var(--color-text-secondary);
@@ -1523,10 +1534,17 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
 }
 
 /* An account's or zone's name follows its number on one line where it fits, and
-   drops under it where it does not. */
+   drops under it where it does not. The number takes a fixed minimum width, so
+   the names stand in one column. */
+.data-table td > .data-table-link:has(+ span[class~="block"]) {
+    display: inline-block;
+    min-width: 118px;
+}
 .data-table td > .data-table-link + span[class~="block"] {
     display: inline;
     margin-left: 10px;
+    font-size: var(--fs-sm);
+    color: var(--color-text-tertiary);
 }
 
 .data-table-link:focus-visible {
@@ -1576,9 +1594,12 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
 }
 /* The group label's cell is the row: border-box, no block padding, so the row
    is EXACTLY the token and the leaf row's `top` below lands on its edge. */
+.data-table--grouped {
+    --th-group-h: 28px;
+}
 .data-table--grouped thead tr.th-group th.th-group-label {
     box-sizing: border-box;
-    height: var(--th-group-h, 36px);
+    height: var(--th-group-h, 28px);
     padding-block: 0;
     vertical-align: middle;
 }
@@ -1617,7 +1638,7 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
    is the token and nothing else, so no gap opens under the stuck group row for
    the rows scrolling beneath to show through. */
 .data-table--grouped thead tr.th-group ~ tr th {
-    top: var(--th-group-h, 36px);
+    top: var(--th-group-h, 28px);
 }
 /* The group label is centred over its columns and its underline spans only
    its own cell, so it reads as a bracket rather than as one more column.
@@ -1709,8 +1730,20 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
     color: var(--color-supply-cell);
 }
 .data-table td.td-num-bold.text-supply,
-.data-table tfoot td.text-supply {
+.data-table tfoot td.text-supply,
+.data-table tfoot td.td-num.text-supply,
+.data-table td.td-total.text-supply {
     color: var(--color-supply);
+}
+.data-table tfoot td.text-surplus {
+    color: var(--color-supply);
+}
+.data-table tfoot td.text-deficit {
+    color: var(--color-deficit);
+}
+/* The budget's Remaining is a plain figure, not a bold one. */
+.data-table--grouped td.col-sep + td.td-num-bold {
+    font-weight: 400;
 }
 /* A figure never breaks across two lines; fit is the wrapper's problem. */
 .td-num,
@@ -1731,6 +1764,11 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
 .th-sortable {
     cursor: pointer;
     user-select: none;
+}
+
+.th-sort-mark {
+    font-size: 9px;
+    color: var(--color-text-tertiary);
 }
 
 .th-sortable:hover {
@@ -1763,7 +1801,11 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
 /* -- Forms --------------------------------------------------------------- */
 
 .form-group {
-    margin-bottom: var(--space-md);
+    margin-bottom: 14px;
+}
+
+.form-grid > .form-group {
+    margin-bottom: 0;
 }
 
 .form-label {
@@ -2694,25 +2736,28 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
    restates the gap. Gold is not a status color: `.badge-gold` reads neutral, and an
    estimate takes `.badge-amber`. */
 .badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
     font-size: var(--fs-xs);
     font-weight: 600;
     color: var(--color-text-secondary);
 }
 
+/* `.badge-dot` restates the dot the badge already draws; a mark never breaks
+   between its dot and its word. */
 .badge-dot {
-    gap: 6px;
+    white-space: nowrap;
 }
 
+/* The dot is an inline box in the word's own line, so the word keeps the baseline
+   of the text beside it. */
 .badge::before {
     content: '';
+    display: inline-block;
     width: 6px;
     height: 6px;
+    margin-right: 6px;
     border-radius: 50%;
     background: currentColor;
-    flex-shrink: 0;
+    vertical-align: middle;
 }
 
 .badge-green { color: var(--color-supply); }
@@ -2729,6 +2774,8 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
    (`--chip-tint`, `--chip-line`). */
 .badge-count {
     --chip-ink: var(--color-text-secondary);
+    display: inline-flex;
+    align-items: center;
     height: 22px;
     padding: 0 8px;
     border: 1px solid color-mix(in srgb, var(--chip-ink) var(--chip-line), transparent);
@@ -2749,7 +2796,7 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
 /* A label that is neither a status nor a count (a month, a report's kind, a
    source's name): small tertiary text with no dot. */
 .badge-label {
-    gap: 0;
+    font-size: var(--fs-xs);
     font-weight: 500;
     color: var(--color-text-tertiary);
 }
@@ -2769,6 +2816,7 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
    Deliberately neutral — no status color — so it reads as a label ABOUT the
    data, not as another status. Token-only. */
 .badge-demo {
+    display: inline-block;
     padding: 1px 6px;
     background-color: transparent;
     color: var(--color-text-tertiary);
@@ -2859,6 +2907,7 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
     font-size: 12px;
     line-height: 19px;
     font-weight: 600;
+    display: inline-block;
     flex: 0 0 auto;
 }
 
@@ -3058,7 +3107,7 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
 }
 .budget-panel-body .budget-seg {
     min-width: 0;
-    padding-right: var(--space-xl);
+    padding-right: var(--space-lg);
 }
 /* A cell holding the How measured rows (a label, a pill and a figure, none of
    which can wrap) never shrinks below them; its neighbours, whose labels wrap,
@@ -3110,7 +3159,7 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
        under a label ("Methodology Settings") wraps and nothing crosses. Letting
        the figure's track shrink instead broke the method name at its hyphen. */
     .budget-panel-body .budget-seg > .budget-breakdown-group:not(.budget-breakdown-group--kinds):not(.budget-breakdown-group--fields) {
-        grid-template-columns: minmax(0, max-content) max-content;
+        grid-template-columns: minmax(0, 1fr) auto;
     }
 }
 /* A figure's parts, tight under it: label column, number column, nothing
@@ -3123,9 +3172,9 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
        cell; the label is "Use areas"
        now and the widest pair, "Calculation runs 216", sits 190px in a 217px
        cell. A shrinkable label track was tried and wrapped every label. */
-    grid-template-columns: max-content max-content;
+    grid-template-columns: minmax(0, 1fr) auto;
     column-gap: 0;
-    justify-content: start;
+    justify-content: stretch;
     margin-top: var(--space-md);
     font-size: var(--fs-sm);
     color: var(--color-text-secondary);
@@ -3141,7 +3190,7 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
     white-space: nowrap;
 }
 .budget-seg > .budget-breakdown-group:not(.budget-breakdown-group--kinds):not(.budget-breakdown-group--fields) {
-    grid-template-columns: minmax(0, max-content) max-content;
+    grid-template-columns: minmax(0, 1fr) auto;
 }
 /* A breakdown whose labels are names, not words (a point of diversion's id
    and name, "MER-POD-010-DEMO Merced Falls Hydroelectric Diversion") does
@@ -3200,21 +3249,26 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
    every pill one width, a row with no pill keeps an empty pill cell. Colours come
    from tokens. */
 .budget-seg > .budget-breakdown-group.budget-breakdown-group--kinds {
-    grid-template-columns: max-content max-content max-content;
+    grid-template-columns: minmax(min-content, 1fr) auto auto;
     column-gap: 0;
 }
-.budget-breakdown-group--kinds > .budget-breakdown-title {
-    grid-column: 1 / -1;
+/* "How measured" sits on the title's line, over the pill column. */
+.budget-seg > .budget-breakdown-group.budget-breakdown-group--kinds > .budget-breakdown-title {
+    grid-column: 1;
+    contain: none;
+    padding-right: var(--space-md);
+    white-space: nowrap;
 }
 .budget-breakdown-group--kinds > .kind-heading {
     grid-column: 2 / 4;
     text-align: left;
-    margin-left: var(--space-sm);
+    padding: 0 0 4px var(--space-sm);
+    border-bottom: 1px solid var(--color-border);
     font-size: var(--fs-xs);
     font-weight: 600;
     color: var(--color-text-tertiary);
     line-height: 1.2;
-    margin-bottom: 2px;
+    align-self: end;
 }
 .budget-breakdown-group--kinds .budget-breakdown-row > .kind-cell {
     padding: 3px var(--space-md) 3px var(--space-sm);
@@ -3338,8 +3392,8 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
     }
     .budget-panel--centered .budget-panel-body .budget-seg {
         display: grid;
-        grid-template-columns: minmax(88%, max-content);
-        justify-content: center;
+        grid-template-columns: minmax(0, 1fr);
+        justify-content: start;
         padding-right: 0;
     }
     /* Four equal cells, the centred form of `.budget-panel-row--four`: the
@@ -3387,8 +3441,7 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
     gap: var(--space-sm);
 }
 .period-card-head {
-    padding-bottom: var(--space-sm);
-    border-bottom: 1px solid var(--color-border);
+    padding-bottom: 0;
     gap: var(--space-sm);
 }
 .period-card-label {
@@ -3399,16 +3452,24 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
 }
 .period-card-facts {
     display: grid;
-    grid-template-columns: max-content max-content;
-    justify-content: space-between;
-    column-gap: var(--space-lg);
-    row-gap: 4px;
-    font-size: 0.84rem;
+    grid-template-columns: minmax(0, 1fr) auto;
+    justify-content: stretch;
+    column-gap: 0;
+    row-gap: 0;
+    font-size: var(--fs-sm);
     color: var(--color-text-secondary);
 }
+/* Each fact is a 30 px row with a row rule under it. */
+.period-card-facts > * {
+    display: flex;
+    align-items: center;
+    min-height: var(--row-h);
+    border-bottom: 1px solid var(--color-row-rule);
+}
 .period-card-facts > b {
+    justify-content: flex-end;
     color: var(--color-text-primary);
-    text-align: right;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
 }
 .period-card-actions {
@@ -3480,7 +3541,7 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
     font-weight: 600;
 }
 .budget-seg-unit {
-    font-size: 0.42em;
+    font-size: max(12px, 0.42em);
     font-weight: 600;
     color: var(--color-text-tertiary);
     margin-left: 3px;
@@ -3586,9 +3647,13 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
     border-top: 1px solid var(--color-border);
 }
 
+/* A list of rows that is not a table: a hairline above each row but the first,
+   none under the last. */
 .item-row {
-    padding: var(--space-xs) 0;
-    border-bottom: 1px solid var(--color-border);
+    padding: 5px 0;
+}
+.item-row + .item-row {
+    border-top: 1px solid var(--color-row-rule);
 }
 
 .mb-md {
@@ -3620,7 +3685,7 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
 /* -- Section header variants --------------------------------------------- */
 
 .section-header-flush {
-    font-size: 1rem;
+    font-size: var(--fs-h2);
     font-weight: 600;
     color: var(--color-text-primary);
     margin: 0;
@@ -3772,16 +3837,16 @@ div[id$="-map"] {
 
 /* -- Pill tag (parameter chips, etc.) ------------------------------------ */
 
+/* A zone type or the like: plain small text, no box. On a list row it sits at the
+   row's right edge on one line. */
 .pill-tag {
-    display: inline-block;
-    background: var(--color-elevated);
-    border: 1px solid var(--color-border-hover);
-    border-radius: var(--radius-sm);
-    padding: 2px 8px;
-    font-size: 0.75rem;
-    font-family: var(--font-mono);
-    font-variant-numeric: tabular-nums;
-    color: var(--color-text-secondary);
+    font-size: var(--fs-xs);
+    font-weight: 500;
+    color: var(--color-text-tertiary);
+    white-space: nowrap;
+}
+.item-row > .pill-tag {
+    margin-left: auto;
 }
 
 /* -- Table header alignment ---------------------------------------------- */
@@ -4070,6 +4135,7 @@ div[id$="-map"] {
 /* -- Card section header with ruled bottom border ----------------------- */
 
 .card-header-ruled {
+    margin-top: 0;
     font-size: var(--fs-h2);
     font-weight: 600;
     color: var(--color-text-primary);
@@ -4159,12 +4225,12 @@ div[id$="-map"] {
 /* A <summary> draws its own mark: a chevron that points right when closed and
    down when open, two shapes that swap and nothing turns. The svg some
    templates still carry (`.disclosure-mark`) is hidden. */
-summary {
+details:not([class*="maplibregl"]) > summary {
     list-style: none;
     cursor: pointer;
 }
 
-summary::-webkit-details-marker {
+details:not([class*="maplibregl"]) > summary::-webkit-details-marker {
     display: none;
 }
 
@@ -4172,7 +4238,7 @@ summary::-webkit-details-marker {
     display: none;
 }
 
-details > summary:not(.sidebar-collapsible-summary) {
+details:not([class*="maplibregl"]) > summary:not(.sidebar-collapsible-summary) {
     display: flex;
     align-items: baseline;
     flex-wrap: wrap;
@@ -4181,7 +4247,7 @@ details > summary:not(.sidebar-collapsible-summary) {
     padding-left: 22px;
 }
 
-details > summary:not(.sidebar-collapsible-summary)::before {
+details:not([class*="maplibregl"]) > summary:not(.sidebar-collapsible-summary)::before {
     content: "";
     position: absolute;
     left: 0;
@@ -4193,20 +4259,20 @@ details > summary:not(.sidebar-collapsible-summary)::before {
     mask: var(--icon-chevron-right) center / 16px 16px no-repeat;
 }
 
-details[open] > summary:not(.sidebar-collapsible-summary)::before {
+details[open]:not([class*="maplibregl"]) > summary:not(.sidebar-collapsible-summary)::before {
     -webkit-mask-image: var(--icon-chevron-down);
     mask-image: var(--icon-chevron-down);
 }
 
-details > summary:not(.sidebar-collapsible-summary):hover::before {
+details:not([class*="maplibregl"]) > summary:not(.sidebar-collapsible-summary):hover::before {
     background: var(--color-text-primary);
 }
 
-details > summary.card-header-ruled {
+details:not([class*="maplibregl"]) > summary.card-header-ruled {
     margin-bottom: 0;
 }
 
-details[open] > summary.card-header-ruled {
+details[open]:not([class*="maplibregl"]) > summary.card-header-ruled {
     margin-bottom: 12px;
 }
 
@@ -4241,6 +4307,20 @@ summary > .text-tertiary {
 .text-accent { color: var(--color-accent); }
 
 /* -- Extra small button variant ------------------------------------------ */
+
+/* A button in a page head or a section head is drawn at full size, whatever
+   `.btn-sm` the markup says; `.btn-sm` stays 24 px inside rows and beside fields. */
+.page-head-actions .btn-sm,
+.section-head .btn-sm,
+.period-card-actions .btn-sm,
+.statement-head .btn-sm,
+.ledger-card-head .btn-sm,
+.map-card-head .btn-sm,
+.pane-header .btn-sm {
+    height: var(--ctl-h);
+    padding: 0 12px;
+    font-size: var(--fs-sm);
+}
 
 .btn-xs {
     height: var(--ctl-h-sm);
@@ -4446,6 +4526,9 @@ summary > .text-tertiary {
 }
 .toolbar-row .form-label {
     color: var(--color-text-tertiary);
+}
+.card-raised:has(> .ledger-card-head:first-child):not(:has(> .ledger-card-head:first-child > :is(h2, h3))) {
+    border-top: 0;
 }
 .toolbar-row + .toolbar-row {
     margin-top: 10px;
@@ -5470,9 +5553,7 @@ html:not([data-theme="light"]) .about-logo--dark { display: block; }
     justify-content: space-between;
     align-items: flex-start;
     gap: var(--space-md);
-    padding-bottom: var(--space-md);
-    margin-bottom: var(--space-md);
-    border-bottom: 1px solid var(--color-border);
+    margin-bottom: 10px;
 }
 .pane-header-title {
     font-size: 1.25rem;
@@ -5513,67 +5594,52 @@ html:not([data-theme="light"]) .about-logo--dark { display: block; }
 .attention-list {
     display: flex;
     flex-direction: column;
-    gap: 6px;
 }
-
+/* A needs-attention line: the count at the left in its status color, the words in
+   600 primary, what the count means under them in tertiary, a row rule under it. */
 .attention-row {
     display: grid;
-    grid-template-columns: 38px 1fr;
+    grid-template-columns: 28px 1fr;
     column-gap: 10px;
     align-items: start;
-    font-size: 0.8125rem;
-    line-height: 1.3;
+    padding: 4px 0 5px;
+    border-bottom: 1px solid var(--color-row-rule);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    line-height: 20px;
     color: var(--color-text-primary);
     text-decoration: none;
 }
-
-.attention-row:hover .attention-count {
-    filter: brightness(1.18);
-}
-
 .attention-row:focus-visible {
     outline: 2px solid var(--color-focus);
     outline-offset: 2px;
     border-radius: var(--radius-sm);
 }
-
 .attention-row-text {
-    padding-top: 3px;
+    padding-top: 0;
 }
-
+.attention-row-text > span[class~="block"] {
+    font-size: var(--fs-xs);
+    font-weight: 400;
+    line-height: 1.35;
+    color: var(--color-text-tertiary);
+}
 .attention-count {
-    display: inline-flex;
-    justify-content: center;
-    align-items: center;
-    min-width: 38px;
-    padding: 2px 6px;
-    border-radius: var(--radius-pill);
-    font-weight: 800;
+    display: block;
+    text-align: right;
+    font-size: 16px;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
-    border: 1px solid transparent;
 }
-
-/* Periods to close — an administrative reminder, the calmest of the three. */
 .attention-count--warn {
-    background-color: color-mix(in srgb, var(--color-warning) var(--chip-tint), transparent);
     color: var(--color-warning);
-    border-color: color-mix(in srgb, var(--color-warning) var(--chip-line), transparent);
 }
-
-/* Accounts over budget — an attention item, burnt orange: "look at me next". */
 .attention-count--over {
-    background-color: color-mix(in srgb, var(--color-deficit) var(--chip-tint), transparent);
     color: var(--color-deficit);
-    border-color: color-mix(in srgb, var(--color-deficit) 40%, transparent);
 }
-
-/* Stations down — the hard-failure rung of the ladder. */
 .attention-count--down {
-    background-color: color-mix(in srgb, var(--color-error) var(--chip-tint), transparent);
     color: var(--color-error);
-    border-color: color-mix(in srgb, var(--color-error) 38%, transparent);
 }
-
 .attention-clear {
     display: inline-flex;
     align-items: center;
@@ -5587,6 +5653,23 @@ html:not([data-theme="light"]) .about-logo--dark { display: block; }
    because the chips only duplicated the Period select and the new Active-
    use-areas checkbox in the disclosed row. The chrome mock-up settled these
    class names (143-05-mockups/after-b.html); copied here verbatim. */
+/* The ledger's filter bar follows the filter bar's rules: no panel line of its
+   own, 32 px controls. */
+.card-raised:has(> .ledger-bar:first-child) {
+    border-top: 0;
+    padding-top: 0;
+}
+.ledger-bar .form-input,
+.ledger-bar .form-select,
+.ledger-bar .btn-secondary,
+.ledger-bar .btn-sm {
+    height: var(--ctl-h-bar);
+}
+.ledger-bar .btn-sm {
+    padding: 0 12px;
+    font-size: var(--fs-sm);
+}
+
 .ledger-bar {
     display: flex;
     flex-wrap: wrap;
@@ -5650,6 +5733,16 @@ html:not([data-theme="light"]) .about-logo--dark { display: block; }
    panel's edges. */
 .ledger-card-head {
     padding: 10px 0 8px;
+}
+.ledger-card-head > :not(h2, h3),
+.ledger-card-head .text-base,
+.ledger-card-head .text-secondary,
+.map-card-head > p {
+    font-size: var(--fs-xs);
+    color: var(--color-text-tertiary);
+}
+.ledger-card-head strong {
+    color: var(--color-text-secondary);
 }
 
 /* One paging control, under the table: Previous / Page N of M / Next / Rows
@@ -6288,10 +6381,11 @@ html:not([data-theme="light"]) .about-logo--dark { display: block; }
 .receipt-panel .budget-seg--carried .budget-seg-value { font-size: 1.1rem; color: var(--color-text-secondary); }
 .receipt-panel .budget-seg--carried .budget-seg-label { color: var(--color-text-tertiary); }
 .receipt-panel.budget-panel--centered .budget-panel-body .budget-seg.budget-seg--result {
-    background-color: var(--color-elevated);
-    border-radius: var(--radius-md);
-    padding: var(--space-md) var(--space-lg);
-    margin-top: calc(-1 * var(--space-sm));
+    padding: 0;
+    margin-top: 0;
+}
+.receipt-panel .budget-panel-note {
+    margin-top: var(--space-md);
 }
 
 /* The use area page's Water use card: the year's figures, the lines that say what is
@@ -6302,9 +6396,7 @@ html:not([data-theme="light"]) .about-logo--dark { display: block; }
     align-items: center;
     justify-content: space-between;
     gap: var(--space-md);
-    padding-bottom: var(--space-sm);
-    border-bottom: 1px solid var(--color-border);
-    margin-bottom: var(--space-md);
+    margin-bottom: 10px;
 }
 .statement-lead {
     display: grid;
@@ -6362,16 +6454,20 @@ html:not([data-theme="light"]) .about-logo--dark { display: block; }
    the three terms spread across the table's width. Left-aligned, the equation filled the
    band's left half and the rest read as empty; as wide as its figures, the band ended short
    of the table above it (page reads, 2026-10-31). */
+/* The year's balance line: no fill, a hairline above it, the three figures packed
+   at the left with the signs between them. */
 .statement-balance {
     display: flex;
     flex-wrap: wrap;
-    justify-content: space-between;
+    justify-content: flex-start;
     align-items: baseline;
-    gap: var(--space-xs) var(--space-md);
-    padding: 12px 17px;
-    border-radius: var(--radius-md);
-    background-color: color-mix(in srgb, var(--color-elevated) 85%, transparent);
+    gap: var(--space-xs) 18px;
+    padding: 8px 0 2px;
+    border-top: 1px solid var(--color-border);
     font-variant-numeric: tabular-nums;
+}
+.statement-balance > span:first-child b {
+    color: var(--color-supply);
 }
 .statement-balance b {
     font-weight: 600;
@@ -6381,19 +6477,19 @@ html:not([data-theme="light"]) .about-logo--dark { display: block; }
 }
 .statement-balance-label {
     color: var(--color-text-secondary);
-    font-size: 0.875rem;
+    font-size: var(--fs-sm);
     margin-right: 6px;
 }
 .statement-balance-unit,
 .statement-balance-op {
     color: var(--color-text-tertiary);
-    font-size: 0.75rem;
+    font-size: max(12px, 0.75rem);
 }
 .statement-balance-note {
     margin: 6px 0 0;
     max-width: 75ch;
     color: var(--color-text-tertiary);
-    font-size: 0.8rem;
+    font-size: var(--fs-xs);
 }
 .statement-foot {
     margin-top: var(--space-md);

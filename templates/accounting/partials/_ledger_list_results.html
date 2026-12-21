@@ -61,7 +61,7 @@
             hx-trigger="click, keyup[key=='Enter']"
             hx-push-url="true"
             hx-vals='{"sort": "date", "dir": "{% if sort == "date" and direction == "asc" %}desc{% else %}asc{% endif %}"}'>
-          Date{% if sort == "date" %} {% if direction == "asc" %}&#9650;{% else %}&#9660;{% endif %}{% elif not sort %} &#9660;{% endif %}
+          Date{% if sort == "date" %} {% if direction == "asc" %}<span class="th-sort-mark">&#9650;</span>{% else %}<span class="th-sort-mark">&#9660;</span>{% endif %}{% elif not sort %} <span class="th-sort-mark">&#9660;</span>{% endif %}
         </th>
         <th class="th-sortable" role="button" tabindex="0"
             hx-get="{% url 'accounting:ledger_list' %}"
@@ -70,7 +70,7 @@
             hx-trigger="click, keyup[key=='Enter']"
             hx-push-url="true"
             hx-vals='{"sort": "parcel", "dir": "{% if sort == "parcel" and direction == "desc" %}asc{% else %}desc{% endif %}"}'>
-          Use area{% if sort == "parcel" %} {% if direction == "asc" %}&#9650;{% else %}&#9660;{% endif %}{% endif %}
+          Use area{% if sort == "parcel" %} {% if direction == "asc" %}<span class="th-sort-mark">&#9650;</span>{% else %}<span class="th-sort-mark">&#9660;</span>{% endif %}{% endif %}
         </th>
         <th class="th-sortable" role="button" tabindex="0"
             hx-get="{% url 'accounting:ledger_list' %}"
@@ -79,7 +79,7 @@
             hx-trigger="click, keyup[key=='Enter']"
             hx-push-url="true"
             hx-vals='{"sort": "source", "dir": "{% if sort == "source" and direction == "desc" %}asc{% else %}desc{% endif %}"}'>
-          Water{% if sort == "source" %} {% if direction == "asc" %}&#9650;{% else %}&#9660;{% endif %}{% endif %}
+          Water{% if sort == "source" %} {% if direction == "asc" %}<span class="th-sort-mark">&#9650;</span>{% else %}<span class="th-sort-mark">&#9660;</span>{% endif %}{% endif %}
         </th>
         <th class="th-right th-sortable" role="button" tabindex="0"
             hx-get="{% url 'accounting:ledger_list' %}"
@@ -90,7 +90,7 @@
             hx-vals='{"sort": "amount", "dir": "{% if sort == "amount" and direction == "desc" %}asc{% else %}desc{% endif %}"}'>
           {% comment %} No unit in the header (DESIGN.md table rule 4): the subtitle
                line above the table states it once for the whole table. {% endcomment %}
-          Amount{% if sort == "amount" %} {% if direction == "asc" %}&#9650;{% else %}&#9660;{% endif %}{% endif %}
+          Amount{% if sort == "amount" %} {% if direction == "asc" %}<span class="th-sort-mark">&#9650;</span>{% else %}<span class="th-sort-mark">&#9660;</span>{% endif %}{% endif %}
         </th>
         <th>Description</th>
         {% if user_can_write %}<th class="row-actions"><span class="sr-only">Actions</span></th>{% endif %}

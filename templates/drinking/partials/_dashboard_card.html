@@ -31,7 +31,7 @@
   water accounts", with the system name and PWSID on the line under it.
 {% endcomment %}{% drinking_summary as summary %}{% if summary %}
 <div class="card-raised">
-  <div class="mb-md" style="padding-bottom: var(--space-sm); border-bottom: 1px solid var(--color-border);">
+  <div class="section-head">
     <h2 class="section-header-flush">Drinking water</h2>
     <p class="text-secondary text-sm" style="margin: var(--space-xs) 0 0;">{{ summary.system.name }} · Public water system ID (PWSID) {{ summary.system.pwsid }}{% if summary.system_count > 1 %} · 1 of {{ summary.system_count }} systems{% endif %}</p>
   </div>
