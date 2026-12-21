@@ -471,6 +471,7 @@ class TestOneWayToDrawAnArea:
         entry = re.search(r"\bparcel:\s*\{([^\n]*)", _object_literal(_map_core(), "OH2O.areas")).group(1)
         assert re.search(r"width:\s*\['interpolate',\s*\['linear'\],\s*\['zoom'\]", entry), entry
 
+    # not wording: JavaScript calls in the page source, which no person reads.
     def test_the_map_page_takes_its_zone_lines_from_the_helper(self, client_in):
         layers = _layers_by_id(_rendered(client_in))
         assert "paint: OH2O.areaPaint('zone', 'outline')" in layers["zones-outline"]
@@ -486,15 +487,18 @@ class TestOneWayToDrawAnArea:
         assert re.search(r"fillOpacity:\s*\['interpolate',\s*\['linear'\],\s*\['zoom'\],\s*9,\s*0\.5,\s*12,\s*0\.35\]", entry), entry
         assert "fill: 'useArea'" in entry, "a use area's fill is --color-entity-use-area, not its outline blue"
 
+    # not wording: JavaScript calls in the page source, which no person reads.
     def test_the_map_page_draws_its_use_areas_and_basins_through_the_helper(self, client_in):
         html = _rendered(client_in)
         assert "OH2O.areaDefs('parcels', 'parcels', 'parcel'" in html
         assert "OH2O.areaDefs('recharge', 'recharge', 'recharge'" in html
 
+    # not wording: a JavaScript call in the template, which no person reads.
     @pytest.mark.parametrize("template", ["geography/zone_create.html", "infrastructure/add.html"])
     def test_a_finished_outline_goes_through_the_helper(self, template):
         assert "OH2O.addAreaLayers(map, 'finished', 'finished'," in _source(template)
 
+    # not wording: a JavaScript call in the template, which no person reads.
     def test_the_add_form_draws_its_use_areas_through_the_helper(self):
         assert "OH2O.addAreaLayers(map, 'parcels', 'parcels', 'parcel')" in _source("infrastructure/add.html")
 

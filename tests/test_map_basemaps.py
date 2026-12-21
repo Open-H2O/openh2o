@@ -86,5 +86,6 @@ class TestTheMapPageButton:
         assert re.search(r"</svg> Map\s*</button>", toolbar)
         assert "</svg> Dark" not in toolbar
 
+    # not wording: a JavaScript option in the page source, which no person reads.
     def test_the_page_still_opens_on_aerial(self):
         assert "basemap: 'aerial'" in self._page()
