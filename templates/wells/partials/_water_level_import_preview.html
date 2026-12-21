@@ -9,8 +9,8 @@ upload rides along as a hidden token.
 Reason); the step then shows one sentence and no counts.
 {% endcomment %}
 {% if error %}
-<div class="card-raised" style="border-left: 3px solid var(--color-error); padding: var(--space-md); margin-bottom: var(--space-md);">
-  <p class="text-base" style="margin: 0; color: var(--color-error);">{{ error }}</p>
+<div class="alert-error" style="margin-bottom: var(--space-md);">
+  <p>{{ error }}</p>
 </div>
 {% endif %}
 <div class="card-raised">
@@ -63,9 +63,9 @@ Reason); the step then shows one sentence and no counts.
 <div class="card-raised">
   <h3 class="section-header-sm">What the import would do</h3>
   <div class="row-start" style="gap: var(--space-sm); margin-top: var(--space-md);">
-    <span class="badge badge-green">New levels {{ new_count }}</span>
-    {% if duplicate_count %}<span class="badge badge-orange">Already on file {{ duplicate_count }}</span>{% endif %}
-    {% if error_count %}<span class="badge badge-orange">Errors {{ error_count }}</span>{% endif %}
+    <span class="badge badge-count badge-green">New levels {{ new_count }}</span>
+    {% if duplicate_count %}<span class="badge badge-count badge-orange">Already on file {{ duplicate_count }}</span>{% endif %}
+    {% if error_count %}<span class="badge badge-count badge-orange">Errors {{ error_count }}</span>{% endif %}
   </div>
 </div>
 

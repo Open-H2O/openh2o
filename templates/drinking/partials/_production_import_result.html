@@ -5,19 +5,19 @@ considered, or a success summary with an honest count of what was skipped
 and why.
 {% endcomment %}
 {% if error %}
-<div class="card-raised" style="border-left: 3px solid var(--color-error); padding: var(--space-md);">
-  <p class="text-base" style="margin: 0; color: var(--color-error);">{{ error }}</p>
+<div class="alert-error">
+  <p>{{ error }}</p>
 </div>
 {% else %}
 <div class="card-raised">
   <h2 class="card-header-ruled">Import complete</h2>
 
   <div class="row-start" style="gap: var(--space-sm); margin-top: var(--space-md); flex-wrap: wrap;">
-    <span class="badge badge-green">{{ created }} imported</span>
-    {% if skipped_duplicates %}<span class="badge badge-orange">{{ skipped_duplicates }} already on file</span>{% endif %}
-    {% if duplicate_rows_in_file %}<span class="badge badge-orange">{{ duplicate_rows_in_file }} repeated in this file</span>{% endif %}
-    {% if skipped_rows %}<span class="badge badge-grey">{{ skipped_rows|length }} not a month</span>{% endif %}
-    {% if error_count %}<span class="badge badge-orange">{{ error_count }} with errors</span>{% endif %}
+    <span class="badge badge-count badge-green">{{ created }} imported</span>
+    {% if skipped_duplicates %}<span class="badge badge-count badge-orange">{{ skipped_duplicates }} already on file</span>{% endif %}
+    {% if duplicate_rows_in_file %}<span class="badge badge-count badge-orange">{{ duplicate_rows_in_file }} repeated in this file</span>{% endif %}
+    {% if skipped_rows %}<span class="badge badge-count badge-grey">{{ skipped_rows|length }} not a month</span>{% endif %}
+    {% if error_count %}<span class="badge badge-count badge-orange">{{ error_count }} with errors</span>{% endif %}
   </div>
 
   {% comment %}

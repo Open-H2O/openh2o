@@ -65,11 +65,17 @@
     <!-- A table wrapper scrolls only when its table overflows it; otherwise the header pins to the document -->
     <script src="{% static 'js/table-scroll.js' %}?v=1" defer></script>
 
-    <!-- A table with a column rule keeps the figures on each side of the rule the same distance from it -->
+    <!-- A table with a wider gap (.col-sep) keeps the figures on each side of the gap the same distance from its edge -->
     <script src="{% static 'js/table-rule.js' %}?v=1" defer></script>
 
     <!-- The "..." menu at the end of a record row: keeps aria-expanded true while it is open, places it where CSS anchoring is missing -->
     <script src="{% static 'js/row-menu.js' %}?v=1" defer></script>
+
+    <!-- A styled file picker marks the chosen file's name -->
+    <script src="{% static 'js/file-picker.js' %}?v=1" defer></script>
+
+    <!-- A "?" pop-out that would run past the window's right edge opens from the mark's right edge -->
+    <script src="{% static 'js/help-tooltip.js' %}?v=1" defer></script>
 
     {# Umami analytics: renders only when UMAMI_WEBSITE_ID and UMAMI_SCRIPT_URL are both set (both blank by default). #}
     {% if umami_website_id and umami_script_url %}

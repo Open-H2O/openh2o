@@ -11,7 +11,7 @@
       {% csrf_token %}
       <label class="field-label" for="void-reason-{{ box_id }}" style="margin: 0;">Reason</label>
       <input type="text" name="void_reason" id="void-reason-{{ box_id }}" class="form-input" minlength="10" maxlength="500" required autofocus value="{{ void_reason }}">
-      <button type="submit" class="btn-secondary btn-sm">Void this record</button>
+      <button type="submit" class="btn-danger btn-sm">Void this record</button>
       <button type="button" class="btn-secondary btn-sm" hx-get="{{ void_url }}?cancel=1" hx-target="{{ target }}" hx-swap="{{ swap|default:'innerHTML' }}"{% if include %} hx-include="{{ include }}"{% endif %}>Cancel</button>
     </form>
 {% if as_row %}  </td>

@@ -95,17 +95,12 @@ The primary button reads its own tokens, not the accent and not gold. It is a li
 | `--color-primary-ink` | #10161D | #F6F4EF | The text |
 | `--color-primary-hover` | #FFFFFF | #39424A | The fill on hover |
 
-One older button, Record as filed at state on a report's page, overrides these with a green fill. Do not copy it.
-
 ### Gold
 
 `--color-gold` (#D9A650 dark, #8A610F light) marks the Demo chip in the demonstration strip. An estimated reading's pill, a warning and a stale station read `--color-warning`, which holds the same two values. Gold marks nothing else. The small DEMO marker beside a record is gray on purpose.
 
 Some older components break this rule. Do not copy them:
 
-- the `.badge-gold` pills, among them an open period, an administrator and a pending use area
-- the Home page's task icons
-- a checked radio option's tint
 - the `.text-gold` class
 
 ### Lead figures and status
@@ -131,8 +126,6 @@ Use `--color-blue-bright` for small text: it is the one of the two that is reada
 
 Hover and keyboard focus change color only, never geometry, and nothing moves. Older components that break this rule, not to be copied, include these:
 
-- `.card-raised`, `.dashboard-card` and `.home-task-card` glow on hover; the glow is what not to copy, and `.card-raised` is still the panel to use
-- a toast slides in
 - a disclosure's chevron turns
 - the station sync toggle's knob slides
 
@@ -198,7 +191,6 @@ A one-color ring drawn with `box-shadow`, such as a form field's focus ring, is 
 
 Older exceptions, not to be copied:
 
-- the hover glow on `.card-raised`, `.dashboard-card` and `.home-task-card`
 - the glow on the map legend's `.swatch-dot`
 - the blurred text shadow on the map's scale bar
 

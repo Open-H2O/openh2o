@@ -8,9 +8,9 @@
   title (page_meta) and not in a card of their own.
 {% endcomment %}
 {% block page_meta %}
-<span class="badge badge-blue text-mono">{{ system.pwsid }}</span>
-<span class="badge badge-grey">{{ facilities|length }} facilit{{ facilities|length|pluralize:"y,ies" }} on record</span>
-<span class="badge {% if point_count %}badge-green{% else %}badge-orange{% endif %}">{{ point_count }} sampling point{{ point_count|pluralize }} listed</span>
+<span class="badge badge-label text-mono">{{ system.pwsid }}</span>
+<span class="badge badge-count badge-grey">{{ facilities|length }} facilit{{ facilities|length|pluralize:"y,ies" }} on record</span>
+<span class="badge badge-count {% if point_count %}badge-green{% else %}badge-orange{% endif %}">{{ point_count }} sampling point{{ point_count|pluralize }} listed</span>
 {% endblock %}
 
 {% block breadcrumbs %}

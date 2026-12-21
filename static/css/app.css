@@ -157,16 +157,6 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
     border-color: var(--color-primary-hover);
 }
 
-/* A disabled primary sinks (the same 0.45 the ledger paging uses), so a button
-   that cannot act never reads as one that can (the wizard's "Use this
-   boundary" with none on file). */
-.btn-primary:disabled,
-.btn-primary[disabled] {
-    opacity: 0.45;
-    cursor: default;
-    box-shadow: none;
-    pointer-events: none;
-}
 
 .btn-secondary {
     display: inline-flex;
@@ -189,6 +179,49 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
 .btn-secondary:hover {
     background-color: var(--color-hover);
     border-color: var(--color-text-tertiary);
+}
+
+/* Destructive: the deficit orange of the row menu's Void item, as an outline,
+   on the buttons that void, remove or delete something. Red stays for a hard
+   error. */
+.btn-danger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: var(--ctl-h);
+    padding: 0 12px;
+    background-color: transparent;
+    color: var(--color-deficit);
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: var(--fs-sm);
+    border: 1px solid var(--color-deficit);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.btn-danger:hover {
+    background-color: color-mix(in srgb, var(--color-deficit) var(--chip-tint), transparent);
+}
+
+/* Disabled, any kind: greyed by color, never by opacity, so the label keeps its
+   contrast (the wizard's "Use this boundary" with none on file). */
+.btn-primary:disabled,
+.btn-secondary:disabled,
+.btn-danger:disabled,
+.btn-primary[disabled],
+.btn-secondary[disabled],
+.btn-danger[disabled],
+.btn-primary[aria-disabled="true"],
+.btn-secondary[aria-disabled="true"],
+.btn-danger[aria-disabled="true"] {
+    background-color: var(--color-hover);
+    border-color: transparent;
+    color: var(--color-text-tertiary);
+    cursor: default;
+    pointer-events: none;
 }
 
 .btn-sm {
@@ -722,10 +755,14 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
    generic .dashboard-card so the rest of the platform is untouched. */
 
 .home-section-label {
-    font-size: var(--fs-xs);
+    font-size: var(--fs-h2);
+    line-height: 22px;
     font-weight: 600;
-    color: var(--color-text-tertiary);
-    margin: 0 0 var(--space-sm);
+    letter-spacing: -0.01em;
+    color: var(--color-text-primary);
+    margin: 0 0 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--color-border);
 }
 
 /* First label sits under the hero (which already supplies space below);
@@ -811,132 +848,100 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
     background-color: var(--color-muted);
 }
 
-/* Primary task cards — bigger and more deliberate than dashboard cards,
-   icon + label + sublabel. The most-common action carries a gold edge. */
+/* The Home page's task tiles: a linked card each, drawn like every linked card
+   (a control's outline, no fill), six across at 1,730. The mark is a quiet
+   18 px icon, no chip; the first tile is drawn like the others. */
 .home-task-grid {
     display: grid;
-    /* A 200px floor lets six task tiles share one row at
-       1,730: the pane is zoomed 1.0625, so the 1,439px content width is 1,354
-       grid px, and six tracks with five 16px gaps need 6 x 212 at most (260px
-       put the fifth alone on row two on shapes 1 and 2; 240 and 220 put the
-       demonstration's sixth alone, the reader said so twice); auto-fit so fewer
-       tiles widen rather than leave an empty track. */
     grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: var(--space-md);
+    gap: 12px;
 }
 
 .home-task-card {
     display: flex;
     align-items: flex-start;
-    gap: var(--space-md);
-    background-color: var(--color-card);
-    border: 1px solid var(--color-border);
+    gap: 10px;
+    padding: 12px;
+    border: 1px solid var(--color-border-interactive);
     border-radius: var(--radius-md);
-    padding: var(--space-lg);
     text-decoration: none;
+    color: inherit;
 }
 
 .home-task-card:hover {
-    border-color: var(--color-border-interactive);
+    background-color: var(--color-hover);
+    border-color: var(--color-text-tertiary);
 }
 
-/* Emphasis is carried by the icon, not an edge stripe. Secondary actions get
-   a quiet outline ("ghost") icon; the primary action gets a solid gold chip
-   with a dark glyph — so gold only ever appears where it means "do this one". */
 .home-task-icon {
     flex: none;
-    width: 40px;
-    height: 40px;
     display: grid;
     place-items: center;
-    border-radius: var(--radius-sm);
-    background-color: transparent;
-    border: 1px solid var(--color-border-hover);
-    color: var(--color-text-secondary);
+    width: 20px;
+    height: 20px;
+    color: var(--color-text-tertiary);
 }
 
-.home-task-card--primary .home-task-icon {
-    background-color: var(--color-gold);
-    border-color: transparent;
-    color: var(--color-ink-on-gold);
+.home-task-icon svg {
+    width: 18px;
+    height: 18px;
 }
 
-/* On hover, a tile's icon lights up to the gold chip — a satisfying response
-   alongside the card lift. The primary action is gold at rest, so it reads as
-   the default until you reach for something else. */
 .home-task-card:hover .home-task-icon {
-    background-color: var(--color-gold);
-    border-color: transparent;
-    color: var(--color-ink-on-gold);
-}
-
-/* Gold follows the cursor: while any tile is hovered, the primary surrenders
-   its resting gold unless it's the one under the mouse — so exactly one icon
-   is ever gold at a time. */
-.home-task-grid:has(.home-task-card:hover) .home-task-card--primary:not(:hover) .home-task-icon {
-    background-color: transparent;
-    border-color: var(--color-border-hover);
-    color: var(--color-text-secondary);
+    color: var(--color-text-primary);
 }
 
 .home-task-body {
     display: flex;
     flex-direction: column;
+    gap: 2px;
     min-width: 0;
 }
 
 .home-task-label {
-    font-size: 1.125rem;
+    font-size: var(--fs-tbl);
+    line-height: 20px;
     font-weight: 600;
     color: var(--color-text-primary);
-    margin-bottom: var(--space-xs);
 }
 
 .home-task-sublabel {
-    font-size: 0.875rem;
+    font-size: var(--fs-xs);
     line-height: 1.4;
-    color: var(--color-text-secondary);
+    color: var(--color-text-tertiary);
 }
 
-/* Data at a glance — demoted from full cards to a single reference strip. */
+/* The counts strip: no box, a figure over its label, 44 px between counts. */
 .home-stat-bar {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-md) var(--space-2xl);
-    background-color: var(--color-card);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    padding: var(--space-md) var(--space-lg);
+    gap: 12px 44px;
 }
 
 .home-stat {
     display: flex;
     flex-direction: column;
     text-decoration: none;
-    padding: var(--space-xs) 0;
+    border-radius: var(--radius-sm);
 }
 
 .home-stat-value {
-    font-size: 1.375rem;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    line-height: 1.1;
-    /* Phase F: resting state near-white; gold appears only on hover, as an
-       interaction cue (gold == state). */
+    font-size: 20px;
+    line-height: 26px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
     color: var(--color-text-primary);
     font-variant-numeric: tabular-nums;
 }
 
 .home-stat:hover .home-stat-value {
-    color: var(--color-accent);
+    color: var(--color-link);
 }
 
 .home-stat-label {
-    font-size: 0.75rem;
-    font-weight: 600;
-    letter-spacing: 0.02em;
+    font-size: var(--fs-xs);
+    line-height: 16px;
     color: var(--color-text-tertiary);
-    margin-top: 2px;
 }
 
 /* -- Page layout --------------------------------------------------------- */
@@ -950,7 +955,7 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
 .page-grid-2col {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: var(--space-lg);
+    gap: 0 var(--gutter);
 }
 /* `1fr` is `minmax(auto, 1fr)`, and a grid item's automatic minimum is its
    MIN-CONTENT width -- so a column holding a wide data table does not get half
@@ -1344,11 +1349,11 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
 }
 
 .field-label {
-    font-size: 0.75rem;
+    font-size: var(--fs-xs);
+    line-height: 16px;
     font-weight: 600;
-    color: var(--color-text-tertiary);
-    letter-spacing: 0.02em;
-    margin-bottom: 2px;
+    color: var(--color-text-secondary);
+    margin-bottom: 4px;
 }
 
 .field-value {
@@ -1477,6 +1482,11 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
 .points-table th:nth-child(2) { width: 24%; }
 .points-table th:nth-child(3) { width: 26%; }
 .points-table th:nth-child(4) { width: 20%; }
+/* A row under the facility cell's span has no facility cell of its own, so its
+   first cell is not the table's first column and keeps its padding. */
+.points-table td:first-child:not(.points-facility) {
+    padding-left: var(--cell-x);
+}
 .points-table td.points-facility {
     vertical-align: top;
     color: var(--color-text-primary);
@@ -1753,15 +1763,16 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
 /* -- Forms --------------------------------------------------------------- */
 
 .form-group {
-    margin-bottom: var(--space-lg);
+    margin-bottom: var(--space-md);
 }
 
 .form-label {
     display: block;
-    font-size: var(--fs-sm);
+    font-size: var(--fs-xs);
+    line-height: 16px;
     font-weight: 600;
     color: var(--color-text-secondary);
-    margin-bottom: var(--space-xs);
+    margin-bottom: 4px;
 }
 
 .form-input {
@@ -1781,8 +1792,8 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
     outline-offset: 2px;
 }
 
-/* The arrow is two gradients in the tertiary text color, so it reads on both
-   grounds. */
+/* The arrow is `--select-chevron` (tokens.css), drawn in each theme's tertiary
+   text color. */
 .form-select {
     width: 100%;
     height: var(--ctl-h);
@@ -1794,9 +1805,9 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
     font-size: var(--fs-sm);
     font-family: var(--font-display);
     appearance: none;
-    background-image: linear-gradient(45deg, transparent 50%, var(--color-text-tertiary) 50%), linear-gradient(135deg, var(--color-text-tertiary) 50%, transparent 50%);
-    background-position: calc(100% - 15px) 50%, calc(100% - 10px) 50%;
-    background-size: 5px 5px, 5px 5px;
+    background-image: var(--select-chevron);
+    background-position: right 10px center;
+    background-size: 12px;
     background-repeat: no-repeat;
 }
 
@@ -1832,6 +1843,20 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
     outline-offset: 2px;
 }
 
+/* A field's outline goes to tertiary under the pointer, and to the error color
+   where Django marks the field aria-invalid; the focus ring keeps the outline's
+   own color. */
+.form-input:hover,
+.form-select:hover,
+.form-textarea:hover {
+    border-color: var(--color-text-tertiary);
+}
+.form-input[aria-invalid="true"],
+.form-select[aria-invalid="true"],
+.form-textarea[aria-invalid="true"] {
+    border-color: var(--color-error);
+}
+
 /* Placeholder text was browser-default (near-invisible on dark); give it a
    real tertiary color so empty fields read as fillable. */
 .form-input::placeholder,
@@ -1842,8 +1867,10 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
 
 .form-help {
     font-size: var(--fs-xs);
+    line-height: 1.4;
     color: var(--color-text-tertiary);
-    margin-top: var(--space-xs);
+    margin-top: 4px;
+    max-width: 75ch;
 }
 
 /* -- Styled file picker -------------------------------------------------- */
@@ -1854,7 +1881,7 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
 .file-picker {
     display: flex;
     align-items: center;
-    gap: var(--space-sm);
+    gap: 4px 10px;
     flex-wrap: wrap;
 }
 
@@ -1886,6 +1913,8 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    font-size: var(--fs-xs);
+    color: var(--color-text-tertiary);
 }
 
 /* -- Breadcrumb ---------------------------------------------------------- */
@@ -2073,6 +2102,7 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
     position: relative;
     display: inline-flex;
     align-items: center;
+    vertical-align: 1px;
 }
 
 .help-icon {
@@ -2082,53 +2112,59 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
     width: 16px;
     height: 16px;
     border-radius: 50%;
-    border: 1px solid var(--color-border);
+    border: 1px solid var(--color-border-interactive);
     background: none;
     color: var(--color-text-tertiary);
-    font-size: 0.6875rem;
-    font-weight: 700;
+    font-size: 11px;
+    font-weight: 600;
     cursor: help;
     padding: 0;
     line-height: 1;
     flex-shrink: 0;
 }
 
-.help-icon:hover {
-    border-color: var(--color-border-hover);
-    color: var(--color-text-secondary);
+.help-icon:hover,
+.help-tooltip:focus-within .help-icon {
+    border-color: var(--color-text-tertiary);
+    color: var(--color-text-primary);
 }
 
+/* The pop-out opens above the mark, its left edge 8 px left of it, and is shown
+   and hidden by visibility, so nothing fades. `--end` opens from the mark's
+   right edge, for a mark near the page's right side. */
 .help-text {
     position: absolute;
-    bottom: 100%;
-    left: 50%;
-    transform: translateX(-50%);
-    background: var(--color-surface-elevated, var(--color-elevated));
-    border: 1px solid var(--color-border);
-    padding: var(--space-xs) var(--space-sm);
+    bottom: calc(100% + 6px);
+    left: -8px;
+    background: var(--color-float);
+    border: 1px solid var(--color-border-hover);
+    padding: 6px 10px;
     border-radius: var(--radius-sm);
-    font-size: 0.8125rem;
+    font-size: var(--fs-xs);
+    line-height: 1.4;
+    font-weight: 400;
+    text-align: left;
     color: var(--color-text-secondary);
     white-space: normal;
     width: max-content;
     max-width: 280px;
-    opacity: 0;
+    visibility: hidden;
     pointer-events: none;
     z-index: 50;
-    margin-bottom: var(--space-xs);
-    box-shadow: var(--shadow-pop-sm);
 }
 
-/* A ? at the left edge of a card opens to the right, so its text stays
-   inside the card and clear of the sidebar (the Identifier). */
 .help-tooltip--start .help-text {
-    left: 0;
-    transform: none;
+    left: -8px;
+}
+
+.help-tooltip--end .help-text {
+    left: auto;
+    right: -8px;
 }
 
 .help-tooltip:hover .help-text,
 .help-tooltip:focus-within .help-text {
-    opacity: 1;
+    visibility: visible;
     pointer-events: auto;
 }
 
@@ -2144,14 +2180,14 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 18px;
-    height: 18px;
+    width: 16px;
+    height: 16px;
     border-radius: 50%;
-    border: 1px solid var(--color-border);
+    border: 1px solid var(--color-border-interactive);
     background: none;
     color: var(--color-text-tertiary);
-    font-size: 0.75rem;
-    font-weight: 700;
+    font-size: 11px;
+    font-weight: 600;
     cursor: help;
     padding: 0;
     line-height: 1;
@@ -2160,8 +2196,8 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
 
 .explainer-popout:hover .explainer-icon,
 .explainer-popout:focus-within .explainer-icon {
-    border-color: var(--color-accent);
-    color: var(--color-text-secondary);
+    border-color: var(--color-text-tertiary);
+    color: var(--color-text-primary);
 }
 
 /* The panel is position:fixed (coordinates set by explainer-popout.js) so it
@@ -2184,13 +2220,13 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
     display: flex;
     flex-direction: column;
     gap: var(--space-xs);
-    background: var(--color-surface-elevated, var(--color-elevated));
-    border: 1px solid var(--color-border);
+    background: var(--color-float);
+    border: 1px solid var(--color-border-hover);
     padding: var(--space-sm) var(--space-md);
     border-radius: var(--radius-md);
     width: max-content;
     max-width: 340px;
-    opacity: 0;
+    visibility: hidden;
     pointer-events: none;
     z-index: 1000;
     box-shadow: var(--shadow-pop-sm);
@@ -2203,7 +2239,7 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
 }
 
 .explainer-panel.is-open {
-    opacity: 1;
+    visibility: visible;
     pointer-events: auto;
 }
 
@@ -2252,11 +2288,18 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
 .concept-panel-title {
     display: flex;
     align-items: baseline;
-    gap: var(--space-sm);
-    font-size: 1rem;
-    font-weight: 700;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: var(--fs-tbl);
+    line-height: 20px;
+    font-weight: 600;
     color: var(--color-text-primary);
-    margin-bottom: var(--space-xs);
+    margin: 0 0 2px;
+}
+
+.concept-panel-title .text-accent {
+    color: var(--color-link);
+    font-weight: 400;
 }
 
 .concept-list {
@@ -2270,41 +2313,57 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
 
 /* -- Help Pages ---------------------------------------------------------- */
 
-/* The numbered gold badge already marks each step; an accent stripe beside it
-   was redundant decoration, so it's gone. */
+/* Each step is a section: a hairline above, the number in a hairline circle, the
+   step line, the title, the sentence, the link. */
 .step-card {
     display: flex;
-    gap: var(--space-md);
+    gap: 14px;
     align-items: flex-start;
+    padding-top: 12px;
+    padding-bottom: 16px;
 }
 
 .step-number {
     display: flex;
     align-items: center;
     justify-content: center;
-    min-width: 36px;
-    height: 36px;
+    width: 28px;
+    height: 28px;
     border-radius: 50%;
-    background: color-mix(in srgb, var(--color-accent) var(--chip-tint), transparent);
-    color: var(--color-accent);
-    font-size: 0.9375rem;
-    font-weight: 700;
+    border: 1px solid var(--color-border-hover);
+    color: var(--color-text-secondary);
+    font-size: var(--fs-xs);
+    font-weight: 600;
     flex-shrink: 0;
-    margin-top: 2px;
+    margin-top: 1px;
 }
 
 .step-eyebrow {
     display: block;
-    font-size: 0.6875rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    color: var(--color-accent);
-    margin-bottom: 2px;
+    font-size: var(--fs-xs);
+    line-height: 16px;
+    font-weight: 600;
+    color: var(--color-text-tertiary);
+    margin-bottom: 1px;
 }
 
 .step-body {
     flex: 1;
     min-width: 0;
+}
+
+.step-body .section-header {
+    margin-bottom: 4px;
+}
+
+.step-body p {
+    max-width: 75ch;
+    margin: 0 0 6px;
+}
+
+.step-body a {
+    font-size: var(--fs-sm);
+    font-weight: 500;
 }
 
 /* The two explainer pages built around the subtraction picture (help/water_balances,
@@ -2321,23 +2380,16 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
     max-width: 75ch;
 }
 
-/* One frame per section. A sub-block inside a card (the ledger, the note about
-   the demonstration) is ruled off from the block above it instead of drawn as
-   a second card: a raised card nested in a raised card painted the border and
-   the pop shadow twice and doubled the padding. */
+/* A section inside a section: a smaller title, 20 px above, no rule of its own;
+   the parent's hairline stays the only one. */
 .help-subsection {
-    margin-top: var(--space-lg);
-    padding-top: var(--space-lg);
-    border-top: 1px solid var(--color-border);
+    margin-top: 20px;
 }
 
-/* A subsection straight under a ruled card heading needs no second rule: the
-   heading's own rule already separates them (the diversion import page's
-   "Columns OpenH2O reads"). */
+/* A subsection straight under a card heading needs no space above it (the
+   diversion import page's "Columns OpenH2O reads"). */
 .card-header-ruled + .help-subsection {
-    margin-top: var(--space-md);
-    padding-top: 0;
-    border-top: 0;
+    margin-top: 0;
 }
 
 /* Link cards whose count depends on which modules are on (two or three): as
@@ -2483,10 +2535,10 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
    column takes the room (two verdict readers named the squeezed third column
    and the one-digit number gutter against "10" and "11"). Scoped to the
    modifier so Methods' steps table does not move. */
-.help-steps-table--setup .col-step {
+.help-steps-table--setup td.col-step:first-child {
     width: 22%;
     position: relative;
-    padding-left: calc(var(--space-md) + 2.4em);
+    padding-left: 2.4em;
 }
 
 /* The number sits in the cell's left padding and the name hangs beside it,
@@ -2495,7 +2547,7 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
    scroll box, which the round-3 readers saw as no numbers at all). */
 .help-steps-table--setup .col-step .step-num {
     position: absolute;
-    left: var(--space-md);
+    left: 0;
 }
 
 .help-steps-table--setup .col-where {
@@ -2626,9 +2678,9 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
 /* -- Navigation ---------------------------------------------------------- */
 
 .back-link {
-    color: var(--color-text-secondary);
+    color: var(--color-text-tertiary);
     text-decoration: none;
-    font-size: 0.875rem;
+    font-size: var(--fs-sm);
 }
 
 .back-link:hover {
@@ -2671,6 +2723,39 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
 .badge-grey { color: var(--color-text-secondary); }
 .badge-gold { color: var(--color-text-secondary); }
 .badge-amber { color: var(--color-warning); }
+
+/* A count from an import preview or result ("12 to import", "Errors 3") is not a
+   status: it is a chip, 22 px high, in its own ink as a faint fill and outline
+   (`--chip-tint`, `--chip-line`). */
+.badge-count {
+    --chip-ink: var(--color-text-secondary);
+    height: 22px;
+    padding: 0 8px;
+    border: 1px solid color-mix(in srgb, var(--chip-ink) var(--chip-line), transparent);
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--chip-ink) var(--chip-tint), transparent);
+    color: var(--chip-ink);
+    white-space: nowrap;
+}
+.badge-count::before {
+    content: none;
+}
+.badge-count.badge-green { --chip-ink: var(--color-supply); }
+.badge-count.badge-orange { --chip-ink: var(--color-deficit); }
+.badge-count.badge-red { --chip-ink: var(--color-error); }
+.badge-count.badge-blue { --chip-ink: var(--color-blue-bright); }
+.badge-count.badge-grey { --chip-ink: var(--color-text-secondary); }
+
+/* A label that is neither a status nor a count (a month, a report's kind, a
+   source's name): small tertiary text with no dot. */
+.badge-label {
+    gap: 0;
+    font-weight: 500;
+    color: var(--color-text-tertiary);
+}
+.badge-label::before {
+    content: none;
+}
 
 .badge-pill {
     /* A mark is one line and keeps its width: a long label in a narrow card
@@ -2758,6 +2843,9 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
    "this value is sample data"; this one scopes the whole deployment. The name
    deliberately does not contain `badge-demo` either, because the tests
    assert on raw HTML substrings. */
+.notice-badge::before {
+    content: none;
+}
 .notice-badge,
 .demo-notice .notice-badge {
     /* The gold at the theme's chip strength, like every status chip: the
@@ -2801,21 +2889,45 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
 
 /* -- Empty state --------------------------------------------------------- */
 
+/* An empty list sits at the left, on the ground where the first row would be:
+   the mark, one line, the action. */
 .empty-state {
-    text-align: center;
-    padding: var(--space-xl);
-    color: var(--color-text-tertiary);
+    text-align: left;
+    padding: 20px 0 24px;
+    color: var(--color-text-secondary);
+}
+
+.card-raised.empty-state {
+    border-top: 0;
 }
 
 .empty-state-icon {
-    font-size: 2rem;
-    margin-bottom: var(--space-md);
-    opacity: 0.5;
+    height: 20px;
+    margin-bottom: 8px;
+    color: var(--color-text-tertiary);
+}
+
+.empty-state-icon svg {
+    display: block;
+    width: 20px;
+    height: 20px;
 }
 
 .empty-state-text {
-    font-size: 0.9375rem;
-    margin-bottom: var(--space-md);
+    font-size: var(--fs-tbl);
+    line-height: 20px;
+    color: var(--color-text-primary);
+    margin: 0;
+    max-width: 75ch;
+}
+
+.empty-state .form-help {
+    margin-top: 2px;
+}
+
+.empty-state .form-footer,
+.empty-state .btn-sm {
+    margin-top: 12px;
 }
 
 /* -- Inline edit --------------------------------------------------------- */
@@ -3075,7 +3187,7 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
     border-bottom: 1px solid var(--color-row-rule);
 }
 .budget-breakdown-row > b {
-    padding: 3px 0;
+    padding: 3px 0 3px var(--space-md);
     text-align: right;
     color: var(--color-text-primary);
     font-weight: 600;
@@ -3517,47 +3629,95 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
 }
 
 .section-header-sm {
-    font-size: 0.875rem;
+    font-size: var(--fs-sm);
+    line-height: 20px;
     font-weight: 600;
     color: var(--color-text-primary);
-    margin: 0 0 var(--space-sm) 0;
-    padding-bottom: var(--space-sm);
-    border-bottom: 1px solid var(--color-border);
+    margin: 0 0 4px 0;
 }
 
 /* -- Alert boxes --------------------------------------------------------- */
 
-.alert-error {
-    padding: var(--space-sm) var(--space-md);
-    background: var(--color-error-soft);
-    border: 1px solid var(--color-error-line);
+/* A message: a hairline outline in the kind's line color, the kind's mark at the
+   left, the words in the primary ink. No fill and no stripe. `.alert-info` is
+   neutral, `.alert-success` the supply green, `.alert-warning` the warning
+   amber, `.alert-error` (and the form's error box) the error red. */
+.alert-info,
+.alert-success,
+.alert-warning,
+.alert-error,
+.form-error-box {
+    position: relative;
+    padding: 7px 12px 7px 36px;
+    border: 1px solid var(--message-line);
     border-radius: var(--radius-md);
-    font-size: 0.8125rem;
-    color: var(--color-error);
+    font-size: var(--fs-sm);
+    line-height: 20px;
+    color: var(--color-text-primary);
 }
-
-.alert-warning {
-    padding: var(--space-sm) var(--space-md);
-    background: var(--color-warning-soft);
-    border: 1px solid var(--color-warning-line);
-    border-radius: var(--radius-md);
-    font-size: 0.8125rem;
-    color: var(--color-warning);
+.alert-info::before,
+.alert-success::before,
+.alert-warning::before,
+.alert-error::before,
+.form-error-box::before,
+.toast::before {
+    content: "";
+    position: absolute;
+    left: 11px;
+    top: 9px;
+    width: 16px;
+    height: 16px;
+    background: var(--message-mark);
+    -webkit-mask: var(--message-icon) center / 16px 16px no-repeat;
+    mask: var(--message-icon) center / 16px 16px no-repeat;
 }
-
+.alert-info {
+    --message-mark: var(--color-text-secondary);
+    --message-line: var(--color-border-hover);
+    --message-icon: var(--icon-info);
+}
 .alert-success {
-    padding: var(--space-sm) var(--space-md);
-    background: oklch(0.45 0.12 155 / 0.12);
-    border: 1px solid oklch(0.45 0.12 155 / 0.3);
-    border-radius: var(--radius-md);
-    font-size: 0.8125rem;
-    color: var(--forest-400);
+    --message-mark: var(--color-supply);
+    --message-line: color-mix(in srgb, var(--color-supply) var(--chip-line), transparent);
+    --message-icon: var(--icon-success);
+}
+.alert-warning {
+    --message-mark: var(--color-warning);
+    --message-line: var(--color-warning-line);
+    --message-icon: var(--icon-warning);
+}
+.alert-error,
+.form-error-box {
+    --message-mark: var(--color-error);
+    --message-line: var(--color-error-line);
+    --message-icon: var(--icon-error);
+}
+.form-error-box {
+    margin-bottom: 14px;
+}
+.form-error-box .form-error-text {
+    font-size: var(--fs-sm);
+    line-height: 20px;
+    font-weight: 400;
+    color: var(--color-text-primary);
+    margin: 0;
+}
+.alert-info.row-between,
+.alert-warning.row-between {
+    gap: 8px 24px;
+}
+.alert-info p,
+.alert-warning p,
+.alert-error p,
+.alert-success p {
+    max-width: 96ch;
+    margin: 0;
 }
 
 .message-stack {
     display: flex;
     flex-direction: column;
-    gap: var(--space-xs);
+    gap: 8px;
 }
 
 /* -- Map embed ----------------------------------------------------------- */
@@ -3736,16 +3896,6 @@ div[id$="-map"] {
     cursor: pointer;
 }
 
-/* -- Form error box ------------------------------------------------------ */
-
-.form-error-box {
-    background: var(--color-elevated);
-    border: 1px solid var(--furnace-400);
-    border-radius: var(--radius-md);
-    padding: var(--space-sm);
-    margin-bottom: var(--space-md);
-}
-
 /* -- Sidebar section divider --------------------------------------------- */
 
 .sidebar-section {
@@ -3912,8 +4062,9 @@ div[id$="-map"] {
 
 .form-footer {
     display: flex;
-    gap: var(--space-sm);
-    margin-top: var(--space-lg);
+    align-items: center;
+    gap: 8px 12px;
+    margin-top: 6px;
 }
 
 /* -- Card section header with ruled bottom border ----------------------- */
@@ -3929,6 +4080,7 @@ div[id$="-map"] {
 
 .required-mark {
     color: var(--color-deficit);
+    font-weight: 600;
 }
 
 /* -- Inset info card ----------------------------------------------------- */
@@ -3972,9 +4124,11 @@ div[id$="-map"] {
 /* -- Form error text ----------------------------------------------------- */
 
 .form-error-text {
-    color: var(--furnace-500);
-    font-size: 0.8125rem;
-    margin-bottom: 2px;
+    font-size: var(--fs-xs);
+    line-height: 1.4;
+    font-weight: 500;
+    color: var(--color-error);
+    margin: 4px 0 0;
 }
 
 /* -- Label with pointer cursor ------------------------------------------ */
@@ -3993,21 +4147,73 @@ div[id$="-map"] {
 
 .form-footer-ruled {
     display: flex;
-    gap: var(--space-md);
     align-items: center;
-    padding-top: var(--space-sm);
+    gap: 8px 12px;
+    margin-top: 6px;
+    padding-top: 12px;
     border-top: 1px solid var(--color-border);
 }
 
-/* -- Disclosure mark: the chevron on a <summary> that shows it opens (the
-   compliance strip's own convention, reused by the parcel-link disclosure)
-   ------------------------------------------------------------------ */
+/* -- Disclosure ----------------------------------------------------------- */
 
-.disclosure-mark {
+/* A <summary> draws its own mark: a chevron that points right when closed and
+   down when open, two shapes that swap and nothing turns. The svg some
+   templates still carry (`.disclosure-mark`) is hidden. */
+summary {
+    list-style: none;
+    cursor: pointer;
 }
 
-details[open] > summary .disclosure-mark {
-    transform: rotate(90deg);
+summary::-webkit-details-marker {
+    display: none;
+}
+
+.disclosure-mark {
+    display: none;
+}
+
+details > summary:not(.sidebar-collapsible-summary) {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 2px 8px;
+    position: relative;
+    padding-left: 22px;
+}
+
+details > summary:not(.sidebar-collapsible-summary)::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 3px;
+    width: 16px;
+    height: 16px;
+    background: var(--color-text-tertiary);
+    -webkit-mask: var(--icon-chevron-right) center / 16px 16px no-repeat;
+    mask: var(--icon-chevron-right) center / 16px 16px no-repeat;
+}
+
+details[open] > summary:not(.sidebar-collapsible-summary)::before {
+    -webkit-mask-image: var(--icon-chevron-down);
+    mask-image: var(--icon-chevron-down);
+}
+
+details > summary:not(.sidebar-collapsible-summary):hover::before {
+    background: var(--color-text-primary);
+}
+
+details > summary.card-header-ruled {
+    margin-bottom: 0;
+}
+
+details[open] > summary.card-header-ruled {
+    margin-bottom: 12px;
+}
+
+summary > .text-tertiary {
+    font-size: var(--fs-xs);
+    font-weight: 400;
+    letter-spacing: 0;
 }
 
 /* -- Padding utilities --------------------------------------------------- */
@@ -4124,32 +4330,41 @@ details[open] > summary .disclosure-mark {
     z-index: 9999;
     display: flex;
     flex-direction: column;
-    gap: var(--space-sm);
+    gap: 8px;
     pointer-events: none;
 }
 
+/* A toast is a floating message: the float ground and a hairline. It appears by
+   visibility, with no fade and no slide. */
 .toast {
-    background: var(--color-elevated);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    padding: var(--space-sm) var(--space-lg);
-    color: var(--color-text-primary);
-    font-size: 0.875rem;
-    box-shadow: var(--shadow-pop-sm);
-    opacity: 0;
+    position: relative;
+    visibility: hidden;
     pointer-events: auto;
+    padding: 8px 14px 8px 36px;
+    background: var(--color-float);
+    border: 1px solid var(--color-border-hover);
+    border-radius: var(--radius-md);
+    font-size: var(--fs-sm);
+    line-height: 20px;
+    color: var(--color-text-primary);
 }
 
 .toast.show {
-    opacity: 1;
+    visibility: visible;
+}
+
+.toast::before {
+    top: 10px;
 }
 
 .toast-success {
-    border-left: 3px solid var(--forest-400);
+    --message-mark: var(--color-supply);
+    --message-icon: var(--icon-success);
 }
 
 .toast-error {
-    border-left: 3px solid oklch(0.65 0.20 25);
+    --message-mark: var(--color-error);
+    --message-icon: var(--icon-error);
 }
 
 /* -- Utility: table scroll container ------------------------------------ */
@@ -4223,8 +4438,17 @@ details[open] > summary .disclosure-mark {
     margin-bottom: calc(12px - var(--space-lg));
 }
 .toolbar-row .form-input,
-.toolbar-row .form-select {
+.toolbar-row .form-select,
+.toolbar-row .btn-primary,
+.toolbar-row .btn-secondary,
+.toolbar-row .btn-danger {
     height: var(--ctl-h-bar);
+}
+.toolbar-row .form-label {
+    color: var(--color-text-tertiary);
+}
+.toolbar-row + .toolbar-row {
+    margin-top: 10px;
 }
 
 /* A short filter as a row of radio buttons (partials/_segmented_filter.html):
@@ -4399,7 +4623,7 @@ html:not([data-theme="light"]) .about-logo--dark { display: block; }
 .card-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-    gap: var(--space-md);
+    gap: 12px;
 }
 
 .station-card-grid {
@@ -4408,21 +4632,36 @@ html:not([data-theme="light"]) .about-logo--dark { display: block; }
     gap: var(--space-md);
 }
 
+/* A whole-card link is a control: a control's outline, no fill, the hover fill
+   and a darker outline under the pointer. */
+.card-raised.card-link {
+    display: block;
+    padding: 10px 12px 12px;
+    border: 1px solid var(--color-border-interactive);
+    border-radius: var(--radius-md);
+    text-decoration: none;
+    color: inherit;
+}
+
+.card-raised.card-link:hover {
+    background-color: var(--color-hover);
+    border-color: var(--color-text-tertiary);
+}
+
+.card-link p {
+    font-size: var(--fs-xs);
+    line-height: 1.4;
+    color: var(--color-text-secondary);
+}
+
 .card-link {
     display: block;
     text-decoration: none;
     color: inherit;
 }
 
-.card-link:hover {
-    border-color: var(--color-border-hover);
-}
-
-.station-card-link {
-}
-
 .station-card-link:hover {
-    border-color: var(--color-border-hover);
+    border-color: var(--color-border-interactive);
 }
 
 /* -- Freshness dots ------------------------------------------------------ */
@@ -4572,29 +4811,36 @@ html:not([data-theme="light"]) .about-logo--dark { display: block; }
    preserved verbatim below. */
 
 .upload-zone {
-    border: 2px dashed var(--color-border);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px;
+    border: 1px dashed var(--color-border-interactive);
     border-radius: var(--radius-md);
-    padding: var(--space-lg);
-    text-align: center;
-    color: var(--color-text-tertiary);
+    background: var(--color-field);
+    color: var(--color-text-secondary);
+    font-size: var(--fs-sm);
+    text-align: left;
     cursor: pointer;
 }
 
-.upload-zone:hover,
-.upload-zone.dragover {
-    border-color: var(--color-accent);
-    color: var(--color-text-secondary);
+.upload-zone svg {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    color: var(--color-text-tertiary);
+}
+
+.upload-zone:hover {
+    border-color: var(--color-text-tertiary);
+    color: var(--color-text-primary);
 }
 
 .upload-zone.dragover {
+    border-color: var(--color-focus);
     background: var(--color-accent-muted);
+    color: var(--color-text-primary);
 }
-
-/* A `.upload-zone:hover` background stood here until 2026-08-26. It named
-   --color-surface-elevated, a token defined nowhere, so the browser threw the
-   declaration away and hover painted no fill. It was deleted rather than
-   repointed. Hover keeps the teal border and
-   the lighter label; the fill was never there to lose. */
 
 /* -- Responsive: stat-grid-4col ----------------------------------------- */
 
@@ -5097,107 +5343,125 @@ html:not([data-theme="light"]) .about-logo--dark { display: block; }
     white-space: nowrap;
 }
 
+/* A radio option is a plain row, no tile: the mark, the choice, and what it
+   does on a quieter line under it. The chosen row is told by its mark and its
+   ink. */
 .radio-option {
     display: flex;
     align-items: flex-start;
-    gap: var(--space-sm);
-    padding: var(--space-sm) var(--space-md);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    margin-bottom: var(--space-sm);
+    gap: 8px;
+    padding: 5px 0;
     cursor: pointer;
-}
-.radio-option:last-child {
-    margin-bottom: 0;
-}
-.radio-option:hover {
-    border-color: var(--color-border-hover);
-}
-.radio-option:has(input:checked) {
-    border-color: var(--color-accent);
-    background: color-mix(in srgb, var(--color-gold) 6%, transparent);
 }
 .radio-option input[type="radio"] {
     appearance: none;
     -webkit-appearance: none;
-    width: 18px;
-    height: 18px;
+    flex: none;
+    width: 16px;
+    height: 16px;
     margin: 2px 0 0;
-    border: 2px solid var(--color-text-tertiary);
+    padding: 3px;
+    border: 1px solid var(--color-border-interactive);
     border-radius: 50%;
-    flex-shrink: 0;
+    background-color: var(--color-field);
+    background-clip: content-box;
     cursor: pointer;
 }
+.radio-option:hover input[type="radio"] {
+    border-color: var(--color-text-tertiary);
+}
 .radio-option input[type="radio"]:checked {
-    border-color: var(--color-accent);
-    background: radial-gradient(circle, var(--color-accent) 0 42%, transparent 48%);
+    border-color: var(--color-primary-bg);
+    background-color: var(--color-primary-bg);
 }
 .radio-option input[type="radio"]:focus-visible {
     outline: 2px solid var(--color-focus);
     outline-offset: 2px;
 }
-/* A choice with a label line and, under it, what the choice does.
-   The Delivery Settings card's three over-delivery choices used to be one
-   string each, so the tiles wrapped to three different lengths; the label
-   is now one short line and the description a quieter one beneath it. */
+.radio-option > span,
+.radio-option-text > span:first-child {
+    font-size: var(--fs-sm);
+    line-height: 20px;
+    color: var(--color-text-secondary);
+}
+.radio-option:hover > span,
+.radio-option:hover .radio-option-text > span:first-child,
+.radio-option:has(input:checked) > span,
+.radio-option:has(input:checked) .radio-option-text > span:first-child {
+    color: var(--color-text-primary);
+}
+.radio-option:has(input:checked) > span,
+.radio-option:has(input:checked) .radio-option-text > span:first-child {
+    font-weight: 500;
+}
+/* A choice with a label line and, under it, what the choice does. */
 .radio-option-text {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 1px;
     min-width: 0;
 }
-.radio-option-description {
-    line-height: 1.45;
+.radio-option-description,
+.radio-option .radio-option-text > .radio-option-description {
+    font-size: var(--fs-xs);
+    line-height: 1.4;
+    font-weight: 400;
+    color: var(--color-text-tertiary);
+    max-width: 75ch;
 }
 
-/* Input with an attached unit suffix (e.g. an efficiency percent + "%"). The
-   inner field loses its own border so the wrapper reads as one control. */
+/* Input with an attached unit suffix (e.g. an efficiency percent + "%"): one
+   outline around both, the unit inside the field, unfilled. */
 .input-suffix {
     display: inline-flex;
     align-items: stretch;
-    border: 1px solid var(--color-border);
+    height: var(--ctl-h);
+    border: 1px solid var(--color-border-interactive);
     border-radius: var(--radius-md);
-    background: var(--color-inset);
-    overflow: hidden;
+    background: var(--color-field);
     width: max-content;
 }
+.input-suffix:hover {
+    border-color: var(--color-text-tertiary);
+}
 .input-suffix .form-input {
+    height: auto;
     border: none;
     background: transparent;
     /* Deliberately square, one of the few literals DESIGN.md allows: this
        input sits INSIDE .input-suffix, which already draws the corner. A second
        corner nested in the first reads as a seam, not as a control. */
     border-radius: 0;
+    padding-right: 4px;
     text-align: right;
 }
 .input-suffix .form-input:focus {
     outline: none;
-    box-shadow: none;
 }
 .input-suffix:focus-within {
-    border-color: var(--color-accent);
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
 }
 .input-suffix-unit {
     display: flex;
     align-items: center;
-    padding: 0 var(--space-md);
-    background: var(--color-hover);
-    border-left: 1px solid var(--color-border);
-    color: var(--color-text-secondary);
-    font-weight: 600;
-    font-size: 0.9375rem;
+    padding: 0 10px 0 2px;
+    color: var(--color-text-tertiary);
+    font-weight: 500;
+    font-size: var(--fs-sm);
 }
 
-/* File picker — once a file is chosen, the name reads as confirmed (primary
-   weight + a forest check) instead of the quiet "No file chosen" placeholder. */
+/* File picker: once a file is chosen (static/js/file-picker.js sets
+   `.has-file`) the name reads as confirmed: primary weight and a check in the
+   supply color, instead of the quiet "No file chosen". */
 .file-picker-name.has-file {
+    font-size: var(--fs-sm);
     color: var(--color-text-primary);
     font-weight: 600;
 }
 .file-picker-name.has-file::before {
     content: "\2713\00a0";
-    color: var(--forest-500);
-    font-weight: 700;
+    color: var(--color-supply);
 }
 
 /* Detail pane header (the workspace has no breadcrumb to name the parcel) */
@@ -5326,7 +5590,7 @@ html:not([data-theme="light"]) .about-logo--dark { display: block; }
 .ledger-bar {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-md);
+    gap: 10px 12px;
     align-items: flex-end;
 }
 
@@ -5342,10 +5606,43 @@ html:not([data-theme="light"]) .about-logo--dark { display: block; }
 .ledger-check {
     display: inline-flex;
     align-items: center;
-    gap: var(--space-xs);
-    font-size: 0.875rem;
+    gap: 8px;
+    height: var(--ctl-h-bar);
+    font-size: var(--fs-sm);
     color: var(--color-text-secondary);
-    padding-bottom: 10px;
+    cursor: pointer;
+}
+.ledger-check input[type="checkbox"] {
+    appearance: none;
+    -webkit-appearance: none;
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    border: 1px solid var(--color-border-interactive);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-field);
+    cursor: pointer;
+}
+.ledger-check:hover input[type="checkbox"] {
+    border-color: var(--color-text-tertiary);
+}
+.ledger-check input[type="checkbox"]:checked {
+    background-color: var(--color-primary-bg);
+    border-color: var(--color-primary-bg);
+}
+.ledger-check input[type="checkbox"]:checked::before {
+    content: "";
+    display: block;
+    width: 14px;
+    height: 14px;
+    background: var(--color-primary-ink);
+    -webkit-mask: var(--icon-check) center / 14px 14px no-repeat;
+    mask: var(--icon-check) center / 14px 14px no-repeat;
+}
+.ledger-check input[type="checkbox"]:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
 }
 
 /* The table card's header band: the subtitle line alone (the page title
@@ -5740,7 +6037,7 @@ html:not([data-theme="light"]) .about-logo--dark { display: block; }
 .form-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: var(--space-lg);
+    gap: 14px var(--gutter);
     align-items: start;
 }
 .form-grid > * {
@@ -5927,7 +6224,7 @@ html:not([data-theme="light"]) .about-logo--dark { display: block; }
     content: " \2192";
 }
 .home-stat:hover .home-stat-label {
-    color: var(--color-accent);
+    color: var(--color-link);
 }
 
 /* -- E. The four classes templates named that nothing defined --- */
@@ -6149,10 +6446,11 @@ html:not([data-theme="light"]) .about-logo--dark { display: block; }
 .data-table th.row-actions, .data-table td.row-actions { width: 1%; white-space: nowrap; text-align: right; padding-left: var(--space-xs); }
 /* The "..." button: tertiary ink and no fill at rest (the .edit-btn recipe), teal on hover and
    keyboard focus, lit on the elevated surface while its menu is open. */
-.row-actions-btn { display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; height: 1.25rem; margin-block: -3px; background: none; border: none; padding: 0 4px; border-radius: var(--radius-sm); color: var(--color-text-tertiary); cursor: pointer; line-height: 0; }
-.row-actions-btn:hover, .row-actions-btn:focus-visible { color: var(--color-accent); }
+/* The "..." button: tertiary ink and no fill at rest; primary ink on the hover fill on hover, and while its menu is open. */
+.row-actions-btn { display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; width: 24px; height: 20px; background: none; border: none; padding: 0; border-radius: var(--radius-sm); color: var(--color-text-tertiary); cursor: pointer; line-height: 0; }
+.row-actions-btn:hover { color: var(--color-text-primary); background-color: var(--color-hover); }
 .row-actions-btn:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
-.row-actions-btn[aria-expanded="true"] { color: var(--color-text-primary); background-color: var(--color-elevated); anchor-name: --row-menu-anchor; }
+.row-actions-btn[aria-expanded="true"] { color: var(--color-text-primary); background-color: var(--color-hover); anchor-name: --row-menu-anchor; }
 .data-table td.row-actions:has(> .row-actions-btn[aria-expanded="true"]),
 .row-actions-inline:has(> .row-actions-btn[aria-expanded="true"]) { anchor-name: --row-cell-anchor; }
 /* The same button outside a table (the fallow row, a use area's header): a flex line of its own. */
@@ -6161,13 +6459,13 @@ html:not([data-theme="light"]) .about-logo--dark { display: block; }
    row's bottom edge with its right edge on the button's, dressed as the global search dropdown is
    (.global-search-results, .search-result). A browser without anchor positioning gets its place
    from static/js/row-menu.js. */
-.row-menu[popover] { position: fixed; inset: auto; top: calc(anchor(--row-cell-anchor bottom) + var(--space-xs)); right: anchor(--row-menu-anchor right); margin: 0; min-width: 13rem; padding: var(--space-xs); background-color: var(--color-elevated); color: var(--color-text-primary); border: 1px solid var(--color-border); border-radius: var(--radius-md); box-shadow: var(--shadow-pop-lg); overflow: visible; }
-.row-menu-item { display: block; width: 100%; box-sizing: border-box; text-align: left; background: none; border: none; font: inherit; font-size: 0.8125rem; font-weight: 500; line-height: 1.4; padding: var(--space-xs) var(--space-sm); border-radius: var(--radius-sm); color: var(--color-text-primary); text-decoration: none; cursor: pointer; white-space: nowrap; }
-.row-menu-item:hover, .row-menu-item:focus-visible { background-color: var(--color-card); outline: none; }
-.row-menu-item:focus-visible { outline: 1px solid var(--color-accent); outline-offset: -1px; }
+.row-menu[popover] { position: fixed; inset: auto; top: calc(anchor(--row-cell-anchor bottom) + var(--space-xs)); right: anchor(--row-menu-anchor right); margin: 0; min-width: 13rem; padding: 4px; background-color: var(--color-float); color: var(--color-text-primary); border: 1px solid var(--color-border-hover); border-radius: var(--radius-md); overflow: visible; }
+.row-menu-item { display: flex; align-items: center; width: 100%; box-sizing: border-box; height: 28px; text-align: left; background: none; border: none; font: inherit; font-size: var(--fs-sm); font-weight: 500; padding: 0 8px; border-radius: var(--radius-sm); color: var(--color-text-primary); text-decoration: none; cursor: pointer; white-space: nowrap; }
+.row-menu-item:hover { background-color: var(--color-hover); text-decoration: none; }
+.row-menu-item:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
 /* Void is the consequential item: the deficit orange the site's lettering uses, after a rule. */
 .row-menu-item--void { color: var(--color-deficit); }
-.row-menu-sep { border-top: 1px solid var(--color-border); margin: var(--space-xs) 0; }
+.row-menu-sep { border-top: 1px solid var(--color-border); margin: 4px 0; }
 /* The one-line reason row under the record. */
 .record-void-form form, .record-void-box { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--space-sm); padding: var(--space-xs) 0; }
 .record-void-form .form-input, .record-void-box .form-input { flex: 1 1 auto; min-width: 0; max-width: 48ch; }
@@ -6192,14 +6490,10 @@ html:not([data-theme="light"]) .about-logo--dark { display: block; }
 /* The one-time response under the struck line: the site's notice style, a row of its own. */
 .data-table tbody tr.record-void-line.record-notice td { font-size: 0.875rem; padding-top: 0; }
 .record-void-note.record-notice { font-size: 0.875rem; }
-/* Meter or estimate: two .radio-option tiles side by side under one field label. */
+/* Meter or estimate: two .radio-option rows side by side under one field label. */
 .quality-choice { border: 0; padding: 0; margin: 0; min-width: 0; grid-column: 1 / -1; }
 .quality-choice legend { padding: 0; }
-.quality-choice .row-start { flex-wrap: wrap; }
-.quality-choice .radio-option { margin-bottom: 0; }
-.record-correct-form .radio-option { padding: var(--space-xs) var(--space-sm); gap: var(--space-xs); }
-.record-correct-form .radio-option span { font-size: 0.8125rem; }
-.record-correct-form .radio-option input[type="radio"] { width: 16px; height: 16px; margin-top: 1px; }
+.quality-choice .row-start { flex-wrap: wrap; gap: 0 24px; }
 /* Void this record on an edit form: at the left of the button row, apart from Save. */
 .form-void-action { margin-right: auto; }
 

@@ -92,7 +92,11 @@
     // A "?" is drawn as a round button, and a status dot has no text at all:
     // their edges are what the eye lines up, not a glyph inside them.
     // A switch (a filled button holding a filled knob) is seen as the button.
-    let marks = [...el.querySelectorAll(".help-icon")];
+    // A status mark is a dot and its word, so its box, dot included, is its ink.
+    let marks = [...el.querySelectorAll(".help-icon, .explainer-icon, .edit-btn")];
+    for (const e of el.querySelectorAll(".badge")) {
+      if (getComputedStyle(e, "::before").content !== "none") marks.push(e);
+    }
     for (const e of el.querySelectorAll("span, i, button")) {
       if (e.textContent.trim() || e.closest(SKIP) || !shown(e)) continue;
       const cs = getComputedStyle(e), bg = cs.backgroundColor;

@@ -82,7 +82,7 @@
           <span class="freshness-dot freshness-dot--{{ item.freshness }}" title="{% if item.freshness == 'fresh' %}Up to date{% else %}Slightly behind{% endif %}"></span>
         </div>
         <div class="row-between">
-          <span class="badge badge-grey badge-pill text-xs">{{ item.source_display }}</span>
+          <span class="badge badge-label badge-pill text-xs">{{ item.source_display }}</span>
           {% if item.sparkline_points %}
           <div class="sparkline-container" {% if item.latest_tooltip %}title="{{ item.latest_tooltip }}" style="cursor: default;"{% endif %}>
             <svg class="freshness-spark freshness-spark--{{ item.freshness }}" viewBox="0 0 120 40" width="120" height="40" fill="none" preserveAspectRatio="none">

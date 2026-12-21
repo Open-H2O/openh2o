@@ -34,7 +34,7 @@
           hx-post="{% url 'geography:zone_parcel_remove' zone.pk pz.pk %}"
           hx-target="#zone-parcels"
           hx-confirm="Remove use area {{ pz.parcel.parcel_number }} from this zone?"
-          class="btn-secondary btn-sm"
+          class="btn-danger btn-sm"
           style="font-size: 0.75rem; padding: 1px 8px; color: var(--color-error); border-color: var(--color-error-line);">
           Remove
         </button>

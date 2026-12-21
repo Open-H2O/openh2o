@@ -1,13 +1,13 @@
 {% if form.errors %}
-<div class="card-raised" style="border-left: 3px solid var(--furnace-400);">
-  <h3 class="section-header-sm" style="color: var(--furnace-500);">Upload error</h3>
+<div class="alert-error">
+  <h3 class="section-header-sm">Upload error</h3>
   {% for field in form %}
     {% for err in field.errors %}
-    <p class="text-base" style="margin: 0; color: var(--furnace-400);">{{ field.label }}: {{ err }}</p>
+    <p>{{ field.label }}: {{ err }}</p>
     {% endfor %}
   {% endfor %}
   {% for err in form.non_field_errors %}
-  <p class="text-base" style="margin: 0; color: var(--furnace-400);">{{ err }}</p>
+  <p>{{ err }}</p>
   {% endfor %}
 </div>
 {% endif %}
@@ -93,7 +93,7 @@
   <!-- Errors table -->
   {% if results.errors %}
   <div class="card-raised">
-    <h3 class="section-header-sm" style="color: var(--furnace-500);">Validation errors</h3>
+    <h3 class="section-header-sm">Validation errors</h3>
     <table class="data-table">
       <thead>
         <tr>

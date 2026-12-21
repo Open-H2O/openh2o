@@ -108,10 +108,10 @@
     {% else %}
       <span class="badge badge-green">New system</span>
     {% endif %}
-    <span class="badge badge-grey">{{ epa_facility_count }} facilit{{ epa_facility_count|pluralize:"y,ies" }} sent by EPA</span>
-    <span class="badge badge-green">{{ facility_count }} would be saved</span>
-    {% if skipped %}<span class="badge badge-orange">{{ skipped|length }} would be left out</span>{% endif %}
-    {% if warnings %}<span class="badge badge-orange">{{ warnings|length }} note{{ warnings|length|pluralize }}</span>{% endif %}
+    <span class="badge badge-count badge-grey">{{ epa_facility_count }} facilit{{ epa_facility_count|pluralize:"y,ies" }} sent by EPA</span>
+    <span class="badge badge-count badge-green">{{ facility_count }} would be saved</span>
+    {% if skipped %}<span class="badge badge-count badge-orange">{{ skipped|length }} would be left out</span>{% endif %}
+    {% if warnings %}<span class="badge badge-count badge-orange">{{ warnings|length }} note{{ warnings|length|pluralize }}</span>{% endif %}
   </div>
 
   <div class="table-scroll mt-md">

@@ -4,8 +4,8 @@ Outcome of an import. Three shapes:
   - success: how many were created, and an honest list of any skipped rows + why
 {% endcomment %}
 {% if error %}
-<div class="card-raised" style="border-left: 3px solid var(--color-error); padding: var(--space-md);">
-  <p class="text-base" style="margin: 0; color: var(--color-error);">{{ error }}</p>
+<div class="alert-error">
+  <p>{{ error }}</p>
 </div>
 {% else %}
 <div class="card-raised">
@@ -13,9 +13,9 @@ Outcome of an import. Three shapes:
   <h2 class="card-header-ruled">Import complete</h2>
 
   <div class="row-start" style="gap: var(--space-sm); margin-top: var(--space-md);">
-    <span class="badge badge-green">Created {{ created }}</span>
-    {% if skipped_count %}<span class="badge badge-orange">Skipped {{ skipped_count }}</span>{% endif %}
-    <span class="badge badge-grey">{% if map_file %}{{ total }} map feature{{ total|pluralize }} total{% else %}{{ total }} row{{ total|pluralize }} total{% endif %}</span>
+    <span class="badge badge-count badge-green">Created {{ created }}</span>
+    {% if skipped_count %}<span class="badge badge-count badge-orange">Skipped {{ skipped_count }}</span>{% endif %}
+    <span class="badge badge-count badge-grey">{% if map_file %}{{ total }} map feature{{ total|pluralize }} total{% else %}{{ total }} row{{ total|pluralize }} total{% endif %}</span>
   </div>
 
   <p class="text-base text-secondary mt-md">

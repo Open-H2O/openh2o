@@ -168,7 +168,7 @@
           <div class="text-tertiary text-xs mb-sm">Estimated groundwater extraction, month by month:</div>
           <div class="row-start" style="flex-wrap: wrap; gap: var(--space-xs);">
             {% for period in receipt_periods %}
-            {% if as_of_value %}<span class="badge badge-blue">{{ period }}</span>{% else %}<a href="{% url 'accounting:calculation_run_detail' parcel.pk period %}" class="badge badge-blue">{{ period }}</a>{% endif %}
+            {% if as_of_value %}<span class="badge badge-label">{{ period }}</span>{% else %}<a href="{% url 'accounting:calculation_run_detail' parcel.pk period %}" class="badge badge-blue">{{ period }}</a>{% endif %}
             {% endfor %}
           </div>
         </div>
