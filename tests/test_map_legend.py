@@ -334,8 +334,10 @@ class TestBothPopulatedModulesAreReachable:
         """Management areas are a sand dashed line, and the swatch says so."""
         element = _labelled_ids(_rendered(client_in))["zones-outline"]
         paint, swatch = element.split("swatch:")
-        assert "'line-color': OH2O.colors.managementArea" in paint
-        assert "line-dasharray" in paint
+        assert "OH2O.areaPaint('zone', 'outline')" in paint
+        core = (Path(__file__).resolve().parent.parent / "static/js/map-core.js").read_text()
+        zone = re.search(r"OH2O\.areas = \{.*?\n\s*zone:\s*\{([^\n]*)", core, re.S).group(1)
+        assert "line: 'managementArea'" in zone and "dash: [4, 3]" in zone
         assert "'line-dash'" in swatch and "OH2O.colors.managementArea" in swatch
 
 
@@ -448,8 +450,9 @@ class TestTheTwoZoneKindsAreTellableApart:
         managed = _element_containing(html, "layers", "id: 'zones-outline'")
         other = _element_containing(html, "layers", "id: 'service-areas-outline'")
         assert "OH2O.colors.managementArea" in managed and "OH2O.colors.serviceArea" in other
-        dash = re.compile(r"'line-dasharray':\s*(\[[^\]]*\])")
-        assert dash.search(managed).group(1) != dash.search(other).group(1)
+        core = (Path(__file__).resolve().parent.parent / "static/js/map-core.js").read_text()
+        zone = re.search(r"OH2O\.areas = \{.*?\n\s*zone:\s*\{([^\n]*)\n\s*other:\s*\{([^\n]*)", core, re.S)
+        assert "dash: [4, 3]" in zone.group(1) and "dash: [1, 2]" in zone.group(2)
 
 
 class TestZoneLabelsGeojsonCarriesTheFollowFilterFields:

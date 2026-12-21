@@ -44,13 +44,15 @@ OH2O.colors = {
 };
 /* The same names on the light base map. The palette follows the background, not the theme: the aerial
    photo and the dark map take OH2O.colors in either theme, and only the light map takes these darker
-   shades (each line and mark 3:1 and each label 4.5:1 on its ground, #EFECE4). Two roles that share a
+   shades (each line and mark 3:1 and each label 4.5:1 on its ground, #EFECE4; a line's painted
+   result, its color at the layer's opacity over the ground, reads 3:1 as well, which is why the
+   river is a deep blue and the canal a lighter grey-blue). Two roles that share a
    value above share one here as well, because a layer is repainted by looking its value up. The casing
    is the paper, selection (a picked use area's outline, the measuring line) is ink, and markRing, the
    ring inside every filled mark, stays white. tokens.css holds the same values under
    [data-map-base="light"] for every key to read; tests/test_map_palette_single_source.py keeps them equal. */
 OH2O.colorsOnLight = {
-    river: '#2F7FB8', canal: '#5C86A8',
+    river: '#0E3C5C', canal: '#496A85',
     openet: '#161C21',
     frame: '#161C21', frameCasing: '#F6F4EF', managementArea: '#7A6234', serviceArea: '#0B6F66',
     useArea: '#1B7FAF', useAreaLine: '#165F8C',
@@ -267,39 +269,44 @@ OH2O.addMarkLayer = function (map, id, source, kind, opts) {
    a zone a line only (a management area the sand dashed line, any other zone the
    teal dotted line), its fill left clear so the area can still be clicked. A use
    area's fill is stronger when the map is zoomed far out: 0.5 at zoom 9, easing to
-   0.35 from zoom 12, on the Map page and on every other map. */
+   0.35 from zoom 12, and its outline is thin when far out, so dense fields do not clog,
+   and 2 px from zoom 14, when a field fills the map. No map passes its own opacity or
+   width: every map takes these. */
 OH2O.areas = {
-    parcel:   { fill: 'useArea', fillOpacity: ['interpolate', ['linear'], ['zoom'], 9, 0.5, 12, 0.35], line: 'useAreaLine', width: 2 },
+    parcel:   { fill: 'useArea', fillOpacity: ['interpolate', ['linear'], ['zoom'], 9, 0.5, 12, 0.35], line: 'useAreaLine', width: ['interpolate', ['linear'], ['zoom'], 9, 0.8, 14, 2] },
     recharge: { fill: 'recharge', fillOpacity: 0.3, line: 'recharge', width: 2 },
     zone:     { fill: 'managementArea', fillOpacity: 0, line: 'managementArea', width: 2, dash: [4, 3],
                 other: { line: 'serviceArea', width: 1.5, dash: [1, 2] } }
 };
+/* One part of a kind of area's paint, from OH2O.areas: 'fill', 'outline' or, for a zone, 'other' (every
+   zone that is not a management area). The Map page's own layer definitions, which carry the Layers
+   panel's rows and filters, take their paint from here so a map never states a width or an opacity. */
+OH2O.areaPaint = function (key, part) {
+    var a = OH2O.areas[key] || OH2O.areas.parcel, C = OH2O.colors;
+    if (part === 'fill') return { 'fill-color': C[a.fill], 'fill-opacity': a.fillOpacity };
+    var spec = part === 'other' ? a.other : a;
+    var p = { 'line-color': C[spec.line], 'line-width': spec.width, 'line-opacity': 0.9 };
+    if (spec.dash) p['line-dasharray'] = spec.dash;
+    return p;
+};
 /* The layer definitions for one kind of area: `<prefix>-fill` and `<prefix>-outline` (a zone also
-   `<prefix>-outline-other`). opts: filter (fill and outline alike), fillPaint and linePaint (merged
-   over the role's paint). panel: { fill, outline, other }, extra keys merged into each definition,
-   for the Map page, whose layers carry the Layers panel's row (label, group, swatch). */
+   `<prefix>-outline-other`). opts: filter (fill and outline alike), panel: { fill, outline, other },
+   extra keys merged into each definition, for a map whose layers carry the Layers panel's row. */
 OH2O.areaDefs = function (prefix, source, key, opts) {
     opts = opts || {};
-    var a = OH2O.areas[key] || OH2O.areas.parcel, C = OH2O.colors, panel = opts.panel || {}, defs = [];
+    var a = OH2O.areas[key] || OH2O.areas.parcel, panel = opts.panel || {}, defs = [];
     function add(def, extraFilter, extra) {
         var f = opts.filter && extraFilter ? ['all', opts.filter, extraFilter] : (extraFilter || opts.filter);
         if (f) def.filter = f;
         defs.push(Object.assign(def, extra || {}));
     }
-    function line(spec) {
-        var p = { 'line-color': C[spec.line], 'line-width': spec.width, 'line-opacity': 0.9 };
-        if (spec.dash) p['line-dasharray'] = spec.dash;
-        return Object.assign(p, opts.linePaint || {});
-    }
-    add({ id: prefix + '-fill', type: 'fill', source: source,
-          paint: Object.assign({ 'fill-color': C[a.fill], 'fill-opacity': a.fillOpacity }, opts.fillPaint || {}) },
-        null, panel.fill);
+    add({ id: prefix + '-fill', type: 'fill', source: source, paint: OH2O.areaPaint(key, 'fill') }, null, panel.fill);
     if (a.other) {
         var isMA = ['==', ['get', 'zone_type'], 'management_area'];
-        add({ id: prefix + '-outline', type: 'line', source: source, paint: line(a) }, isMA, panel.outline);
-        add({ id: prefix + '-outline-other', type: 'line', source: source, paint: line(a.other) }, ['!', isMA], panel.other);
+        add({ id: prefix + '-outline', type: 'line', source: source, paint: OH2O.areaPaint(key, 'outline') }, isMA, panel.outline);
+        add({ id: prefix + '-outline-other', type: 'line', source: source, paint: OH2O.areaPaint(key, 'other') }, ['!', isMA], panel.other);
     } else {
-        add({ id: prefix + '-outline', type: 'line', source: source, paint: line(a) }, null, panel.outline);
+        add({ id: prefix + '-outline', type: 'line', source: source, paint: OH2O.areaPaint(key, 'outline') }, null, panel.outline);
     }
     return defs;
 };

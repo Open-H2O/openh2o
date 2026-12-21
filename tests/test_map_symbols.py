@@ -186,8 +186,10 @@ class TestTheFrameIsLinesOnly:
     def test_management_areas_are_a_dashed_line(self, client_in):
         element = _layers_by_id(_rendered(client_in))["zones-outline"]
         assert "type: 'line'" in element
-        assert "line-dasharray" in element
+        assert "OH2O.areaPaint('zone', 'outline')" in element
         assert "OH2O.colors.managementArea" in element
+        zone = re.search(r"\bzone:\s*\{([^\n]*)", _object_literal(_map_core(), "OH2O.areas")).group(1)
+        assert "dash: [4, 3]" in zone and "line: 'managementArea'" in zone
 
 
 # -- 5. No always-on links -----------------------------------------------------
@@ -355,6 +357,35 @@ class TestThePaletteOnTheLightMap:
                 by_value.setdefault(value.lower(), set()).add(light[role].lower())
         assert {v: s for v, s in by_value.items() if len(s) > 1} == {}
 
+    def test_the_painted_result_of_every_line_reads_on_the_light_ground(self, client_in):
+        """Color times the layer's opacity, over the ground, is what is on screen: 3:1 or better."""
+        layers = _layers_by_id(_rendered(client_in))
+        light = _light_palette()
+        area_opacity = float(re.search(r"'line-opacity':\s*([\d.]+)", _map_core().split("OH2O.areaPaint = ")[1]).group(1))
+        river = re.search(r"'line-opacity':\s*(\[.*?\])\s*\}", layers["flowlines-rivers"], re.S).group(1)
+        painted = {
+            "river": min(float(n) for n in re.findall(r"\b\d\.\d+\b", river)),
+            "canal": float(re.search(r"'line-opacity':\s*([\d.]+)", layers["flowlines-canals"]).group(1)),
+            "frame": float(re.search(r"'line-opacity':\s*([\d.]+)", layers["boundary-outline"]).group(1)),
+        }
+        for role in ("managementArea", "serviceArea", "useAreaLine", "recharge"):
+            painted[role] = area_opacity
+        low = {}
+        for role, alpha in painted.items():
+            ground = [int(LIGHT_GROUND[i : i + 2], 16) for i in (1, 3, 5)]
+            ink = [int(light[role][i : i + 2], 16) for i in (1, 3, 5)]
+            blend = "#" + "".join(f"{round(g + (c - g) * alpha):02X}" for g, c in zip(ground, ink))
+            ratio = _contrast(blend, LIGHT_GROUND)
+            if ratio < 3:
+                low[role] = f"{light[role]} at {alpha} paints {blend}: {ratio:.2f}:1"
+        assert low == {}
+
+    def test_rivers_and_canals_are_still_told_apart_on_the_light_map(self):
+        light = _light_palette()
+        river_lightness, river_chroma = _oklch(light["river"])
+        canal_lightness, canal_chroma = _oklch(light["canal"])
+        assert canal_lightness - river_lightness >= 0.1 and canal_chroma < river_chroma
+
     @pytest.mark.parametrize("which", ["dark", "light"])
     def test_no_two_point_kinds_share_a_hue_and_a_shape(self, which):
         palette = _palette() if which == "dark" else _light_palette()
@@ -414,6 +445,42 @@ class TestOneWayToDrawAnArea:
                     offenders.append(f"{path.relative_to(TEMPLATES)}: {layer_id} ({kind} of {source})")
         assert offenders == []
 
+    def test_no_template_passes_an_opacity_or_a_width_for_a_use_area_basin_or_zone(self):
+        """An area's fill opacity, line width and line opacity are OH2O.areas', never a map's own."""
+        offenders = []
+        for path in sorted(TEMPLATES.rglob("*.html")):
+            text = re.sub(r"\{% comment %\}.*?\{% endcomment %\}", "", path.read_text(), flags=re.S)
+            for call in re.finditer(r"OH2O\.(?:addAreaLayers|areaDefs)\(", text):
+                depth, i = 1, call.end()
+                while depth:
+                    depth += {"(": 1, ")": -1}.get(text[i], 0)
+                    i += 1
+                body = text[call.end() : i]
+                for key in ("fillPaint", "linePaint", "fill-opacity", "line-width", "line-opacity"):
+                    if key in body:
+                        offenders.append(f"{path.relative_to(TEMPLATES)}: {key}")
+            for layer_id, _kind, source in LAYER_DEF.findall(text):
+                if source in AREA_SOURCES | {"zones"}:
+                    element = text[text.index(f"id: '{layer_id}'") :].split("swatch:")[0][:900]
+                    for key in ("fill-opacity", "line-width", "line-opacity"):
+                        if f"'{key}'" in element.split("\n        },")[0]:
+                            offenders.append(f"{path.relative_to(TEMPLATES)}: {layer_id} states its own {key}")
+        assert offenders == []
+
+    def test_a_use_areas_outline_width_is_one_zoom_ramp_in_the_helper(self):
+        entry = re.search(r"\bparcel:\s*\{([^\n]*)", _object_literal(_map_core(), "OH2O.areas")).group(1)
+        assert re.search(r"width:\s*\['interpolate',\s*\['linear'\],\s*\['zoom'\]", entry), entry
+
+    def test_the_map_page_takes_its_zone_lines_from_the_helper(self, client_in):
+        layers = _layers_by_id(_rendered(client_in))
+        assert "paint: OH2O.areaPaint('zone', 'outline')" in layers["zones-outline"]
+        assert "paint: OH2O.areaPaint('zone', 'other')" in layers["service-areas-outline"]
+
+    def test_the_zone_drawing_map_reads_the_type_field_and_follows_it(self):
+        text = _source("geography/zone_create.html")
+        assert "id_zone_type" in text and re.search(r"addEventListener\('change'", text)
+        assert "zone_type: 'management_area'" not in text, "a finished shape is always a management area"
+
     def test_the_use_area_fill_ramp_lives_in_the_helper_and_every_map_takes_it(self):
         entry = re.search(r"\bparcel:\s*\{([^\n]*)", _object_literal(_map_core(), "OH2O.areas")).group(1)
         assert re.search(r"fillOpacity:\s*\['interpolate',\s*\['linear'\],\s*\['zoom'\],\s*9,\s*0\.5,\s*12,\s*0\.35\]", entry), entry
@@ -441,7 +508,7 @@ class TestOneWayToDrawAnArea:
         assert re.search(r"\bzone:\s*\{[^\n]*fillOpacity:\s*0\b", _object_literal(_map_core(), "OH2O.areas"))
         text = _source("geography/zone_create.html")
         assert "OH2O.addAreaLayers(map, 'finished', 'finished', 'zone')" in text
-        assert "zone_type: 'management_area'" in text
+        assert "'management_area'" in text, "with no type chosen the shape keeps the management area line"
 
 
 # -- 8. What shows when the page opens ---------------------------------------

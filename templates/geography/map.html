@@ -182,13 +182,14 @@ var DRINKING_FACILITY_URL = '{% url "drinking:facility_detail" 0 %}';
                       'text-radial-offset': 2,
                       'text-size': ['interpolate', ['linear'], ['zoom'], 8, 11, 12, 15] }
         }), { panelHidden: true, section: 'Areas', group: 'boundary', paint: { 'text-color': OH2O.colors.frame, 'text-halo-color': OH2O.colors.frameCasing, 'text-halo-width': 1.6, 'text-opacity': 0.8 } }),
-        // Management areas: a sand line with the name on the map; no fill, so the fills below read.
+        // Management areas: a sand line with the name on the map; no fill, so the fills below read. The paint is
+        // the shared zone line (OH2O.areas.zone), as every map draws one.
         {
             id: 'zones-outline', type: 'line', source: 'zones',
             label: 'Management areas', group: 'zones', section: 'Areas',
             filter: ['==', ['get', 'zone_type'], 'management_area'],
             countFilter: { prop: 'zone_type', val: 'management_area' },
-            paint: { 'line-color': OH2O.colors.managementArea, 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 1.4, 13, 1.9], 'line-dasharray': [4, 3], 'line-opacity': 0.85 },
+            paint: OH2O.areaPaint('zone', 'outline'),
             swatch: 'line-dash', swatchColor: OH2O.colors.managementArea
         },
         Object.assign(OH2O.makeLabelLayer('zones-label', 'zone-labels', 'zone', {
@@ -201,7 +202,7 @@ var DRINKING_FACILITY_URL = '{% url "drinking:facility_detail" 0 %}';
             label: 'Subbasins and other areas', group: 'service-areas', section: 'Areas', visible: false,
             filter: ['!=', ['get', 'zone_type'], 'management_area'],
             countFilter: { prop: 'zone_type', notVal: 'management_area' },
-            paint: { 'line-color': OH2O.colors.serviceArea, 'line-width': 1.5, 'line-dasharray': [1, 2], 'line-opacity': 0.9 },
+            paint: OH2O.areaPaint('zone', 'other'),
             swatch: 'line-dash', swatchColor: OH2O.colors.serviceArea
         },
         Object.assign(OH2O.makeLabelLayer('service-areas-label', 'zone-labels', 'zone', {
@@ -257,7 +258,6 @@ var DRINKING_FACILITY_URL = '{% url "drinking:facility_detail" 0 %}';
         {% endif %}// Records: use areas, then the point marks, each its own hue and shape.
         {% if 'parcels' in enabled_modules %}// Use areas: the fill and outline the shared helper draws on every map, its width easing with zoom here.
         ...OH2O.areaDefs('parcels', 'parcels', 'parcel', {
-            linePaint: { 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 0.8, 15, 1.6] },
             panel: {
                 fill: { label: 'Use areas', group: 'parcels', section: 'Records', swatch: 'fill', swatchColor: OH2O.colors.useArea },
                 outline: { group: 'parcels', panelHidden: true, section: 'Records' }

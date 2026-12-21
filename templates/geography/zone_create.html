@@ -186,13 +186,26 @@
     map.getSource('drawing').setData({ type: 'FeatureCollection', features: features });
   }
 
+  // The finished shape is drawn as the zone type the form's Type field names, as every map draws
+  // that type: the sand dashed line for a management area, the teal dotted line for any other. With
+  // no type chosen yet it is the management area line. A change of Type redraws it.
+  var typeField = document.getElementById('id_zone_type');
+  var finishedShape = null;
+  function showFinished() {
+    if (!finishedShape) return;
+    var type = typeField && typeField.value ? typeField.value : 'management_area';
+    map.getSource('finished').setData({ type: 'Feature', geometry: finishedShape, properties: { zone_type: type } });
+  }
+  if (typeField) typeField.addEventListener('change', showFinished);
+
   function finishPolygon() {
     if (vertices.length < 3) return;
     var numVerts = vertices.length;
     var ring = vertices.concat([vertices[0]]);
     var geojson = { type: 'Polygon', coordinates: [ring] };
 
-    map.getSource('finished').setData({ type: 'Feature', geometry: geojson, properties: { zone_type: 'management_area' } });
+    finishedShape = geojson;
+    showFinished();
     map.getSource('drawing').setData({ type: 'FeatureCollection', features: [] });
     document.getElementById('geometry_json').value = JSON.stringify(geojson);
     document.getElementById('draw-finish').style.display = 'none';
@@ -203,6 +216,7 @@
   function clearDrawing() {
     vertices = [];
     map.getSource('drawing').setData({ type: 'FeatureCollection', features: [] });
+    finishedShape = null;
     map.getSource('finished').setData({ type: 'FeatureCollection', features: [] });
     document.getElementById('geometry_json').value = '';
     document.getElementById('draw-finish').style.display = 'none';
