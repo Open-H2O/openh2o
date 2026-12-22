@@ -51,7 +51,7 @@
     hx-include="#filter-search, #filter-facility-type"
     class="form-select"
   >
-    <option value="" {% if not activity_status %}selected{% endif %}>All Statuses</option>
+    <option value="" {% if not activity_status %}selected{% endif %}>All statuses</option>
     {% for val, label in activity_status_choices %}
       <option value="{{ val }}" {% if activity_status == val %}selected{% endif %}>{{ label }}</option>
     {% endfor %}

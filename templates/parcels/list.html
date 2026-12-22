@@ -50,7 +50,7 @@
         class="form-input search-input-icon"
       >
     </div>
-    {% url 'parcels:list' as list_url %}{% include "partials/_segmented_filter.html" with id="filter-status" name="status" legend="Status" url=list_url include="[name='q']" current=status all_label="All Statuses" choices=status_choices %}
+    {% url 'parcels:list' as list_url %}{% include "partials/_segmented_filter.html" with id="filter-status" name="status" legend="Status" url=list_url include="[name='q']" current=status all_label="All statuses" choices=status_choices %}
   </div>
 
   {% comment %} The map and the summary of what the filter selects, side by side (.overview-split). {% endcomment %}

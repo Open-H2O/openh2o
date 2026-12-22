@@ -821,13 +821,17 @@ class TestWellsPages:
         assert response.status_code == 200
 
     def test_wells_list_names_the_depth(self, auth_client):
-        """143-10 (R-110): the list's master-row figure says what it measures."""
+        """The depth column's header names the measure and the unit, "Depth (ft)",
+        and the cell is the plain figure."""
         from decimal import Decimal
 
         WellFactory(name="Depth-named well", depth_ft=Decimal("340.00"))
         response = auth_client.get(reverse("wells:list"))
         assert response.status_code == 200
-        assert "Depth 340.00 ft" in response.content.decode()
+        body = response.content.decode()
+        # not wording: the column header and the figure the cell prints.
+        assert "Depth (ft)" in body and "340.00" in body
+        assert "Depth 340.00 ft" not in body
 
 
 # ---------------------------------------------------------------------------

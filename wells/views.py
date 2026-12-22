@@ -8,6 +8,7 @@ single well's construction, registry identity, and measurement method, with
 inline editing of its editable fields.
 """
 import json
+from decimal import Decimal
 from urllib.parse import parse_qs
 
 from django.contrib import messages
@@ -39,6 +40,7 @@ from wells.models import (
     PUMP_TYPE_CHOICES,
     Well,
     WellIrrigatedParcel,
+    WellMeter,
     WellType,
 )
 
@@ -158,6 +160,96 @@ def _dwr_extraction_line(well):
     ])
 
 
+def wells_summary(wells, period):
+    """The figures beside the Wells map, for every well the list's filter selects.
+
+    ``wells`` is the filtered queryset (all pages); ``period`` the water year
+    the metered figures are for, or None. Returns the panel's groups and, per
+    well pk, the row figures the table adds (its current meter, the use areas
+    it serves, and the volume its meters recorded in the water year).
+    Pumping the calculation works out is kept by use area, not by well, so
+    the volume here is metered only: the sum of each current acre-feet
+    meter's read-to-read volumes in the year, corrected reads only, as the
+    well's own page totals them.
+    """
+    from measurements.models import MeterReading
+
+    from wells.measurement_history import UNIT_SHORT
+
+    rows = list(wells.values_list("pk", "status", "well_type__name", "depth_ft"))
+    ids = [pk for pk, *_ in rows]
+    meters = {}
+    for well_id, meter_id, serial, unit in (
+        WellMeter.objects.filter(well_id__in=ids, is_current=True)
+        .order_by("meter__serial_number")
+        .values_list("well_id", "meter_id", "meter__serial_number", "meter__unit")
+    ):
+        meters.setdefault(well_id, []).append((meter_id, serial, unit))
+    served = {}
+    for well_id, parcel_id in WellIrrigatedParcel.objects.filter(well_id__in=ids).values_list(
+        "well_id", "parcel_id"
+    ):
+        served.setdefault(well_id, set()).add(parcel_id)
+
+    volumes, read_wells, read_count = {}, set(), 0
+    if period is not None:
+        meter_well = {m[0]: w for w, ms in meters.items() for m in ms if m[2] == "acre_feet"}
+        for meter_id, volume in MeterReading.objects.current().filter(
+            meter_id__in=meter_well,
+            reading_date__date__gte=period.start_date,
+            reading_date__date__lte=period.end_date,
+        ).values_list("meter_id", "calculated_volume"):
+            well_id = meter_well[meter_id]
+            volumes[well_id] = volumes.get(well_id, Decimal("0")) + (volume or Decimal("0"))
+            read_wells.add(well_id)
+            read_count += 1
+
+    status_words = dict(Well.STATUS_CHOICES)
+    statuses, types = {}, {}
+    for _pk, status, type_name, _depth in rows:
+        word = status_words.get(status, status)
+        statuses[word] = statuses.get(word, 0) + 1
+        types[type_name or "No type"] = types.get(type_name or "No type", 0) + 1
+    metered = {pk for pk in ids if meters.get(pk)}
+    summary = {
+        "count": len(ids),
+        "statuses": sorted(statuses.items()),
+        "types": sorted(types.items()),
+        "metered": len(metered),
+        "unmetered": len(ids) - len(metered),
+        "use_areas": len(set().union(*served.values())) if served else 0,
+        "period": period,
+        "metered_af": sum(volumes.values(), Decimal("0")),
+        "read_wells": len(read_wells),
+        "read_count": read_count,
+        "no_depth": sum(1 for *_x, depth in rows if depth is None),
+        "serves_none": sum(1 for pk in ids if not served.get(pk)),
+        "metered_no_reads": len(metered - read_wells) if period is not None else None,
+        "parcels_on": is_enabled("parcels"),
+    }
+    per_row = {
+        pk: {
+            "meters": [(serial, UNIT_SHORT.get(unit, unit)) for _m, serial, unit in meters.get(pk, [])],
+            "use_areas": len(served.get(pk, ())),
+            "metered_af": volumes.get(pk) if pk in metered else None,
+        }
+        for pk in ids
+    }
+    return summary, per_row
+
+
+def _wells_summary_label(q, status_label, count):
+    """The panel's heading: "All wells", or what the filter selected."""
+    if not q and not status_label:
+        return "All wells"
+    parts = [f"{count} well" if count == 1 else f"{count} wells"]
+    if status_label:
+        parts.append(status_label.lower())
+    if q:
+        parts.append(f"matching \u201c{q}\u201d")
+    return " ".join(parts)
+
+
 @login_required
 def wells_list(request):
     """Wells overview: the list is the page.
@@ -183,7 +275,7 @@ def wells_list(request):
     q = request.GET.get("q", "").strip()
     status = request.GET.get("status", "").strip()
 
-    queryset = Well.objects.order_by("name")
+    queryset = Well.objects.select_related("well_type").order_by("name")
 
     if q:
         queryset = queryset.filter(
@@ -203,6 +295,20 @@ def wells_list(request):
     # what decides whether the page builds a map host at all; `result_pks` /
     # `result_located_count` are the CURRENT filter's, which is what the map
     # follows on every swap (OH2O.followResults, rule 19).
+    # The summary beside the map and the table's added columns describe the
+    # whole filtered set, for the current water year (?period= picks another).
+    period = None
+    if is_enabled("accounting"):
+        from accounting.models import ReportingPeriod
+        from accounting.views.accounts import _accounts_list_period
+
+        period = _accounts_list_period(
+            ReportingPeriod.objects.order_by("-start_date"), request.GET.get("period", "").strip()
+        )
+    summary, per_row = wells_summary(queryset, period)
+    for well in page_obj:
+        well.list_figures = per_row.get(well.pk, {})
+
     status_label = dict(Well.STATUS_CHOICES).get(status, "")
     context = {
         "page_obj": page_obj,
@@ -216,6 +322,8 @@ def wells_list(request):
         "q": q,
         "status": status,
         "status_choices": Well.STATUS_CHOICES,
+        "summary": summary,
+        "summary_label": _wells_summary_label(q, status_label, paginator.count),
     }
 
     return list_response(

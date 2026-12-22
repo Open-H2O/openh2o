@@ -82,10 +82,10 @@ STATIONS = [("1", "Syncing"), ("0", "Not syncing"), ("all", "All")]
 
 # route, the filter's name, the words of its first choice, the context key its choices come from
 LISTS = [
-    ("wells:list", "status", "All Statuses", "status_choices"),
-    ("parcels:list", "status", "All Statuses", "status_choices"),
-    ("surface:pod_list", "status", "All Statuses", "status_choices"),
-    ("surface:water_rights_list", "status", "All Statuses", "status_choices"),
+    ("wells:list", "status", "All statuses", "status_choices"),
+    ("parcels:list", "status", "All statuses", "status_choices"),
+    ("surface:pod_list", "status", "All statuses", "status_choices"),
+    ("surface:water_rights_list", "status", "All statuses", "status_choices"),
     ("geography:zone_list", "zone_type", "All types", "zone_type_choices"),
     ("drinking:sampling_points", "point_type", "All Point Types", "point_type_choices"),
     ("datasync:station_list", "active", None, None),

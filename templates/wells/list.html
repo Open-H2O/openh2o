@@ -39,24 +39,7 @@
 {% block content %}
 <div class="page-stack page-wide">
 
-  {% comment %} The overview map card: the head (the count line and
-       the key on one row, partials/_map_card_head.html) above the map. A
-       well is a point: the key is the well's mark, a gold circle
-       (.swatch-mark-well), as every map draws it. Clicking a well
-       opens its detail page; the list below is the type-to-find path to the
-       same, and the map follows it (OH2O.followResults, rule 19). With
-       nothing located the card is its head alone: no map host, no map
-       built. {% endcomment %}
-  {% comment %} No records at all, no map card: its head would only say nothing has a location. {% endcomment %}{% if all_count %}
-  <div class="card-raised" style="padding: 0; overflow: hidden;">
-    {% include "partials/_map_card_head.html" with head_id="wells-overview-map-head" title="Wells" noun="well" noun_plural="wells" key_label="Well" swatch="mark" swatch_token="well" %}
-    {% if located_count %}
-    <div id="wells-overview-map" style="height: 380px; width: 100%;"></div>
-    {% endif %}
-  </div>
-  {% endif %}
-
-  {% comment %} Toolbar: search + status filter, one row. {% endcomment %}
+  {% comment %} Toolbar: search + status filter, one row, first: it drives the map, the summary beside it and the list below. {% endcomment %}
   <div class="card-raised toolbar-row">
     <div style="flex: 1; min-width: 200px;">
       <label class="form-label" for="filter-search">Search</label>
@@ -73,7 +56,28 @@
         class="form-input search-input-icon"
       >
     </div>
-    {% url 'wells:list' as list_url %}{% include "partials/_segmented_filter.html" with id="filter-status" name="status" legend="Status" url=list_url include="[name='q']" current=status all_label="All Statuses" choices=status_choices %}
+    {% url 'wells:list' as list_url %}{% include "partials/_segmented_filter.html" with id="filter-status" name="status" legend="Status" url=list_url include="[name='q']" current=status all_label="All statuses" choices=status_choices %}
+  </div>
+
+  {% comment %} The map and the summary of what the filter selects, side by side (.overview-split). {% endcomment %}
+  <div class="overview-split">
+  {% comment %} The overview map card: the head (the count line and
+       the key on one row, partials/_map_card_head.html) above the map. A
+       well is a point: the key is the well's mark, a gold circle
+       (.swatch-mark-well), as every map draws it. Clicking a well
+       opens its detail page; the list below is the type-to-find path to the
+       same, and the map follows it (OH2O.followResults, rule 19). With
+       nothing located the card is its head alone: no map host, no map
+       built. {% endcomment %}
+  {% comment %} No records at all, no map card: its head would only say nothing has a location. {% endcomment %}{% if all_count %}
+  <div class="card-raised" style="padding: 0; overflow: hidden;">
+    {% include "partials/_map_card_head.html" with head_id="wells-overview-map-head" title="Wells" noun="well" noun_plural="wells" key_label="Well" swatch="mark" swatch_token="well" %}
+    {% if located_count %}
+    <div id="wells-overview-map" style="width: 100%;"></div>
+    {% endif %}
+  </div>
+  {% endif %}
+  {% if all_count %}{% include "wells/partials/_wells_summary.html" %}{% endif %}
   </div>
 
   <!-- Results (HTMX target) -->
