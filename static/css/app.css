@@ -424,8 +424,9 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
     cursor: default;
 }
 
+/* On the Reports line when it fits; when it does not it wraps whole, to the
+   left edge of the label's text, so it never stands offset to the right. */
 .sidebar-link-note {
-    margin-left: 2px;
     font-size: var(--fs-xs);
     font-weight: 500;
     white-space: nowrap;
@@ -2061,12 +2062,13 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
     align-self: center;
 }
 .page-head-actions:empty { display: none; }
-/* The description shares the title's line while 40 characters of it fit there,
-   and drops below the title when they do not. */
+/* The description shares the title's line only when all of it fits there. Its
+   basis is its own one-line width, so a description that does not fit drops to
+   a whole line under the title and never wraps in a narrow strip beside it. */
 .page-head .page-description {
     order: 3;
-    flex: 1 1 0;
-    min-width: 40ch;
+    flex: 1 1 auto;
+    min-width: min(40ch, 100%);
     max-width: none;
     margin: 0;
     font-size: var(--fs-sm);
