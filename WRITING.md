@@ -4,18 +4,16 @@
 
 ## Casing convention
 
-UI labels, eyebrows, section headers and disclosure triggers are written in sentence case. Write "Account balance", not "ACCOUNT BALANCE".
+Write UI labels, eyebrows, section headers, data-table column headers and disclosure triggers in sentence case: "Account balance", not "ACCOUNT BALANCE". The convention governs the text written in the markup.
 
-The convention governs the text you write in the markup. How a component then displays that text is up to the component.
+The one label CSS sets in capitals is the group names in the top bar's search results (`.search-group-label`).
 
-Several components set their own label in capitals in CSS. One example is the teal eyebrow above a section, `.content-section-label`. Still write sentence case in the markup for these components, as in the home page's eyebrow `Records on this site`. Never type `RECORDS ON THIS SITE` by hand, and leave the `text-transform` as it is.
-
-Map and legend labels follow map convention and are outside this rule.
+The map's own layout sets the boundary's name in capitals on the Map page (`text-transform` in `templates/geography/map.html`), as the base maps set some place names. Map and legend labels follow map convention and are outside this rule.
 
 Two kinds of label take Title Case:
 
-- A breadcrumb crumb or a back link names its destination page in Title Case, for example "Back to Sample Results".
-- A filter select's default option is in Title Case, for example "All Statuses".
+- A breadcrumb crumb or back link names its destination page in Title Case ("Back to Sample Results").
+- A filter select's default option is in Title Case ("All Statuses").
 
 ## Copy rules
 

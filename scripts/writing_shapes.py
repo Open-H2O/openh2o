@@ -116,11 +116,12 @@ GUIDES: tuple = (
 )
 
 #: Other documents written for a person to read: the instructions an AI coding agent loads first,
-#: the guide to how the code fits together, the license notices, the notes on the sample
+#: the design system's rules for the look of the pages, the guide to how the code fits together, the license notices, the notes on the sample
 #: Merced data, the guide to the scripts and the notes beside two test folders. Read as the guides are.
 DOCUMENTS: tuple = (
     "ARCHITECTURE.md",
     "CLAUDE.md",
+    "DESIGN.md",
     "WRITING.md",
     "THIRD-PARTY-NOTICES.md",
     "data/merced/README.md",
@@ -160,8 +161,6 @@ NOT_READ: tuple = (
      "changed."),
     (r"^NOTICE$", "the copyright and license notice the AGPL asks for, in its legal form; "
      "THIRD-PARTY-NOTICES.md, the notices a person reads, is read."),
-    (r"^DESIGN\.md$", "the design system's rules for the look of the pages: its words wait for "
-     "the visual overhaul, which rewrites them with the look (decided 2026-12-06)."),
     (r"^config/settings/", "Django's settings: their only sentences are comments for whoever "
      "edits them, and the start-up errors they raise are read in the commands that cause them."),
     (r"^manage\.py$", "Django's own command launcher: one comment and no words of its own."),

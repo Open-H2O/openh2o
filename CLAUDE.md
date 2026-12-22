@@ -112,17 +112,17 @@ OpenH2O has a dark theme, a light theme and a written design system. Follow it, 
 
 - Ground and field: `--color-base` #10161D / #F6F4EF is the ground a page sits on; `--color-field` #0A0F14 / #FFFFFF is a field to type in.
 - Text: `--color-text-primary` #E6EBEE / #161C21, `--color-text-secondary` #B3BEC6 / #39424A, `--color-text-tertiary` #8494A0 / #576169.
-- Accent: `--color-accent` #46B3C4 / #0B6F66, for the logo, the bar beside the current page's link, links and focus rings.
-- Gold: `--color-gold` #D9A650 / #8A610F, only for the Demo chip and an estimated reading.
+- Accent: `--color-accent` #46B3C4 / #0B6F66, for the logo, the bar beside the current page's link and links in running prose.
+- Gold: `--color-gold` #D9A650 / #8A610F, only for the Demo chip.
 - Primary button: the `--color-primary-*` tokens, never the accent or gold.
 - Status: `--color-supply` #62BF87 / #2F7A2B, `--color-deficit` #E38B48 / #AE4A0A, `--color-error` #EE8C8C / #B3261E.
 - Charts: the three OKLCH ramps, which keep one value in both themes.
 - Type: Inter, served from `static/fonts/`, with tabular figures for numbers.
 - Elevation: no shadows and no glow.
 - Frame: sidebar 212 px, top bar 48 px, page measure 1,600 px.
-- Older components: some still break the gold and hover rules.
+- Older components: a few still break the gold rule (one gold link on the Monitoring page) or the rule that nothing moves (among them the station sync switch, the feedback panel, two chevrons that turn, the map's Copied to clipboard note and the loading bar). `DESIGN.md` names them as things not to copy.
 
-Never hardcode a color. Use a token, `var(--color-...)`, in CSS and in templates. Two checks catch only part of this rule. `scripts/check_colour_literals.py` fails CI when one of the six color values it lists appears in a new file or grows past its count in a listed one. `tests/test_template_hygiene.py` fails when a template outside the map templates hard-codes `#E4A317`. Any other hard-coded color passes both, so a passing run does not prove a change clean. The one exception is `--color-entity-*` in `tokens.css`, the map layer palette described under "Map symbols" in `DESIGN.md`.
+Never hardcode a color. Use a token, `var(--color-...)`, in CSS and in templates. Two checks catch only part of this rule. `scripts/check_colour_literals.py` fails CI when one of the six color values it lists appears in a new file or grows past its count in a listed one. `tests/test_template_hygiene.py` fails when a template outside the map templates hard-codes `#E4A317`. Any other hard-coded color passes both, so a passing run does not prove a change clean. The one exception is the map's two palettes: the `--color-entity-*` tokens in `tokens.css`, under `:root` and under `[data-map-base="light"]`, and `OH2O.colors` and `OH2O.colorsOnLight` in `static/js/map-core.js`, which hold the same values. `DESIGN.md` describes them under "Map symbols".
 
 The Tailwind standalone binary compiles the CSS during the Docker build; there is no Node.js.
 
@@ -131,9 +131,9 @@ The Tailwind standalone binary compiles the CSS during the Docker build; there i
 1. Read `DESIGN.md`.
 2. Find the existing component before writing CSS, and reuse it: one idea, one look. `.card-raised`, `.card-inset`, `.budget-panel` and `.step-card` are defined in `static/css/app.css` and listed in `DESIGN.md`.
 3. Set prose plain and left-aligned at a measure of 65 to 75ch, as `.about-purpose` and the Help page bodies do.
-4. Use the existing `.card-raised` panel to set a passage apart; at rest it is a square hairline frame filled with the ground's color. Do not add a colored stripe down its left edge or build an accent box for one page.
-5. Keep gold (`--color-gold`) for the Demo chip and an estimated reading. Print a page's lead figure in the text color or its status color, never gold. The accent (`--color-accent`) marks the brand, the bar beside the current page's link, links and focus rings. Check every change in both themes with the switch in the top bar.
-6. Write section headers, eyebrows, labels and data-table column headers in sentence case, and let CSS set the column headers in capitals. See "Casing convention" in `WRITING.md` for the exceptions.
+4. Use the existing `.card-raised` panel to set a passage apart: a hairline above it, no frame and no fill. Do not add a colored stripe down its left edge, and do not build an accent box for one page.
+5. Keep gold (`--color-gold`) for the Demo chip. Print a page's lead figure in the text color or its status color, never gold. The accent (`--color-accent`) marks the brand, the bar beside the current page's link and links in running prose. Check every change in both themes with the switch in the top bar.
+6. Write section headers, eyebrows, labels and data-table column headers in sentence case. CSS does not set them in capitals, so they show as written. "Casing convention" in `WRITING.md` gives the exceptions.
 7. Run the site and reach it as its users do. "Running the site to check a change" below says how.
 8. Take a screenshot, compare it with the page around the change, and judge the whole page.
 
