@@ -3965,7 +3965,6 @@ div[id$="-map"] {
     display: flex;
     flex-direction: column;
 }
-.overview-split > .card-raised > .maplibregl-map,
 .overview-split > .card-raised > [id$="-overview-map"] {
     flex: 1 1 auto;
     min-height: 380px;
