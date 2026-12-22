@@ -1,4 +1,4 @@
-{% load placeholders %}{% comment %}
+{% load placeholders humanize %}{% comment %}
 The count line is NOT here. It is the map card's head, above the map
 and outside #results, and on an htmx swap this partial re-renders that head
 out of band (hx-swap-oob on the same id) so the count follows the list without
@@ -7,21 +7,29 @@ itself, so it is included here only on an htmx request (hx_request, from the
 view). The pks below are the WHOLE filtered queryset's, before pagination:
 OH2O.followResults reads them after every swap and filters the map to them.
 {% endcomment %}{% if hx_request and all_count %}{% include "partials/_map_card_head.html" with head_id="pods-overview-map-head" title="Points of diversion" noun="point of diversion" noun_plural="points of diversion" key_label="Point of diversion" swatch="mark" swatch_token="pod" oob=True %}{% endif %}
+{% if hx_request and all_count %}{% include "surface/partials/_pods_summary.html" with oob=True %}{% endif %}
 {{ result_pks|json_script:"results-map-pks" }}
 
 {% if page_obj.object_list %}
-<div class="card-raised table-scroll">
-  <table class="data-table">
+<div class="card-raised" style="padding: 0;">
+  {% if summary.period %}<div class="ledger-card-head">
+    <div class="text-secondary text-base">Diverted is for {{ summary.period.name }}, in acre-feet. Last record is the latest month with a record.</div>
+  </div>{% endif %}
+  <div class="table-scroll">
+  <table class="data-table text-sm">
     <thead>
       <tr>
-        <th>Point of Diversion</th>
+        <th>Point of diversion</th>
         <th>Stream</th>
+        <th>Water right</th>
         <th>Status</th>
-        <th>Records</th>
+        <th class="th-right">Use areas</th>
+        <th>Last record</th>
+        {% if summary.period %}<th class="th-right th-key">Diverted (AF)</th>{% endif %}
       </tr>
     </thead>
     <tbody>
-      {% for pod in page_obj %}
+      {% for pod in page_obj %}{% with f=pod.list_figures %}
       <tr class="row-clickable"
           onclick="if(!event.target.closest('a')){window.location='{% url 'surface:pod_detail' pod.pk %}';}">
         <td>
@@ -30,14 +38,17 @@ OH2O.followResults reads them after every swap and filters the map to them.
           </a>
           {% if pod.local_name %}<div class="text-secondary text-sm">{{ pod.name }}</div>{% endif %}
         </td>
-        <td class="text-secondary text-sm">{{ pod.stream_name|blank }}</td>
-        <td>{% include "surface/partials/_status_badge.html" with status=pod.status %}</td>
-        <td class="text-secondary text-sm">{{ pod.diversion_count }} record{{ pod.diversion_count|pluralize }}</td>
+        <td class="text-secondary">{{ pod.stream_name|blank }}</td>
+        <td class="nowrap-item">{% if pod.water_right %}<a href="{% url 'surface:detail' pod.water_right.pk %}" class="data-table-link">{{ pod.water_right.right_id }}</a>{% else %}<span class="value-empty">None</span>{% endif %}</td>
+        <td class="nowrap-item">{% include "surface/partials/_status_badge.html" with status=pod.status %}</td>
+        <td class="td-num">{{ f.use_areas|intcomma }}</td>
+        <td class="text-secondary nowrap-item">{% if f.last %}{{ f.last|date:"M Y" }}{% else %}<span class="value-empty">None</span>{% endif %}</td>
+        {% if summary.period %}<td class="td-num-bold">{{ f.diverted|floatformat:2|intcomma }}</td>{% endif %}
       </tr>
-      {% endfor %}
+      {% endwith %}{% endfor %}
     </tbody>
   </table>
-</div>
+  </div>
 
 <!-- Pagination (graceful fallback only: the page size shows every point) -->
 {% if page_obj.has_other_pages %}
@@ -63,6 +74,8 @@ OH2O.followResults reads them after every swap and filters the map to them.
   {% endif %}
 </div>
 {% endif %}
+
+</div>
 
 {% else %}
 <div class="card-raised empty-state">

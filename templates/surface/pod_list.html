@@ -30,31 +30,14 @@
     {% include "partials/_crumb_root.html" %}
     <span class="breadcrumb-current">Surface Diversions</span>
   </nav>
-  <p class="page-description">The map and the list below show the points of diversion from streams and canals. Searching or filtering the list narrows the map to the same points. Choose a point in either to open its diversion records, location and linked use areas.</p>
+  <p class="page-description">Search or filter the list; a row opens the point of diversion's page.</p>
 </div>
 {% endblock %}
 
 {% block content %}
 <div class="page-stack page-wide">
 
-  {% comment %} The overview map card: the head (the count line and the
-       key on one row, partials/_map_card_head.html) above the map. Clicking a
-       point opens its detail page; the list below is the type-to-find path to
-       the same, and the map follows it (OH2O.followResults). With nothing
-       located the card is its head alone: no map host, no map built. The head
-       is OUTSIDE #results, and the results partial rewrites it out of band, so
-       this is the page's only count line. {% endcomment %}
-  {% comment %} No records at all, no map card: its head would only say nothing has a location. {% endcomment %}{% if all_count %}
-  <div class="card-raised" style="padding: 0; overflow: hidden;">
-    {% include "partials/_map_card_head.html" with head_id="pods-overview-map-head" title="Points of diversion" noun="point of diversion" noun_plural="points of diversion" key_label="Point of diversion" swatch="mark" swatch_token="pod" %}
-    {% if located_count %}
-    <div id="pods-overview-map" style="height: 380px; width: 100%;"></div>
-    {% endif %}
-  </div>
-  {% endif %}
-
-  {% comment %} Toolbar: search + status filter. Diversion points are bounded and few, so
-       the whole list is on one page and search is a live filter, not paging. {% endcomment %}
+  {% comment %} Toolbar: search + status filter, one row, first: it drives the map, the summary beside it and the list below. Diversion points are bounded and few, so the whole list is on one page and search is a live filter, not paging. {% endcomment %}
   <div class="card-raised toolbar-row">
     <div style="flex: 1; min-width: 200px;">
       <label class="form-label" for="filter-search">Search</label>
@@ -72,6 +55,26 @@
       >
     </div>
     {% url 'surface:pod_list' as list_url %}{% include "partials/_segmented_filter.html" with id="filter-status" name="status" legend="Status" url=list_url include="[name='q']" current=status all_label="All statuses" choices=status_choices %}
+  </div>
+
+  {% comment %} The map and the summary of what the filter selects, side by side (.overview-split). {% endcomment %}
+  <div class="overview-split">
+  {% comment %} The overview map card: the head (the count line and the
+       key on one row, partials/_map_card_head.html) above the map. Clicking a
+       point opens its detail page; the list below is the type-to-find path to
+       the same, and the map follows it (OH2O.followResults). With nothing
+       located the card is its head alone: no map host, no map built. The head
+       is OUTSIDE #results, and the results partial rewrites it out of band, so
+       this is the page's only count line. {% endcomment %}
+  {% comment %} No records at all, no map card: its head would only say nothing has a location. {% endcomment %}{% if all_count %}
+  <div class="card-raised" style="padding: 0; overflow: hidden;">
+    {% include "partials/_map_card_head.html" with head_id="pods-overview-map-head" title="Points of diversion" noun="point of diversion" noun_plural="points of diversion" key_label="Point of diversion" swatch="mark" swatch_token="pod" %}
+    {% if located_count %}
+    <div id="pods-overview-map" style="width: 100%;"></div>
+    {% endif %}
+  </div>
+  {% endif %}
+  {% if all_count %}{% include "surface/partials/_pods_summary.html" %}{% endif %}
   </div>
 
   <!-- Results (HTMX target) -->

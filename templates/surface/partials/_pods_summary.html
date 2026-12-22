@@ -1,0 +1,43 @@
+{% load humanize %}{% comment %}
+The figures beside the Surface diversions map, for every point of diversion
+the list's filter selects (surface.views.pods_summary). On an htmx swap the
+results partial renders this again out of band (oob), so the figures follow
+the search and the status filter as the map does. Diverted, Returned to
+stream and Net diversion are the water year's counted records, summed as each
+point's own page sums them (WRITING.md's names for them). Net diversion adds
+across points; Diverted counts a re-diversion's water at both points, so the
+part taken again downstream is shown under it.
+{% endcomment %}
+<div class="card-raised use-area-summary" id="pods-summary"{% if oob %} hx-swap-oob="true"{% endif %}>
+  <div class="use-area-summary-head">
+    <h2 class="section-header-flush">{{ summary_label }}</h2>
+    {% if summary.period %}<span class="text-tertiary text-xs">{{ summary.period.name }} · figures in acre-feet (AF)</span>{% endif %}
+  </div>
+  <div class="use-area-summary-groups">
+    <div class="budget-breakdown-group">
+      <div class="budget-breakdown-title">Inventory</div>
+      <div class="budget-breakdown-row"><span>Points of diversion</span><b>{{ summary.count|intcomma }}</b></div>
+      {% for word, n in summary.statuses %}<div class="budget-breakdown-row use-area-summary-part"><span>{{ word }}</span><b>{{ n|intcomma }}</b></div>{% endfor %}
+      <div class="budget-breakdown-row"><span>Streams and canals</span><b>{{ summary.streams|intcomma }}</b></div>
+      <div class="budget-breakdown-row"><span>Water rights</span><b>{{ summary.rights|intcomma }}</b></div>
+      <div class="budget-breakdown-row"><span>Use areas served</span><b>{{ summary.use_areas|intcomma }}</b></div>
+    </div>
+    {% if summary.period %}
+    <div class="budget-breakdown-group">
+      <div class="budget-breakdown-title">Diversions</div>
+      <div class="budget-breakdown-row"><span>Diverted</span><b>{{ summary.diverted|floatformat:2|intcomma }}</b></div>
+      {% if summary.rediverted %}<div class="budget-breakdown-row use-area-summary-part"><span>Of that, re-diverted downstream</span><b>{{ summary.rediverted|floatformat:2|intcomma }}</b></div>{% endif %}
+      <div class="budget-breakdown-row"><span>Returned to stream</span><b>{{ summary.returned|floatformat:2|intcomma }}</b></div>
+      <div class="budget-breakdown-row"><span>Net diversion</span><b>{{ summary.net|floatformat:2|intcomma }}</b></div>
+      <div class="budget-breakdown-row"><span>Records</span><b>{{ summary.records|intcomma }}</b></div>
+    </div>
+    {% endif %}
+    <div class="budget-breakdown-group">
+      <div class="budget-breakdown-title">Data completeness</div>
+      {% if summary.period %}<div class="budget-breakdown-row"><span>No record in {{ summary.period.name }}</span><b>{{ summary.no_records|intcomma }}</b></div>{% endif %}
+      <div class="budget-breakdown-row"><span>No water right linked</span><b>{{ summary.no_right|intcomma }}</b></div>
+      <div class="budget-breakdown-row"><span>No defined use area</span><b>{{ summary.no_use_area|intcomma }}</b></div>
+      <div class="budget-breakdown-row"><span>No measuring device</span><b>{{ summary.no_device|intcomma }}</b></div>
+    </div>
+  </div>
+</div>
