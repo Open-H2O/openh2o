@@ -195,7 +195,7 @@
 <div class="card-raised" id="active-accounts">
   <div class="section-head">
     <h2 class="section-header-flush">Active water accounts</h2>
-    <span class="text-tertiary text-xs">One row per active water account. Select an account number to open the account. Figures are acre-feet (AF) for {{ selected_period.name }}.{% if use_areas_waiting %} {% if selected_period.is_finalized %}Remaining counts meter readings for months with no crop ET when the year was finalized.{% else %}Remaining counts meter readings for months waiting for OpenET.{% endif %} Groundwater leaves those months out.{% endif %}</span>
+    <span class="text-tertiary text-xs">One row per active water account. Select an account number to open the account. Figures are acre-feet (AF) for {{ selected_period.name }}. Groundwater is the amount pumped, estimated where there is no meter.{% if use_areas_waiting %} {% if selected_period.is_finalized %}Remaining counts meter readings for months with no crop ET when the year was finalized.{% else %}Remaining counts meter readings for months waiting for OpenET.{% endif %} Groundwater leaves those months out.{% endif %}</span>
   </div>
   {% include "accounting/partials/_active_accounts_table.html" %}
 </div>
