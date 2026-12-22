@@ -6945,8 +6945,13 @@ footer > span + .theme-switch { margin-left: var(--space-md); }
     border-top: 1px solid var(--color-border);
     font-size: var(--fs-tbl);
 }
-@media (max-width: 1500px) {
+/* At 16 px a set needs about 300 px, so five sit side by side only in a
+   window of 2,000 px or more; below that three, then two, then one. */
+@media (max-width: 1999px) {
     .table-sets { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: var(--space-md); }
+}
+@media (max-width: 1279px) {
+    .table-sets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 900px) {
     .table-sets { grid-template-columns: minmax(0, 1fr); }
