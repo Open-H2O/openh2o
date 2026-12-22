@@ -2,9 +2,10 @@
 The figures beside the Wells map, for every well the list's filter selects
 (wells.views.wells_summary). On an htmx swap the results partial renders this
 again out of band (oob), so the figures follow the search and the status
-filter as the map does. Pumping the calculation works out is kept by use
-area, not by well, so the water year's figure is metered pumping only: what
-the wells' current acre-feet meters recorded in the year.
+filter as the map does. Metering is one group: the wells with and without a meter, and what
+the current acre-feet meters recorded in the water year (pumping the
+calculation works out is kept by use area, not by well). A metered well
+with no reading in the year is counted under Data completeness.
 {% endcomment %}
 <div class="card-raised use-area-summary" id="wells-summary"{% if oob %} hx-swap-oob="true"{% endif %}>
   <div class="use-area-summary-head">
@@ -23,15 +24,9 @@ the wells' current acre-feet meters recorded in the year.
       <div class="budget-breakdown-title">Metering</div>
       <div class="budget-breakdown-row"><span>With a meter</span><b>{{ summary.metered|intcomma }}</b></div>
       <div class="budget-breakdown-row"><span>Without a meter</span><b>{{ summary.unmetered|intcomma }}</b></div>
+      {% if summary.period %}<div class="budget-breakdown-row"><span>Metered pumping</span><b>{{ summary.metered_af|floatformat:2|intcomma }}</b></div>
+      <div class="budget-breakdown-row"><span>Readings</span><b>{{ summary.read_count|intcomma }}</b></div>{% endif %}
     </div>
-    {% if summary.period %}
-    <div class="budget-breakdown-group">
-      <div class="budget-breakdown-title">Metered pumping</div>
-      <div class="budget-breakdown-row"><span>Recorded by meters</span><b>{{ summary.metered_af|floatformat:2|intcomma }}</b></div>
-      <div class="budget-breakdown-row"><span>Wells with readings</span><b>{{ summary.read_wells|intcomma }} of {{ summary.metered|intcomma }}</b></div>
-      <div class="budget-breakdown-row"><span>Readings</span><b>{{ summary.read_count|intcomma }}</b></div>
-    </div>
-    {% endif %}
     <div class="budget-breakdown-group">
       <div class="budget-breakdown-title">Data completeness</div>
       <div class="budget-breakdown-row"><span>No depth on record</span><b>{{ summary.no_depth|intcomma }}</b></div>
