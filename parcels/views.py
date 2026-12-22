@@ -199,6 +199,162 @@ def _save_irrigation_method(parcel, method_pk, start_month=None):
     parcel.save(update_fields=["updated_at"])
 
 
+
+#: Zone kinds the list names a use area by. A management area (a GSA) or a
+#: subbasin is the groundwater zone a district answers to; an "Other area"
+#: (a surface service area, say) shows only when the use area has neither.
+_LIST_ZONE_KINDS = ("management_area", "subbasin")
+
+
+def _use_area_zones(parcel_ids):
+    """``{use area pk: [zone name, ...]}`` for the zones each use area is in now."""
+    from geography.models import ParcelZone
+
+    main, other = {}, {}
+    for pid, name, kind in (
+        ParcelZone.objects.filter(parcel_id__in=parcel_ids, end_date__isnull=True)
+        .order_by("zone__name").values_list("parcel_id", "zone__name", "zone__zone_type")
+    ):
+        (main if kind in _LIST_ZONE_KINDS else other).setdefault(pid, []).append(name)
+    return {pid: main.get(pid) or other.get(pid, []) for pid in set(main) | set(other)}
+
+
+def _use_area_sources(parcel_ids):
+    """``({use area pk: [canal name, ...]}, {use area pk: well count})`` where those modules are on."""
+    canals, wells = {}, {}
+    if is_enabled("surface"):
+        from surface.models import PointOfDiversionParcel
+
+        for pid, name in (
+            PointOfDiversionParcel.objects.filter(parcel_id__in=parcel_ids)
+            .order_by("point_of_diversion__name").values_list("parcel_id", "point_of_diversion__name")
+        ):
+            label = map_label(name)
+            if label not in canals.setdefault(pid, []):
+                canals[pid].append(label)
+    if is_enabled("wells"):
+        from wells.models import WellIrrigatedParcel
+
+        for pid in WellIrrigatedParcel.objects.filter(parcel_id__in=parcel_ids).values_list("parcel_id", flat=True):
+            wells[pid] = wells.get(pid, 0) + 1
+    return canals, wells
+
+
+def _cents(value):
+    """A figure at the two decimals the page prints, so a count of short use areas agrees with the rows."""
+    return Decimal(value).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+def use_area_summary(parcels, period):
+    """The figures beside the Use Areas map, for every use area the list's filter selects.
+
+    ``parcels`` is the filtered queryset (all pages); ``period`` the water year
+    the figures are for, or None when there is none. Returns the panel's four
+    groups and, per use area pk, the row figures the table adds (account,
+    zones, water sources, crop ET, balance). The balance counts (below, at
+    and above zero) go by the two decimals the rows print.
+    """
+    from accounting.models import WaterAccountParcel
+    from accounting.year_reading import YearReading
+
+    rows = list(parcels.values_list("pk", "area_acres", "status"))
+    ids = [pk for pk, *_ in rows]
+    zones = _use_area_zones(ids)
+    canals, wells = _use_area_sources(ids)
+    accounts = {}
+    for pid, acct_pk, number in (
+        WaterAccountParcel.objects.filter(parcel_id__in=ids, removed_date__isnull=True)
+        .order_by("water_account__account_number")
+        .values_list("parcel_id", "water_account_id", "water_account__account_number")
+    ):
+        accounts.setdefault(pid, (acct_pk, number))
+    with_method = set(
+        ParcelIrrigationMethod.objects.filter(parcel_id__in=ids, method__isnull=False)
+        .values_list("parcel_id", flat=True)
+    )
+
+    status_words = dict(Parcel.STATUS_CHOICES)
+    zone_counts, status_counts = {}, {}
+    for pk, _acres, status in rows:
+        status_counts[status_words.get(status, status)] = status_counts.get(status_words.get(status, status), 0) + 1
+        for name in zones.get(pk, []):
+            zone_counts[name] = zone_counts.get(name, 0) + 1
+    on_canal = {pk for pk in ids if canals.get(pk)}
+    on_well = {pk for pk in ids if wells.get(pk)}
+
+    summary = {
+        "count": len(ids),
+        "acres": sum((acres or Decimal("0")) for _pk, acres, *_ in rows),
+        "statuses": sorted(status_counts.items()),
+        "zones": sorted(zone_counts.items(), key=lambda kv: (-kv[1], kv[0])),
+        "canal_only": len(on_canal - on_well),
+        "well_only": len(on_well - on_canal),
+        "canal_and_well": len(on_canal & on_well),
+        "neither": len(set(ids) - on_canal - on_well),
+        "surface_on": is_enabled("surface"),
+        "wells_on": is_enabled("wells"),
+        "method_set": len(with_method & set(ids)),
+        "no_account": len(set(ids) - set(accounts)),
+        "no_outline": parcels.filter(geometry__isnull=True).count(),
+        "period": period,
+        "year": None,
+    }
+    per_row = {
+        pk: {
+            "account": accounts.get(pk),
+            "zones": zones.get(pk, []),
+            "canals": canals.get(pk, []),
+            "wells": wells.get(pk, 0),
+        }
+        for pk in ids
+    }
+    if period is not None and ids:
+        reading = YearReading(period)
+        whole = reading.consumptive_use_balance(ids)
+        short = balanced = surplus = 0
+        short_af = Decimal("0")
+        waiting = set()
+        for pk in ids:
+            one = reading.consumptive_use_balance([pk])
+            balance = _cents(one["net_vs_supply"])
+            per_row[pk]["crop_et"] = one["consumptive_use_gross"]
+            per_row[pk]["balance"] = balance
+            waiting.update(one["waiting"])
+            if balance < 0:
+                short += 1
+                short_af -= balance
+            elif balance > 0:
+                surplus += 1
+            else:
+                balanced += 1
+        summary["year"] = {
+            "crop_et": whole["consumptive_use_gross"],
+            "supplies": whole["supply_total"],
+            "surface": whole["supplies"]["surface"],
+            "groundwater": whole["supplies"]["groundwater"],
+            "precip": whole["supplies"]["precip"],
+            "short": short,
+            "short_af": short_af,
+            "balanced": balanced,
+            "surplus": surplus,
+            "waiting_months": len(waiting),
+        }
+    return summary, per_row
+
+
+def _summary_label(q, status_label, count):
+    """The panel's heading: "All use areas", or what the filter selected."""
+    if not q and not status_label:
+        return "All use areas"
+    noun = "use area" if count == 1 else "use areas"
+    parts = [f"{count} {noun}"]
+    if status_label:
+        parts.append(status_label.lower())
+    if q:
+        parts.append(f"matching \u201c{q}\u201d")
+    return " ".join(parts)
+
+
 @login_required
 def parcels_list(request):
     """Use Areas overview: the list is the page.
@@ -237,6 +393,17 @@ def parcels_list(request):
     page_number = request.GET.get("page", 1)
     page_obj = paginator.get_page(page_number)
 
+    # The summary beside the map and the table's added columns describe the
+    # whole filtered set, for the current water year (?period= picks another).
+    from accounting.views.accounts import _accounts_list_period
+
+    period = _accounts_list_period(
+        ReportingPeriod.objects.order_by("-start_date"), request.GET.get("period", "").strip()
+    )
+    summary, per_row = use_area_summary(queryset, period)
+    for parcel in page_obj:
+        parcel.list_figures = per_row.get(parcel.pk, {})
+
     # The overview map card's counts (see `_map_card_head.html`):
     # `located_count` is what the map can draw AT ALL (unfiltered), which is
     # what decides whether the page builds a map host at all; `result_pks` /
@@ -255,6 +422,8 @@ def parcels_list(request):
         "q": q,
         "status": status,
         "status_choices": Parcel.STATUS_CHOICES,
+        "summary": summary,
+        "summary_label": _summary_label(q, status_label, paginator.count),
     }
 
     return list_response(

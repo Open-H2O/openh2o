@@ -3950,6 +3950,71 @@ div[id$="-map"] {
     white-space: nowrap;
 }
 
+/* The Use Areas overview: the map and the summary of what the list selects,
+   side by side and the same height, under the filter bar; stacked in a window
+   too narrow for both. The summary's four groups are the Dashboard's
+   breakdown lists (label, figure, hairline), two across. */
+.overview-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-lg) 32px;
+    align-items: stretch;
+}
+.overview-split > .card-raised {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+}
+.overview-split > .card-raised > .maplibregl-map,
+.overview-split > .card-raised > [id$="-overview-map"] {
+    flex: 1 1 auto;
+    min-height: 380px;
+}
+@media (max-width: 1439px) {
+    .overview-split { grid-template-columns: minmax(0, 1fr); }
+}
+.use-area-summary-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--space-md);
+    margin-bottom: var(--space-sm);
+}
+.use-area-summary { container-type: inline-size; }
+/* One group a column where the panel is narrow, two beside the map, four
+   across when the panel runs the full width under it. */
+.use-area-summary-groups {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-lg) 32px;
+    align-items: start;
+}
+@container (min-width: 620px) {
+    .use-area-summary-groups { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+@container (min-width: 1180px) {
+    .use-area-summary-groups { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.use-area-summary .budget-breakdown-group {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    font-size: var(--fs-sm);
+    color: var(--color-text-secondary);
+}
+.use-area-summary .budget-breakdown-row > span,
+.use-area-summary .budget-breakdown-row > b {
+    padding-top: 5px;
+    padding-bottom: 5px;
+}
+.use-area-summary .budget-breakdown-row > :is(span, b) { white-space: nowrap; }
+.use-area-summary .budget-breakdown-row > b.text-deficit { color: var(--color-deficit); }
+.use-area-summary-part > span { padding-left: var(--space-md); }
+/* Owner, zone and water sources wrap, each with a floor, so the list fits a
+   1,280 px window without scrolling and Balance stays in view. */
+.data-table td.use-area-owner { min-width: 8em; }
+.data-table td.use-area-zone { min-width: 7em; }
+.data-table td.use-area-sources { min-width: 11.5em; }
+
 /* A key column's header (Total, Balance, Remaining in the accounts and zones
    tables): the text color, bold and at the body size, so the columns a reader
    comes for stand out from the parts that add up to them. */
