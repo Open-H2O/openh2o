@@ -3381,7 +3381,8 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
     padding-left: 0;
 }
 /* Wide enough for both: a vertical rule parts the balance from This period.
-   The two top rules meet it, so the pair reads as one section in two columns. */
+   It stops 14 px short of the rule above and the section below, as the
+   page's other lines stop short of each other, and never touches one. */
 @media (min-width: 1700px) {
     .page-grid-dashboard-top {
         grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
@@ -3394,8 +3395,16 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
         align-self: start;
     }
     .page-grid-dashboard-top > .period-card {
-        border-left: 1px solid var(--color-border);
+        position: relative;
         padding-left: var(--space-lg);
+    }
+    .page-grid-dashboard-top > .period-card::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 14px;
+        bottom: 14px;
+        border-left: 1px solid var(--color-border);
     }
 }
 /* The water balance: three figures on one row, each with its parts beneath it.
