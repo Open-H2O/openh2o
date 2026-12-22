@@ -184,14 +184,16 @@ var DRINKING_FACILITY_URL = '{% url "drinking:facility_detail" 0 %}';
         }), { panelHidden: true, section: 'Areas', group: 'boundary', paint: { 'text-color': OH2O.colors.frame, 'text-halo-color': OH2O.colors.frameCasing, 'text-halo-width': 1.6, 'text-opacity': 0.8 } }),
         // Management areas: a sand line with the name on the map; no fill, so the fills below read. The paint is
         // the shared zone line (OH2O.areas.zone), as every map draws one.
-        {
+        ...(OH2O.areas.zone.casing ? [Object.assign(OH2O.areaDefs('zones', 'zones', 'zone')[1], {
+            filter: ['==', ['get', 'zone_type'], 'management_area'], group: 'zones', section: 'Areas', panelHidden: true })] : []),
+        Object.assign({
             id: 'zones-outline', type: 'line', source: 'zones',
             label: 'Management areas', group: 'zones', section: 'Areas',
             filter: ['==', ['get', 'zone_type'], 'management_area'],
             countFilter: { prop: 'zone_type', val: 'management_area' },
             paint: OH2O.areaPaint('zone', 'outline'),
-            swatch: 'line-dash', swatchColor: OH2O.colors.managementArea
-        },
+            swatch: OH2O.areas.zone.dash ? 'line-dash' : 'line', swatchColor: OH2O.colors.managementArea
+        }, OH2O.areas.zone.casing ? { layout: Object.assign({}, OH2O.AREA_LINE_LAYOUT) } : {}),
         Object.assign(OH2O.makeLabelLayer('zones-label', 'zone-labels', 'zone', {
             anchor: 'center', offset: [0, 0],
             filter: ['==', ['get', 'zone_type'], 'management_area'],
@@ -203,7 +205,7 @@ var DRINKING_FACILITY_URL = '{% url "drinking:facility_detail" 0 %}';
             filter: ['!=', ['get', 'zone_type'], 'management_area'],
             countFilter: { prop: 'zone_type', notVal: 'management_area' },
             paint: OH2O.areaPaint('zone', 'other'),
-            swatch: 'line-dash', swatchColor: OH2O.colors.serviceArea
+            swatch: OH2O.areas.zone.other.dash ? 'line-dash' : 'line', swatchColor: OH2O.colors.serviceArea
         },
         Object.assign(OH2O.makeLabelLayer('service-areas-label', 'zone-labels', 'zone', {
             anchor: 'center', offset: [0, 0], minzoom: 11, sortKey: 5,
@@ -237,7 +239,7 @@ var DRINKING_FACILITY_URL = '{% url "drinking:facility_detail" 0 %}';
             swatch: 'line', swatchColor: OH2O.colors.canal
         },
         Object.assign(OH2O.makeLabelLayer('flowlines-label', 'flowlines', 'hydrography', {
-            layout: { 'symbol-placement': 'line', 'text-size': 11 }
+            layout: { 'symbol-placement': 'line', 'text-size': 11, 'text-max-angle': 25, 'symbol-spacing': 400 }
         }), { panelHidden: true, section: 'Waterways', paint: { 'text-color': OH2O.colors.frame, 'text-halo-color': OH2O.colors.frameCasing, 'text-halo-width': 1.4 } }),
 
         {% if crop_et_choices %}// Crop ET by OpenET field: the only shaded fill, light to dark for less to more. Off until
@@ -271,7 +273,7 @@ var DRINKING_FACILITY_URL = '{% url "drinking:facility_detail" 0 %}';
             filter: ['!=', '$type', 'Point'],
             panel: {
                 fill: { label: 'Recharge sites', group: 'recharge', section: 'Records',
-                        swatch: 'custom', swatchStyle: 'display:inline-block;width:11px;height:11px;transform:rotate(45deg);background:' + OH2O.colors.recharge + ';border:1.5px solid var(--color-entity-mark-ring);flex:none;margin:0 2px' },
+                        swatch: 'custom', swatchStyle: OH2O.symbologyPreview ? OH2O.glyphSwatchStyle('recharge') : 'display:inline-block;width:11px;height:11px;transform:rotate(45deg);background:' + OH2O.colors.recharge + ';border:1.5px solid var(--color-entity-mark-ring);flex:none;margin:0 2px' },
                 outline: { group: 'recharge', panelHidden: true, section: 'Records' }
             }
         }),
@@ -287,21 +289,23 @@ var DRINKING_FACILITY_URL = '{% url "drinking:facility_detail" 0 %}';
             id: 'drinking-points', type: 'symbol', source: 'drinking', visible: false,
             label: 'Drinking-water facilities', section: 'Records', label_id: 'drinking-label',
             layout: OH2O.markLayout('drinking'),
-            swatch: 'custom', swatchStyle: 'display:inline-block;width:12px;height:12px;border-radius:50%;border:2.5px solid ' + OH2O.colors.drinking + ';box-sizing:border-box;flex:none'
+            swatch: 'custom', swatchStyle: OH2O.symbologyPreview ? OH2O.glyphSwatchStyle('drinking') : 'display:inline-block;width:12px;height:12px;border-radius:50%;border:2.5px solid ' + OH2O.colors.drinking + ';box-sizing:border-box;flex:none'
         },
         Object.assign(OH2O.makeLabelLayer('drinking-label', 'drinking', 'drinking', { offset: [0, 1.4] }), { panelHidden: true, section: 'Records', visible: false, layout: Object.assign(OH2O.makeLabelLayer('x','x','drinking',{offset:[0,1.4]}).layout, { visibility: 'none' }) }),{% endif %}
         {% if 'wells' in enabled_modules %}{
             id: 'wells-points', type: 'symbol', source: 'wells',
             label: 'Wells', section: 'Records', label_id: 'wells-label',
             layout: OH2O.markLayout('well'),
-            swatch: 'custom', swatchStyle: 'display:inline-block;width:12px;height:12px;border-radius:50%;background:' + OH2O.colors.well + ';border:1.5px solid var(--color-entity-mark-ring);box-sizing:border-box;flex:none'
+            swatch: 'custom', swatchStyle: OH2O.symbologyPreview
+                ? 'display:inline-block;width:16px;height:16px;flex:none;background-image:var(--well-glyph);background-size:contain;background-repeat:no-repeat;background-position:center'
+                : 'display:inline-block;width:12px;height:12px;border-radius:50%;background:' + OH2O.colors.well + ';border:1.5px solid var(--color-entity-mark-ring);box-sizing:border-box;flex:none'
         },
         Object.assign(OH2O.makeLabelLayer('wells-label', 'wells', 'well', { layout: { 'text-variable-anchor': ['top', 'bottom', 'right', 'left'], 'text-radial-offset': 1.1, 'text-justify': 'auto' } }), { panelHidden: true, section: 'Records' }),{% endif %}
         {% if 'surface' in enabled_modules %}{
             id: 'pods-points', type: 'symbol', source: 'pods',
             label: 'Points of diversion', section: 'Records', label_id: 'pods-label',
             layout: OH2O.markLayout('pod'),
-            swatch: 'custom', swatchStyle: 'display:inline-block;width:11px;height:11px;background:' + OH2O.colors.pod + ';border:1.5px solid var(--color-entity-mark-ring);box-sizing:border-box;flex:none'
+            swatch: 'custom', swatchStyle: OH2O.symbologyPreview ? OH2O.glyphSwatchStyle('pod') : 'display:inline-block;width:11px;height:11px;background:' + OH2O.colors.pod + ';border:1.5px solid var(--color-entity-mark-ring);box-sizing:border-box;flex:none'
         },
         Object.assign(OH2O.makeLabelLayer('pods-label', 'pods', 'pod', { layout: { 'text-variable-anchor': ['top', 'bottom', 'right', 'left'], 'text-radial-offset': 1.1, 'text-justify': 'auto' } }), { panelHidden: true, section: 'Records' }),{% endif %}
 
@@ -310,7 +314,7 @@ var DRINKING_FACILITY_URL = '{% url "drinking:facility_detail" 0 %}';
             id: 'stations-points', type: 'symbol', source: 'stations', visible: false,
             label: 'Monitoring stations', section: 'Monitoring stations', label_id: 'stations-label',
             layout: OH2O.markLayout('station'),
-            swatch: 'custom', swatchStyle: 'display:inline-block;width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-bottom:11px solid ' + OH2O.colors.station + ';flex:none;margin:0 1px'
+            swatch: 'custom', swatchStyle: OH2O.symbologyPreview ? OH2O.glyphSwatchStyle('station') : 'display:inline-block;width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-bottom:11px solid ' + OH2O.colors.station + ';flex:none;margin:0 1px'
         },
         Object.assign(OH2O.makeLabelLayer('stations-label', 'stations', 'station', {}), { panelHidden: true, section: 'Monitoring stations', visible: false, layout: Object.assign(OH2O.makeLabelLayer('y','y','station',{}).layout, { visibility: 'none' }) }){% endif %}
     ],

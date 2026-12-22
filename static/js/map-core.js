@@ -62,6 +62,83 @@ OH2O.colorsOnLight = {
     noFigure: '#6F828C'
 };
 
+/* ── PREVIEW, not approved: the valley symbology ──────────────────────────
+   Shown only in a browser that opened a map with ?symbology=valley; ?symbology=current
+   goes back. Kept in localStorage so every map in the site follows. A Central Valley
+   aerial is crop green beside straw and tan uplands, so a mark or line in a gold or a
+   sand disappears there. A well is a surveyor's glyph
+   (OH2O._wellGlyph) in one of the two colorways below. A management area
+   becomes a solid butter line over a dark casing: no dash to break up an outline traced
+   from parcel corners, and the casing parts it from pale ground. Any other zone is a thin
+   solid teal line. Removed, or made the default, on the maintainer's answer. */
+OH2O.symbologyPreview = (function () {
+    try {
+        var q = new URLSearchParams(window.location.search).get('symbology');
+        if (q === 'valley') window.localStorage.setItem('oh2o-symbology', 'valley');
+        if (q === 'current') window.localStorage.removeItem('oh2o-symbology');
+        return window.localStorage.getItem('oh2o-symbology') === 'valley';
+    } catch (e) { return false; }
+})();
+/* Two colorways for the well glyph, picked with ?well=survey or ?well=hydro. Survey is white
+   linework on the photo and the dark map and ink on the light map: the glyph's shape carries it.
+   Hydro is the topographic map's water blue, as a survey map draws a water well. */
+OH2O.PREVIEW_WELLS = {
+    survey: { dark: '#F2EFE8', light: '#1F2A33' },
+    hydro:  { dark: '#7CC4FF', light: '#1A5DAB' },
+    // A spring green, cooler and lighter than any crop, so the plate and halo part it from a field.
+    green:  { dark: '#5FE3A1', light: '#17784A' }
+};
+OH2O.previewWell = (function () {
+    try {
+        var q = new URLSearchParams(window.location.search).get('well');
+        if (q && OH2O.PREVIEW_WELLS[q]) window.localStorage.setItem('oh2o-well', q);
+        var v = window.localStorage.getItem('oh2o-well');
+        return OH2O.PREVIEW_WELLS[v] ? v : 'green';
+    } catch (e) { return 'green'; }
+})();
+OH2O.PREVIEW_VALUES = {
+    // A point of diversion takes surface water, so it is the water blue.
+    dark:  { managementArea: '#F2CF5B', well: OH2O.PREVIEW_WELLS[OH2O.previewWell].dark, pod: '#7CC4FF' },
+    light: { managementArea: '#8A6100', well: OH2O.PREVIEW_WELLS[OH2O.previewWell].light, pod: '#1A5DAB' }
+};
+if (OH2O.symbologyPreview) {
+    Object.assign(OH2O.colors, OH2O.PREVIEW_VALUES.dark);
+    Object.assign(OH2O.colorsOnLight, OH2O.PREVIEW_VALUES.light);
+    (function () {
+        var css = function (v) {
+            return '--color-entity-management-area:' + v.managementArea + ';--color-entity-well:' + v.well + ';--color-entity-pod:' + v.pod + ';';
+        };
+        var st = document.createElement('style');
+        st.textContent = ':root{' + css(OH2O.PREVIEW_VALUES.dark) + '}[data-map-base="light"]{' + css(OH2O.PREVIEW_VALUES.light) + '}'
+            + '.swatch-line-dash{border-top-style:solid}';
+        (document.head || document.documentElement).appendChild(st);
+    })();
+}
+/* The key's well swatch is the pumping glyph itself, drawn once per palette after the marks exist. */
+OH2O.previewWellSwatch = function () {
+    if (!OH2O.symbologyPreview || OH2O._wellSwatchDone) return;
+    OH2O._wellSwatchDone = true;
+    function url(kind, pal) {
+        var px = OH2O._glyph(OH2O.marks[kind], pal), c = document.createElement('canvas');
+        c.width = px.data.width; c.height = px.data.height; c.getContext('2d').putImageData(px.data, 0, 0);
+        return 'url(' + c.toDataURL() + ')';
+    }
+    var kinds = ['well', 'pod', 'recharge', 'station', 'drinking'], dark = '', light = '', rules = '';
+    var look = 'background-size:contain;background-repeat:no-repeat;background-position:center;background-color:transparent!important;border:0!important;border-radius:0!important;width:16px!important;height:16px!important;transform:none!important;margin:0!important;';
+    kinds.forEach(function (k) {
+        dark += '--glyph-' + k + ':' + url(k, OH2O.colors) + ';';
+        light += '--glyph-' + k + ':' + url(k, OH2O.colorsOnLight) + ';';
+        rules += '.swatch-mark-' + k + (k === 'station' ? ':not(.state-fresh):not(.state-stale)' : '') + '{background-image:var(--glyph-' + k + ')!important;' + look + '}';
+    });
+    var st = document.createElement('style');
+    st.textContent = ':root{' + dark + '--well-glyph:var(--glyph-well)}[data-map-base="light"]{' + light + '--well-glyph:var(--glyph-well)}' + rules;
+    document.head.appendChild(st);
+};
+/* The Layers panel's swatch for a kind of mark, in the preview. */
+OH2O.glyphSwatchStyle = function (kind) {
+    return 'display:inline-block;width:16px;height:16px;flex:none;background-image:var(--glyph-' + kind + ');background-size:contain;background-repeat:no-repeat;background-position:center';
+};
+
 /* ── The palette follows the background ──────────────────────────────────
    A map draws on one of three backgrounds: the aerial photo and the dark map take
    OH2O.colors (pale lines and labels), the light map takes OH2O.colorsOnLight. Every
@@ -194,7 +271,76 @@ OH2O.marks = {
     drinking: { shape: 'ring',     color: OH2O.colors.drinking, size: 21 }
 };
 /* A mark's pixels, drawn in a palette: the casing, the ring and the kind's own color. */
+/* PREVIEW, with the valley symbology: a well is drawn as a surveyor draws one, a circle on a
+   crosshair. The circle's center says what the well does: filled, it pumps (production and
+   agricultural wells); open, it is watched (monitoring and observation wells); a well that
+   puts water back has its crosshair turned to an X (injection). Linework 1.5 px over a halo,
+   and a plate of the halo's color inside the circle, so the glyph reads on crop, dry ground,
+   roofs and the plain maps alike. */
+OH2O._wellGlyph = function (m, pal) { return OH2O._glyph(m, pal); };
+/* PREVIEW: every point record in the same hand as the well. 1.5 px linework over a halo, and a
+   plate of the halo's color under each closed shape, so a symbol reads on any ground.
+     pump, watch, inject  a well: a circle on a crosshair (see above)
+     pod                  a point of diversion: a headgate, a square with the flow line through it
+                          and the gate filled at its center
+     recharge             a recharge site: a diamond with an arrow down into the ground
+     station              a monitoring station: the surveyor's triangle with its center dot
+     drinking             a drinking-water facility: a hexagon, open, drawn around the well it
+                          shares a place with */
+OH2O._glyph = function (m, pal) {
+    var R = 2, lw = 1.5 * R, halo = 2.6 * R, k = m.kind;
+    var extent = { pump: 8.5, watch: 8.5, inject: 8.5, pod: 8.5, recharge: 6.5, station: 7, drinking: 11 }[k] * R;
+    var W = Math.ceil(2 * (extent + halo));
+    var c = document.createElement('canvas'); c.width = W; c.height = W;
+    var g = c.getContext('2d'), cx = W / 2;
+    var color = OH2O.toPalette(m.color, pal), casing = pal.frameCasing;
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    var ring = 5 * R, reach = 8.5 * R;
+    function outline() {            // the closed shape
+        g.beginPath();
+        if (k === 'pod') { var h = 4.6 * R; g.rect(cx - h, cx - h, 2 * h, 2 * h); }
+        else if (k === 'recharge') { var d = 6.5 * R; g.moveTo(cx, cx - d); g.lineTo(cx + d, cx); g.lineTo(cx, cx + d); g.lineTo(cx - d, cx); g.closePath(); }
+        else if (k === 'station') { var t = 7 * R; g.moveTo(cx, cx - t); g.lineTo(cx + t * 0.92, cx + t * 0.6); g.lineTo(cx - t * 0.92, cx + t * 0.6); g.closePath(); }
+        else if (k === 'drinking') { var r6 = 10.5 * R; for (var i = 0; i < 6; i++) { var a = Math.PI / 6 + i * Math.PI / 3; g[i ? 'lineTo' : 'moveTo'](cx + r6 * Math.cos(a), cx + r6 * Math.sin(a)); } g.closePath(); }
+        else g.arc(cx, cx, ring, 0, Math.PI * 2);
+    }
+    function lines(full) {          // the open strokes
+        g.beginPath();
+        if (k === 'inject') {
+            var dd = reach / Math.SQRT2;
+            g.moveTo(cx - dd, cx - dd); g.lineTo(cx + dd, cx + dd); g.moveTo(cx + dd, cx - dd); g.lineTo(cx - dd, cx + dd);
+        } else if (k === 'watch' || (k === 'pump' && full)) {
+            g.moveTo(cx, cx - reach); g.lineTo(cx, cx + reach); g.moveTo(cx - reach, cx); g.lineTo(cx + reach, cx);
+        } else if (k === 'pump') {
+            g.moveTo(cx, cx - reach); g.lineTo(cx, cx - ring); g.moveTo(cx, cx + ring); g.lineTo(cx, cx + reach);
+            g.moveTo(cx - reach, cx); g.lineTo(cx - ring, cx); g.moveTo(cx + ring, cx); g.lineTo(cx + reach, cx);
+        } else if (k === 'pod') {
+            var e = 4.6 * R;
+            g.moveTo(cx - reach, cx); g.lineTo(cx - e, cx); g.moveTo(cx + e, cx); g.lineTo(cx + reach, cx);
+        } else if (k === 'recharge') {
+            g.moveTo(cx, cx - 3 * R); g.lineTo(cx, cx + 2.6 * R);
+            g.moveTo(cx - 2.2 * R, cx + 0.4 * R); g.lineTo(cx, cx + 2.6 * R); g.lineTo(cx + 2.2 * R, cx + 0.4 * R);
+        }
+    }
+    function core(fill) {           // the filled center
+        g.beginPath();
+        if (k === 'pump') g.arc(cx, cx, ring * 0.5, 0, Math.PI * 2);
+        else if (k === 'pod') g.rect(cx - 1.4 * R, cx - 2.6 * R, 2.8 * R, 5.2 * R);
+        else if (k === 'station') g.arc(cx, cx + 0.6 * R, 1.7 * R, 0, Math.PI * 2);
+        else return;
+        g.fillStyle = fill; g.fill();
+    }
+    // The halo, then the plate (not for the hexagon, which sits around a well).
+    g.strokeStyle = casing; g.lineWidth = lw + halo;
+    lines(true); g.stroke(); outline(); g.stroke();
+    if (k !== 'drinking') { g.globalAlpha = 0.6; g.fillStyle = casing; outline(); g.fill(); g.globalAlpha = 1; }
+    // The linework.
+    g.strokeStyle = color; g.lineWidth = k === 'drinking' ? 1.8 * R : lw;
+    lines(false); g.stroke(); outline(); g.stroke(); core(color);
+    return { data: g.getImageData(0, 0, W, W), pixelRatio: R };
+};
 OH2O._markPixels = function (m, pal) {
+    if (m.shape === 'glyph' || m.shape === 'well') return OH2O._glyph(m, pal);
     var R = 2, s = m.size * R, pad = 3 * R, W = s + pad * 2;
     var c = document.createElement('canvas'); c.width = W; c.height = W;
     var g = c.getContext('2d'), cx = W / 2, r = s / 2;
@@ -231,15 +377,30 @@ OH2O.recolorMark = function (map, name, color) {
     if (map.hasImage(name)) map.updateImage(name, OH2O._markPixels(spec, OH2O.palette(map.__oh2oPalette)).data);
 };
 OH2O.registerMarks = function (map) {
+    OH2O.previewWellSwatch();
     Object.keys(OH2O.marks).forEach(function (k) { OH2O.drawMark(map, 'mark-' + k, OH2O.marks[k]); });
 };
 /* A symbol layer's layout for one kind of mark: always drawn, sized by zoom. */
 OH2O.markLayout = function (k, over) {
+    var image = 'mark-' + k;
+    if (OH2O.symbologyPreview && k === 'well') {
+        image = ['match', ['coalesce', ['get', 'well_type_name'], ''],
+                 ['Monitoring', 'Observation'], 'mark-well-watch', 'Injection', 'mark-well-inject', 'mark-well'];
+    }
     return Object.assign({
-        'icon-image': 'mark-' + k, 'icon-allow-overlap': true, 'icon-ignore-placement': false,
+        'icon-image': image, 'icon-allow-overlap': true, 'icon-ignore-placement': false,
         'icon-size': ['interpolate', ['linear'], ['zoom'], 9, 0.75, 13, 1, 16, 1.25]
     }, over || {});
 };
+if (OH2O.symbologyPreview) {
+    OH2O.marks.well = { shape: 'glyph', kind: 'pump', color: OH2O.colors.well, size: 13 };
+    OH2O.marks['well-watch'] = { shape: 'glyph', kind: 'watch', color: OH2O.colors.well, size: 13 };
+    OH2O.marks['well-inject'] = { shape: 'glyph', kind: 'inject', color: OH2O.colors.well, size: 13 };
+    OH2O.marks.pod = { shape: 'glyph', kind: 'pod', color: OH2O.colors.pod, size: 13 };
+    OH2O.marks.recharge = { shape: 'glyph', kind: 'recharge', color: OH2O.colors.recharge, size: 13 };
+    OH2O.marks.station = { shape: 'glyph', kind: 'station', color: OH2O.colors.station, size: 13 };
+    OH2O.marks.drinking = { shape: 'glyph', kind: 'drinking', color: OH2O.colors.drinking, size: 21 };
+}
 
 /* One kind of record's marks as a symbol layer, on any map: the overview maps
    above a list, a record's own detail map and the Map page draw a well, a point
@@ -287,6 +448,17 @@ OH2O.areas = {
     zone:     { fill: 'managementArea', fillOpacity: 0, line: 'managementArea', width: 2, dash: [4, 3],
                 other: { line: 'serviceArea', width: 1.5, dash: [1, 2] } }
 };
+if (OH2O.symbologyPreview) {
+    OH2O.areas.zone = { fill: 'managementArea', fillOpacity: 0, line: 'managementArea', width: 1.25, casing: 1.25,
+                        other: { line: 'serviceArea', width: 1.25 } };
+}
+/* A line's dark casing, for an area whose spec names one (the width it adds on each side). */
+OH2O.areaCasingPaint = function (key) {
+    var a = OH2O.areas[key] || OH2O.areas.parcel;
+    return { 'line-color': OH2O.colors.frameCasing, 'line-width': a.width + 2 * a.casing, 'line-opacity': 0.45 };
+};
+/* Round joins, so an outline traced from parcel corners has no spikes at its turns. */
+OH2O.AREA_LINE_LAYOUT = { 'line-join': 'round', 'line-cap': 'round' };
 /* One part of a kind of area's paint, from OH2O.areas: 'fill', 'outline' or, for a zone, 'other' (every
    zone that is not a management area). The Map page's own layer definitions, which carry the Layers
    panel's rows and filters, take their paint from here so a map never states a width or an opacity. */
@@ -312,8 +484,15 @@ OH2O.areaDefs = function (prefix, source, key, opts) {
     add({ id: prefix + '-fill', type: 'fill', source: source, paint: OH2O.areaPaint(key, 'fill') }, null, panel.fill);
     if (a.other) {
         var isMA = ['==', ['get', 'zone_type'], 'management_area'];
-        add({ id: prefix + '-outline', type: 'line', source: source, paint: OH2O.areaPaint(key, 'outline') }, isMA, panel.outline);
-        add({ id: prefix + '-outline-other', type: 'line', source: source, paint: OH2O.areaPaint(key, 'other') }, ['!', isMA], panel.other);
+        var line = function (id, paint) {
+            var def = { id: id, type: 'line', source: source, paint: paint };
+            if (a.casing) def.layout = Object.assign({}, OH2O.AREA_LINE_LAYOUT);
+            return def;
+        };
+        if (a.casing) add(line(prefix + '-outline-casing', OH2O.areaCasingPaint(key)), isMA,
+                          panel.outline && { group: panel.outline.group, panelHidden: true, section: panel.outline.section });
+        add(line(prefix + '-outline', OH2O.areaPaint(key, 'outline')), isMA, panel.outline);
+        add(line(prefix + '-outline-other', OH2O.areaPaint(key, 'other')), ['!', isMA], panel.other);
     } else {
         add({ id: prefix + '-outline', type: 'line', source: source, paint: OH2O.areaPaint(key, 'outline') }, null, panel.outline);
     }
@@ -405,6 +584,11 @@ OH2O.entities = {
     hydrography:{ color: OH2O.colors.river, labelMin: 11,
                labelField: ['coalesce', ['get','name'], ['get','feature_type'], 'Waterway'] }
 };
+/* PREVIEW, with the valley symbology above: a record's name waits until zoom 12, where
+   the marks have room, so a district view shows the marks and the area names only. */
+if (OH2O.symbologyPreview) {
+    ['well', 'pod', 'station', 'recharge', 'drinking', 'parcel'].forEach(function (k) { OH2O.entities[k].labelMin = 12; });
+}
 
 OH2O.labelPaint = function () {
     return {
@@ -814,6 +998,27 @@ OH2O.basemapStyle = function (mode) {
 };
 
 /* Put a map's base layers in line with its mode and the page's theme. */
+/* PREVIEW: a name is placed after the marks, so it steps aside from every mark instead of
+   printing across one. MapLibre places the top layer first, so each name layer above the
+   lowest mark layer moves just under it. */
+OH2O._labelsUnderMarks = function (map) {
+    if (!OH2O.symbologyPreview || !map.getStyle()) return;
+    var layers = map.getStyle().layers, first = null, below = false;
+    layers.forEach(function (l) {
+        var img = l.layout && l.layout['icon-image'];
+        if (!first && l.type === 'symbol' && img && JSON.stringify(img).indexOf('mark-') >= 0) first = l.id;
+    });
+    if (!first) return;
+    layers.forEach(function (l) {
+        if (l.id === first) { below = true; return; }
+        if (below && l.type === 'symbol' && l.layout && l.layout['text-field'] && !l.layout['icon-image']) {
+            map.moveLayer(l.id, first);
+            // Clear of its own mark's box, which now blocks it like any other mark.
+            if (l.layout['text-radial-offset'] != null) map.setLayoutProperty(l.id, 'text-radial-offset', 1.6);
+            else if (Array.isArray(l.layout['text-offset']) && l.layout['text-offset'][1] > 0) map.setLayoutProperty(l.id, 'text-offset', [0, 1.6]);
+        }
+    });
+};
 OH2O._applyBase = function (map) {
     // A map's style loads a moment after the map is made: apply when it has.
     if (!map.getLayer('aerial-tiles')) { map.once('load', function () { OH2O._applyBase(map); }); return; }
@@ -824,7 +1029,13 @@ OH2O._applyBase = function (map) {
     OH2O._DARK_LAYER_IDS.forEach(function (id) { show(id, mapShows && theme === 'dark'); });
     OH2O._LIGHT_LAYER_IDS.forEach(function (id) { show(id, mapShows && theme === 'light'); });
     show('aerial-tiles', !mapShows);
-    show('aerial-labels', !mapShows);
+    // PREVIEW: over the photo, the place names come from the vector tiles, not the picture of
+    // them, so they give way to the site's own marks and names instead of printing under them.
+    var vectorPlaces = OH2O.symbologyPreview ? ['place_village', 'place_town', 'place_city', 'place_city_large'] : [];
+    show('aerial-labels', !mapShows && !vectorPlaces.length);
+    if (!mapShows) vectorPlaces.forEach(function (id) { show(id, true); });
+    OH2O._labelsUnderMarks(map);
+    map.once('idle', function () { OH2O._labelsUnderMarks(map); });
     map.__oh2oTheme = theme;
     // The palette follows the background: the light one only over the light map.
     var palette = mapShows && theme === 'light' ? 'light' : 'dark';

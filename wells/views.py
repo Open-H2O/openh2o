@@ -728,6 +728,8 @@ def wells_geojson(request):
         fields=["name", "well_registration_id", "status", "depth_ft", "capacity_gpm"],
     )
     data = json.loads(raw)
+    type_names = dict(Well.objects.values_list("pk", "well_type__name"))
     for f in data["features"]:
         f["properties"]["pk"] = f.get("id")
+        f["properties"]["well_type_name"] = type_names.get(f.get("id"))
     return HttpResponse(json.dumps(data), content_type="application/json")
