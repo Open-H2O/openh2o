@@ -5,8 +5,8 @@
   A single zone's full detail page — the Bucket-3 detail view (see
   DESIGN.md "Kinds of page"). Reached by clicking a zone on the overview map or
   a row in the overview list at geography:zone_list. The body is the shared
-  _zone_detail_pane partial; the map host (#detail-map) is built by the toolkit
-  loaded in map_scripts.
+  _zone_detail_pane partial; the map host (#detail-map) sits in the pane's top band, beside Zone
+  information, and is built by the toolkit loaded in map_scripts.
 {% endcomment %}
 
 {% block title %}{{ zone.name }} · OpenH2O{% endblock %}
@@ -33,10 +33,6 @@
 <div class="page-stack">
   <div>
     <a href="{% url 'geography:zone_list' %}" class="back-link">&larr; Back to Zones</a>
-  </div>
-  <!-- Persistent map host (the shared body partial builds the map into this). -->
-  <div id="detail-map-card" class="card-raised" style="padding: 0; overflow: hidden; display: none;">
-    <div id="detail-map" class="map-embed map-embed--detail"></div>
   </div>
   <div id="detail-body">
     {% include "geography/partials/_zone_detail_pane.html" with on_full_page=True %}

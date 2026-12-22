@@ -5,7 +5,14 @@
   `as_of_value` (core.context_processors.as_of_flags) is the date of a reading, empty otherwise.
   Inside a workspace pane the action is the standalone page, so a date leaves the pane for it.
 {% endcomment %}
-{% if box %}<form method="get" action="{{ box.action }}" class="as-of">
+{% comment %}
+  `form_only` (the Use Ledger): the date field itself stands in the page's filter bar, attached to
+  this form by its `form` attribute (id `ledger-as-of`), so only the form and its hidden fields are
+  drawn here. They are re-drawn with every swap of the results, which keeps them current.
+{% endcomment %}
+{% if box and form_only %}<form method="get" action="{{ box.action }}" id="ledger-as-of" class="as-of-form-only">
+  {% for name, value in box.hidden %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+</form>{% elif box %}<form method="get" action="{{ box.action }}" class="as-of">
   {% for name, value in box.hidden %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
   <label class="as-of-label" for="as-of-date">As of</label>
   <input type="date" id="as-of-date" name="as_of" class="form-input as-of-input" value="{{ as_of_value }}" onchange="this.form.submit()">

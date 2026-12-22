@@ -1081,7 +1081,7 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
     flex: 1 1 auto;
     display: flex;
     flex-direction: column;
-    justify-content: center;
+    justify-content: flex-start;
 }
 /* The water right's face-value card is its content's
    height. Its "By water year" table makes it taller than the information card
@@ -1614,6 +1614,7 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
    applied water", never in three; a short one stays as narrow as its longest word. */
 .data-table--grouped .th-stack {
     min-width: 7.5em;
+    text-align: right;
 }
 /* A canal's month-by-month table (where the water went). Its columns size the
    way every table with a column rule does (below); the headers that are a
@@ -6453,6 +6454,14 @@ html:not([data-theme="light"]) .about-logo--dark { display: block; }
 }
 /* A figure's parts stay beside it: the cells here are wider than the parts need. */
 .receipt-panel .budget-seg > .budget-breakdown-group { max-width: 21rem; }
+/* Where the panel is wide, the first and last cells hold one figure each at a modest share and
+   the middle takes the rest, its parts filling its width, so the three read as one equation. */
+@container (min-width: 1100px) {
+    .receipt-panel .budget-panel-body .budget-panel-row {
+        grid-template-columns: minmax(15rem, 20rem) auto minmax(0, 1fr) auto minmax(15rem, 20rem);
+    }
+    .receipt-panel .budget-panel-row > .budget-seg:nth-child(3) > .budget-breakdown-group { max-width: none; }
+}
 .receipt-panel .budget-seg--carried .budget-seg-value { font-size: 1.1rem; color: var(--color-text-secondary); }
 .receipt-panel .budget-seg--carried .budget-seg-label { color: var(--color-text-tertiary); }
 .receipt-panel.budget-panel--centered .budget-panel-body .budget-seg.budget-seg--result {
@@ -7025,4 +7034,52 @@ footer > span + .theme-switch { margin-left: var(--space-md); }
    automatic side margins would otherwise shrink to its content. */
 .map-form-layout > .page-medium {
     width: 100%;
+}
+
+
+/* -- The zone page's top band ------------------------------------------------ */
+/* Zone information and the zone's map side by side, equal tracks, one height:
+   the map fills the card beside the information so neither column ends on blank
+   ground. Allocation vs. use is a full-width band under them. */
+.page-grid-account--halves {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.zone-map-card {
+    grid-column: 2;
+    grid-row: 1;
+    flex-direction: column;
+    padding: 0;
+    overflow: hidden;
+}
+.zone-map-card:not([style*="display: none"]) {
+    display: flex;
+}
+.zone-map-card > .map-embed--detail {
+    flex: 1 1 auto;
+    min-height: 380px;
+    height: auto;
+}
+@container (max-width: 1150px) {
+    .zone-map-card {
+        grid-column: 1;
+        grid-row: auto;
+    }
+}
+
+/* The balance card's figures start right under its year and date controls, so
+   its first row lines up with the first row of the information card beside it
+   instead of sitting a band lower. */
+.page-grid-account-balance > .page-grid-account-head {
+    margin-bottom: 0;
+}
+.page-grid-account-balance > .budget-panel > .budget-panel-body {
+    padding-top: 4px;
+}
+
+/* The Use Ledger's As of form carries only hidden fields; its date field is in the filter bar. */
+.as-of-form-only {
+    display: contents;
+}
+.ledger-bar .as-of-input {
+    width: auto;
 }

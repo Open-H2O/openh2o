@@ -31,7 +31,7 @@
   segment.
 {% endcomment %}
 <div class="pane-stack">
-  <div class="page-grid-account">
+  <div class="page-grid-account page-grid-account--halves">
 
     <!-- Zone information card -->
     <div class="card-raised page-grid-account-info record-details">
@@ -70,6 +70,11 @@
       </div>
     </div>
 
+    <!-- The zone's map, beside Zone information: the record pattern of the use area page. Hidden by the script below when the zone has no geometry. -->
+    <div id="detail-map-card" class="card-raised zone-map-card" style="display: none;">
+      <div id="detail-map" class="map-embed map-embed--detail"></div>
+    </div>
+
     {% comment %}
       Allocations are Accounting's. Without the module
       the card would render "No allocations for this zone." — a fact about
@@ -81,7 +86,7 @@
       allocations list and the ledger land on), Remaining as the ONLY
       `.budget-seg--result` on the page (rule 8). Every period still prints in
       the table underneath; the panel replaces the "?" popout, not a row.
-    {% endcomment %}{% if 'accounting' in enabled_modules %}{% url 'accounting:dashboard' as dashboard_url %}{% url 'accounting:ledger_list' as ledger_url %}<div class="card-raised page-grid-account-balance">
+    {% endcomment %}{% if 'accounting' in enabled_modules %}{% url 'accounting:dashboard' as dashboard_url %}{% url 'accounting:ledger_list' as ledger_url %}<div class="card-raised page-grid-account-full">
       <div class="page-grid-account-head mb-md">
         <h2 class="section-header-flush">Allocation vs. use</h2>
         <div class="text-secondary text-base" style="margin-top: var(--space-xs);">Canal water never counts against a groundwater allocation.</div>
