@@ -1,4 +1,4 @@
-{% load placeholders %}{% comment %}
+{% load placeholders humanize %}{% comment %}
 The count line is NOT here. It is the map card's head, above the map
 and outside #results, and on an htmx swap this partial re-renders that head
 out of band (hx-swap-oob on the same id) so the count follows the list without
@@ -7,34 +7,49 @@ itself, so it is included here only on an htmx request (hx_request, from the
 view). The pks below are the WHOLE filtered queryset's, before pagination:
 OH2O.followResults reads them after every swap and filters the map to them.
 {% endcomment %}{% if hx_request and all_count %}{% include "partials/_map_card_head.html" with head_id="zones-overview-map-head" title="Zones" noun="zone" noun_plural="zones" key_label="Management area" swatch="line-dash" swatch_token="management-area" key2_label="Subbasin or other area" swatch2="line-dash" swatch2_token="service-area" oob=True %}{% endif %}
+{% if hx_request and all_count %}{% include "geography/partials/_zone_summary.html" with oob=True %}{% endif %}
 {{ result_pks|json_script:"results-map-pks" }}
 
 {% if page_obj.object_list %}
-<div class="card-raised table-scroll">
-  <table class="data-table">
+<div class="card-raised" style="padding: 0;">
+  {% if summary.parcels_on or summary.period %}<div class="ledger-card-head">
+    <div class="text-secondary text-base">{% if summary.parcels_on %}Use areas and acres are those in the zone now.{% endif %}{% if summary.period %} Available, Used and Remaining are acre-feet for {{ summary.period.name }}. Available is the allocation, plus carry-over for groundwater; Used is what was pumped or delivered; Remaining is Available less Used.{% endif %}</div>
+  </div>{% endif %}
+  <div class="table-scroll">
+  <table class="data-table text-sm">
     <thead>
       <tr>
         <th>Zone</th>
         <th>Type</th>
-        {% if 'parcels' in enabled_modules %}<th>Use Areas</th>{% endif %}
+        {% if summary.parcels_on %}<th class="th-right">Use areas</th>
+        <th class="th-right">Acres</th>{% endif %}
+        {% if summary.period %}<th>Water</th>
+        <th class="th-right">Available</th>
+        <th class="th-right">Used</th>
+        <th class="th-right th-key">Remaining</th>{% endif %}
       </tr>
     </thead>
     <tbody>
-      {% for zone in page_obj %}
+      {% for zone in page_obj %}{% with f=zone.list_figures %}
       <tr class="row-clickable"
           onclick="if(!event.target.closest('a')){window.location='{% url 'geography:zone_detail' zone.pk %}';}">
-        <td>
-          <a href="{% url 'geography:zone_detail' zone.pk %}" class="data-table-link">
-            {{ zone.name }}
-          </a>
+        <td class="zone-name">
+          <a href="{% url 'geography:zone_detail' zone.pk %}" class="data-table-link">{{ zone.name }}</a>
         </td>
-        <td class="text-secondary text-sm">{{ zone.get_zone_type_display|blank }}</td>
-        {% if 'parcels' in enabled_modules %}<td class="text-secondary text-sm">{{ zone.parcel_count }} use area{{ zone.parcel_count|pluralize }}</td>{% endif %}
+        <td class="text-secondary nowrap-item">{{ zone.get_zone_type_display|blank }}</td>
+        {% if summary.parcels_on %}<td class="td-num">{{ zone.parcel_count|intcomma }}</td>
+        <td class="td-num">{% if f.acres is not None %}{{ f.acres|floatformat:2|intcomma }}{% else %}<span class="value-empty">None</span>{% endif %}</td>{% endif %}
+        {% if summary.period %}{% if f.budgets %}
+        <td class="text-secondary nowrap-item">{% for b in f.budgets %}<div>{{ b.water_type.name|lower|capfirst }}</div>{% endfor %}</td>
+        <td class="td-num">{% for b in f.budgets %}<div>{{ b.available|floatformat:2|intcomma }}</div>{% endfor %}</td>
+        <td class="td-num">{% for b in f.budgets %}<div>{{ b.used|floatformat:2|intcomma }}</div>{% endfor %}</td>
+        <td class="td-num-bold">{% for b in f.budgets %}<div{% if b.remaining < 0 %} class="text-deficit"{% endif %}>{% if b.remaining < 0 %}&minus;{{ b.remaining|floatformat:2|intcomma|cut:"-" }}{% else %}{{ b.remaining|floatformat:2|intcomma }}{% endif %}</div>{% endfor %}</td>
+        {% else %}<td colspan="4"><span class="value-empty">No allocation for {{ summary.period.name }}</span></td>{% endif %}{% endif %}
       </tr>
-      {% endfor %}
+      {% endwith %}{% endfor %}
     </tbody>
   </table>
-</div>
+  </div>
 
 <!-- Pagination (graceful fallback only — the page size shows every zone) -->
 {% if page_obj.has_other_pages %}
@@ -60,6 +75,8 @@ OH2O.followResults reads them after every swap and filters the map to them.
   {% endif %}
 </div>
 {% endif %}
+
+</div>
 
 {% else %}
 <div class="card-raised empty-state">

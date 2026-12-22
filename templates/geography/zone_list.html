@@ -31,31 +31,14 @@
   </nav>
   {% comment %}The sentence says what selecting a zone opens (its page) rather than
   listing the page's cards, which a deployment without parcels and accounting drops,
-  so it holds in every module configuration.{% endcomment %}<p class="page-description">Each zone is one area on the map{% if 'accounting' in enabled_modules %} with its own allocations{% endif %}. Select a zone in the list, or select View zone in its pop-up on the map, to open its page.</p>
+  so it holds in every module configuration.{% endcomment %}<p class="page-description">Search or filter the list; a row opens the zone's page.</p>
 </div>
 {% endblock %}
 
 {% block content %}
 <div class="page-stack page-wide">
 
-  {% comment %} The overview map card: the head (the count line and the
-       key on one row, partials/_map_card_head.html) above the map. Clicking a
-       zone opens its detail page; the list below is the type-to-find path to
-       the same, and the map follows it (OH2O.followResults). With nothing
-       located the card is its head alone: no map host, no map built. The head
-       is OUTSIDE #results, and the results partial rewrites it out of band,
-       so this is the page's only count line. {% endcomment %}
-  {% comment %} No records at all, no map card: its head would only say nothing has a location. {% endcomment %}{% if all_count %}
-  <div class="card-raised" style="padding: 0; overflow: hidden;">
-    {% include "partials/_map_card_head.html" with head_id="zones-overview-map-head" title="Zones" noun="zone" noun_plural="zones" key_label="Management area" swatch="line-dash" swatch_token="management-area" key2_label="Subbasin or other area" swatch2="line-dash" swatch2_token="service-area" %}
-    {% if located_count %}
-    <div id="zones-overview-map" style="height: 380px; width: 100%;"></div>
-    {% endif %}
-  </div>
-  {% endif %}
-
-  {% comment %} Toolbar: search + type filter. Zones are bounded and few, so the whole
-       list is on one page and search is a live filter, not a way to page. {% endcomment %}
+  {% comment %} Toolbar: search + type filter, one row, first: it drives the map, the summary beside it and the list below. Zones are bounded and few, so the whole list is on one page and search is a live filter, not a way to page. {% endcomment %}
   <div class="card-raised toolbar-row">
     <div style="flex: 1; min-width: 200px;">
       <label class="form-label" for="filter-search">Search</label>
@@ -73,6 +56,26 @@
       >
     </div>
     {% url 'geography:zone_list' as list_url %}{% include "partials/_segmented_filter.html" with id="filter-type" name="zone_type" legend="Type" url=list_url include="[name='q']" current=zone_type all_label="All types" choices=zone_type_choices %}
+  </div>
+
+  {% comment %} The map and the summary of what the filter selects, side by side (.overview-split). {% endcomment %}
+  <div class="overview-split">
+  {% comment %} The overview map card: the head (the count line and the
+       key on one row, partials/_map_card_head.html) above the map. Clicking a
+       zone opens its detail page; the list below is the type-to-find path to
+       the same, and the map follows it (OH2O.followResults). With nothing
+       located the card is its head alone: no map host, no map built. The head
+       is OUTSIDE #results, and the results partial rewrites it out of band,
+       so this is the page's only count line. {% endcomment %}
+    {% comment %} No records at all, no map card: its head would only say nothing has a location. {% endcomment %}{% if all_count %}
+    <div class="card-raised" style="padding: 0; overflow: hidden;">
+      {% include "partials/_map_card_head.html" with head_id="zones-overview-map-head" title="Zones" noun="zone" noun_plural="zones" key_label="Management area" swatch="line-dash" swatch_token="management-area" key2_label="Subbasin or other area" swatch2="line-dash" swatch2_token="service-area" %}
+      {% if located_count %}
+      <div id="zones-overview-map" style="width: 100%;"></div>
+      {% endif %}
+    </div>
+    {% include "geography/partials/_zone_summary.html" %}
+    {% endif %}
   </div>
 
   <!-- Results (HTMX target) -->

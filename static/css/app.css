@@ -4014,6 +4014,8 @@ div[id$="-map"] {
 .data-table td.use-area-owner { min-width: 8em; }
 .data-table td.use-area-zone { min-width: 7em; }
 .data-table td.use-area-sources { min-width: 11.5em; }
+/* A zone name wraps, with a floor, so the Zones list fits a 1,280 px window. */
+.data-table td.zone-name { min-width: 14em; }
 
 /* A key column's header (Total, Balance, Remaining in the accounts and zones
    tables): the text color, bold and at the body size, so the columns a reader
