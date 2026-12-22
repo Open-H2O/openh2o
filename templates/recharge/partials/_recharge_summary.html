@@ -14,7 +14,9 @@ its start date falls in; struck events count nowhere.
     <div class="budget-breakdown-group">
       <div class="budget-breakdown-title">Inventory</div>
       <div class="budget-breakdown-row"><span>Recharge sites</span><b>{{ summary.count|intcomma }}</b></div>
+      <div class="use-area-summary-sublabel">By status</div>
       {% for word, n in summary.statuses %}<div class="budget-breakdown-row use-area-summary-part"><span>{{ word }}</span><b>{{ n|intcomma }}</b></div>{% endfor %}
+      <div class="use-area-summary-sublabel">By type</div>
       {% for word, n in summary.types %}<div class="budget-breakdown-row use-area-summary-part"><span>{{ word }}</span><b>{{ n|intcomma }}</b></div>{% endfor %}
     </div>
     {% if summary.period %}

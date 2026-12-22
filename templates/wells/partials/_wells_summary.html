@@ -16,7 +16,9 @@ with no reading in the year is counted under Data completeness.
     <div class="budget-breakdown-group">
       <div class="budget-breakdown-title">Inventory</div>
       <div class="budget-breakdown-row"><span>Wells</span><b>{{ summary.count|intcomma }}</b></div>
+      <div class="use-area-summary-sublabel">By status</div>
       {% for word, n in summary.statuses %}<div class="budget-breakdown-row use-area-summary-part"><span>{{ word }}</span><b>{{ n|intcomma }}</b></div>{% endfor %}
+      <div class="use-area-summary-sublabel">By type</div>
       {% for word, n in summary.types %}<div class="budget-breakdown-row use-area-summary-part"><span>{{ word }}</span><b>{{ n|intcomma }}</b></div>{% endfor %}
       {% if summary.parcels_on %}<div class="budget-breakdown-row"><span>Use areas served</span><b>{{ summary.use_areas|intcomma }}</b></div>{% endif %}
     </div>

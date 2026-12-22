@@ -4008,6 +4008,14 @@ div[id$="-map"] {
 .use-area-summary .budget-breakdown-row > :is(span, b) { white-space: nowrap; }
 .use-area-summary .budget-breakdown-row > b.text-deficit { color: var(--color-deficit); }
 .use-area-summary-part > span { padding-left: var(--space-md); }
+/* A quiet label over a run of indented rows ("By status", "By type"), so two
+   breakdowns of one count do not read as one list. */
+.use-area-summary-sublabel {
+    grid-column: 1 / -1;
+    padding-top: 6px;
+    font-size: var(--fs-xs);
+    color: var(--color-text-tertiary);
+}
 /* Owner, zone and water sources wrap, each with a floor, so the list fits a
    1,280 px window without scrolling and Balance stays in view. */
 .data-table td.use-area-owner { min-width: 8em; }
