@@ -3939,6 +3939,13 @@ div[id$="-map"] {
     text-align: right;
 }
 
+/* The Use Ledger's From cell: where the row's water came from, in the text
+   color so a reader can run down it; its Basis cell beside it stays secondary. */
+.data-table td.ledger-from {
+    color: var(--color-text-primary);
+    white-space: nowrap;
+}
+
 /* A key column's header (Total, Balance, Remaining in the accounts and zones
    tables): the text color, bold and at the body size, so the columns a reader
    comes for stand out from the parts that add up to them. */

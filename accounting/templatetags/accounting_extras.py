@@ -13,10 +13,17 @@ from math import ceil
 
 from django import template
 
+from accounting.ledger_words import ledger_from_and_basis as _ledger_from_and_basis
 from accounting.ledger_words import ledger_row_words as _ledger_row_words
 from accounting.services import balance_state as _balance_state
 
 register = template.Library()
+
+
+@register.filter
+def ledger_from_basis(entry):
+    """``{% with parts=entry|ledger_from_basis %}`` -- the Use Ledger's From and Basis cells."""
+    return _ledger_from_and_basis(entry.source_type, entry.description)
 
 
 @register.filter

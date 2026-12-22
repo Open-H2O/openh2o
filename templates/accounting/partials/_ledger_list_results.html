@@ -46,8 +46,9 @@
            (hx-include=#ledger-filters) with a toggled direction. ▲/▼ marks the
            active column; Date also shows ▼ in the default newest-first state.
            Column order: Date, Use area, Water,
-           Amount, Description: a row reads as a sentence, naming when, where,
-           which water and how it was recorded, how much, then the note. The
+           Amount, From, Basis: a row names when, where, which water and how it
+           was recorded, how much, where the water came from, then the figures
+           the amount was worked out from. The
            Source and Water type columns are one "Water" column
            (`accounting/ledger_words.py::ledger_row_words`):
            two badge-styled columns would confuse
@@ -92,7 +93,8 @@
                line above the table states it once for the whole table. {% endcomment %}
           Amount{% if sort == "amount" %} {% if direction == "asc" %}<span class="th-sort-mark">&#9650;</span>{% else %}<span class="th-sort-mark">&#9660;</span>{% endif %}{% endif %}
         </th>
-        <th>Description</th>
+        <th>From</th>
+        <th>Basis</th>
         {% if user_can_write %}<th class="row-actions"><span class="sr-only">Actions</span></th>{% endif %}
       </tr>
     </thead>
@@ -100,9 +102,8 @@
       {% for entry in page_obj %}
       {% comment %} A calculated row at zero: the amount cell is
            text-tertiary (a real zero, not a suppression). The engine
-           writes the Description cell's own sentence
-           (accounting/ledger_words.py); the stored entry.description is
-           what is shown, unchanged; this template composes nothing. {% endcomment %}
+           writes the row's sentence (accounting/ledger_words.py), and the
+           From and Basis cells below show it in two parts. {% endcomment %}
       <tr id="{{ entry|record_anchor }}"{% if entry.is_struck or entry.void_open or entry.correct_open %} class="{% if entry.void_open or entry.correct_open %}row-editing{% endif %}{% if entry.is_struck %}record-void{% endif %}"{% endif %}>
         <td class="text-secondary" style="white-space: nowrap;">
           {{ entry.effective_date|date:"M d, Y" }}
@@ -129,18 +130,23 @@
         <td class="td-num{% if entry.amount_acre_feet == 0 and entry.source_type == "calculated" %} text-tertiary{% endif %}">
           {% if entry.amount_acre_feet < 0 %}&minus;{{ entry.amount_acre_feet|floatformat:2|intcomma|cut:"-" }}{% else %}{{ entry.amount_acre_feet|floatformat:2|intcomma }}{% endif %}
         </td>
-        <td class="text-secondary" style="white-space: normal;">
-          {{ entry.description }}
-        </td>
+        {% comment %} The stored description in two parts, From and Basis
+             (accounting/ledger_words.py, ledger_from_and_basis). The record
+             keeps the full sentence; where Basis shortens it, the title shows it
+             on hover, and the CSV download carries it unchanged. {% endcomment %}
+        {% with parts=entry|ledger_from_basis %}
+        <td class="ledger-from">{{ parts.0 }}</td>
+        <td class="text-secondary" style="white-space: normal;"{% if parts.1 != entry.description %} title="{{ entry.description }}"{% endif %}>{{ parts.1 }}</td>
+        {% endwith %}
         {% if user_can_write %}
         <td class="row-actions">{% if entry.menu_ok %}{% include "partials/_row_menu.html" with row=entry label=entry.effective_date|date:"M j, Y"|add:" ledger entry" target="#ledger-results" void_ok=entry.void_ok include="#ledger-filters" %}{% endif %}</td>
         {% endif %}
       </tr>
-      {% if user_can_write %}{% record_marks entry 6 target="#ledger-results" include="#ledger-filters" %}{% else %}{% record_marks entry 5 %}{% endif %}
-      {% if entry.void_open %}{% include "partials/_void_form.html" with row=entry target="#ledger-results" as_row=True colspan=6 include="#ledger-filters" %}{% endif %}
+      {% if user_can_write %}{% record_marks entry 7 target="#ledger-results" include="#ledger-filters" %}{% else %}{% record_marks entry 6 %}{% endif %}
+      {% if entry.void_open %}{% include "partials/_void_form.html" with row=entry target="#ledger-results" as_row=True colspan=7 include="#ledger-filters" %}{% endif %}
       {% empty %}
       <tr>
-        <td colspan="{% if user_can_write %}6{% else %}5{% endif %}" class="text-tertiary" style="padding: var(--space-lg) var(--space-md); text-align: center;">
+        <td colspan="{% if user_can_write %}7{% else %}6{% endif %}" class="text-tertiary" style="padding: var(--space-lg) var(--space-md); text-align: center;">
           No ledger entries found.
         </td>
       </tr>
@@ -162,7 +168,7 @@
         <td colspan="2" class="text-secondary font-semibold nowrap-item">
           All {{ current_count|intcomma }} entr{{ current_count|pluralize:"y,ies" }}
         </td>
-        <td colspan="{% if user_can_write %}4{% else %}3{% endif %}" class="text-xs">
+        <td colspan="{% if user_can_write %}5{% else %}4{% endif %}" class="text-xs">
           {% comment %} The figures wrap as a row of parts. The flex row is a div inside the cell, not the cell itself: a td set to display:flex stops being a table cell, and its colspan with it. {% endcomment %}
           <div class="tfoot-figures">
           <span class="text-secondary">Allocation and recharge credits</span>
