@@ -45,7 +45,7 @@ def test_the_panel_title_is_plain_and_the_section_names_are_sentence_case():
     section = re.search(r"\.layer-section-header \{([^}]*)\}", CSS).group(1)
     assert (
         "uppercase" not in section
-        and "12.5"
+        and "14px"
         in (ROOT / "static/css/tokens.css").read_text().split("--fs-xs:")[1][:8]
     )
 
