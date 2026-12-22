@@ -11,19 +11,21 @@
    --page-measure is the standard content width, 1,600 px as design E draws
    it, the default for every page that names no narrower width (.page-narrow,
    .page-medium, .page-help); see "Utility: constrained page widths" below.
-   The zoom is 1: the sizes written here are the sizes on screen, and this stays the
-   one knob if the text should grow. The side margin (--gutter, tokens.css) is
-   28 px, and 24 px in a window narrower than 1,600 px. */
+   The zoom is 1: the sizes written here are the sizes on screen. The text is sized
+   by the tokens (tokens.css: 16 px body and table text, 14 px notes and headers),
+   not by this zoom, because a zoom scales every size by one factor and prose
+   needs 16 px while a note needs 14. The side margin (--gutter, tokens.css) is
+   32 px, and 28 px in a window narrower than 1,600 px. */
 :root {
     --content-zoom: 1;
     --page-measure: 1600px;
 }
 @media (max-width: 1599px) {
     :root {
-        --gutter: 24px;
-        --cell-x: 6px;
-        --fs-fig: 26px;
-        --grp-gap: 16px;
+        --gutter: 28px;
+        --cell-x: 7px;
+        --fs-fig: 30px;
+        --grp-gap: 18px;
     }
 }
 

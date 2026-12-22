@@ -202,27 +202,32 @@
     --space-3xl: 64px;
 
     /* -- The frame (design E) --------------------------------------------
-       The sidebar, the top bar and the page's side margin. The sidebar, the
-       top bar and the type are one step (8%) larger than design E drew. The
-       gutter is 28 px, and app.css takes it to 24 px below a 1,600 px window.
-       The three sizes are the frame's own type: a section title and a note,
+       The sidebar, the top bar, the page's side margin and the type. Design E
+       drew the type at 12 to 21 px; the sizes here are set from the federal
+       floor, 16 px for body and table text, and every other size follows it:
+       prose (help, descriptions, notes under a field) 16 px, a column header
+       and a secondary note 14 px, a section title 18 px, the page title 24.5 px,
+       a figure 34 px. Heights and spacing carry the same step (about 1.14), so
+       a row and a control still fit their text. The gutter is 32 px, and
+       app.css takes it to 28 px below a 1,600 px window.
+       The three type sizes are the frame's own: a section title and a note,
        a control's text, and the page title. */
-    --side-w: 212px;
-    --top-h: 48px;
-    --gutter: 28px;
-    --fs-xs: 12.5px;
-    --fs-sm: 13.5px;
-    --fs-h1: 21.5px;
-    --fs-h2: 16px;
-    --fs-tbl: 14px;
-    --fs-th: 12.5px;
-    --fs-fig: 30px;
-    --row-h: 30px;
-    --ctl-h: 30px;
-    --ctl-h-sm: 24px;
-    --ctl-h-bar: 32px;
-    --grp-gap: 28px;
-    --cell-x: 8px;
+    --side-w: 240px;
+    --top-h: 54px;
+    --gutter: 32px;
+    --fs-xs: 14px;
+    --fs-sm: 16px;
+    --fs-h1: 24.5px;
+    --fs-h2: 18px;
+    --fs-tbl: 16px;
+    --fs-th: 14px;
+    --fs-fig: 34px;
+    --row-h: 34px;
+    --ctl-h: 34px;
+    --ctl-h-sm: 28px;
+    --ctl-h-bar: 36px;
+    --grp-gap: 32px;
+    --cell-x: 9px;
 
     /* A select's arrow is a background image, and an image cannot read a token,
        so its stroke is written out once per theme (--color-text-tertiary of
