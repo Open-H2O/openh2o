@@ -3,6 +3,7 @@
 
 {% block title %}Add zone · OpenH2O{% endblock %}
 {% block page_title %}Add zone{% endblock %}
+{% block page_head_class %}page-head--medium{% endblock %}
 
 {% block map_styles %}
 <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
@@ -33,8 +34,8 @@
 
   <div class="map-form-layout">
 
-    <!-- LEFT: Form fields -->
-    <div class="page-stack">
+    <!-- LEFT: Form fields, at the form measure -->
+    <div class="page-stack page-medium">
 
       <div class="card-raised">
         <h2 class="card-header-ruled">Zone details</h2>
@@ -59,8 +60,8 @@
 
       <!-- Submit -->
       <div class="form-footer-ruled">
-        <a href="{% url 'geography:zone_list' %}" class="btn-secondary">Cancel</a>
         <button type="submit" class="btn-primary" id="submit-btn">Create zone</button>
+        <a href="{% url 'geography:zone_list' %}" class="btn-secondary">Cancel</a>
       </div>
 
     </div>

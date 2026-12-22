@@ -34,7 +34,7 @@
   <div class="page-grid-account">
 
     <!-- Zone information card -->
-    <div class="card-raised page-grid-account-info">
+    <div class="card-raised page-grid-account-info record-details">
       <div class="row-between">
         <h2 class="section-header">Zone information</h2>
         <a href="{% url 'geography:zone_edit' zone.pk %}" class="text-tertiary text-xs">Edit</a>
@@ -59,7 +59,7 @@
       </div>
       {% endif %}
 
-      <div class="field-group">
+      <div class="field-group field-group-block">
         {% include "geography/partials/_zone_recovery_horizon.html" %}
       </div>
 

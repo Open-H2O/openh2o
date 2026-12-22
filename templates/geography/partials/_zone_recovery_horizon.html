@@ -9,9 +9,9 @@ highlighted; "Use agency default" clears the override to NULL.
   <p class="text-secondary text-base" style="margin: 0 0 var(--space-sm) 0;">
     Year-end unused water:
     {% if rh_override %}
-      <strong style="color: var(--color-text-primary);">Set for this zone ({{ rh_effective_phrase }})</strong>
+      <strong class="text-primary">Set for this zone ({{ rh_effective_phrase }})</strong>
     {% else %}
-      <strong style="color: var(--color-text-primary);">Using the site default ({{ rh_agency_phrase }})</strong>
+      <strong class="text-primary">Using the site default ({{ rh_agency_phrase }})</strong>
     {% endif %}
   </p>
   <p class="text-tertiary text-sm" style="margin: 0 0 var(--space-sm) 0;">

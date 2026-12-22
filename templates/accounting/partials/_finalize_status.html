@@ -7,7 +7,7 @@
 <div id="finalize-status" hx-get="{% url 'accounting:period_finalizing' period.pk %}" hx-trigger="every 3s" hx-swap="outerHTML" aria-live="polite">
   <div class="row-start">
     <span class="spinner-sm"></span>
-    <p class="text-base m-0" style="font-weight: 600;">Finalizing since {{ finalizing.since|time:"g:i A" }}.</p>
+    <p class="text-base m-0 font-semibold">Finalizing since {{ finalizing.since|time:"g:i A" }}.</p>
   </div>
   <p class="text-tertiary text-sm" style="margin: var(--space-xs) 0 0;">You can leave this page. When finalizing ends, the result appears here.</p>
 </div>

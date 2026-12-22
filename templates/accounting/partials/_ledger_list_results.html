@@ -158,8 +158,8 @@
        where a reader meets it before the rows. {% endcomment %}
     {% if total_count %}
     <tfoot>
-      <tr style="border-top: 2px solid var(--color-border); background: var(--color-elevated);">
-        <td colspan="2" class="text-secondary" style="font-weight: 600; white-space: nowrap;">
+      <tr>
+        <td colspan="2" class="text-secondary font-semibold nowrap-item">
           All {{ current_count|intcomma }} entr{{ current_count|pluralize:"y,ies" }}
         </td>
         <td colspan="{% if user_can_write %}4{% else %}3{% endif %}" class="text-xs">

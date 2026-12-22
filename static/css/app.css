@@ -1169,41 +1169,26 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
 .page-grid-account-map {
     grid-row: 2;
 }
-/* A water year's finalize / reopen card: what finalizing does on the
-   left, the note and the button on the right, one row at a desktop width so
-   the card stays short. */
+/* A water year's Calculation and Finalize cards: what the action does, then
+   the button and what it last said under that statement, at the left, so the
+   action sits after the sentence that qualifies it. */
 .period-close {
     display: grid;
-    /* The right column is its content's width up to 40% and sits on the
-       card's right edge, so a button and its status line are tied to the edge
-       instead of starting mid-card over an empty right third (both page
-       readers, 2026-12-01). */
-    grid-template-columns: minmax(0, 1fr) fit-content(40%);
-    gap: var(--space-xl);
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-md);
     align-items: start;
 }
-/* With the right column at its content's width the left one is wide, so its
-   prose keeps the house measure. */
 .period-close > :first-child > p {
     max-width: 75ch;
 }
 .period-close-form {
     display: flex;
     flex-direction: column;
-    /* Each card's button ends on the card's right edge, so the Calculation
-       and Finalize buttons line up one above the other (a page reader,
-       round 3). */
-    align-items: flex-end;
+    align-items: flex-start;
     gap: var(--space-sm);
 }
 .period-close-form > div {
     align-self: stretch;
-}
-@media (max-width: 900px) {
-    .period-close {
-        grid-template-columns: minmax(0, 1fr);
-        gap: var(--space-md);
-    }
 }
 /* A head sits on the section's hairline above it; nothing is ruled under it. */
 .page-grid-account-head {
@@ -4241,6 +4226,10 @@ div[id$="-map"] {
 .import-counts td {
     vertical-align: top;
 }
+/* The count stands at the table's left edge, flush with the label above it. */
+.import-counts td.td-num {
+    text-align: left;
+}
 
 .nowrap-item {
     white-space: nowrap;
@@ -6042,16 +6031,12 @@ html:not([data-theme="light"]) .about-logo--dark { display: block; }
     grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
     gap: var(--space-lg);
 }
-/* The panel takes the height the information card leaves the Allocation vs.
-   use card, its figures in the middle, so the table ends on the card's foot
-   instead of over a band of blank card (both page readers, 2026-12-01). */
-.page-grid-account-balance > .zone-budget-results {
-    flex: 1 1 auto;
-}
+/* The panel keeps its own height: no gap above or below the figures. The
+   information card beside it is the taller one, and the open section ends
+   where its table ends instead of being stretched over blank space. */
 .zone-budget-results > .budget-panel {
     display: flex;
     flex-direction: column;
-    justify-content: center;
 }
 
 /* -- Screen-reader-only utility (a11y) ------------------------------------ */
@@ -6947,4 +6932,78 @@ footer > span + .theme-switch { margin-left: var(--space-md); }
 }
 @media (max-width: 900px) {
     .table-sets { grid-template-columns: minmax(0, 1fr); }
+}
+
+
+/* -- Look properties that used to sit inline in the accounting, use area and zone pages -- */
+
+/* A record's detail map: 380 px, square, on the ground. */
+.map-embed--detail {
+    height: 380px;
+    position: relative;
+    overflow: hidden;
+    background: var(--color-base);
+}
+/* A field being edited in place: the accent outline marks the open field. */
+.field-editing {
+    flex: 1;
+    border-color: var(--color-accent);
+}
+.form-textarea.field-editing {
+    min-height: 0;
+}
+/* A button that reads as a link in running text. */
+.btn-as-link {
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    white-space: nowrap;
+}
+/* A methodology step's option form: a rule above it, under the step's header. */
+.methodology-step-form {
+    margin-top: var(--space-md);
+    border-top: 1px solid var(--color-border);
+    padding-top: var(--space-md);
+}
+/* The methodology preview's result: the final figure over its label, at the right. */
+.preview-result {
+    font-size: var(--fs-h1);
+    color: var(--color-text-primary);
+    text-align: right;
+}
+
+
+/* A record's details card: each field is its label beside its value on one
+   ruled row, with the pencil at the row's end, as design E draws the use
+   area's Use area card. */
+.record-details .field-group {
+    display: grid;
+    grid-template-columns: minmax(6.5rem, 9rem) minmax(0, 1fr);
+    column-gap: var(--space-md);
+    align-items: baseline;
+    margin: 0;
+    padding: 5px 0;
+    border-bottom: 1px solid var(--color-row-rule);
+}
+.record-details .field-group > .field-label {
+    margin: 0;
+}
+.record-details .field-group > :not(.field-label) {
+    grid-column: 2;
+}
+.record-details .field-row > .field-value:has(+ .edit-btn) {
+    flex: 1;
+}
+.record-details .field-grid-2 {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0;
+}
+.record-details .field-group.field-group-block {
+    display: block;
+    border-bottom: 0;
+}
+/* Every step's name field is one width, whatever else its form holds. */
+.methodology-step-form > .field-group:first-child {
+    max-width: 32rem;
 }

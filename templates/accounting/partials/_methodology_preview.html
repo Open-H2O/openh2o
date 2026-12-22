@@ -22,7 +22,7 @@ nothing. Reuses the gross→net waterfall shape from calculation_run_detail.html
           Preview &middot; {{ parcel.parcel_number }} &middot; {{ period }}
         </h2>
       </div>
-      <div class="td-num-bold" style="font-size: 1.5rem; color: var(--color-text-primary); text-align: right;">
+      <div class="td-num-bold preview-result">
         <span title="{{ final_af }} acre-feet">{{ final_af|floatformat:2 }} AF</span>
         <div class="field-label" style="text-align: right;">ETAW met by groundwater</div>
       </div>
@@ -43,7 +43,7 @@ nothing. Reuses the gross→net waterfall shape from calculation_run_detail.html
         {% for step in steps %}
         <tr>
           <td class="text-tertiary">{{ forloop.counter }}</td>
-          <td style="font-weight: 600;">{{ step.label }}</td>
+          <td class="font-semibold">{{ step.label }}</td>
           <td class="text-secondary">{{ step.detail_text }}{% if step.zero_reason %}<div class="text-tertiary text-xs">{{ step.zero_reason }}</div>{% endif %}</td>
           <td class="td-num text-tertiary" title="{{ step.input_af }} acre-feet">{{ step.input_af|floatformat:2 }}</td>
           <td class="td-num" title="{{ step.output_af }} acre-feet">{{ step.output_af|floatformat:2 }}</td>

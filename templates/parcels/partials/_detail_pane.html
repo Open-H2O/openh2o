@@ -275,11 +275,11 @@
         geometry.
       {% endcomment %}
       <div id="detail-map-card" class="card-raised" hx-preserve="true" style="padding: 0; overflow: hidden; display: none;">
-        <div id="detail-map" class="map-embed" style="height: 380px; position: relative; overflow: hidden; background: var(--color-base);"></div>
+        <div id="detail-map" class="map-embed map-embed--detail"></div>
       </div>
 
       {# Parcel Info card #}
-      <div class="card-raised">
+      <div class="card-raised record-details">
         <h2 class="section-header">
           Use area {% include "partials/_demo_marker.html" %}
         </h2>
@@ -304,7 +304,7 @@
             {% endif %}
           </div>
           <div id="field-{{ ef.name }}" class="field-row">
-            <span class="field-value" style="flex: 1;">
+            <span class="field-value">
               {% if ef.name == "status" %}
                 {% include "parcels/partials/_status_badge.html" with status=ef.value %}
               {% elif ef.type == "number" %}
@@ -417,7 +417,8 @@
     }
 
     function frame() {
-      return { padding: 32, maxZoom: 16, duration: 0 };
+      // More room at the top, so the outline stands clear of the Map and Aerial buttons.
+      return { padding: { top: 64, right: 32, bottom: 32, left: 32 }, maxZoom: 16, duration: 0 };
     }
 
     // Flatten every vertex to frame the parcel.

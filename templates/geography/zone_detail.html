@@ -36,7 +36,7 @@
   </div>
   <!-- Persistent map host (the shared body partial builds the map into this). -->
   <div id="detail-map-card" class="card-raised" style="padding: 0; overflow: hidden; display: none;">
-    <div id="detail-map" class="map-embed" style="height: 380px; position: relative; overflow: hidden; background: var(--color-base);"></div>
+    <div id="detail-map" class="map-embed map-embed--detail"></div>
   </div>
   <div id="detail-body">
     {% include "geography/partials/_zone_detail_pane.html" with on_full_page=True %}
