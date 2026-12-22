@@ -30,7 +30,7 @@ with no reading in the year is counted under Data completeness.
     <div class="budget-breakdown-group">
       <div class="budget-breakdown-title">Data completeness</div>
       <div class="budget-breakdown-row"><span>No depth on record</span><b>{{ summary.no_depth|intcomma }}</b></div>
-      {% if summary.parcels_on %}<div class="budget-breakdown-row"><span>Serves no use area</span><b>{{ summary.serves_none|intcomma }}</b></div>{% endif %}
+      {% if summary.parcels_on %}<div class="budget-breakdown-row"><span>No defined use area</span><b>{{ summary.serves_none|intcomma }}</b></div>{% endif %}
       {% if summary.period %}<div class="budget-breakdown-row"><span>Metered, no reading in {{ summary.period.name }}</span><b>{{ summary.metered_no_reads|intcomma }}</b></div>{% endif %}
     </div>
   </div>
