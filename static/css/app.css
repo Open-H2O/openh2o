@@ -726,9 +726,8 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
 }
 
 .dashboard-card-value {
-    /* Phase F: stat numbers are near-white (primary), not gold — gold is
-       reserved for the active/selected state and CTAs. Bigger and with tighter
-       tracking for the deliberate, Apple-like display treatment. */
+    /* A count is in the primary text color, never gold: gold marks the Demo
+       chip and nothing else (DESIGN.md, Gold). */
     color: var(--color-text-primary);
     font-size: 2rem;
     font-weight: 700;
@@ -2840,9 +2839,8 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
    it reads as a label ABOUT the data rather than as another status ON it. The
    data is the page's subject; this is a footnote that happens to sit inline.
 
-   NO GOLD. DESIGN.md reserves gold for primary actions ("gold acts") and a
-   statement of provenance is not an action. No tint and no coloured left stripe
-   either — that is the generic-callout look DESIGN.md names.
+   NO GOLD: DESIGN.md keeps gold for the Demo chip alone. No tint and no
+   coloured left stripe either — that is the generic-callout look DESIGN.md names.
 
    Not a `.badge-*` class, and the name deliberately avoids `badge-demo` as a
    SUBSTRING: `tests/test_demo_marker.py` asserts on raw HTML. Same constraint
@@ -2873,7 +2871,7 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
    the top of the content area on every page while SiteConfig.demonstration_mode
    is on, so a screenshot of any screen carries it.
 
-   No colored stripe and no tint: DESIGN.md reserves gold for primary actions and
+   No colored stripe and no tint: DESIGN.md keeps gold for the Demo chip and
    calls a tinted accent box around a lone paragraph the generic look to avoid.
    This is the plain house panel, distinguished only by the badge and a quieter
    type size — a notice ABOUT the data, not another status on it. */
@@ -3140,9 +3138,9 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
    2,560). In that range the figures and their parts scale with the panel
    (cqi is the container's inline size), and the operators' top padding
    follows the figure's smaller line box. The query and cqi both see the
-   container's OWN inline size, which sits inside `.app-content`'s
-   zoom: 1.0625, so the 1,020px panel at the 1,730 viewport queries as 958
-   (its client width) and the 851px panel at 1,153 as 799. The range
+   container's OWN inline size, which sat inside `.app-content`'s zoom
+   (1.0625 when this was measured; 1 now), so the 1,020px panel at the 1,730
+   viewport queried as 958 (its client width) and the 851px panel at 1,153 as 799. The range
    therefore stops at 950: the approved 1,730 layout is untouched, and
    every clamp is within a pixel of its maximum at 950 so nothing visibly
    steps at the boundary. Measured at 799: figure 18.4px, parts 11.2px,
@@ -5424,8 +5422,8 @@ html:not([data-theme="light"]) .about-logo--dark { display: block; }
     color: var(--color-text-tertiary);
 }
 
-/* On-brand radio options — each choice is a selectable tile; the native dot is
-   replaced with a gold-filled disc, and the tile lights up gold when chosen.
+/* Radio options — the native dot is replaced with a mark filled in the primary
+   button's color when chosen.
    Styled by descendant selector so it works on Django's bare RadioSelect tag. */
 /* Setup Wizard, Populate: the parcel step's choice under its checkbox (every parcel or
    the district's list) and the list's file control, lined up with the step's label. */

@@ -16,9 +16,10 @@
    external services every time a map loads:
      - Aerial (default): Esri World Imagery + reference labels from
        server.arcgisonline.com (see OH2O._AERIAL_SOURCES below).
-     - Map (dark and light): OpenFreeMap vector tiles (tiles.openfreemap.org/planet) +
-       a Natural Earth raster underlay, plus OpenFreeMap fonts/sprites (OH2O.GLYPHS /
-       OH2O.SPRITE / OH2O._DARK_SOURCES below). The two styles read the one source.
+     - Map (dark and light): OpenFreeMap vector tiles (tiles.openfreemap.org/planet),
+       plus OpenFreeMap fonts/sprites (OH2O.GLYPHS / OH2O.SPRITE / OH2O._DARK_SOURCES
+       below). The two styles read the one source. _DARK_SOURCES also names a Natural
+       Earth raster that no layer draws, so it is never fetched.
    Implication: the map's backdrop depends on those third-party services staying
    reachable. If Esri or OpenFreeMap is down or blocked, basemap tiles fail to
    load (the app's own GeoJSON layers still render). No tile-server install is
