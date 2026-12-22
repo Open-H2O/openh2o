@@ -140,8 +140,8 @@
       });
 
       map.addSource('finished', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-      // A finished outline is a zone, drawn as every map draws one: a management area's sand
-      // dashed line with a clear fill.
+      // A finished outline is a zone, drawn as every map draws one: a management area's butter
+      // line over a dark casing, with a clear fill.
       OH2O.addAreaLayers(map, 'finished', 'finished', 'zone');
 
       map.getCanvas().style.cursor = 'crosshair';
@@ -188,7 +188,7 @@
   }
 
   // The finished shape is drawn as the zone type the form's Type field names, as every map draws
-  // that type: the magenta line for a management area, the teal line for any other. With
+  // that type: the butter line over a dark casing for a management area, the thin teal line for any other. With
   // no type chosen yet it is the management area line. A change of Type redraws it.
   var typeField = document.getElementById('id_zone_type');
   var finishedShape = null;

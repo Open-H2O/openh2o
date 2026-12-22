@@ -182,14 +182,19 @@ var DRINKING_FACILITY_URL = '{% url "drinking:facility_detail" 0 %}';
                       'text-radial-offset': 2,
                       'text-size': ['interpolate', ['linear'], ['zoom'], 8, 11, 12, 15] }
         }), { panelHidden: true, section: 'Areas', group: 'boundary', paint: { 'text-color': OH2O.colors.frame, 'text-halo-color': OH2O.colors.frameCasing, 'text-halo-width': 1.6, 'text-opacity': 0.8 } }),
-        // Management areas: a magenta line with the name on the map; no fill, so the fills below read. The paint is
-        // the shared zone line (OH2O.areas.zone), as every map draws one.
+        // Management areas: a butter line over a dark casing, with the name on the map; no fill, so the fills
+        // below read. The paint is the shared zone line (OH2O.areas.zone), as every map draws one.
+        {
+            id: 'zones-outline-casing', type: 'line', source: 'zones', group: 'zones', section: 'Areas', panelHidden: true,
+            filter: ['==', ['get', 'zone_type'], 'management_area'],
+            paint: OH2O.areaCasingPaint('zone'), layout: Object.assign({}, OH2O.AREA_LINE_LAYOUT)
+        },
         {
             id: 'zones-outline', type: 'line', source: 'zones',
             label: 'Management areas', group: 'zones', section: 'Areas',
             filter: ['==', ['get', 'zone_type'], 'management_area'],
             countFilter: { prop: 'zone_type', val: 'management_area' },
-            paint: OH2O.areaPaint('zone', 'outline'),
+            paint: OH2O.areaPaint('zone', 'outline'), layout: Object.assign({}, OH2O.AREA_LINE_LAYOUT),
             swatch: 'line', swatchColor: OH2O.colors.managementArea
         },
         Object.assign(OH2O.makeLabelLayer('zones-label', 'zone-labels', 'zone', {
@@ -202,7 +207,7 @@ var DRINKING_FACILITY_URL = '{% url "drinking:facility_detail" 0 %}';
             label: 'Subbasins and other areas', group: 'service-areas', section: 'Areas', visible: false,
             filter: ['!=', ['get', 'zone_type'], 'management_area'],
             countFilter: { prop: 'zone_type', notVal: 'management_area' },
-            paint: OH2O.areaPaint('zone', 'other'),
+            paint: OH2O.areaPaint('zone', 'other'), layout: Object.assign({}, OH2O.AREA_LINE_LAYOUT),
             swatch: 'line', swatchColor: OH2O.colors.serviceArea
         },
         Object.assign(OH2O.makeLabelLayer('service-areas-label', 'zone-labels', 'zone', {

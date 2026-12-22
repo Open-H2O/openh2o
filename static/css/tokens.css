@@ -273,7 +273,7 @@
        symbols" explains it. */
     --color-entity-frame: #E7EEF2;            /* The boundary line */
     --color-entity-frame-casing: #0B121B;     /* Dark casing under lines and marks, label halos */
-    --color-entity-management-area: #E87BD6;  /* Management areas: a solid magenta line */
+    --color-entity-management-area: #F2CF5B;  /* Management areas: a solid butter line over a dark casing */
     --color-entity-service-area: #46B3C4;     /* Other zones: a solid teal line */
     --color-entity-use-area: #1B7FAF;         /* Use area fill */
     --color-entity-use-area-line: #3DB4E0;    /* Use area outline */
@@ -393,7 +393,7 @@ html[data-theme="light"] {
     --color-entity-openet: #161C21;
     --color-entity-frame: #161C21;
     --color-entity-frame-casing: #F6F4EF;     /* The paper: casing under lines and marks, label halos */
-    --color-entity-management-area: #A02A8A;
+    --color-entity-management-area: #8A6100;
     --color-entity-service-area: #0B6F66;
     --color-entity-use-area: #1B7FAF;
     --color-entity-use-area-line: #165F8C;
