@@ -125,6 +125,40 @@
                 </div>
                 {% block breadcrumbs %}{% endblock %}
             </div>
+            {% comment %}
+              Stacked head. When the description (or the page's actions) does not
+              fit on the title's line, the head takes the class page-head--stacked:
+              the title and the actions share the first line, the actions at its
+              end, and the description is one whole line under them. CSS cannot
+              tell the two cases apart, so this measures the head as laid out
+              without the class, then sets it. It runs here, before the first
+              paint, and again when the head's width changes or the fonts load.
+            {% endcomment %}
+            <script>
+            (function () {
+                var head = document.querySelector('.page-head');
+                if (!head) return;
+                var desc = head.querySelector('.page-description');
+                var title = head.querySelector('.page-title');
+                var acts = head.querySelector('.page-head-actions');
+                if (!desc || !title) return;
+                function fit() {
+                    head.classList.remove('page-head--stacked');
+                    var tb = title.getBoundingClientRect().bottom;
+                    var below = desc.getBoundingClientRect().top >= tb - 2;
+                    if (!below && acts && acts.offsetParent !== null && acts.getBoundingClientRect().top >= tb - 2) below = true;
+                    if (below && acts && acts.offsetParent !== null) head.classList.add('page-head--stacked');
+                }
+                fit();
+                if (window.ResizeObserver) {
+                    var w = head.clientWidth;
+                    new ResizeObserver(function () {
+                        if (head.clientWidth !== w) { w = head.clientWidth; fit(); }
+                    }).observe(head);
+                }
+                if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+            })();
+            </script>
 
             {% comment %}
               content_class: "page-full" lifts the standard content width off the

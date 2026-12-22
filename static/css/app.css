@@ -2064,6 +2064,15 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
     font-size: var(--fs-sm);
     color: var(--color-text-tertiary);
 }
+/* Stacked (set by the script in base.html when the description does not fit on
+   the title's line): the title and the actions share the first line, the
+   actions at its end, and the description is a whole line under them. */
+.page-head--stacked .page-head-actions { order: 3; }
+.page-head--stacked .page-description {
+    order: 4;
+    flex: 1 1 100%;
+    min-width: 0;
+}
 /* An action row a template has not yet moved into page_actions lands last. */
 .page-head .breadcrumb-bar > .row-end { order: 6; flex-basis: 100%; }
 /* The head sits on the body's measure, so the top of the page and its body
@@ -3354,34 +3363,37 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
    panel, not inside it. */
 .page-grid-dashboard-top {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 385px;
-    gap: 0;
-    align-items: stretch;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--space-lg);
+    align-items: start;
 }
-/* A vertical rule parts the balance from This period. The two top rules meet
-   it, so the pair reads as one section in two columns. */
+/* Narrower than the side-by-side width, This period is a full-width row under
+   the balance, its parts side by side across it. */
 .page-grid-dashboard-top > .budget-panel {
-    padding-right: var(--space-lg);
+    padding-right: 0;
+    align-self: start;
 }
 .page-grid-dashboard-top > .period-card {
-    border-left: 1px solid var(--color-border);
-    padding-left: var(--space-lg);
+    border-left: 0;
+    padding-left: 0;
 }
-@media (max-width: 1200px) {
+/* Wide enough for both: a vertical rule parts the balance from This period.
+   The two top rules meet it, so the pair reads as one section in two columns. */
+@media (min-width: 1700px) {
     .page-grid-dashboard-top {
-        grid-template-columns: minmax(0, 1fr);
-        row-gap: var(--space-lg);
+        grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+        column-gap: 0;
+        row-gap: 0;
+        align-items: stretch;
     }
     .page-grid-dashboard-top > .budget-panel {
-        padding-right: 0;
+        padding-right: var(--space-lg);
+        align-self: start;
     }
     .page-grid-dashboard-top > .period-card {
-        border-left: 0;
-        padding-left: 0;
+        border-left: 1px solid var(--color-border);
+        padding-left: var(--space-lg);
     }
-}
-.page-grid-dashboard-top > .budget-panel {
-    align-self: start;
 }
 /* The water balance: three figures on one row, each with its parts beneath it.
    A cell never gives up the width its content needs, so the How measured rows
@@ -3454,40 +3466,35 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
     padding-bottom: 0;
     gap: var(--space-sm);
 }
-/* Beside the balance panel the card is narrow, so its two parts stack as one
-   column; the wrappers dissolve. Where the window is wide (below), they become
-   two columns, as design E draws This period: Needs attention at the left and
-   Latest data at the right. */
-.period-card-top,
-.period-card-body,
-.period-card-col {
-    display: contents;
+/* The card's title and its select, then the dates at the row's end, on one
+   line; under them Needs attention at the left and Latest data at the right,
+   as design E draws This period. */
+.period-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--space-sm) var(--space-md);
 }
-@media (min-width: 1600px) {
-    .page-grid-dashboard-top {
-        grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
-    }
-    /* The title and its select, then the dates at the row's end, on one line. */
-    .period-card-top {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: var(--space-md);
-    }
-    .period-card-top > .period-card-head {
-        flex: none;
-        justify-content: flex-start;
-    }
+.period-card-top > .period-card-head {
+    flex: none;
+    justify-content: flex-start;
+}
+.period-card-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    column-gap: var(--space-lg);
+    align-items: start;
+}
+.period-card-col {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+}
+@media (max-width: 800px) {
     .period-card-body {
-        display: grid;
-        grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-        column-gap: var(--space-lg);
-        align-items: start;
-    }
-    .period-card-col {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-sm);
+        grid-template-columns: minmax(0, 1fr);
+        row-gap: var(--space-sm);
     }
 }
 .period-card-label {
@@ -7006,4 +7013,16 @@ footer > span + .theme-switch { margin-left: var(--space-md); }
 /* Every step's name field is one width, whatever else its form holds. */
 .methodology-step-form > .field-group:first-child {
     max-width: 32rem;
+}
+
+/* The balance's ruled lists keep every label on one line, so each cell takes the
+   width its longest label needs. */
+.page-grid-dashboard-top .budget-breakdown-row > span {
+    white-space: nowrap;
+}
+
+/* The form and its map on one measure and one left edge: a grid item with
+   automatic side margins would otherwise shrink to its content. */
+.map-form-layout > .page-medium {
+    width: 100%;
 }
