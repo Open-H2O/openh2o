@@ -2881,11 +2881,15 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
    type size — a notice ABOUT the data, not another status on it. */
 .demo-notice,
 .card-raised.demo-notice {
-    /* One line, no card: a Demo chip and the sentence. */
+    /* One line, no card: a Demo chip and the sentence. It stands 16 px clear
+       of the page head above it (the head's own 10 px plus 6 px here) and 16 px
+       clear of the content below, so it sits evenly between the head's
+       buttons and the page's first row of fields. */
     display: flex;
     align-items: center;
     gap: 10px;
-    margin-bottom: var(--space-sm);
+    margin-top: 6px;
+    margin-bottom: var(--space-md);
     padding: 5px 0;
     background: none;
     border: 0;
@@ -4613,6 +4617,11 @@ summary > .text-tertiary {
 .page-stack > .toolbar-row {
     margin-top: calc(14px - var(--space-lg));
     margin-bottom: calc(12px - var(--space-lg));
+}
+/* First in the stack, nothing above it to close up on: it keeps the space
+   the Demo strip or the page head leaves above it. */
+.page-stack > .toolbar-row:first-child {
+    margin-top: 0;
 }
 .toolbar-row .form-input,
 .toolbar-row .form-select,

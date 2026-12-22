@@ -265,7 +265,7 @@ The head has 12 px above and 10 px below, with no rule and no fill. It has 8 px 
 
 ### Demonstration strip
 
-Every page in the frame shows the strip (`.demo-notice`) under the page head on a site holding the demonstration data. It is one line on a wide window and is not a card: a Demo chip and three short sentences. The chip is a pill, gold text on the gold tint at 12.5 px. The sentences are 13.5 px in the secondary text color, with their bold words in the primary color. The strip has 5 px above and below, and 8 px before the content.
+Every page in the frame shows the strip (`.demo-notice`) under the page head on a site holding the demonstration data. It is one line on a wide window and is not a card: a Demo chip and three short sentences. The chip is a pill, gold text on the gold tint at 12.5 px. The sentences are 13.5 px in the secondary text color, with their bold words in the primary color. The strip has 5 px above and below, stands 16 px clear of the page head and 16 px clear of the content, so it sits evenly between the head's buttons and the first row of fields; a filter bar at the top of the page does not close up on it.
 
 ### Footer
 
