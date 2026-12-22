@@ -13,10 +13,9 @@
  * The material rules:
  *   - one ground and no cards: hierarchy comes from rules, type and space;
  *     nothing has a shadow and nothing glows
- *   - a hairline under every table row; hover and keyboard focus change colour
- *     only, never geometry; nothing moves
+ *   - a hairline above every table row; hover and keyboard focus change colour
  *   - supplies green, uses neutral ink, a deficit burnt orange, red only for a
- *     hard error; gold marks the Demo label and an estimated reading
+ *     hard error; gold marks the Demo label
  *
  * The older names below (base, nav, tile, card, inset, elevated, hover) are
  * kept so every page reads its colours from the same names it always has; in

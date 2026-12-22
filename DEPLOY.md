@@ -757,15 +757,18 @@ then sends it with every request to the USGS Water Data APIs.
 
 #### Map backgrounds
 
-The maps draw their background from outside services on every page load: three backgrounds behind two buttons, Map and Aerial.
+The maps draw their background from two outside services on every page load:
 
-| Background | Button | Streams from | Needs a key? |
-| --- | --- | --- | --- |
-| Aerial (the default): Esri World Imagery and labels | Aerial | `server.arcgisonline.com` | No |
-| Dark map: OpenFreeMap vector tiles, fonts and symbols | Map, in the dark theme | `tiles.openfreemap.org` | No |
-| Light map: the same OpenFreeMap tiles, drawn light | Map, in the light theme | `tiles.openfreemap.org` | No |
+| Basemap | Streams from | Needs a key? |
+|---------|--------------|--------------|
+| Aerial (the default) | Esri World Imagery and labels, `server.arcgisonline.com` | No |
+| Dark | OpenFreeMap vector tiles, `tiles.openfreemap.org`, over a Natural Earth layer | No |
 
-There is nothing to set up or back up for the background. The background fails to load when Esri or OpenFreeMap cannot be reached, and OpenH2O's own layers (use areas, wells, diversions and boundaries) still draw on top. The map program and the page scripting library load from `unpkg.com`, so on a network with no internet access, no map appears at all.
+There is nothing to set up or back up for the background. When Esri or OpenFreeMap
+cannot be reached, the background fails to load, and OpenH2O's own layers (use areas,
+wells, diversions and boundaries) still draw on top. The map program itself and the
+page scripting library load from `unpkg.com`, so on a network with no internet
+access, no map appears at all.
 
 <!-- defines: smtp -->
 #### Email and password reset (SMTP)

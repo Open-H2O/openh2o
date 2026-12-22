@@ -84,7 +84,7 @@ Use `.data-table` for a new table; it draws its own rules. A `--color-row-rule` 
 | --- | --- | --- | --- |
 | `--color-accent` | #46B3C4 | #0B6F66 | The logo, the bar beside the current page's link in the sidebar, a link inside running prose (`p a`, `li a` and `td a` with no class, and `.text-link`), a ticked box in a map's Layers panel, the underline of a group header that starts a different kind of number, and the box around the month on screen in a month list, among other uses. Column headers and section labels do not use it. A few older focus marks read it and are not to be copied: the focus ring of a box in a map's Layers panel (the box's tick is a proper use), the feedback panel's fields, and the search result picked by keyboard (`.search-result.is-active`). |
 | `--color-link` | #62C4D3 | #0B6F66 | Record links in a data table (`.data-table-link`), and the title of a panel that is itself a link while the pointer is on it, among a few other uses. |
-| `--color-focus` | #7FD6E3 | #0B6F66 | The keyboard focus ring. One rule, `:focus-visible`, draws a 2 px ring in it 2 px outside the element. The fields, the segmented filter and sortable headers set their own focus outline in this color. |
+| `--color-focus` | #7FD6E3 | #0B6F66 | The keyboard focus ring. One rule, `:focus-visible`, draws a 2 px ring in it 2 px outside the element. Many controls set their own outline in this color, and a few, such as sidebar links, sortable headers and the segmented filter, draw it inside their edge. |
 
 ### The primary button
 
@@ -104,7 +104,7 @@ One older piece breaks this rule. Do not copy it:
 
 - `.text-gold`, defined in `app.css`. One template uses it: the Monitoring page's empty message, whose link to Monitoring stations is gold.
 
-`.badge-gold` keeps the rule, because it draws in the neutral secondary text color. The mark for an estimate is `.badge-amber`, in `--color-warning`.
+`.badge-gold` keeps the rule, because it draws in the neutral secondary text color.
 
 ### Lead figures and status
 
@@ -127,21 +127,9 @@ Use `--color-blue-bright` for small text: it is the one of the two that is reada
 
 ### Hover and keyboard focus
 
-Hover and keyboard focus never change an element's size or position. Nothing moves, fades or slides under the pointer or the focus. They change color, and a link's underline may appear or thicken. The one exception is the skip link, which keyboard focus brings into view (`static/css/app.css` lines 6034 to 6045). A disclosure's mark is a chevron that points right when closed and down when open. These are two shapes that swap, so nothing turns.
+Hover and keyboard focus change color, and a link's underline may appear or thicken. Keyboard focus brings the skip link into view (`static/css/app.css` lines 6034 to 6045). A disclosure's mark is a chevron that points right when closed and down when open.
 
-These older pieces move under hover or focus, or when they are opened or clicked. Do not copy them:
-
-- the Monitoring station's sync switch, whose knob is styled to slide (`transition: left 0.2s` in `templates/datasync/partials/_station_toggle.html`)
-- the feedback panel (`templates/partials/_feedback_widget.html`), which fades and slides in, and whose buttons fade on hover
-- the chevron of a sidebar group (Help, Drinking water), which turns when the group opens
-- the chevron of a section in a map's Layers panel, which turns when the section folds
-- the map's note "Copied to clipboard" near the bottom of the window, which fades in and pulses after a click on the coordinates (`static/js/map-engine.js` line 540)
-
-Some pieces move by themselves while a request or a calculation runs. Do not copy the first two:
-
-- the loading bar along the top edge of the window, which grows on every request that is not a poll (`templates/base.html` lines 244 to 259; `static/css/app.css` lines 4421 to 4432)
-- the request indicator, which fades in (`static/css/app.css` lines 4411 to 4414)
-- the spinner shown while a calculation runs, which is meant to turn (`static/css/app.css` lines 4896 to 4912)
+Movement is allowed. A map glides to a new view, the loading bar grows along the top edge of the window during a request (`templates/base.html` lines 247 to 262), and the feedback panel slides in.
 
 ### Map palette
 
@@ -201,7 +189,7 @@ Body prose runs at 65 to 75 characters a line.
 
 No element draws a shadow or a glow. Hierarchy comes from rules, type and space on one ground. Every shadow token (`--shadow-raised`, `--shadow-pop-sm`, `--shadow-pop-lg`, `--shadow-inset` and the rest) is `none`. A one-color ring drawn with `box-shadow`, such as a header cell's rule, is a line and not a shadow.
 
-The map's panels, keys, pop-ups and buttons have no blur, shadow or glow; the legend's dot and the scale bar have none either. One CSS filter on the map's keys draws a 1 px outline. It applies in the light theme, over the aerial or dark map, to a line, dot, square, dashed, mark, triangle or diamond key, which gets a 1 px dark casing on every side. The casing is made with four `drop-shadow` steps of no blur, so it is an outline and not a shadow.
+The map's panels, keys, pop-ups and buttons have no blur, shadow or glow; the legend's dot and the scale bar have none either. One CSS filter on the map's keys draws a 1 px outline. It applies in the light theme, over the aerial or dark map, to a line, dot, square, dashed, mark, triangle, diamond or custom key, which gets a 1 px dark casing on every side. The casing is made with four `drop-shadow` steps of no blur, so it is an outline and not a shadow.
 
 ## Border Radius
 
@@ -337,7 +325,7 @@ Use a plain `.card-raised` to set a passage or a single figure apart. Use a `.bu
 - `.btn-secondary` is an outline in `--color-border-interactive` with no fill, in primary text, weight 500.
 - `.btn-danger` has its outline and text in `--color-deficit`. Use it for buttons that void, remove or delete.
 
-All three are 30 px high (`--ctl-h`), with 13.5 px text, 12 px side padding and 4 px corners (`--radius-md`). `.btn-sm` is 24 px (`--ctl-h-sm`) with 12.5 px text. Hover changes the fill, and the secondary button's outline turns tertiary. A disabled button of any kind is grayed by color, never by opacity: it takes the hover fill, no outline and tertiary text. `.row-end` right-aligns a row of action buttons with an 8 px gap.
+All three are 30 px high (`--ctl-h`), with 13.5 px text, 12 px side padding and 4 px corners (`--radius-md`). `.btn-sm` is 24 px (`--ctl-h-sm`) with 12.5 px text. Hover changes the fill, and the secondary button's outline turns tertiary. A disabled button of any kind is grayed by color, never by opacity: it takes the hover fill, no outline and tertiary text. The map's draw buttons (`.draw-btn`) and the feedback panel's send button (`.oh2o-fb-send`) are older and gray by opacity; do not copy them. `.row-end` right-aligns a row of action buttons with an 8 px gap.
 
 ### Fields
 
@@ -404,7 +392,7 @@ All three are 30 px high (`--ctl-h`), with 13.5 px text, 12 px side padding and 
 
   The use area pane uses the `.statement-*` card instead.
 - The panel is an open section with a hairline above. Inside a panel it has no hairline and sits under the panel's title. It holds one row of figure cells with the signs between them. `.budget-panel-row--four` is its fourth-cell form.
-- Every figure, the result included, is one size, `--fs-fig`: 30 px, or 26 px in a window narrower than 1,600 px, weight 600, with tabular figures.
+- Every figure but the receipt's carried figure, the result included, is one size, `--fs-fig`: 30 px, or 26 px in a window narrower than 1,600 px, weight 600, with tabular figures.
   - The figures shrink with the panel, to no less than 20 px, in a panel 700 to 950 px wide (`clamp(1.25rem, 3cqi, var(--fs-fig))`).
   - The label above a figure is 13.5 px secondary text.
   - The lead Uses figure is in the primary text color.
@@ -475,14 +463,13 @@ The card's classes are `.statement-*`.
 - `.form-grid` lays field groups on two tracks, 14 px between rows.
   - A field whose value is a sentence or a name spans both tracks (`.form-span-2`).
   - A one-line form, such as a step with no options, is `.form-grid--row`.
-  - A form the width of the page uses four tracks, `.form-grid--four`, which become two below 1,100 px.
+  - A form the width of the page uses four tracks, `.form-grid--four`, which become two at 1,100 px or less.
   - The `.form-grid` family is one column below 640 px.
   - Form pages usually sit at `.page-medium` with `page-head--medium`.
 - One-control cards stay in a single column, as on the settings page and the wizard's two boundary cards. Two or three across at their content's height come out unequal.
 - A record's fields across a wide card sit on `.field-grid-auto`, as many 280 px tracks as fit, never in two columns 700 px apart. The facility page uses it.
 - `.tfoot-figures` on a footer cell that holds several figures lets them wrap. A `nowrap` sentence in a `colspan` cell sets a floor under every column it spans.
-- The header of a table pins to the document. A table wider than its card scrolls inside the card, never the page.
-  - `.app-content` is not a scroll container.
+- A table wider than its card scrolls inside the card, never the page.
   - `static/js/table-scroll.js` marks each `.table-scroll` wrapper `data-overflow` on load, on resize and after every HTMX swap.
   - A wrapper that fits is `overflow-x: visible`, so `.data-table thead th { position: sticky }` pins to the document scroll.
   - A wrapper that overflows scrolls, and its first column stays put.
@@ -494,7 +481,7 @@ The card's classes are `.statement-*`.
 - A sidebar label too long for the rail wraps to a second line (`.sidebar-link-text`).
 - A code string wraps (`.text-mono { overflow-wrap: anywhere }`).
 - A class a template names is defined (`.font-semibold`, `.text-primary`, `.row-clickable`).
-  - `tests/test_template_hygiene.py` fails on a template class that no rule defines, unless its allowlist names it.
+  - `tests/test_template_hygiene.py` fails on a template class that no rule defines, unless its allowlist names it. Classes that start `js-`, `maplibregl-` or `htmx-`, and classes built in `{{ }}`, also pass.
   - Five names on that list have no rule: `help-letter-row`, `receipt`, `search-results-inner`, `mb-lg` and `mb-xs`.
   - A stale entry fails the test, and a new entry needs a stated reason.
 - A status mark on a health card is one step larger than a mark elsewhere, 13.5 px, so the card's state can be scanned (`.health-grid .badge`).
@@ -513,6 +500,8 @@ The card's classes are `.statement-*`.
   - the add-a-well form's popup carries an inline style
   - the form maps draw the corners of a shape being drawn as their own circles
   - the add form's picked use area has its own width and opacity
+  - the point of diversion and water right maps draw rivers and canals with their own width and opacity
+  - the Monitoring page's data freshness map reads the CSS tokens and recolors itself
 - The use area page is `.page-grid-field`: two columns, 3fr and 2fr, each a stack of cards at their content's height.
   - The Water use card, then the ledger, sit at the left.
   - The map at its own 380 px height, the Use area card, zones and wells sit at the right.
@@ -604,7 +593,7 @@ Every control on a map is opaque and sits on `--color-card` (the ground), with n
 - Layers panel: top right, 248 to 288 px wide.
   - Its title is 13.5 px at 600 in primary text, over a hairline.
   - Its sections have a heading in sentence case, 12.5 px at 600.
-  - Each layer row is 28 px: a box, the layer's name, and its count as a plain tertiary figure. A ticked box is the accent.
+  - Each layer row is 28 px: a box, the layer's key, its name, and its count as a plain tertiary figure. A ticked box is the accent.
   - The panel scrolls inside when it is taller than the map allows, with a fade at its foot while more is below.
 - Legend and keys: the legend sits at the bottom left, its height bounded by the map box.
   - A key (`.swatch-*`, `.swatch-mark-*`) takes the shape and the `--color-entity-*` token of its mark, so it follows the palette.
@@ -627,8 +616,8 @@ Rules 1 to 9 apply to every other table too.
 1. Columns run in the order of the equation the page states. That order on the dashboard is the Supplies group, the Uses group, Balance, then the Groundwater budget group. A reader can say why the columns are in that order.
 2. A group header names the sum, and its underline (`.th-group-label`) brackets exactly its own columns. The underline is 2 px and spans the group's figures. It is green (supply) for Supplies and gray (tertiary text) for Uses and any other two-column group. It is the accent for a group that starts a different kind of number (Groundwater budget, Canal losses).
 3. The table has one wider gap and no line between the columns where the kind of number changes.
-   - `.col-sep` sits on the first cell after the change, in both header rows, every body row and the footer.
-   - The gap is 28 px (`--grp-gap`), or 16 px in a window narrower than 1,600 px.
+   - `.col-sep` sits on the first cell after the change, in both header rows, every body row but a divider row, and the footer.
+   - The gap is at least 28 px (`--grp-gap`), or at least 16 px in a window narrower than 1,600 px.
    - The groundwater budget on the dashboard is an allocation on paper from a different framework. The gap keeps a reader from reading across it as one row of like quantities.
    - Balance has no gap before it.
 4. A single-unit table states its unit once, in the card's subtitle, and on no column. The dashboard's subtitles say the figures are acre-feet (AF) for the water year. A table that mixes units keeps the unit on each column. Short leaf headers are what let the dashboard's ten-column tables fit a 1,440-pixel window.
@@ -640,7 +629,7 @@ Rules 1 to 9 apply to every other table too.
    - The title's pop-out says where the supplies came from (the Use ledger entries) and where the effective precipitation and crop ET came from (the calculation runs).
    - A total's breakdown "by source" sits under its figure (Supplies by source).
    - A foot line names the population (Totals across the N active water accounts below) when the total covers less than the whole basin.
-9. A two-word header that wraps stacks its second word centred under the first (`.th-stack`), and the same word has the same shape on every table. A header cell that spans both header rows is bottom-aligned, so every leaf-level word sits on one line. A spanning cell left centred sits half a line above its neighbours.
+9. A two-word header that wraps stacks its second word centred under the first (`.th-stack`), and the same word has the same shape on every table. A header cell that spans both header rows is bottom-aligned, so every leaf-level word sits on one line. A spanning cell left centred sits half a line above its neighbours. The use area page sets Effective precipitation on one line, an older exception not to copy.
 10. Retired.
 
 Rules 10 and 16 keep their numbers. Rules 11 to 21 hold on every page that copies these shapes.
@@ -648,7 +637,7 @@ Rules 10 and 16 keep their numbers. Rules 11 to 21 hold on every page that copie
 11. A lead panel holds more than one figure. The row carries its peers when the page's figure is a sum with nothing to set against it: the figure; what it is made of, which is the same rows the table below prints; and the most recent earlier water year that holds events, labelled Earlier water year, which is a peer and is never added in. The recharge site page does this in `templates/recharge/partials/_water_recharged.html`, included in `templates/recharge/partials/_detail_pane.html`, and `tests/test_recharge_site_page.py` checks that the earlier year is never added in.
 12. A breakdown whose labels are names goes under the equation row, full width and ruled off (`.budget-breakdown-group--under`), as the water right page does with Recorded, by point of diversion in `templates/surface/partials/_water_right_detail_pane.html`. Word labels (Allocation, Carried forward) stay in the segment, as on the zone page (Available by source).
 13. Two grouped tables side by side keep step by structure. Each water year has the same rows on both: a group header, the rows, and a closing row. Their head lines sit in one subgrid row (`.history-grid`), and the closing label stays on one line. A levels table's closing row prints the year's net change, and because a sum of closes is meaningless, the Close cell stays empty. The well page does this in `templates/wells/partials/_measurement_history.html`, included in `templates/wells/partials/_detail_pane.html`, and `tests/test_wells_measurement_history.py::test_each_water_year_of_the_depth_digest_closes_on_its_net_change` guards it.
-14. A column header names the thing, in a word a reader would use. The meter's column is Pumped, and its meaning is said once, in the meter's facts line above the table (pumped is the change from the previous read). The level column is Change. Greek letters, abbreviations and an engine's own words stay out of headers.
+14. A column header names the thing, in a word a reader would use. The meter's column is Pumped, and its meaning is said once, in the meter's facts line above the table (pumped is the change from the previous read). The level column is Change. Greek letters, abbreviations and an engine's own words stay out of headers. Three older headers do not follow this yet: Crop ET on the dashboard, ETAW on a point of diversion's page, and Amount (AF) in the import results.
 15. The map on a form page is a landscape band above the form, at the record pages' 380px, with the form's cards two across under it. A map beside a form, at the form's height, comes out portrait and mostly out of view. `templates/infrastructure/add.html` follows this, and `tests/test_views.py::TestAccountGridOnWellsAndAddPage::test_add_page_map_is_a_landscape_band_above_the_form` guards it.
 16. Retired.
 17. A card's subtitle is one short sentence saying what the card holds, without a story. The well page's history card says "Meter reads and depth to water are grouped by water year." This agrees with copy rule 15 in `WRITING.md`.
@@ -657,11 +646,12 @@ Rules 10 and 16 keep their numbers. Rules 11 to 21 hold on every page that copie
 20. A line listed under a row is `tr.row-listed`, its first cell indented one `--space-xl` (32 px). The production year table lists a facility's record this way under a month whose source holds several. Tables have no stripes.
 21. A table with a `.col-sep` gap is one even grid.
     - Every column hugs its content. Number columns take `width: 1px`, which lets them shrink to their figures; it is not a set size. Spare width becomes equal gaps between columns.
-    - The space on the gap's two sides adds up to the group gap. The nearest figure on each side is at least half of it from the gap's middle: 14 px, or 8 px in a window narrower than 1,600 px (`CLEAR` in `static/js/table-rule.js`, read from `--grp-gap`).
+    - The nearest figure on each side is at least half of it from the gap's middle: 14 px, or 8 px in a window narrower than 1,600 px (`CLEAR` in `static/js/table-rule.js`, read from `--grp-gap`).
     - A bracket's underline spans exactly the figures it brackets, and its label is centered on it through `--bracket-l` and `--bracket-r`.
     - A `.th-stack` header stays stacked at every width.
-    - Leave column widths to the CSS and `static/js/table-rule.js`, which writes each cell's padding. Only three widths are set:
+    - Leave column widths to the CSS and `static/js/table-rule.js`, which writes each cell's padding. Only four widths are set:
       - the dashboard tables' first column (Zone, Account) has a 146 px minimum
+      - an account's or zone's number link has a 118 px minimum, so the names beside it line up
       - the shared supply check's first column is 50%
       - canal headers are 9rem
     - `make table-check` measures this at 1,024, 1,440 and 1,730 px. Checking table balance in `scripts/README.md` says how to run it.
