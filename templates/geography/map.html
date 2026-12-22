@@ -237,7 +237,7 @@ var DRINKING_FACILITY_URL = '{% url "drinking:facility_detail" 0 %}';
             swatch: 'line', swatchColor: OH2O.colors.canal
         },
         Object.assign(OH2O.makeLabelLayer('flowlines-label', 'flowlines', 'hydrography', {
-            layout: { 'symbol-placement': 'line', 'text-size': 11 }
+            layout: { 'symbol-placement': 'line', 'text-size': 11, 'text-max-angle': 25, 'symbol-spacing': 400 }
         }), { panelHidden: true, section: 'Waterways', paint: { 'text-color': OH2O.colors.frame, 'text-halo-color': OH2O.colors.frameCasing, 'text-halo-width': 1.4 } }),
 
         {% if crop_et_choices %}// Crop ET by OpenET field: the only shaded fill, light to dark for less to more. Off until
