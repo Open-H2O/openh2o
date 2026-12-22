@@ -19,7 +19,7 @@
 <div class="card-raised table-scroll" style="padding: 0;">
   <div class="ledger-card-head">
     <div class="text-secondary text-base">
-      {{ period_name }} &middot; {{ total_count|intcomma }} allocation{{ total_count|pluralize }} &middot; Acre-feet.
+      {{ period_name }} &middot; {{ total_count|intcomma }} allocation{{ total_count|pluralize }} &middot; Acre-feet. Used is what was pumped for groundwater and what was delivered for any other water; Remaining is the allocation{% if show_carryover %} plus carry-over{% endif %}, less Used.
     </div>
     {% if facts_line %}
     <div class="text-secondary text-base">{{ facts_line }}</div>
@@ -31,6 +31,9 @@
         <th>Zone</th>
         <th>Water type</th>
         <th class="th-right">Allocation</th>
+        {% if show_carryover %}<th class="th-right">Carry-over</th>{% endif %}
+        <th class="th-right">Used</th>
+        <th class="th-right th-key">Remaining</th>
       </tr>
     </thead>
     <tbody>
@@ -44,7 +47,7 @@
       {% endcomment %}
       {% if not period_id and alloc.starts_period_group %}
       <tr class="row-group">
-        <td colspan="3">{{ alloc.reporting_period.name }} &middot; {{ alloc.period_group_count }} allocation{{ alloc.period_group_count|pluralize }}</td>
+        <td colspan="{% if show_carryover %}6{% else %}5{% endif %}">{{ alloc.reporting_period.name }} &middot; {{ alloc.period_group_count }} allocation{{ alloc.period_group_count|pluralize }}</td>
       </tr>
       {% endif %}
       <tr>
@@ -53,10 +56,15 @@
             {{ alloc.zone.name }}
           </a>
         </td>
-        <td class="text-secondary">{{ alloc.water_type.name }}</td>
+        <td class="text-secondary nowrap-item">{{ alloc.water_type.name|lower|capfirst }}</td>
         <td class="td-num">
           {{ alloc.allocation_acre_feet|floatformat:2|intcomma }}
         </td>
+        {% with f=alloc.figures %}
+        {% if show_carryover %}<td class="td-num">{% if f.carryover is None %}<span class="value-empty">&mdash;</span>{% else %}{{ f.carryover|floatformat:2|intcomma }}{% endif %}</td>{% endif %}
+        <td class="td-num">{{ f.used|floatformat:2|intcomma }}</td>
+        <td class="td-num-bold{% if f.remaining < 0 %} text-deficit{% endif %}">{% if f.remaining < 0 %}&minus;{{ f.remaining|floatformat:2|intcomma|cut:"-" }}{% else %}{{ f.remaining|floatformat:2|intcomma }}{% endif %}</td>
+        {% endwith %}
       </tr>
       {% comment %}
         The water year's own
@@ -73,6 +81,9 @@
       <tr class="row-subtotal">
         <td class="tfoot-total" colspan="2">All {{ subtotal.plans }} {{ subtotal.water_type__name|lower }} allocation{{ subtotal.plans|pluralize }}, {{ alloc.reporting_period.name }}</td>
         <td class="td-num-bold td-total">{{ subtotal.total|floatformat:2|intcomma }}</td>
+        {% if show_carryover %}<td></td>{% endif %}
+        <td class="td-num-bold td-total">{{ subtotal.used|floatformat:2|intcomma }}</td>
+        <td></td>
       </tr>
       {% endfor %}
       {% endif %}
@@ -92,6 +103,9 @@
       <tr>
         <td class="tfoot-total" colspan="2">All {{ subtotal.plans }} {{ subtotal.water_type__name|lower }} allocation{{ subtotal.plans|pluralize }}, {{ period_name }}</td>
         <td class="td-num-bold td-total">{{ subtotal.total|floatformat:2|intcomma }}</td>
+        {% if show_carryover %}<td></td>{% endif %}
+        <td class="td-num-bold td-total">{{ subtotal.used|floatformat:2|intcomma }}</td>
+        <td></td>
       </tr>
       {% endfor %}
     </tfoot>

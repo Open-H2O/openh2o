@@ -152,7 +152,7 @@ class TestAllocationsFooter:
         assert subtotals["Groundwater"]["total"] == Decimal("11171.4600")
         assert subtotals["Groundwater"]["plans"] == 3
 
-        assert "Surface Water" in html
+        assert "Surface water" in html  # not wording: the water type's name, shown in sentence case
         # 143-06: the unit left the per-figure cell for the card head (rule 4,
         # "a unit is stated once per single-unit table"), so the footer figure
         # itself no longer carries " AF" -- the value's presence is still the
@@ -246,9 +246,10 @@ class TestAllocationsAcrossWaterYears:
         self, auth_client, two_periods_same_entitlement
     ):
         """Candidate A closes each water year with its own subtotal (rulings.md):
-        with one plan per year, 108,000.00 prints twice per year (the row, then
-        that year's own subtotal echoing its one row), four times on the whole
-        page, never once combined into 216,000.00. Measured, not assumed: a
+        with one plan per year and nothing used, 108,000.00 prints three times per
+        year (the row's Allocation, its Remaining, then that year's own subtotal
+        echoing its one row), six times on the whole page, never once combined
+        into 216,000.00. Measured, not assumed: a
         fixture with more than one plan per year would not show the echo and
         would wrongly suggest "twice" is the invariant to pin."""
         period_a = two_periods_same_entitlement["period_a"]
@@ -257,7 +258,7 @@ class TestAllocationsAcrossWaterYears:
         assert response.status_code == 200
         html = response.content.decode()
 
-        assert html.count("108,000.00") == 4
+        assert html.count("108,000.00") == 6
         assert "216,000.00" not in html
         assert "216000" not in html
         assert f"All 1 surface water allocation, {period_a.name}" in html
