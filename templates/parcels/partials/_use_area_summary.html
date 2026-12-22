@@ -2,8 +2,8 @@
 The figures beside the Use Areas map, for every use area the list's filter
 selects (parcels.views.use_area_summary). On an htmx swap the results partial
 renders this again out of band (oob), so the figures follow the search and
-the status filter as the map does. Four groups: the land, how it is watered,
-this water year, and the records still to fill in. A zero is printed: it is a
+the status filter as the map does. Four groups: inventory, water sources,
+water balance and data completeness. A zero is printed: it is a
 finding too. The balance counts (below, at and above zero) go by the two
 decimals the table prints.
 {% endcomment %}
@@ -14,7 +14,7 @@ decimals the table prints.
   </div>
   <div class="use-area-summary-groups">
     <div class="budget-breakdown-group">
-      <div class="budget-breakdown-title">The land</div>
+      <div class="budget-breakdown-title">Inventory</div>
       <div class="budget-breakdown-row"><span>Use areas</span><b>{{ summary.count|intcomma }}</b></div>
       <div class="budget-breakdown-row"><span>Acres</span><b>{{ summary.acres|floatformat:2|intcomma }}</b></div>
       {% for word, n in summary.statuses %}<div class="budget-breakdown-row"><span>{{ word }}</span><b>{{ n|intcomma }}</b></div>{% endfor %}
@@ -22,7 +22,7 @@ decimals the table prints.
     </div>
     {% if summary.surface_on or summary.wells_on %}
     <div class="budget-breakdown-group">
-      <div class="budget-breakdown-title">How it is watered</div>
+      <div class="budget-breakdown-title">Water sources</div>
       {% if summary.surface_on and summary.wells_on %}
       <div class="budget-breakdown-row"><span>Canal only</span><b>{{ summary.canal_only|intcomma }}</b></div>
       <div class="budget-breakdown-row"><span>Well only</span><b>{{ summary.well_only|intcomma }}</b></div>
@@ -37,7 +37,7 @@ decimals the table prints.
     {% endif %}
     {% if summary.year %}
     <div class="budget-breakdown-group">
-      <div class="budget-breakdown-title">This water year</div>
+      <div class="budget-breakdown-title">Water balance</div>
       <div class="budget-breakdown-row"><span>Crop ET</span><b>{{ summary.year.crop_et|floatformat:2|intcomma }}</b></div>
       <div class="budget-breakdown-row"><span>Supplies</span><b>{{ summary.year.supplies|floatformat:2|intcomma }}</b></div>
       <div class="budget-breakdown-row use-area-summary-part"><span>Surface</span><b>{{ summary.year.surface|floatformat:2|intcomma }}</b></div>
@@ -49,7 +49,7 @@ decimals the table prints.
     </div>
     {% endif %}
     <div class="budget-breakdown-group">
-      <div class="budget-breakdown-title">Records to fill in</div>
+      <div class="budget-breakdown-title">Data completeness</div>
       <div class="budget-breakdown-row"><span>Irrigation method set</span><b>{{ summary.method_set|intcomma }} of {{ summary.count|intcomma }}</b></div>
       <div class="budget-breakdown-row"><span>No account</span><b>{{ summary.no_account|intcomma }}</b></div>
       <div class="budget-breakdown-row"><span>No outline on the map</span><b>{{ summary.no_outline|intcomma }}</b></div>
