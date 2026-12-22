@@ -6248,8 +6248,9 @@ html:not([data-theme="light"]) .about-logo--dark { display: block; }
    the wrapper is not a scroll container and `.data-table thead th`'s sticky
    position pins to the document. Overflowing:
    the table scrolls inside its card, never the page, and its first column
-   stays put so a row keeps its name while the figures scroll (the dashboard's
-   two grouped tables below 1,330 and 1,435px; the canal tables below 1,440). */
+   stays put so a row keeps its name while the figures scroll (on the
+   demonstration data, the dashboard's accounts table in a window 1,190 px wide
+   or less and its Zones table at 1,125 px or less; DESIGN.md, The layout rules). */
 .table-scroll[data-overflow="false"] {
     overflow-x: visible;
 }
