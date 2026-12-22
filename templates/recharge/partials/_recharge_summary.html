@@ -1,0 +1,35 @@
+{% load humanize %}{% comment %}
+The figures beside the Recharge sites map, for every site the list's filter
+selects (recharge.views.recharge_summary). On an htmx swap the results
+partial renders this again out of band (oob), so the figures follow the
+search and the type filter as the map does. An event counts in the water year
+its start date falls in; struck events count nowhere.
+{% endcomment %}
+<div class="card-raised use-area-summary" id="recharge-summary"{% if oob %} hx-swap-oob="true"{% endif %}>
+  <div class="use-area-summary-head">
+    <h2 class="section-header-flush">{{ summary_label }}</h2>
+    {% if summary.period %}<span class="text-tertiary text-xs">{{ summary.period.name }} · figures in acre-feet (AF)</span>{% endif %}
+  </div>
+  <div class="use-area-summary-groups">
+    <div class="budget-breakdown-group">
+      <div class="budget-breakdown-title">Inventory</div>
+      <div class="budget-breakdown-row"><span>Recharge sites</span><b>{{ summary.count|intcomma }}</b></div>
+      {% for word, n in summary.statuses %}<div class="budget-breakdown-row use-area-summary-part"><span>{{ word }}</span><b>{{ n|intcomma }}</b></div>{% endfor %}
+      {% for word, n in summary.types %}<div class="budget-breakdown-row use-area-summary-part"><span>{{ word }}</span><b>{{ n|intcomma }}</b></div>{% endfor %}
+    </div>
+    {% if summary.period %}
+    <div class="budget-breakdown-group">
+      <div class="budget-breakdown-title">Recharge</div>
+      <div class="budget-breakdown-row"><span>Recharged</span><b>{{ summary.recharged|floatformat:2|intcomma }}</b></div>
+      <div class="budget-breakdown-row"><span>Events</span><b>{{ summary.events|intcomma }}</b></div>
+      <div class="budget-breakdown-row"><span>Sites with events</span><b>{{ summary.with_events|intcomma }} of {{ summary.count|intcomma }}</b></div>
+    </div>
+    {% endif %}
+    <div class="budget-breakdown-group">
+      <div class="budget-breakdown-title">Data completeness</div>
+      {% if summary.period %}<div class="budget-breakdown-row"><span>No event in {{ summary.period.name }}</span><b>{{ summary.no_events|intcomma }}</b></div>{% endif %}
+      <div class="budget-breakdown-row"><span>No point of diversion linked</span><b>{{ summary.no_pod|intcomma }}</b></div>
+      <div class="budget-breakdown-row"><span>No outline on the map</span><b>{{ summary.no_outline|intcomma }}</b></div>
+    </div>
+  </div>
+</div>

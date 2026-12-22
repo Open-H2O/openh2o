@@ -32,7 +32,7 @@ from accounting.models import ReportingPeriod
 from accounting.services import current_period_id as compute_current_period_id
 from core.workspace import detail_response, list_response
 from recharge.forms import RechargeEventEditForm, RechargeEventForm, RechargeSiteAccountForm, RechargeSiteZoneForm
-from recharge.models import RechargeMeasurement, RechargeEvent, RechargeSite
+from recharge.models import RechargeMeasurement, RechargeEvent, RechargeSite, RechargeSitePOD
 
 
 # ---------------------------------------------------------------------------
@@ -108,6 +108,74 @@ def _group_recharge_events(events, periods):
     return groups
 
 
+def recharge_summary(sites, period):
+    """The figures beside the Recharge sites map, for every site the filter selects.
+
+    ``sites`` is the filtered queryset (all pages); ``period`` the water year
+    the event figures are for, or None. Returns the panel's groups and, per
+    site pk, the row figures the table adds (the points of diversion that
+    supply it, the year's events and recharged acre-feet, and its last event).
+    An event counts in the water year its start date falls in; struck events
+    count nowhere, as on the site's own page.
+    """
+    rows = list(sites.values_list("pk", "status", "site_type", "geometry"))
+    ids = [pk for pk, *_ in rows]
+    pods = {}
+    for site_id, pod_id in RechargeSitePOD.objects.filter(recharge_site_id__in=ids).values_list(
+        "recharge_site_id", "point_of_diversion_id"
+    ):
+        pods.setdefault(site_id, set()).add(pod_id)
+    last, volumes, counts = {}, {}, {}
+    for site_id, start, volume in RechargeEvent.objects.current().filter(
+        recharge_site_id__in=ids
+    ).values_list("recharge_site_id", "start_date", "volume_acre_feet"):
+        if site_id not in last or start > last[site_id]:
+            last[site_id] = start
+        if period is not None and period.start_date <= start <= period.end_date:
+            volumes[site_id] = volumes.get(site_id, Decimal("0")) + volume
+            counts[site_id] = counts.get(site_id, 0) + 1
+    status_words = dict(RechargeSite.STATUS_CHOICES)
+    type_words = dict(RechargeSite.SITE_TYPE_CHOICES)
+    statuses, types = {}, {}
+    for _pk, status, site_type, _geom in rows:
+        statuses[status_words.get(status, status)] = statuses.get(status_words.get(status, status), 0) + 1
+        types[type_words.get(site_type, site_type)] = types.get(type_words.get(site_type, site_type), 0) + 1
+    summary = {
+        "count": len(ids),
+        "statuses": sorted(statuses.items()),
+        "types": sorted(types.items()),
+        "period": period,
+        "recharged": sum(volumes.values(), Decimal("0")),
+        "events": sum(counts.values()),
+        "with_events": len(counts),
+        "no_events": sum(1 for pk in ids if not counts.get(pk)) if period is not None else None,
+        "no_pod": sum(1 for pk in ids if not pods.get(pk)),
+        "no_outline": sum(1 for *_x, geom in rows if geom is None),
+    }
+    per_row = {
+        pk: {
+            "pods": len(pods.get(pk, ())),
+            "last": last.get(pk),
+            "events": counts.get(pk, 0),
+            "recharged": volumes.get(pk, Decimal("0")) if period is not None else None,
+        }
+        for pk in ids
+    }
+    return summary, per_row
+
+
+def _recharge_summary_label(q, type_label, count):
+    """The panel's heading: "All recharge sites", or what the filter selected."""
+    if not q and not type_label:
+        return "All recharge sites"
+    parts = [f"{count} recharge site" if count == 1 else f"{count} recharge sites"]
+    if type_label:
+        parts.append(f"of type {type_label.lower()}")
+    if q:
+        parts.append(f"matching \u201c{q}\u201d")
+    return " ".join(parts)
+
+
 @login_required
 def recharge_sites_list(request):
     """Recharge Areas OVERVIEW: a map of every recharge site + a list.
@@ -127,7 +195,7 @@ def recharge_sites_list(request):
     q = request.GET.get("q", "").strip()
     site_type = request.GET.get("site_type", "").strip()
 
-    queryset = RechargeSite.objects.order_by("name")
+    queryset = RechargeSite.objects.select_related("zone").order_by("name")
 
     if q:
         queryset = queryset.filter(Q(name__icontains=q))
@@ -147,8 +215,21 @@ def recharge_sites_list(request):
     # partial still branches on it because the other overview pages' geometries
     # are optional. ``result_pks`` is the WHOLE filtered queryset's pks, never
     # the page's, because OH2O.followResults filters the map to them.
+    # The summary beside the map and the table's added columns describe the
+    # whole filtered set, for the current water year (?period= picks another).
+    from accounting.views.accounts import _accounts_list_period
+
+    period = _accounts_list_period(
+        ReportingPeriod.objects.order_by("-start_date"), request.GET.get("period", "").strip()
+    )
+    summary, per_row = recharge_summary(queryset, period)
+    for site in page_obj:
+        site.list_figures = per_row.get(site.pk, {})
+
     site_type_label = dict(RechargeSite.SITE_TYPE_CHOICES).get(site_type, "")
     context = {
+        "summary": summary,
+        "summary_label": _recharge_summary_label(q, site_type_label, paginator.count),
         "page_obj": page_obj,
         "total_count": paginator.count,
         "all_count": RechargeSite.objects.count(),
