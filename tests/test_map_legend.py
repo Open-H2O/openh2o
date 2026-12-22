@@ -6,7 +6,7 @@ LAYERS PANEL — it names every layer, shows its colour swatch, and carries a li
 feature count, and it is always on screen. The small legend box in the
 bottom-left once carried the per-zone-name colour breakdown; since the map's
 symbols were redrawn by role (``test_map_symbols.py``) management areas are a
-dashed line with their names on the map, so the box declares no section of its
+solid line with their names on the map, so the box declares no section of its
 own on the Map page.
 
 That division was settled on 2026-08-05 after the first pass at ISS-116 gave the
@@ -278,7 +278,7 @@ class TestTheExplicitLegendHoldsOnlyTheZoneBreakdown:
     def test_management_areas_are_not_a_legend_section(
         self, client_in, two_populated_modules, management_areas
     ):
-        """Management areas are a dashed line with their names on the map.
+        """Management areas are a solid line with their names on the map.
 
         Their per-zone colour breakdown was the one reason the legend box held a
         section; with no fill there is no colour to key, and the names sit on
@@ -331,14 +331,14 @@ class TestBothPopulatedModulesAreReachable:
     def test_the_zone_swatch_matches_the_line_the_map_actually_paints(
         self, client_in, two_populated_modules
     ):
-        """Management areas are a sand dashed line, and the swatch says so."""
+        """Management areas are a solid magenta line, and the swatch says so."""
         element = _labelled_ids(_rendered(client_in))["zones-outline"]
         paint, swatch = element.split("swatch:")
         assert "OH2O.areaPaint('zone', 'outline')" in paint
         core = (Path(__file__).resolve().parent.parent / "static/js/map-core.js").read_text()
         zone = re.search(r"OH2O\.areas = \{.*?\n\s*zone:\s*\{([^\n]*)", core, re.S).group(1)
-        assert "line: 'managementArea'" in zone and "dash: [4, 3]" in zone
-        assert "'line-dash'" in swatch and "OH2O.colors.managementArea" in swatch
+        assert "line: 'managementArea'" in zone and "dash" not in zone
+        assert "'line'" in swatch and "'line-dash'" not in swatch and "OH2O.colors.managementArea" in swatch
 
 
 # -- 4. The per-layer count filters --------------------------------------------
@@ -414,7 +414,7 @@ class TestTheDistrictSplitsIntoTwoZoneKinds:
         )
         assert "filter: ['==', ['get', 'zone_type'], 'management_area']" in element
         assert LABEL.search(element), "the management areas layer has no name"
-        assert "swatch: 'line-dash'" in element
+        assert "swatch: 'line'," in element
 
     def test_service_areas_outline_is_filtered_to_everything_else_and_keyed(
         self, client_in
@@ -424,7 +424,7 @@ class TestTheDistrictSplitsIntoTwoZoneKinds:
         )
         assert "filter: ['!=', ['get', 'zone_type'], 'management_area']" in element
         assert LABEL.search(element), "the other zones layer has no name"
-        assert "swatch: 'line-dash'" in element
+        assert "swatch: 'line'," in element
 
     def test_service_area_labels_do_not_exist_below_zoom_11(self, client_in):
         """R-094: the layer and its popups don't exist below 11 either, a
@@ -445,14 +445,14 @@ class TestTheDistrictSplitsIntoTwoZoneKinds:
 
 
 class TestTheTwoZoneKindsAreTellableApart:
-    def test_management_areas_and_other_zones_differ_in_colour_and_dash(self, client_in):
+    def test_management_areas_and_other_zones_differ_in_colour_and_neither_is_dashed(self, client_in):
         html = _rendered(client_in)
         managed = _element_containing(html, "layers", "id: 'zones-outline'")
         other = _element_containing(html, "layers", "id: 'service-areas-outline'")
         assert "OH2O.colors.managementArea" in managed and "OH2O.colors.serviceArea" in other
         core = (Path(__file__).resolve().parent.parent / "static/js/map-core.js").read_text()
         zone = re.search(r"OH2O\.areas = \{.*?\n\s*zone:\s*\{([^\n]*)\n\s*other:\s*\{([^\n]*)", core, re.S)
-        assert "dash: [4, 3]" in zone.group(1) and "dash: [1, 2]" in zone.group(2)
+        assert "dash" not in zone.group(1) and "dash" not in zone.group(2)
 
 
 class TestZoneLabelsGeojsonCarriesTheFollowFilterFields:

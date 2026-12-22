@@ -273,8 +273,8 @@
        symbols" explains it. */
     --color-entity-frame: #E7EEF2;            /* The boundary line */
     --color-entity-frame-casing: #0B121B;     /* Dark casing under lines and marks, label halos */
-    --color-entity-management-area: #D8C7A6;  /* Management areas: a sand dashed line */
-    --color-entity-service-area: #46B3C4;     /* Other zones: a dotted teal line */
+    --color-entity-management-area: #E87BD6;  /* Management areas: a solid magenta line */
+    --color-entity-service-area: #46B3C4;     /* Other zones: a solid teal line */
     --color-entity-use-area: #1B7FAF;         /* Use area fill */
     --color-entity-use-area-line: #3DB4E0;    /* Use area outline */
     --color-entity-well: #E0A446;             /* Wells: gold circles (gold is a well, nothing else) */
@@ -393,7 +393,7 @@ html[data-theme="light"] {
     --color-entity-openet: #161C21;
     --color-entity-frame: #161C21;
     --color-entity-frame-casing: #F6F4EF;     /* The paper: casing under lines and marks, label halos */
-    --color-entity-management-area: #7A6234;
+    --color-entity-management-area: #A02A8A;
     --color-entity-service-area: #0B6F66;
     --color-entity-use-area: #1B7FAF;
     --color-entity-use-area-line: #165F8C;

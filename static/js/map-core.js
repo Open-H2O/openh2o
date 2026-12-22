@@ -36,7 +36,7 @@ OH2O.colors = {
     // aerial and the dark basemap and never as one of the site's own entities.
     openet: '#E7EEF2',
     // The palette by role (tokens.css names each one). Every map reads these.
-    frame: '#E7EEF2', frameCasing: '#0B121B', managementArea: '#D8C7A6', serviceArea: '#46B3C4',
+    frame: '#E7EEF2', frameCasing: '#0B121B', managementArea: '#E87BD6', serviceArea: '#46B3C4',
     useArea: '#1B7FAF', useAreaLine: '#3DB4E0',
     well: '#E0A446', pod: '#46B3C4', drinking: '#A9DCFF', recharge: '#9B87F5', station: '#C3CDD6',
     selection: '#F4F7F9', markRing: '#F4F7F9',
@@ -55,7 +55,7 @@ OH2O.colors = {
 OH2O.colorsOnLight = {
     river: '#2F7FB8', canal: '#5C86A8',
     openet: '#161C21',
-    frame: '#161C21', frameCasing: '#F6F4EF', managementArea: '#7A6234', serviceArea: '#0B6F66',
+    frame: '#161C21', frameCasing: '#F6F4EF', managementArea: '#A02A8A', serviceArea: '#0B6F66',
     useArea: '#1B7FAF', useAreaLine: '#165F8C',
     well: '#9A6A0C', pod: '#0B6F66', drinking: '#2F86C4', recharge: '#6E57D6', station: '#5F6B75',
     selection: '#161C21', markRing: '#FFFFFF',
@@ -276,8 +276,8 @@ OH2O.addMarkLayer = function (map, id, source, kind, opts) {
 
 /* An area record's fill and outline by role, on every map: a use area is the
    use-area blue with its brighter outline, a recharge basin the recharge purple,
-   a zone a line only (a management area the sand dashed line, any other zone the
-   teal dotted line), its fill left clear so the area can still be clicked. A use
+   a zone a solid line only (a management area magenta, any other zone teal; a dash
+   breaks up over a field pattern and sand is the colour of the ground), its fill left clear so the area can still be clicked. A use
    area's fill is stronger when the map is zoomed far out: 0.5 at zoom 9, easing to
    0.35 from zoom 12, and its outline is thin when far out, so dense fields do not clog,
    and 2 px from zoom 14, when a field fills the map. No map passes its own opacity or
@@ -285,8 +285,8 @@ OH2O.addMarkLayer = function (map, id, source, kind, opts) {
 OH2O.areas = {
     parcel:   { fill: 'useArea', fillOpacity: ['interpolate', ['linear'], ['zoom'], 9, 0.5, 12, 0.35], line: 'useAreaLine', width: ['interpolate', ['linear'], ['zoom'], 9, 0.8, 14, 2] },
     recharge: { fill: 'recharge', fillOpacity: 0.3, line: 'recharge', width: 2 },
-    zone:     { fill: 'managementArea', fillOpacity: 0, line: 'managementArea', width: 2, dash: [4, 3],
-                other: { line: 'serviceArea', width: 1.5, dash: [1, 2] } }
+    zone:     { fill: 'managementArea', fillOpacity: 0, line: 'managementArea', width: 2.5,
+                other: { line: 'serviceArea', width: 2 } }
 };
 /* One part of a kind of area's paint, from OH2O.areas: 'fill', 'outline' or, for a zone, 'other' (every
    zone that is not a management area). The Map page's own layer definitions, which carry the Layers

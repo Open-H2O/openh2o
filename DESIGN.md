@@ -529,7 +529,7 @@ The table gives the colors as built. `tests/test_map_palette_single_source.py` k
 | OpenET field outline | `--color-entity-openet` | #E7EEF2 | #161C21 |
 | Boundary | `--color-entity-frame` | #E7EEF2 | #161C21 |
 | Boundary casing | `--color-entity-frame-casing` | #0B121B | #F6F4EF |
-| Management area | `--color-entity-management-area` | #D8C7A6 | #7A6234 |
+| Management area | `--color-entity-management-area` | #E87BD6 | #A02A8A |
 | Other zones | `--color-entity-service-area` | #46B3C4 | #0B6F66 |
 | Point of diversion | `--color-entity-pod` | #46B3C4 | #0B6F66 |
 | Use area fill | `--color-entity-use-area` | #1B7FAF | #1B7FAF |
@@ -561,7 +561,7 @@ Every map uses one set of area values (`OH2O.areas`):
 
 - A use area is a use-area fill at 0.5 opacity at zoom 9, easing to 0.35 from zoom 12. Its use-area-line outline is 0.8 px at zoom 9, growing to 2 px at zoom 14.
 - A recharge basin is a recharge fill at 0.3 with a 2 px recharge outline.
-- A zone is a line with a clear fill, so it can still be clicked. A management area is a 2 px dashed sand line, and any other zone is a 1.5 px dotted line in the other-zone color. Zone lines are at 0.9 opacity.
+- A zone is a line with a clear fill, so it can still be clicked. A management area is a 2.5 px solid line in magenta, and any other zone is a 2 px solid line in the other-zone color. A zone line is never dashed, because a dash breaks up against the field pattern of an aerial photo, and never a ground color such as sand. Zone lines are at 0.9 opacity.
 
 The Map page draws these other layers:
 

@@ -183,13 +183,13 @@ class TestTheFrameIsLinesOnly:
             if "source: 'zones'" in element:
                 assert "type: 'fill'" not in element, f"{layer_id} fills a zone"
 
-    def test_management_areas_are_a_dashed_line(self, client_in):
+    def test_management_areas_are_a_solid_line(self, client_in):
         element = _layers_by_id(_rendered(client_in))["zones-outline"]
         assert "type: 'line'" in element
         assert "OH2O.areaPaint('zone', 'outline')" in element
         assert "OH2O.colors.managementArea" in element
         zone = re.search(r"\bzone:\s*\{([^\n]*)", _object_literal(_map_core(), "OH2O.areas")).group(1)
-        assert "dash: [4, 3]" in zone and "line: 'managementArea'" in zone
+        assert "dash" not in zone and "line: 'managementArea'" in zone
 
 
 # -- 5. No always-on links -----------------------------------------------------
@@ -663,11 +663,11 @@ class TestOverviewMapsDrawTheSharedMarks:
     @pytest.mark.parametrize("template,key,fill,line,dashed", [
         ("parcels/partials/_parcels_overview_map.html", "parcel", "useArea", "useAreaLine", False),
         ("recharge/partials/_recharge_overview_map.html", "recharge", "recharge", "recharge", False),
-        ("geography/partials/_zones_overview_map.html", "zone", "managementArea", "managementArea", True),
+        ("geography/partials/_zones_overview_map.html", "zone", "managementArea", "managementArea", False),
     ])
     def test_areas_are_drawn_in_their_role_colours(self, template, key, fill, line, dashed):
         """The overview draws its areas through the shared helper, and the helper's
-        entry for that kind of area names its role colours (a zone a dashed line)."""
+        entry for that kind of area names its role colours (a zone a solid line, never dashed)."""
         assert re.search(r"OH2O\.addAreaLayers\(map,[^;]*'%s'" % key, _source(template)), (
             f"{template} does not draw its areas through OH2O.addAreaLayers('{key}')"
         )
