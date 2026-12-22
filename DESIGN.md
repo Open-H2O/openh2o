@@ -392,7 +392,7 @@ All three are 30 px high (`--ctl-h`), with 13.5 px text, 12 px side padding and 
 
   The use area pane uses the `.statement-*` card instead.
 - The panel is an open section with a hairline above. Inside a panel it has no hairline and sits under the panel's title. It holds one row of figure cells with the signs between them. `.budget-panel-row--four` is its fourth-cell form.
-- Every figure but the receipt's carried figure, the result included, is one size, `--fs-fig`: 30 px, or 26 px in a window narrower than 1,600 px, weight 600, with tabular figures.
+- Every figure, the result and the receipt's carried figure included, is one size, `--fs-fig`: 30 px, or 26 px in a window narrower than 1,600 px, weight 600, with tabular figures.
   - The figures shrink with the panel, to no less than 20 px, in a panel 700 to 950 px wide (`clamp(1.25rem, 3cqi, var(--fs-fig))`).
   - The label above a figure is 13.5 px secondary text.
   - The lead Uses figure is in the primary text color.
@@ -420,7 +420,7 @@ The card's classes are `.statement-*`.
   1. Crop ET minus Effective precipitation equals ETAW.
   2. ETAW minus ETAW met by surface water equals ETAW met by groundwater.
   3. ETAW met by groundwater divided by Irrigation efficiency equals Groundwater extraction (estimated). This row appears only when the run has a groundwater extraction figure.
-- The second and third rows open with the result of the row above as a carried figure (`.budget-seg--carried`). It is 1.1rem in secondary text, with its label in tertiary, and the figure stays in the row above as well.
+- The second and third rows open with the result of the row above as a carried figure (`.budget-seg--carried`). It is the same size as the other figures in its row, in secondary text, with its label in tertiary, and the figure stays in the row above as well. The receipt is set at most 1,150 px wide, left-aligned with the page head.
 - Each row after the first has a `--color-border` rule above it, with 24 px of space above and below the rule.
 - Each row lies on five tracks, `minmax(15rem, 0.8fr) auto minmax(0, 1.2fr) auto minmax(0, 1fr)`, in a panel at least 700 px wide. A subgrid puts a row's labels on one line, its figures on one and its captions on one, and each cell's parts start below the labels, figures and captions. Narrower than 700 px, each row's cells stack.
 - The result cell (`.budget-seg--result`) has no fill and no band.

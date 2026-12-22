@@ -6462,7 +6462,7 @@ html:not([data-theme="light"]) .about-logo--dark { display: block; }
     }
     .receipt-panel .budget-panel-row > .budget-seg:nth-child(3) > .budget-breakdown-group { max-width: none; }
 }
-.receipt-panel .budget-seg--carried .budget-seg-value { font-size: 1.1rem; color: var(--color-text-secondary); }
+.receipt-panel .budget-seg--carried .budget-seg-value { color: var(--color-text-secondary); }
 .receipt-panel .budget-seg--carried .budget-seg-label { color: var(--color-text-tertiary); }
 .receipt-panel.budget-panel--centered .budget-panel-body .budget-seg.budget-seg--result {
     padding: 0;
@@ -7082,4 +7082,17 @@ footer > span + .theme-switch { margin-left: var(--space-md); }
 }
 .ledger-bar .as-of-input {
     width: auto;
+}
+
+
+/* The calculation receipt is set at a measure where an equation's three parts
+   stand close, left-aligned with the page head, and its carried-down figure is
+   the same size as the other figures in its row. */
+.receipt-panel {
+    max-width: 1150px;
+}
+/* The zone's water-year table is as wide as its columns need, left-aligned with its band. */
+.zone-alloc-table {
+    width: auto;
+    min-width: 44rem;
 }
