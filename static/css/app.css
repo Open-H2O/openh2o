@@ -3939,6 +3939,15 @@ div[id$="-map"] {
     text-align: right;
 }
 
+/* A key column's header (Total, Balance, Remaining in the accounts and zones
+   tables): the text color, bold and at the body size, so the columns a reader
+   comes for stand out from the parts that add up to them. */
+.data-table th.th-key {
+    color: var(--color-text-primary);
+    font-weight: 700;
+    font-size: var(--fs-sm);
+}
+
 /* -- Numeric table cells ------------------------------------------------- */
 
 .td-num {

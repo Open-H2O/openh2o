@@ -213,7 +213,7 @@
         <th rowspan="2" style="min-width: 146px;">Zone</th>
         <th colspan="4" class="th-group-label">Supplies</th>
         <th colspan="2" class="th-group-label">Uses</th>
-        <th rowspan="2" class="th-right">Balance</th>
+        <th rowspan="2" class="th-right th-key">Balance</th>
         {% if has_allocations %}
         {% comment %}The label is "Groundwater budget"
              (not "Extraction budget"): Remaining is spent in EXTRACTED terms (a calculated row's stamped extraction estimate, the
@@ -230,12 +230,12 @@
         <th class="th-right">Surface</th>
         <th class="th-right">Groundwater</th>
         <th class="th-right"><span class="th-stack">Effective precipitation</span></th>
-        <th class="th-right">Total</th>
+        <th class="th-right th-key">Total</th>
         <th class="th-right">Crop ET</th>
         <th class="th-right"><span class="th-stack">Infiltration of applied water</span></th>
         {% if has_allocations %}
         <th class="th-right col-sep">Allocation</th>
-        <th class="th-right">Remaining</th>
+        <th class="th-right th-key">Remaining</th>
         {% endif %}
       </tr>
     </thead>
