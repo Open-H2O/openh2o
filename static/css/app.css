@@ -1625,6 +1625,11 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
        cell itself is `nowrap` on a table that carries a column rule. */
     white-space: normal;
 }
+/* A long header in a grouped table breaks in two lines, "Infiltration of /
+   applied water", never in three; a short one stays as narrow as its longest word. */
+.data-table--grouped .th-stack {
+    min-width: 7.5em;
+}
 /* A canal's month-by-month table (where the water went). Its columns size the
    way every table with a column rule does (below); the headers that are a
    sentence wrap inside a measure of their own, so one does not set its column
@@ -3464,6 +3469,42 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
     padding-bottom: 0;
     gap: var(--space-sm);
 }
+/* Beside the balance panel the card is narrow, so its two parts stack as one
+   column; the wrappers dissolve. Where the window is wide (below), they become
+   two columns, as design E draws This period: Needs attention at the left and
+   Latest data at the right. */
+.period-card-top,
+.period-card-body,
+.period-card-col {
+    display: contents;
+}
+@media (min-width: 1600px) {
+    .page-grid-dashboard-top {
+        grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    }
+    /* The title and its select, then the dates at the row's end, on one line. */
+    .period-card-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-md);
+    }
+    .period-card-top > .period-card-head {
+        flex: none;
+        justify-content: flex-start;
+    }
+    .period-card-body {
+        display: grid;
+        grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+        column-gap: var(--space-lg);
+        align-items: start;
+    }
+    .period-card-col {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-sm);
+    }
+}
 .period-card-label {
     font-size: var(--fs-xs);
     font-weight: 600;
@@ -3494,6 +3535,7 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
 }
 .period-card-actions {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--space-sm);
     margin-top: auto;
     padding-top: var(--space-sm);
@@ -6877,3 +6919,32 @@ html:not([data-theme="light"]) .about-logo--dark { display: block; }
 .auth-theme-footer { position: fixed; bottom: 0; left: 0; right: 0; padding: 0.6rem; text-align: center; }
 /* In the signed-out footer the switch follows the footer line. */
 footer > span + .theme-switch { margin-left: var(--space-md); }
+
+
+/* -- A long list in side-by-side sets (the dashboard's use areas with no
+   supply reported), as design E draws it: each set a small table, the rows
+   running down each set, the total on one line under them at the right. */
+.table-sets {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    column-gap: 28px;
+    align-items: start;
+}
+.table-sets .data-table td:first-child {
+    white-space: nowrap;
+}
+.table-sets-total {
+    display: flex;
+    justify-content: flex-end;
+    align-items: baseline;
+    gap: var(--space-lg);
+    padding: 12px 0 0;
+    border-top: 1px solid var(--color-border);
+    font-size: var(--fs-tbl);
+}
+@media (max-width: 1500px) {
+    .table-sets { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: var(--space-md); }
+}
+@media (max-width: 900px) {
+    .table-sets { grid-template-columns: minmax(0, 1fr); }
+}

@@ -352,11 +352,18 @@
     <span class="text-tertiary text-xs">{{ selected_period.name }}{% include "partials/_explainer_popout.html" with title="How a row is counted" text="One row per use area whose water use in a month of this water year was more than the water on its record. Each figure adds the use area's monthly amounts not met by supplies, and the column adds to the total at the bottom." link=wb_help_url link_label="How water balances work" %} · Figures are acre-feet (AF).</span>
   </div>
   {% if unmet_demand_rows %}
+  {% comment %}
+    One table per set, as design E draws it: the rows run down each set and the
+    sets stand side by side, so 47 rows do not make one long narrow strip.
+    `in_sets` only cuts the list; every row and its order are the view's.
+  {% endcomment %}
   <div class="table-scroll">
+  <div class="table-sets">
+  {% for rows in unmet_demand_rows|in_sets %}
   <table class="data-table">
     <thead>
       <tr>
-        <th style="min-width: 200px;">Use area</th>
+        <th>Use area</th>
         <th class="th-right">Crop ET</th>
         {% comment %}
           Sentence case, deliberately, against the data-table Title-Case
@@ -375,7 +382,7 @@
       </tr>
     </thead>
     <tbody>
-      {% for row in unmet_demand_rows %}
+      {% for row in rows %}
       <tr>
         <td class="font-semibold">
           <a href="{% url 'parcels:detail' row.parcel %}?period={{ selected_period.pk }}" class="link-accent">{{ row.parcel_number }}</a>
@@ -385,14 +392,10 @@
       </tr>
       {% endfor %}
     </tbody>
-    <tfoot>
-      <tr>
-        <td class="tfoot-total">Total</td>
-        <td></td>
-        <td class="td-num-bold">{{ unmet_demand_total|floatformat:2|intcomma }}</td>
-      </tr>
-    </tfoot>
   </table>
+  {% endfor %}
+  </div>
+  <div class="table-sets-total"><span class="font-semibold">Total</span><b class="font-semibold">{{ unmet_demand_total|floatformat:2|intcomma }}</b></div>
   </div>
   {% else %}
   <p class="text-tertiary text-sm">In {{ selected_period.name }}, no use area had water use recorded and no supply reported.</p>
