@@ -974,6 +974,71 @@ def pod_parcel_edit_share(request, pk, pp_pk):
 # ---------------------------------------------------------------------------
 
 
+def rights_summary(rights, period):
+    """The figures above the Water rights list, for every right the filter selects.
+
+    ``rights`` is the filtered queryset (all pages); ``period`` the water year
+    the diversion figures are for, or None. Returns the panel's groups and,
+    per right pk, the row figures the table adds (its points of diversion and
+    the year's diverted acre-feet, summed as the right's own page sums them:
+    counted records only, the volume taken as its size). The list sets the
+    diverted figure beside the face value and draws no conclusion from the
+    two; the right's own page carries the year-by-year comparison.
+    """
+    rows = list(rights.values_list("pk", "status", "right_type__name"))
+    ids = [pk for pk, *_ in rows]
+    pods = {}
+    for right_id, pod_id in PointOfDiversion.objects.filter(water_right_id__in=ids).values_list(
+        "water_right_id", "pk"
+    ):
+        pods.setdefault(right_id, set()).add(pod_id)
+    diverted, counts = {}, {}
+    if period is not None:
+        for right_id, volume in DiversionRecord.objects.current().filter(
+            point_of_diversion__water_right_id__in=ids, reporting_period=period
+        ).values_list("point_of_diversion__water_right_id", "volume_acre_feet"):
+            diverted[right_id] = diverted.get(right_id, Decimal("0")) + abs(volume)
+            counts[right_id] = counts.get(right_id, 0) + 1
+    status_words = dict(WaterRight.STATUS_CHOICES)
+    statuses, types = {}, {}
+    for _pk, status, type_name in rows:
+        word = status_words.get(status, status)
+        statuses[word] = statuses.get(word, 0) + 1
+        types[type_name] = types.get(type_name, 0) + 1
+    summary = {
+        "count": len(ids),
+        "statuses": sorted(statuses.items()),
+        "types": sorted(types.items()),
+        "pods": sum(len(v) for v in pods.values()),
+        "period": period,
+        "diverted": sum(diverted.values(), Decimal("0")),
+        "records": sum(counts.values()),
+        "with_records": len(counts),
+        "no_pod": sum(1 for pk in ids if not pods.get(pk)),
+        "no_records": sum(1 for pk in ids if not counts.get(pk)) if period is not None else None,
+    }
+    per_row = {
+        pk: {
+            "pods": len(pods.get(pk, ())),
+            "diverted": diverted.get(pk, Decimal("0")) if period is not None else None,
+        }
+        for pk in ids
+    }
+    return summary, per_row
+
+
+def _rights_summary_label(q, status_label, count):
+    """The panel's heading: "All water rights", or what the filter selected."""
+    if not q and not status_label:
+        return "All water rights"
+    parts = [f"{count} water right" if count == 1 else f"{count} water rights"]
+    if status_label:
+        parts.append(status_label.lower())
+    if q:
+        parts.append(f"matching \u201c{q}\u201d")
+    return " ".join(parts)
+
+
 @login_required
 def water_rights_list(request):
     """Water Rights OVERVIEW: a searchable full-width list of every right.
@@ -1009,12 +1074,27 @@ def water_rights_list(request):
     page_number = request.GET.get("page", 1)
     page_obj = paginator.get_page(page_number)
 
+    # The summary above the list and the table's added columns describe the
+    # whole filtered set, for the current water year (?period= picks another).
+    from accounting.views.accounts import _accounts_list_period
+
+    period = _accounts_list_period(
+        ReportingPeriod.objects.order_by("-start_date"), request.GET.get("period", "").strip()
+    )
+    summary, per_row = rights_summary(queryset, period)
+    for right in page_obj:
+        right.list_figures = per_row.get(right.pk, {})
+
+    status_label = dict(WaterRight.STATUS_CHOICES).get(status, "")
     context = {
         "page_obj": page_obj,
         "total_count": paginator.count,
         "q": q,
         "status": status,
         "status_choices": WaterRight.STATUS_CHOICES,
+        "hx_request": bool(request.headers.get("HX-Request")),
+        "summary": summary,
+        "summary_label": _rights_summary_label(q, status_label, paginator.count),
     }
 
     return list_response(

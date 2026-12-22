@@ -1,41 +1,44 @@
-{% load placeholders %}<!-- Count badge -->
-<div class="result-count-bar">
-  <span class="text-secondary text-sm">
-    <span class="count-pill">{{ total_count }}</span>
-    water right{{ total_count|pluralize }} found{% if q %} matching "{{ q }}"{% endif %}
-  </span>
-</div>
-
+{% load placeholders %}{% load humanize %}{% if hx_request %}{% include "surface/partials/_rights_summary.html" with oob=True %}{% endif %}
 {% if page_obj.object_list %}
-<div class="card-raised table-scroll">
-  <table class="data-table">
+<div class="card-raised" style="padding: 0;">
+  <div class="ledger-card-head">
+    <div class="text-secondary text-base">Face value is acre-feet per year.{% if summary.period %} Diverted is for {{ summary.period.name }}, in acre-feet, at the right's points of diversion.{% endif %}</div>
+  </div>
+  <div class="table-scroll">
+  <table class="data-table text-sm">
     <thead>
       <tr>
         <th>Right ID</th>
+        <th>Type</th>
         <th>Holder</th>
-        <th>
-          Face Value (AF)
-          {% include "partials/_help_tooltip.html" with label="Face value" text="Face value is in acre-feet per year." %}
-        </th>
+        <th>Source</th>
+        <th>Priority date</th>
+        <th class="th-right">Points of diversion</th>
+        <th class="th-right">Face value (AF)</th>
+        {% if summary.period %}<th class="th-right th-key">Diverted (AF)</th>{% endif %}
         <th>Status</th>
       </tr>
     </thead>
     <tbody>
-      {% for right in page_obj %}
+      {% for right in page_obj %}{% with f=right.list_figures %}
       <tr class="row-clickable"
           onclick="if(!event.target.closest('a')){window.location='{% url 'surface:detail' right.pk %}';}">
-        <td>
-          <a href="{% url 'surface:detail' right.pk %}" class="data-table-link text-mono">
-            {{ right.right_id }}
-          </a>
+        <td class="nowrap-item">
+          <a href="{% url 'surface:detail' right.pk %}" class="data-table-link">{{ right.right_id }}</a>
         </td>
-        <td class="text-secondary text-sm">{{ right.holder_name|blank }}</td>
-        <td class="text-secondary text-sm tabular-nums">{% if right.face_value_acre_feet %}{{ right.face_value_acre_feet|floatformat:0 }} AF{% else %}—{% endif %}</td>
-        <td>{% include "surface/partials/_status_badge.html" with status=right.status demo_marker=False %}</td>
+        <td class="text-secondary">{{ right.right_type.name }}</td>
+        <td class="text-secondary use-area-owner">{{ right.holder_name|blank }}</td>
+        <td class="text-secondary">{{ right.source_name|blank }}</td>
+        <td class="text-secondary nowrap-item">{% if right.priority_date %}{{ right.priority_date|date:"M j, Y" }}{% else %}<span class="value-empty">None</span>{% endif %}</td>
+        <td class="td-num">{{ f.pods|intcomma }}</td>
+        <td class="td-num">{% if right.face_value_acre_feet is not None %}{{ right.face_value_acre_feet|floatformat:2|intcomma }}{% else %}<span class="value-empty">None</span>{% endif %}</td>
+        {% if summary.period %}<td class="td-num-bold">{{ f.diverted|floatformat:2|intcomma }}</td>{% endif %}
+        <td class="nowrap-item">{% include "surface/partials/_status_badge.html" with status=right.status demo_marker=False %}</td>
       </tr>
-      {% endfor %}
+      {% endwith %}{% endfor %}
     </tbody>
   </table>
+  </div>
 </div>
 
 <!-- Pagination (graceful fallback only — the page size shows every right) -->

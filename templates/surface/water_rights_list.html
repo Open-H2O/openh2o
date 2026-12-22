@@ -17,7 +17,7 @@
     {% include "partials/_crumb_root.html" %}
     <span class="breadcrumb-current">Water Rights</span>
   </nav>
-  <p class="page-description">Choose a right to open its page, which shows its points of diversion on a map and lists its diversion records.</p>
+  <p class="page-description">Search or filter the list; a row opens the right's page, which shows its points of diversion on a map and lists its diversion records.</p>
 </div>
 {% endblock %}
 
@@ -46,6 +46,9 @@
     </div>
     {% url 'surface:water_rights_list' as list_url %}{% include "partials/_segmented_filter.html" with id="filter-status" name="status" legend="Status" url=list_url include="[name='q']" current=status all_label="All statuses" choices=status_choices %}
   </div>
+
+  {% comment %} The summary of what the filter selects, full width: a right has no map of its own. {% endcomment %}
+  {% if total_count or q or status %}{% include "surface/partials/_rights_summary.html" %}{% endif %}
 
   <!-- Results (HTMX target) -->
   <div id="results">
