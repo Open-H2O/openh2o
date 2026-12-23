@@ -781,7 +781,8 @@ month.
 You can import a newer file over an older one. When a schedule row has the sampling
 point and analyte of a row in the file, OpenH2O changes only that schedule row's
 frequency, Last done and Next due. The preview lists each change before anything is
-saved. A new schedule row gets the file's GROUP and NOTES in its notes. A changed
+saved. A new schedule row gets the file's GROUP as its group and the file's NOTES in
+its notes. A changed
 schedule row keeps its own notes. A schedule row the newer file leaves out stays on the
 schedule. With `--dry-run` the command lists the same changes and saves nothing.
 

@@ -314,8 +314,8 @@ class SamplingScheduleForm(forms.ModelForm):
     class Meta:
         model = SamplingSchedule
         fields = [
-            "group_label", "analyte", "sampling_point", "frequency",
-            "last_done", "next_due", "notes",
+            "group_label", "analyte", "sampling_point", "sample_group",
+            "frequency", "last_done", "next_due", "notes",
         ]
         widgets = {
             "group_label": forms.TextInput(attrs={
@@ -323,6 +323,9 @@ class SamplingScheduleForm(forms.ModelForm):
             }),
             "analyte": forms.Select(attrs={"class": "form-select"}),
             "sampling_point": forms.Select(attrs={"class": "form-select"}),
+            "sample_group": forms.TextInput(attrs={
+                "class": "form-input", "placeholder": "e.g. Inorganic",
+            }),
             "frequency": forms.Select(attrs={"class": "form-select"}),
             "last_done": forms.DateInput(
                 attrs={"class": "form-input", "type": "date"}, format="%Y-%m-%d"
@@ -336,6 +339,7 @@ class SamplingScheduleForm(forms.ModelForm):
             "group_label": "What is sampled",
             "analyte": "Or one analyte",
             "sampling_point": "Sampling point",
+            "sample_group": "Group",
             "last_done": "Last done",
             "next_due": "Next due",
         }

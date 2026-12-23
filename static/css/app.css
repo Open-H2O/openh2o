@@ -7181,3 +7181,40 @@ footer > span + .theme-switch { margin-left: var(--space-md); }
 .production-chart-bar:hover { fill: var(--reservoir-600); }
 .production-chart-grid { stroke: var(--color-border); stroke-width: 1; }
 .production-chart-axis { fill: var(--color-text-tertiary); font-size: 12px; font-variant-numeric: tabular-nums; }
+
+/* Schedule: one row per sampling visit (a point's group of analytes sampled
+   together). The analytes open under the visit; a long list runs in columns. */
+.schedule-visit > td { vertical-align: top; }
+/* A PS code, a frequency and a date read whole; the analyte list takes the wrap. */
+.schedule-visit .text-mono,
+.schedule-visit > td:nth-child(4),
+.schedule-visit > td:nth-child(5),
+.schedule-visit > td:nth-child(6) { white-space: nowrap; }
+.schedule-visit > td:nth-child(6) > div { white-space: normal; }
+.schedule-analytes > summary {
+    cursor: pointer;
+    color: var(--color-link);
+    font-weight: 600;
+    width: max-content;
+}
+.schedule-analytes > summary:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
+}
+.schedule-analyte-list {
+    list-style: none;
+    margin: var(--space-sm) 0 0;
+    padding: 0;
+    columns: 2 16rem;
+    column-gap: var(--space-xl);
+    font-size: var(--fs-sm);
+}
+.schedule-analyte-one,
+.schedule-analyte-list > li {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-md);
+    break-inside: avoid;
+    padding: 2px 0;
+}

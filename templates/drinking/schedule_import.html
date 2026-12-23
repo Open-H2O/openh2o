@@ -34,7 +34,7 @@
     <p class="text-base text-secondary">OpenH2O saves nothing until you press Import on the preview.</p>
     <p class="text-base text-secondary mt-sm">Each row names a sampling point by its PS Code. Add the sampling points before you import the file.</p>
     <p class="text-base text-secondary mt-sm">When a row's sampling point and analyte are already on the schedule, the preview lists each change before OpenH2O saves it.</p>
-    <p class="text-base text-secondary mt-sm">OpenH2O saves each row's GROUP and NOTES in the notes of a new schedule row. On a row already on the schedule, OpenH2O changes only the frequency, Last done and Next due.</p>
+    <p class="text-base text-secondary mt-sm">A new schedule row takes the file's GROUP as its group and the file's NOTES as its notes. On a row already on the schedule, OpenH2O changes only the frequency, Last done and Next due.</p>
 
     </div>
 
@@ -117,12 +117,12 @@
           <tr>
             <td class="col-name">GROUP</td>
             <td class="col-sure">No</td>
-            <td>Saved in the row's notes.</td>
+            <td>Saved as the row's group. The Schedule lists rows with the same sampling point, group, frequency and dates as one sampling visit.</td>
           </tr>
           <tr>
             <td class="col-name">NOTES</td>
             <td class="col-sure">No</td>
-            <td>Saved in the row's notes after the group.</td>
+            <td>Saved in the row's notes.</td>
           </tr>
         </tbody>
       </table>

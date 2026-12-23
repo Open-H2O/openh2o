@@ -1,0 +1,39 @@
+{% load humanize %}{% comment %}
+The figures over the Schedule list, for every row the filters select
+(drinking.views.schedule.schedule_summary). The filters are a plain GET form,
+so the page reloads with them and this panel with it. What the schedule
+holds: visits, analytes and sampling points, the analytes in each group and at
+each frequency, and the span of the dates. It lists no gaps and judges no
+date. Full width: the Sampling points page maps the points.
+{% endcomment %}
+<div class="card-raised use-area-summary" id="schedule-summary">
+  <div class="use-area-summary-head">
+    <h2 class="section-header-flush">{% if filtered %}Selected schedule{% else %}The whole schedule{% endif %}</h2>
+  </div>
+  <div class="use-area-summary-groups">
+    <div class="budget-breakdown-group">
+      <div class="budget-breakdown-title">Schedule</div>
+      <div class="budget-breakdown-row"><span>Sampling visits</span><b>{{ summary.visits|intcomma }}</b></div>
+      <div class="budget-breakdown-row"><span>Analytes</span><b>{{ summary.rows|intcomma }}</b></div>
+      <div class="budget-breakdown-row"><span>Sampling points</span><b>{{ summary.points|intcomma }}</b></div>
+    </div>
+    <div class="budget-breakdown-group">
+      <div class="budget-breakdown-title">Analytes by group</div>
+      {% for name, count in summary.groups %}
+      <div class="budget-breakdown-row"><span>{{ name }}</span><b>{{ count|intcomma }}</b></div>
+      {% endfor %}
+    </div>
+    <div class="budget-breakdown-group">
+      <div class="budget-breakdown-title">Analytes by frequency</div>
+      {% for name, count in summary.frequencies %}
+      <div class="budget-breakdown-row"><span>{{ name }}</span><b>{{ count|intcomma }}</b></div>
+      {% endfor %}
+    </div>
+    <div class="budget-breakdown-group">
+      <div class="budget-breakdown-title">Dates</div>
+      <div class="budget-breakdown-row"><span>Earliest next due</span><b>{% with row=summary.earliest %}{% if row %}{% if row.next_due_is_month %}{{ row.next_due|date:"M Y" }}{% else %}{{ row.next_due|date:"M j, Y" }}{% endif %}{% else %}None{% endif %}{% endwith %}</b></div>
+      <div class="budget-breakdown-row"><span>Latest next due</span><b>{% with row=summary.latest %}{% if row %}{% if row.next_due_is_month %}{{ row.next_due|date:"M Y" }}{% else %}{{ row.next_due|date:"M j, Y" }}{% endif %}{% else %}None{% endif %}{% endwith %}</b></div>
+      <div class="budget-breakdown-row"><span>Latest sample</span><b>{% if summary.last_done %}{{ summary.last_done|date:"M j, Y" }}{% else %}None{% endif %}</b></div>
+    </div>
+  </div>
+</div>
