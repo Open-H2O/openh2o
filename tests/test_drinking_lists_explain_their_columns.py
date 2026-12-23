@@ -290,19 +290,17 @@ def one_system(db):
 
 
 class TestOverviewNamesItsRecordsCard:
-    def test_the_three_tiles_sit_under_a_head_naming_them(
+    def test_the_three_counts_sit_in_the_summary_beside_the_record(
         self, client_in, one_system
     ):
         html = client_in.get(reverse("drinking:overview")).content.decode()
-        assert (
-            '<h2 class="section-header mt-lg">Records for this system</h2>'
-        ) in html
+        # not wording: the summary panel's class and the three list links.
+        summary = html.split('class="card-raised use-area-summary"', 1)[1]
         for url_name in (
             "drinking:facilities", "drinking:sampling_points", "drinking:results",
         ):
-            assert reverse(url_name) in html, (
-                f"the tile linking to {url_name} did not survive the head's "
-                "own card"
+            assert f'href="{reverse(url_name)}"' in summary, (
+                f"the summary does not link {url_name}"
             )
 
 
