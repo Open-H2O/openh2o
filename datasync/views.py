@@ -179,6 +179,69 @@ def _station_list_head_line(*, total_count, q, source, active, reporting):
     return ", ".join(parts)
 
 
+def stations_summary(stations, station_health, period, active):
+    """The figures beside the Monitoring stations map, for every station the filter selects.
+
+    ``stations`` is the filtered, health-ordered list (all pages);
+    ``station_health`` each station's freshness class; ``period`` the water
+    year the reading figures are for, or None; ``active`` the Syncing filter,
+    so the syncing split shows only when the list holds both. Stations measure
+    different things in different units, so readings are counted, never added.
+    """
+    ids = [s.pk for s in stations]
+    sources, reporting = {}, {"fresh": 0, "stale": 0, "dead": 0}
+    hand = 0
+    for s in stations:
+        sources[s.data_source.name] = sources.get(s.data_source.name, 0) + 1
+        if s.data_source.is_manual:
+            hand += 1
+        else:
+            reporting[station_health.get(s.pk, "dead")] += 1
+    readings = with_readings = 0
+    if period is not None and ids:
+        rows = (
+            DataRecordStaging.objects.current()
+            .filter(
+                station_id__in=ids,
+                observation_date__date__gte=period.start_date,
+                observation_date__date__lte=period.end_date,
+            )
+            .values("station_id")
+            .annotate(n=Count("id"))
+        )
+        for row in rows:
+            readings += row["n"]
+            with_readings += 1
+    dates = [s.last_data_at for s in stations if s.last_data_at]
+    latest = max(dates) if dates else None
+    return {
+        "count": len(ids),
+        "sources": sorted(sources.items()),
+        "show_syncing": active == "all",
+        "syncing": sum(1 for s in stations if s.is_active),
+        "not_syncing": sum(1 for s in stations if not s.is_active),
+        "fresh": reporting["fresh"],
+        "stale": reporting["stale"],
+        "dead": reporting["dead"],
+        "hand": hand,
+        "period": period,
+        "readings": readings,
+        "with_readings": with_readings,
+        "latest": latest,
+    }
+
+
+def _stations_summary_label(*, line, q, source, active, reporting):
+    """The panel's heading: what the filter selected, in the map head's words."""
+    if not q and not source and not reporting:
+        if active == "all":
+            return "All stations"
+        if active == "0":
+            return "Stations not syncing"
+        return "Stations syncing"
+    return line[:1].upper() + line[1:]
+
+
 def _filtered_stations(q: str, source: str, active: str) -> QuerySet[MonitoredStation]:
     """The stations matching the search, the source and the active/inactive choice."""
     queryset = MonitoredStation.objects.select_related("data_source").order_by(
@@ -388,7 +451,21 @@ def station_list(request):
     # whether the card builds a map at all (every MonitoredStation requires a
     # location, so this is always the station count, the same reason
     # Recharge and Zones always equal their own `all_count`).
+    from accounting.models import ReportingPeriod
+    from accounting.views.accounts import _accounts_list_period
+
+    period = _accounts_list_period(
+        ReportingPeriod.objects.order_by("-start_date"), request.GET.get("period", "").strip()
+    )
+    line = _station_list_head_line(
+        total_count=paginator.count, q=q, source=source_phrase,
+        active=active, reporting=reporting,
+    )
     context = {
+        "summary": stations_summary(stations_ordered, station_health, period, active),
+        "summary_label": _stations_summary_label(
+            line=line, q=q, source=source, active=active, reporting=reporting
+        ),
         "page_obj": page_obj,
         "enriched_stations": enriched_stations,
         "total_count": paginator.count,
@@ -407,10 +484,7 @@ def station_list(request):
         "hand_key": any(
             s.data_source.is_manual and s.location is not None for s in stations_ordered
         ),
-        "line": _station_list_head_line(
-            total_count=paginator.count, q=q, source=source_phrase,
-            active=active, reporting=reporting,
-        ),
+        "line": line,
         "hx_request": bool(request.headers.get("HX-Request")),
     }
     return list_response(

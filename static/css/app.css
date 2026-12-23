@@ -4008,6 +4008,8 @@ div[id$="-map"] {
 .use-area-summary .budget-breakdown-row > :is(span, b) { white-space: nowrap; }
 .use-area-summary .budget-breakdown-row > b.text-deficit { color: var(--color-deficit); }
 .use-area-summary-part > span { padding-left: var(--space-md); }
+/* A long name (a data source's full title) wraps rather than run under its figure. */
+.use-area-summary .use-area-summary-wrap > span { white-space: normal; padding-right: var(--space-md); }
 /* A quiet label over a run of indented rows ("By status", "By type"), so two
    breakdowns of one count do not read as one list. */
 .use-area-summary-sublabel {
