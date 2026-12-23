@@ -183,9 +183,11 @@ class TestPodLeadPanel:
         _periods()  # current period exists, but nothing is recorded in it
         html = _pod_page(pod)
         assert f"No records in {CURRENT_NAME}." in html
-        panel = html[html.index('class="budget-panel"'):html.index('class="budget-panel"') + 2000]
-        assert panel.count("&mdash;") == 3
-        assert "300.00" not in panel
+        # The head line is the whole statement: no equation of dashes under it.
+        assert 'class="budget-panel"' not in html
+        # The records card says only that there are none.
+        assert "0 records over" not in html
+        assert "No diversion records yet." in html
 
 
 class TestPodPageGrid:
@@ -206,7 +208,7 @@ class TestPodPageGrid:
         html = _pod_page(pod)
         assert "page-grid-account-balance" not in html
         card = html.index("Point of diversion information")
-        figures = html.index('class="budget-panel"', card)
+        figures = html.index("Water diverted", card)
         fields = html.index("pod-info-fields", card)
         records = html.index('id="diversion-records-section"')
         assert card < figures < fields < records
