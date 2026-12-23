@@ -55,7 +55,7 @@ class TestReportsPageEmptyHistoryHidesItsToolbar:
         assert "toolbar-row" not in body
         assert "No reports yet" in body
 
-    def test_one_row_renders_the_toolbar_and_a_head_naming_the_families(
+    def test_one_row_renders_the_toolbar_and_the_row(
         self, auth_client
     ):
         template, _ = ReportTemplate.objects.get_or_create(
@@ -68,7 +68,7 @@ class TestReportsPageEmptyHistoryHidesItsToolbar:
         resp = auth_client.get(reverse("reporting:report_list"))
         body = resp.content.decode()
         assert "toolbar-row" in body
-        assert "1 report: 1 GEARS, 0 CalWATRS" in body
+        assert "Probe GEARS Template" in body
         assert "Not generated" in body
 
 
