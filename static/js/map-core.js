@@ -30,15 +30,24 @@ var OH2O = window.OH2O = window.OH2O || {};
 
 /* ── Entity color palette ─────────────────────────────────────────────── */
 OH2O.colors = {
-    // Water is one blue: rivers by stream order, canals thinner and greyer.
-    river: '#4FA3E0', canal: '#6F9FC4',
+    // Water is one blue, as USGS draws it: rivers by stream order, canals in the same blue,
+    // told apart by their dash.
+    river: '#4FA3E0', canal: '#4FA3E0',
+    // A water name: a lighter blue than the line it names, so it reads 4.5:1 on its halo.
+    waterLabel: '#6AB4E8',
     // OpenET's field outlines: a dashed line in the primary text colour, so it reads over the
     // aerial and the dark basemap and never as one of the site's own entities.
     openet: '#E7EEF2',
     // The palette by role (tokens.css names each one). Every map reads these.
-    frame: '#E7EEF2', frameCasing: '#0B121B', managementArea: '#F2CF5B', serviceArea: '#46B3C4',
+    // Zones by type: a management area butter, a surface water service area mint, any other
+    // zone (a subbasin, an other area) a neutral grey line.
+    frame: '#E7EEF2', frameCasing: '#0B121B', managementArea: '#F2CF5B', serviceArea: '#5FD3A0',
+    otherZone: '#AEBBC4',
     useArea: '#1B7FAF', useAreaLine: '#3DB4E0',
     well: '#E0A446', pod: '#46B3C4', drinking: '#A9DCFF', recharge: '#9B87F5', station: '#C3CDD6',
+    // A station by what it measures: surface water the station grey, groundwater an earth brown,
+    // weather a leaf green.
+    stationGroundwater: '#D08A5E', stationWeather: '#9BD27E',
     selection: '#F4F7F9', markRing: '#F4F7F9',
     cropEt1: '#F3E6B3', cropEt2: '#B9DCA0', cropEt3: '#6FC3B1', cropEt4: '#2F97C1', cropEt5: '#1B5AA6',
     noFigure: '#8FA3AE'
@@ -53,11 +62,14 @@ OH2O.colors = {
    ring inside every filled mark, stays white. tokens.css holds the same values under
    [data-map-base="light"] for every key to read; tests/test_map_palette_single_source.py keeps them equal. */
 OH2O.colorsOnLight = {
-    river: '#2F7FB8', canal: '#5C86A8',
+    river: '#2F7FB8', canal: '#2F7FB8',
+    waterLabel: '#205F8F',
     openet: '#161C21',
-    frame: '#161C21', frameCasing: '#F6F4EF', managementArea: '#8A6100', serviceArea: '#0B6F66',
+    frame: '#161C21', frameCasing: '#F6F4EF', managementArea: '#8A6100', serviceArea: '#0E7A55',
+    otherZone: '#5B6770',
     useArea: '#1B7FAF', useAreaLine: '#165F8C',
     well: '#9A6A0C', pod: '#0B6F66', drinking: '#2F86C4', recharge: '#6E57D6', station: '#5F6B75',
+    stationGroundwater: '#8F4F27', stationWeather: '#3D7A2A',
     selection: '#161C21', markRing: '#FFFFFF',
     cropEt1: '#F3E6B3', cropEt2: '#B9DCA0', cropEt3: '#6FC3B1', cropEt4: '#2F97C1', cropEt5: '#1B5AA6',
     noFigure: '#6F828C'
@@ -184,13 +196,19 @@ OH2O._setBaseAttr = function (map, name) {
    a well is a gold circle (as USGS draws a well), a point of diversion a teal
    square, a monitoring station a grey triangle, a recharge site a purple diamond,
    a drinking-water facility a light-blue ring (it shares a place with its well,
-   so the ring sits around the well's circle). Every filled mark carries a light
+   so the ring sits around the well's circle). A station takes the shape of what it
+   measures (datasync/measures.py): the triangle for surface water, the downward
+   triangle hydrogeologists draw for a water level for groundwater in an earth brown, and
+   a cross for weather in a leaf green. A map that colours its stations by how recent their
+   data is keeps each station's shape (OH2O.STATION_MARKS). Every filled mark carries a light
    ring over a dark casing. Drawn once onto a canvas at twice the size and
    registered as the map image `mark-<kind>`. */
 OH2O.marks = {
     well:     { shape: 'circle',   color: OH2O.colors.well,     size: 13 },
     pod:      { shape: 'square',   color: OH2O.colors.pod,      size: 13 },
     station:  { shape: 'triangle', color: OH2O.colors.station,  size: 14 },
+    stationGroundwater: { shape: 'triangleDown', color: OH2O.colors.stationGroundwater, size: 14 },
+    stationWeather: { shape: 'cross', color: OH2O.colors.stationWeather, size: 14 },
     recharge: { shape: 'diamond',  color: OH2O.colors.recharge, size: 15 },
     drinking: { shape: 'ring',     color: OH2O.colors.drinking, size: 21 }
 };
@@ -205,6 +223,13 @@ OH2O._markPixels = function (m, pal) {
     else if (m.shape === 'square') g.rect(cx - r * 0.86, cx - r * 0.86, r * 1.72, r * 1.72);
     else if (m.shape === 'diamond') { g.moveTo(cx, cx - r); g.lineTo(cx + r, cx); g.lineTo(cx, cx + r); g.lineTo(cx - r, cx); g.closePath(); }
     else if (m.shape === 'triangle') { g.moveTo(cx, cx - r); g.lineTo(cx + r * 0.95, cx + r * 0.75); g.lineTo(cx - r * 0.95, cx + r * 0.75); g.closePath(); }
+    else if (m.shape === 'triangleDown') { g.moveTo(cx, cx + r); g.lineTo(cx + r * 0.95, cx - r * 0.75); g.lineTo(cx - r * 0.95, cx - r * 0.75); g.closePath(); }
+    else if (m.shape === 'cross') {
+        var w = r * 0.4;
+        [[-w, -r], [w, -r], [w, -w], [r, -w], [r, w], [w, w], [w, r], [-w, r], [-w, w], [-r, w], [-r, -w], [-w, -w]]
+            .forEach(function (pt, i) { g[i ? 'lineTo' : 'moveTo'](cx + pt[0], cx + pt[1]); });
+        g.closePath();
+    }
     g.lineJoin = 'round';
     if (m.shape === 'ring') {
         g.lineWidth = 6 * R; g.strokeStyle = pal.frameCasing; g.stroke();
@@ -230,6 +255,15 @@ OH2O.recolorMark = function (map, name, color) {
     if (!spec) return;
     spec.color = color;
     if (map.hasImage(name)) map.updateImage(name, OH2O._markPixels(spec, OH2O.palette(map.__oh2oPalette)).data);
+};
+/* The station marks by what a station measures (the `measures` property, datasync/measures.py). */
+OH2O.STATION_MARKS = { groundwater: 'stationGroundwater', weather: 'stationWeather' };
+/* Give every shape of station mark drawn for one colour value a new colour (a map that colours
+   stations by freshness draws each shape in each freshness colour). */
+OH2O.recolorStationMarks = function (map, value, color) {
+    ['station', 'stationGroundwater', 'stationWeather'].forEach(function (k) {
+        OH2O.recolorMark(map, 'mark-' + k + '-' + value, color);
+    });
 };
 OH2O.registerMarks = function (map) {
     Object.keys(OH2O.marks).forEach(function (k) { OH2O.drawMark(map, 'mark-' + k, OH2O.marks[k]); });
@@ -257,14 +291,26 @@ OH2O.addMarkLayer = function (map, id, source, kind, opts) {
     OH2O.registerMarks(map);
     var layout = OH2O.markLayout(kind);
     if (opts.colorBy) {
-        var by = opts.colorBy, image = ['match', ['get', by.prop]];
-        Object.keys(by.values).forEach(function (v) {
-            OH2O.drawMark(map, 'mark-' + kind + '-' + v, Object.assign({}, OH2O.marks[kind], { color: by.values[v] }));
-            image.push(v, 'mark-' + kind + '-' + v);
-        });
-        OH2O.drawMark(map, 'mark-' + kind + '-other', Object.assign({}, OH2O.marks[kind], { color: by.other }));
-        image.push('mark-' + kind + '-other');
-        layout['icon-image'] = image;
+        var by = opts.colorBy;
+        var byColor = function (k) {
+            var image = ['match', ['get', by.prop]];
+            Object.keys(by.values).forEach(function (v) {
+                OH2O.drawMark(map, 'mark-' + k + '-' + v, Object.assign({}, OH2O.marks[k], { color: by.values[v] }));
+                image.push(v, 'mark-' + k + '-' + v);
+            });
+            OH2O.drawMark(map, 'mark-' + k + '-other', Object.assign({}, OH2O.marks[k], { color: by.other }));
+            image.push('mark-' + k + '-other');
+            return image;
+        };
+        // A station keeps the shape of what it measures in whatever colour the map gives it.
+        if (kind === 'station') {
+            var shaped = ['match', ['get', 'measures']];
+            Object.keys(OH2O.STATION_MARKS).forEach(function (m) { shaped.push(m, byColor(OH2O.STATION_MARKS[m])); });
+            shaped.push(byColor('station'));
+            layout['icon-image'] = shaped;
+        } else {
+            layout['icon-image'] = byColor(kind);
+        }
     }
     if (opts.size != null) layout['icon-size'] = opts.size;
     Object.assign(layout, opts.layout || {});
@@ -287,7 +333,8 @@ OH2O.areas = {
     parcel:   { fill: 'useArea', fillOpacity: ['interpolate', ['linear'], ['zoom'], 9, 0.5, 12, 0.35], line: 'useAreaLine', width: ['interpolate', ['linear'], ['zoom'], 9, 0.8, 14, 2] },
     recharge: { fill: 'recharge', fillOpacity: 0.3, line: 'recharge', width: 2 },
     zone:     { fill: 'managementArea', fillOpacity: 0, line: 'managementArea', width: 1.25, casing: 1.25,
-                other: { line: 'serviceArea', width: 1.25 } }
+                service: { line: 'serviceArea', width: 1.25 },
+                other: { line: 'otherZone', width: 1.25 } }
 };
 /* A line's dark casing, for an area whose spec names one (the width it adds on each side). */
 OH2O.areaCasingPaint = function (key) {
@@ -296,19 +343,21 @@ OH2O.areaCasingPaint = function (key) {
 };
 /* Round joins, so an outline traced from parcel corners has no spikes at its turns. */
 OH2O.AREA_LINE_LAYOUT = { 'line-join': 'round', 'line-cap': 'round' };
-/* One part of a kind of area's paint, from OH2O.areas: 'fill', 'outline' or, for a zone, 'other' (every
-   zone that is not a management area). The Map page's own layer definitions, which carry the Layers
-   panel's rows and filters, take their paint from here so a map never states a width or an opacity. */
+/* One part of a kind of area's paint, from OH2O.areas: 'fill', 'outline' or, for a zone, 'service' (a
+   surface water service area) or 'other' (a subbasin, an other area or a zone with no type). The Map
+   page's own layer definitions, which carry the Layers panel's rows and filters, take their paint from
+   here so a map never states a width or an opacity. */
 OH2O.areaPaint = function (key, part) {
     var a = OH2O.areas[key] || OH2O.areas.parcel, C = OH2O.colors;
     if (part === 'fill') return { 'fill-color': C[a.fill], 'fill-opacity': a.fillOpacity };
-    var spec = part === 'other' ? a.other : a;
+    var spec = (part === 'other' || part === 'service') ? a[part] : a;
     var p = { 'line-color': C[spec.line], 'line-width': spec.width, 'line-opacity': 0.9 };
     if (spec.dash) p['line-dasharray'] = spec.dash;
     return p;
 };
 /* The layer definitions for one kind of area: `<prefix>-fill` and `<prefix>-outline` (a zone also
-   `<prefix>-outline-other`, and `<prefix>-outline-casing` under a management area's line). opts: filter (fill and outline alike), panel: { fill, outline, other },
+   `<prefix>-outline-service` and `<prefix>-outline-other`, and a casing under a management area's and a
+   service area's line). opts: filter (fill and outline alike), panel: { fill, outline, service, other },
    extra keys merged into each definition, for a map whose layers carry the Layers panel's row. */
 OH2O.areaDefs = function (prefix, source, key, opts) {
     opts = opts || {};
@@ -321,13 +370,19 @@ OH2O.areaDefs = function (prefix, source, key, opts) {
     add({ id: prefix + '-fill', type: 'fill', source: source, paint: OH2O.areaPaint(key, 'fill') }, null, panel.fill);
     if (a.other) {
         var isMA = ['==', ['get', 'zone_type'], 'management_area'];
+        var isService = ['==', ['get', 'zone_type'], 'service_area'];
         var line = function (id, paint) {
             return { id: id, type: 'line', source: source, paint: paint, layout: Object.assign({}, OH2O.AREA_LINE_LAYOUT) };
         };
-        if (a.casing) add(line(prefix + '-outline-casing', OH2O.areaCasingPaint(key)), isMA,
-                          panel.outline && { group: panel.outline.group, panelHidden: true, section: panel.outline.section });
+        var hidden = function (p) { return p && { group: p.group, panelHidden: true, section: p.section }; };
+        if (a.casing) add(line(prefix + '-outline-casing', OH2O.areaCasingPaint(key)), isMA, hidden(panel.outline));
         add(line(prefix + '-outline', OH2O.areaPaint(key, 'outline')), isMA, panel.outline);
-        add(line(prefix + '-outline-other', OH2O.areaPaint(key, 'other')), ['!', isMA], panel.other);
+        if (a.service) {
+            if (a.casing) add(line(prefix + '-outline-service-casing', OH2O.areaCasingPaint(key)), isService, hidden(panel.service));
+            add(line(prefix + '-outline-service', OH2O.areaPaint(key, 'service')), isService, panel.service);
+        }
+        add(line(prefix + '-outline-other', OH2O.areaPaint(key, 'other')),
+            ['!', ['in', ['get', 'zone_type'], ['literal', ['management_area', 'service_area']]]], panel.other);
     } else {
         add({ id: prefix + '-outline', type: 'line', source: source, paint: OH2O.areaPaint(key, 'outline') }, null, panel.outline);
     }
@@ -379,6 +434,19 @@ OH2O.cropET = {
 };
 
 OH2O.FONT = ['Noto Sans Regular'];
+/* Water names are italic, as USGS letters every water feature. */
+OH2O.FONT_WATER = ['Noto Sans Italic'];
+
+/* ── A canal: the stream blue, dashed ─────────────────────────────────────
+   USGS draws a canal or ditch in the stream blue and tells it from a stream by its dash. Its
+   US Topo pattern adds three dots after each dash; the dots are left off here, so a canal is
+   a plain dash: 6 line widths of line, 3 of gap. The key in the Layers panel draws the same. */
+OH2O.CANAL_DASH = [6, 3];
+OH2O.canalSwatchStyle = function (color) {
+    var c = color, t = 'transparent';
+    return 'display:inline-block;width:20px;height:2px;flex:none;background:linear-gradient(90deg,' +
+        c + ' 0 6px,' + t + ' 6px 9px,' + c + ' 9px 15px,' + t + ' 15px 18px,' + c + ' 18px 20px)';
+};
 OH2O.GLYPHS = 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf';
 OH2O.SPRITE = 'https://tiles.openfreemap.org/sprites/ofm_f384/ofm';
 
@@ -786,6 +854,9 @@ OH2O.theme = function () {
 };
 /* The ground each vector style draws on. The dark one is the dark theme's field colour. */
 OH2O._GROUND = { dark: '#0A0F14', light: '#EFECE4' };
+/* The aerial photo is the ground, toned back so the water and the records drawn over it read:
+   less colour and a lower top brightness. Crop ET tones it back further while it shows. */
+OH2O.AERIAL_TONE = { saturation: -0.3, brightnessMax: 0.85 };
 OH2O._maps = [];
 
 /* Build a complete MapLibre style with BOTH vector basemaps and the aerial baked in;
@@ -816,7 +887,8 @@ OH2O.basemapStyle = function (mode) {
         layers.push(c);
     });
     layers.push({ id: 'aerial-tiles', type: 'raster', source: 'esri-aerial',
-        layout: { visibility: mapShows ? 'none' : 'visible' } });
+        layout: { visibility: mapShows ? 'none' : 'visible' },
+        paint: { 'raster-saturation': OH2O.AERIAL_TONE.saturation, 'raster-brightness-max': OH2O.AERIAL_TONE.brightnessMax } });
     layers.push({ id: 'aerial-labels', type: 'raster', source: 'esri-labels',
         layout: { visibility: mapShows ? 'none' : 'visible' }, paint: { 'raster-opacity': 0.7 } });
 
@@ -1073,7 +1145,7 @@ OH2O.DETAIL_POINT_RADIUS = 9;
 OH2O._addDetailLayers = function (map, src, key, isPoint, popup, opts) {
     opts = opts || {};
     if (isPoint) {
-        var mark = OH2O.marks[key] ? key : 'well';
+        var mark = OH2O.marks[opts.mark] ? opts.mark : (OH2O.marks[key] ? key : 'well');
         OH2O.addMarkLayer(map, src + '-point', src, mark,
             { size: (2 * OH2O.DETAIL_POINT_RADIUS) / OH2O.marks[mark].size });
         OH2O.addDetailLabel(map, src, key, { id: src + '-label', offset: [0, 1.3] });
@@ -1161,7 +1233,7 @@ OH2O.detailPaneMap = function (opts) {
             OH2O.mountBasemapToggle(map, 'aerial');
             map.addSource(src, { type: 'geojson', data: geojson });
             OH2O._addDetailLayers(map, src, key, isPoint, opts.popup,
-                { labelAt: opts.labelAt, geojson: geojson });
+                { labelAt: opts.labelAt, geojson: geojson, mark: opts.mark });
             // Per-screen substrate (e.g. POD flowlines), added once beneath the
             // feature's own layers. Guarded so a screen's substrate fetch can't
             // abort the map build.
@@ -1313,8 +1385,8 @@ OH2O.mountCropETLayer = function (map, cfg) {
         var on = shown;
         setIf('parcels-fill', 'layout', 'visibility', (on || !(uaBox && uaBox.checked)) ? 'none' : 'visible');
         setIf('parcels-outline', 'paint', 'line-color', on ? OH2O.colors.selection : OH2O.colors.useAreaLine);
-        setIf('aerial-tiles', 'paint', 'raster-saturation', on ? -0.7 : 0);
-        setIf('aerial-tiles', 'paint', 'raster-brightness-max', on ? 0.75 : 1);
+        setIf('aerial-tiles', 'paint', 'raster-saturation', on ? -0.7 : OH2O.AERIAL_TONE.saturation);
+        setIf('aerial-tiles', 'paint', 'raster-brightness-max', on ? 0.75 : OH2O.AERIAL_TONE.brightnessMax);
         var wellsBox = document.querySelector('#controls input[data-layers*="wells-points"]');
         setIf('wells-label', 'layout', 'visibility', (on || (wellsBox && !wellsBox.checked)) ? 'none' : 'visible');
     }

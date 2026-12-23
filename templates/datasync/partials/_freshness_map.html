@@ -78,9 +78,10 @@ results partial's own pks, which honour all four of the list's filters
         var SRC = '{{ map_id }}-source';
         map.addSource(SRC, { type: 'geojson', data: data });
 
-        // The station's own mark, the triangle every map draws, in its
-        // freshness colour: the three states the card head keys, and a station
-        // entered by hand in the plain station grey.
+        // The station's own mark, the shape every map draws for what it
+        // measures (a triangle, a downward triangle, a cross), in its freshness
+        // colour: the three states the card head keys, and a station entered by
+        // hand in the plain station grey.
         OH2O.addMarkLayer(map, '{{ map_id }}-dots', SRC, 'station', {
           colorBy: {
             prop: 'freshness',
@@ -96,9 +97,9 @@ results partial's own pks, which honour all four of the list's filters
           FRESH_META.fresh.color = freshToken('--color-fresh');
           FRESH_META.stale.color = freshToken('--color-stale');
           FRESH_META.dead.color = freshToken('--color-dormant');
-          OH2O.recolorMark(map, 'mark-station-fresh', FRESH_META.fresh.color);
-          OH2O.recolorMark(map, 'mark-station-stale', FRESH_META.stale.color);
-          OH2O.recolorMark(map, 'mark-station-other', FRESH_META.dead.color);
+          OH2O.recolorStationMarks(map, 'fresh', FRESH_META.fresh.color);
+          OH2O.recolorStationMarks(map, 'stale', FRESH_META.stale.color);
+          OH2O.recolorStationMarks(map, 'other', FRESH_META.dead.color);
         });
 
         // The always-on label per station (the overview map card):

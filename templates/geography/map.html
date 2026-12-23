@@ -27,7 +27,7 @@
 
 {% block map_styles %}
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="{% static 'css/map-engine.css' %}?v=4">
+<link rel="stylesheet" href="{% static 'css/map-engine.css' %}?v=8">
 <style>
     /* Full-page map: lock the shell to the viewport so the map fills the screen
        and the document does NOT scroll. ROOT CAUSE of the outer-scrollbar bug:
@@ -202,27 +202,26 @@ var DRINKING_FACILITY_URL = '{% url "drinking:facility_detail" 0 %}';
             filter: ['==', ['get', 'zone_type'], 'management_area'],
             sortKey: 1,
         layout: { 'text-size': ['interpolate', ['linear'], ['zoom'], 9, 12, 13, 15], 'text-max-width': 9 } }), { panelHidden: true, group: 'zones', section: 'Areas', paint: { 'text-color': OH2O.colors.managementArea, 'text-halo-color': OH2O.colors.frameCasing, 'text-halo-width': 1.8 } }),
+        // Water: one blue, as USGS draws it. Rivers widen by stream order; canals are the same blue
+        // at a small stream's width, dashed (OH2O.CANAL_DASH). Each sits on a thin dark
+        // edge so it holds over the aerial. Named canals show from the opening view, the unnamed
+        // ditches from zoom 11.
         {
-            id: 'service-areas-outline', type: 'line', source: 'zones',
-            label: 'Subbasins and other areas', group: 'service-areas', section: 'Areas', visible: false,
-            filter: ['!=', ['get', 'zone_type'], 'management_area'],
-            countFilter: { prop: 'zone_type', notVal: 'management_area' },
-            paint: OH2O.areaPaint('zone', 'other'), layout: Object.assign({}, OH2O.AREA_LINE_LAYOUT),
-            swatch: 'line', swatchColor: OH2O.colors.serviceArea
+            id: 'flowlines-rivers-casing', type: 'line', source: 'flowlines', group: 'flowlines-rivers', section: 'Waterways', panelHidden: true,
+            filter: ['!', ['in', 'Canal', ['coalesce', ['get', 'feature_type'], '']]],
+            layout: { 'line-cap': 'round', 'line-join': 'round' },
+            paint: { 'line-color': OH2O.colors.frameCasing,
+                     'line-width': ['interpolate', ['linear'], ['zoom'],
+                         9,  ['interpolate', ['linear'], ['coalesce', ['get', 'stream_order'], 1], 1, 2.5, 6, 4.2],
+                         16, ['interpolate', ['linear'], ['coalesce', ['get', 'stream_order'], 1], 1, 3.5, 6, 7]],
+                     'line-opacity': ['interpolate', ['linear'], ['coalesce', ['get', 'stream_order'], 1], 1, 0.3, 4, 0.55] }
         },
-        Object.assign(OH2O.makeLabelLayer('service-areas-label', 'zone-labels', 'zone', {
-            anchor: 'center', offset: [0, 0], minzoom: 11, sortKey: 5,
-            field: ['coalesce', ['get', 'short_label'], ['get', 'label'], ['get', 'name']],
-            filter: ['!=', ['get', 'zone_type'], 'management_area'],
-            layout: { 'text-max-width': 10, visibility: 'none' }
-        }), { panelHidden: true, group: 'service-areas', section: 'Areas', visible: false }),
-
-        // Water: one blue, rivers by stream order; canals thinner and lighter, drawn from zoom 11.
         {
             id: 'flowlines-rivers', type: 'line', source: 'flowlines',
-            label: 'Rivers and streams', section: 'Waterways',
+            label: 'Rivers and streams', section: 'Waterways', group: 'flowlines-rivers',
             filter: ['!', ['in', 'Canal', ['coalesce', ['get', 'feature_type'], '']]],
             countFilter: { prop: 'feature_type', notContains: 'Canal' },
+            layout: { 'line-cap': 'round', 'line-join': 'round' },
             paint: { 'line-color': OH2O.colors.river,
                      'line-width': ['interpolate', ['linear'], ['zoom'],
                          9,  ['interpolate', ['linear'], ['coalesce', ['get', 'stream_order'], 1], 1, 0.5, 6, 2.2],
@@ -231,19 +230,43 @@ var DRINKING_FACILITY_URL = '{% url "drinking:facility_detail" 0 %}';
             swatch: 'line', swatchColor: OH2O.colors.river
         },
         {
-            id: 'flowlines-canals', type: 'line', source: 'flowlines', minzoom: 11,
-            label: 'Canals and ditches', section: 'Waterways', group: 'flowlines-canals',
-            filter: ['in', 'Canal', ['coalesce', ['get', 'feature_type'], '']],
-            countFilter: { prop: 'feature_type', contains: 'Canal' },
-            layout: { 'line-cap': 'round', 'line-join': 'round' },
-            paint: { 'line-color': OH2O.colors.canal,
-                     'line-width': ['interpolate', ['linear'], ['zoom'], 11, 0.7, 13, 1.1, 16, 1.8],
-                     'line-opacity': 0.75 },
-            swatch: 'line', swatchColor: OH2O.colors.canal
+            id: 'flowlines-canals-casing', type: 'line', source: 'flowlines', group: 'flowlines-canals', section: 'Waterways', panelHidden: true,
+            filter: ['all', ['in', 'Canal', ['coalesce', ['get', 'feature_type'], '']], ['!=', ['coalesce', ['get', 'name'], ''], '']],
+            layout: { 'line-join': 'round' },
+            paint: { 'line-color': OH2O.colors.frameCasing, 'line-opacity': 0.55,
+                     'line-width': ['interpolate', ['linear'], ['zoom'], 9, 3.2, 11, 3.6, 13, 4, 16, 4.6] }
         },
+        {
+            id: 'flowlines-canals', type: 'line', source: 'flowlines',
+            label: 'Canals and ditches', section: 'Waterways', group: 'flowlines-canals',
+            filter: ['all', ['in', 'Canal', ['coalesce', ['get', 'feature_type'], '']], ['!=', ['coalesce', ['get', 'name'], ''], '']],
+            countFilter: { prop: 'feature_type', contains: 'Canal' },
+            layout: { 'line-join': 'round' },
+            paint: { 'line-color': OH2O.colors.canal, 'line-opacity': 0.95,
+                     'line-width': ['interpolate', ['linear'], ['zoom'], 9, 1.2, 11, 1.6, 13, 2, 16, 2.6],
+                     'line-dasharray': OH2O.CANAL_DASH },
+            // The key draws the same dash.
+            swatch: 'custom', swatchStyle: OH2O.canalSwatchStyle(OH2O.colors.canal)
+        },
+        {
+            id: 'flowlines-canals-minor-casing', type: 'line', source: 'flowlines', minzoom: 11, group: 'flowlines-canals', section: 'Waterways', panelHidden: true,
+            filter: ['all', ['in', 'Canal', ['coalesce', ['get', 'feature_type'], '']], ['==', ['coalesce', ['get', 'name'], ''], '']],
+            layout: { 'line-join': 'round' },
+            paint: { 'line-color': OH2O.colors.frameCasing, 'line-opacity': 0.55,
+                     'line-width': ['interpolate', ['linear'], ['zoom'], 11, 3.6, 13, 4, 16, 4.6] }
+        },
+        {
+            id: 'flowlines-canals-minor', type: 'line', source: 'flowlines', minzoom: 11, group: 'flowlines-canals', section: 'Waterways', panelHidden: true,
+            filter: ['all', ['in', 'Canal', ['coalesce', ['get', 'feature_type'], '']], ['==', ['coalesce', ['get', 'name'], ''], '']],
+            layout: { 'line-join': 'round' },
+            paint: { 'line-color': OH2O.colors.canal, 'line-opacity': 0.95,
+                     'line-width': ['interpolate', ['linear'], ['zoom'], 11, 1.6, 13, 2, 16, 2.6],
+                     'line-dasharray': OH2O.CANAL_DASH }
+        },
+        // Water names in blue italic, the USGS convention for every water label.
         Object.assign(OH2O.makeLabelLayer('flowlines-label', 'flowlines', 'hydrography', {
-            layout: { 'symbol-placement': 'line', 'text-size': 11, 'text-max-angle': 25, 'symbol-spacing': 400 }
-        }), { panelHidden: true, section: 'Waterways', paint: { 'text-color': OH2O.colors.frame, 'text-halo-color': OH2O.colors.frameCasing, 'text-halo-width': 1.4 } }),
+            layout: { 'symbol-placement': 'line', 'text-size': 11.5, 'text-max-angle': 25, 'symbol-spacing': 400, 'text-font': OH2O.FONT_WATER }
+        }), { panelHidden: true, section: 'Waterways', paint: { 'text-color': OH2O.colors.waterLabel, 'text-halo-color': OH2O.colors.frameCasing, 'text-halo-width': 1.4 } }),
 
         {% if crop_et_choices %}// Crop ET by OpenET field: the only shaded fill, light to dark for less to more. Off until
         // ticked; the outlines load only then (OH2O.mountCropETLayer below). Drawn under the
@@ -271,6 +294,60 @@ var DRINKING_FACILITY_URL = '{% url "drinking:facility_detail" 0 %}';
         Object.assign(OH2O.makeLabelLayer('parcels-label', 'parcels', 'parcel', { anchor: 'center', offset: [0, 0],
             layout: { 'text-size': ['interpolate', ['linear'], ['zoom'], 14, 10, 17, 12.5], 'text-variable-anchor': ['center', 'top', 'bottom'], 'text-radial-offset': 0.8 } }),
             { panelHidden: true, group: 'parcels', section: 'Records' }),{% endif %}
+        // Every other zone by its type, one row each, drawn over the use areas: a service area's outline
+        // joins the use areas it serves, so beneath them its line would be hidden under theirs. Surface
+        // water service areas are a mint line over a dark casing, named on the map at every zoom;
+        // subbasins and other areas a grey line. A row with no zones of its type is left out of the
+        // panel (hideWhenEmpty).
+        {
+            id: 'service-areas-outline-casing', type: 'line', source: 'zones', group: 'service-areas', section: 'Areas', panelHidden: true, visible: false,
+            filter: ['==', ['get', 'zone_type'], 'service_area'],
+            paint: OH2O.areaCasingPaint('zone'), layout: Object.assign({}, OH2O.AREA_LINE_LAYOUT)
+        },
+        {
+            id: 'service-areas-outline', type: 'line', source: 'zones',
+            label: 'Surface water service areas', group: 'service-areas', section: 'Areas', visible: false, hideWhenEmpty: true,
+            filter: ['==', ['get', 'zone_type'], 'service_area'],
+            countFilter: { prop: 'zone_type', val: 'service_area' },
+            paint: OH2O.areaPaint('zone', 'service'), layout: Object.assign({}, OH2O.AREA_LINE_LAYOUT),
+            swatch: 'line', swatchColor: OH2O.colors.serviceArea
+        },
+        Object.assign(OH2O.makeLabelLayer('service-areas-label', 'zone-labels', 'zone', {
+            anchor: 'center', offset: [0, 0], minzoom: 8, sortKey: 5,
+            field: ['coalesce', ['get', 'short_label'], ['get', 'label'], ['get', 'name']],
+            filter: ['==', ['get', 'zone_type'], 'service_area'],
+            // A site has few service areas, and each sits among the marks of the use areas it serves:
+            // its name always shows rather than giving way to them.
+            layout: { 'text-max-width': 10, 'text-allow-overlap': true, visibility: 'none' }
+        }), { panelHidden: true, group: 'service-areas', section: 'Areas', visible: false, paint: { 'text-color': OH2O.colors.serviceArea, 'text-halo-color': OH2O.colors.frameCasing, 'text-halo-width': 1.6 } }),
+        {
+            id: 'subbasins-outline', type: 'line', source: 'zones',
+            label: 'Subbasins', group: 'subbasins', section: 'Areas', visible: false, hideWhenEmpty: true,
+            filter: ['==', ['get', 'zone_type'], 'subbasin'],
+            countFilter: { prop: 'zone_type', val: 'subbasin' },
+            paint: OH2O.areaPaint('zone', 'other'), layout: Object.assign({}, OH2O.AREA_LINE_LAYOUT),
+            swatch: 'line', swatchColor: OH2O.colors.otherZone
+        },
+        Object.assign(OH2O.makeLabelLayer('subbasins-label', 'zone-labels', 'zone', {
+            anchor: 'center', offset: [0, 0], minzoom: 8, sortKey: 6,
+            filter: ['==', ['get', 'zone_type'], 'subbasin'],
+            layout: { 'text-max-width': 10, visibility: 'none' }
+        }), { panelHidden: true, group: 'subbasins', section: 'Areas', visible: false }),
+        {
+            id: 'other-zones-outline', type: 'line', source: 'zones',
+            label: 'Other areas', group: 'other-zones', section: 'Areas', visible: false, hideWhenEmpty: true,
+            filter: ['!', ['in', ['get', 'zone_type'], ['literal', ['management_area', 'service_area', 'subbasin']]]],
+            countFilter: { prop: 'zone_type', notIn: ['management_area', 'service_area', 'subbasin'] },
+            paint: OH2O.areaPaint('zone', 'other'), layout: Object.assign({}, OH2O.AREA_LINE_LAYOUT),
+            swatch: 'line', swatchColor: OH2O.colors.otherZone
+        },
+        Object.assign(OH2O.makeLabelLayer('other-zones-label', 'zone-labels', 'zone', {
+            anchor: 'center', offset: [0, 0], minzoom: 11, sortKey: 7,
+            field: ['coalesce', ['get', 'short_label'], ['get', 'label'], ['get', 'name']],
+            filter: ['!', ['in', ['get', 'zone_type'], ['literal', ['management_area', 'service_area', 'subbasin']]]],
+            layout: { 'text-max-width': 10, visibility: 'none' }
+        }), { panelHidden: true, group: 'other-zones', section: 'Areas', visible: false }),
+
         {% if 'recharge' in enabled_modules %}// Recharge basins: the same helper; a single-point site is the mark below.
         ...OH2O.areaDefs('recharge', 'recharge', 'recharge', {
             filter: ['!=', '$type', 'Point'],
@@ -310,17 +387,44 @@ var DRINKING_FACILITY_URL = '{% url "drinking:facility_detail" 0 %}';
         },
         Object.assign(OH2O.makeLabelLayer('pods-label', 'pods', 'pod', { layout: { 'text-variable-anchor': ['top', 'bottom', 'right', 'left'], 'text-radial-offset': 1.1, 'text-justify': 'auto' } }), { panelHidden: true, section: 'Records' }),{% endif %}
 
-        // Outside data: monitoring stations, a neutral triangle. Off when the page opens.
+        // Outside data: monitoring stations, each in the shape and colour of what it measures
+        // (datasync/measures.py): a grey triangle for surface water, the downward water-level
+        // triangle in earth brown for groundwater, a green cross for weather. Off when the page opens.
         {% if 'datasync' in enabled_modules %}{
             id: 'stations-points', type: 'symbol', source: 'stations', visible: false,
-            label: 'Monitoring stations', section: 'Monitoring stations', label_id: 'stations-label',
+            label: 'Streams and reservoirs', section: 'Monitoring stations', label_id: 'stations-label',
+            filter: ['==', ['get', 'measures'], 'surface'],
+            countFilter: { prop: 'measures', val: 'surface' },
             layout: OH2O.markLayout('station'),
             swatch: 'custom', swatchStyle: 'display:inline-block;width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-bottom:11px solid ' + OH2O.colors.station + ';flex:none;margin:0 1px'
         },
-        Object.assign(OH2O.makeLabelLayer('stations-label', 'stations', 'station', {}), { panelHidden: true, section: 'Monitoring stations', visible: false, layout: Object.assign(OH2O.makeLabelLayer('y','y','station',{}).layout, { visibility: 'none' }) }){% endif %}
+        Object.assign(OH2O.makeLabelLayer('stations-label', 'stations', 'station', { filter: ['==', ['get', 'measures'], 'surface'] }), { panelHidden: true, section: 'Monitoring stations', visible: false, layout: Object.assign(OH2O.makeLabelLayer('y','y','station',{}).layout, { visibility: 'none' }) }),
+        {
+            id: 'stations-groundwater', type: 'symbol', source: 'stations', visible: false,
+            label: 'Groundwater levels', section: 'Monitoring stations', label_id: 'stations-groundwater-label',
+            filter: ['==', ['get', 'measures'], 'groundwater'],
+            countFilter: { prop: 'measures', val: 'groundwater' },
+            layout: OH2O.markLayout('stationGroundwater'),
+            swatch: 'custom', swatchStyle: 'display:inline-block;width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:11px solid ' + OH2O.colors.stationGroundwater + ';flex:none;margin:0 1px'
+        },
+        Object.assign(OH2O.makeLabelLayer('stations-groundwater-label', 'stations', 'station', { filter: ['==', ['get', 'measures'], 'groundwater'] }), { panelHidden: true, section: 'Monitoring stations', visible: false, layout: Object.assign(OH2O.makeLabelLayer('y','y','station',{}).layout, { visibility: 'none' }) }),
+        {
+            id: 'stations-weather', type: 'symbol', source: 'stations', visible: false,
+            label: 'Weather', section: 'Monitoring stations', label_id: 'stations-weather-label',
+            filter: ['==', ['get', 'measures'], 'weather'],
+            countFilter: { prop: 'measures', val: 'weather' },
+            layout: OH2O.markLayout('stationWeather'),
+            swatch: 'custom', swatchStyle: 'display:inline-block;width:12px;height:12px;flex:none;background:linear-gradient(' + OH2O.colors.stationWeather + ',' + OH2O.colors.stationWeather + ') center/4px 12px no-repeat,linear-gradient(' + OH2O.colors.stationWeather + ',' + OH2O.colors.stationWeather + ') center/12px 4px no-repeat'
+        },
+        Object.assign(OH2O.makeLabelLayer('stations-weather-label', 'stations', 'station', { filter: ['==', ['get', 'measures'], 'weather'] }), { panelHidden: true, section: 'Monitoring stations', visible: false, layout: Object.assign(OH2O.makeLabelLayer('y','y','station',{}).layout, { visibility: 'none' }) }){% endif %}
     ],
     popups: {
         'flowlines-rivers': function(p) {
+            return '<strong>' + (p.name || p.feature_type || 'Waterway') + '</strong><br>' +
+                   'Type: ' + (p.feature_type || '—') + '<br>' +
+                   'Stream order: ' + (p.stream_order != null ? p.stream_order : '—');
+        },
+        'flowlines-canals-minor': function(p) {
             return '<strong>' + (p.name || p.feature_type || 'Waterway') + '</strong><br>' +
                    'Type: ' + (p.feature_type || '—') + '<br>' +
                    'Stream order: ' + (p.stream_order != null ? p.stream_order : '—');
@@ -408,7 +512,11 @@ var DRINKING_FACILITY_URL = '{% url "drinking:facility_detail" 0 %}';
     legend: []
 };
 </script>
-<script src="{% static 'js/map-engine.js' %}"></script>
+{% if 'datasync' in enabled_modules %}<script>
+// The groundwater and weather stations open the same popup as the surface-water ones.
+MAP_CONFIG.popups['stations-groundwater'] = MAP_CONFIG.popups['stations-weather'] = MAP_CONFIG.popups['stations-points'];
+</script>
+{% endif %}<script src="{% static 'js/map-engine.js' %}"></script>
 <script>
 OH2O.mountSourceShares(window._mapEngine.map, {
     podHead: 'Linked use areas',

@@ -53,7 +53,7 @@ div.maplibregl-map { font-family: var(--font-display); }
     border:1px solid var(--color-border-interactive);
     border-radius:var(--radius-lg);
     padding:0;
-    min-width:248px; max-width:288px;
+    min-width:248px; max-width:336px;
     overflow:hidden;
     /* The zoom control lives top-left, so the right edge is the panel's
        alone — it only has to clear the attribution credit in the bottom-right
@@ -175,6 +175,11 @@ div.maplibregl-map { font-family: var(--font-display); }
 .swatch-mark-recharge { width:10px; height:10px; margin:0 2px; transform:rotate(45deg); background:currentColor; border:1.5px solid var(--color-entity-mark-ring); color:var(--color-entity-recharge); }
 .swatch-mark-drinking { width:12px; height:12px; border-radius:50%; border:2.5px solid currentColor; color:var(--color-entity-drinking); }
 .swatch-mark-station { width:0; height:0; margin:0 1px; border-left:6px solid transparent; border-right:6px solid transparent; border-bottom:11px solid currentColor; color:var(--color-entity-station); }
+/* A station's key by what it measures: the downward triangle for groundwater, the cross for weather. */
+.swatch-mark-station-groundwater { width:0; height:0; margin:0 1px; border-left:6px solid transparent; border-right:6px solid transparent; border-top:11px solid currentColor; color:var(--color-entity-station-groundwater); }
+.swatch-mark-station-weather { width:12px; height:12px; background:linear-gradient(currentColor, currentColor) center / 4px 12px no-repeat, linear-gradient(currentColor, currentColor) center / 12px 4px no-repeat; color:var(--color-entity-station-weather); }
+/* A shape key on a map whose colours mean something else (freshness): the shape in the station grey. */
+.swatch-mark.state-shape { color:var(--color-entity-station); }
 .swatch-mark.state-fresh { color:var(--color-fresh); }
 .swatch-mark.state-stale { color:var(--color-stale); }
 .swatch-mark.state-dead { color:var(--color-dormant); }
@@ -200,7 +205,9 @@ html[data-theme="light"] [data-map-base="dark"] :is(.swatch-line, .swatch-dot, .
     user-select: none;
 }
 .layer-section-header:hover { color: var(--color-text-primary); }
-.section-chevron { font-size: 8px; }
+/* A chevron the size of the heading beside it, drawn like the sidebar's; inline-flex so the collapsed state can turn it. */
+.section-chevron { display: inline-flex; width: 12px; height: 12px; }
+.section-chevron svg { width: 12px; height: 12px; }
 .layer-section.collapsed .section-chevron { transform: rotate(-90deg); }
 .layer-section.collapsed .layer-toggle { display: none; }
 

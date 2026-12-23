@@ -37,6 +37,7 @@ from datasync.adapters.registry import (
     manual_parameter_choices,
     statistic_words,
 )
+from datasync.measures import MARKS, station_measures
 from datasync.models import (
     MANUAL_SOURCE_CODE,
     DataRecordStaging,
@@ -789,6 +790,8 @@ def _station_detail_context(station, *, reading_errors=None, reading_values=None
         "latest_readings": latest_readings,
         "recent_logs": recent_logs,
         "geojson": geojson,
+        # The detail map draws the station in the mark for what it measures.
+        "station_mark": MARKS[station_measures(source_code, station.parameters)],
         "station_freshness": station_freshness,
         # The badge's tooltip states the limits for this station's
         # source, read from datasync/freshness.py, never typed in the template.
@@ -1532,6 +1535,8 @@ def stations_freshness_geojson(request):
                 "data_source_code": s.data_source.code,
                 "is_active": s.is_active,
                 "freshness": fresh_class,
+                # The map draws a station by what it measures (datasync/measures.py).
+                "measures": station_measures(s.data_source.code, s.parameters),
                 "hours_since_data": round(hours_since, 1) if hours_since is not None else None,
                 "last_data_at": s.last_data_at.isoformat() if s.last_data_at else None,
                 "latest_value": latest_value,
@@ -1567,6 +1572,8 @@ def stations_geojson(request):
                     "data_source_code": s.data_source.code,
                     "is_active": s.is_active,
                     "last_data_at": s.last_data_at.isoformat() if s.last_data_at else None,
+                    # The map draws a station by what it measures (datasync/measures.py).
+                    "measures": station_measures(s.data_source.code, s.parameters),
                 },
             }
         )

@@ -8,6 +8,7 @@ year-end recovery-horizon override. Also serves the spatial layers as GeoJSON
 endpoints — boundaries, zones, flowlines, zone labels, and the tie lines that
 draw wells and points of diversion to the parcel centroids they serve.
 """
+import hashlib
 import json
 from decimal import Decimal
 
@@ -18,7 +19,7 @@ from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.core.serializers import serialize
 from django.db.models import Count, Max, Q, QuerySet, Sum
-from django.http import HttpResponse
+from django.http import HttpResponse, HttpResponseNotModified
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -281,6 +282,15 @@ def zone_list(request):
         "zone_type_choices": Zone.ZONE_TYPE_CHOICES,
         "summary": summary,
         "summary_label": _zone_summary_label(q, zone_type_label, paginator.count),
+        # The map card keys each kind of zone line the site has: a management area is always
+        # keyed; a service area and the grey line (a subbasin or other area) only when one exists.
+        "zone_key_service": (
+            "Surface water service area" if Zone.objects.filter(zone_type="service_area").exists() else ""
+        ),
+        "zone_key_other": (
+            "Subbasin or other area"
+            if Zone.objects.exclude(zone_type__in=("management_area", "service_area")).exists() else ""
+        ),
     }
 
     return list_response(
@@ -932,18 +942,26 @@ def _round_coords(node, ndigits=6):
 
 
 def _layer_signature(qs):
-    """A cheap (count, max-pk) cache signature for a layer queryset.
+    """A cheap (count, max-pk, last-edit) cache signature for a layer queryset.
 
-    One aggregate query. The pair is unique per dataset state: a reseed
-    (delete+recreate) raises max-pk even if the count is unchanged, so a stale
-    cached body is never served across a reseed, and two different layers that
-    happen to share a count never collide.
+    One aggregate query. A reseed (delete+recreate) raises max-pk even if the
+    count is unchanged, and two different layers that happen to share a count
+    never collide. A model that records its last edit (``updated_at``: a zone,
+    a boundary) adds the latest one, so a zone renamed, retyped or redrawn is
+    served fresh at once: the cache is the database cache, which outlives a
+    restart and a deploy, and without the edit time an edited zone kept its old
+    name and type on the map for up to an hour.
     """
-    agg = qs.aggregate(c=Count("pk"), m=Max("pk"))
-    return f"{agg['c']}:{agg['m']}"
+    fields = {f.name for f in qs.model._meta.get_fields()}
+    aggregates = {"c": Count("pk"), "m": Max("pk")}
+    if "updated_at" in fields:
+        aggregates["u"] = Max("updated_at")
+    agg = qs.aggregate(**aggregates)
+    edited = agg["u"].isoformat() if agg.get("u") else ""
+    return f"{agg['c']}:{agg['m']}:{edited}"
 
 
-def _geojson_response(cache_key, build, *, max_age=3600, mutate=None):
+def _geojson_response(cache_key, build, *, max_age=3600, mutate=None, request=None):
     """Serialize a layer once, trim coordinate precision, cache the bytes, return.
 
     Map layers render at zoom <= 18, where 6-decimal degrees (~0.1 m) is already
@@ -951,9 +969,10 @@ def _geojson_response(cache_key, build, *, max_age=3600, mutate=None):
     roughly halving the payload (the flowlines layer alone is ~2.8 MB raw). The
     rounded, whitespace-stripped body is cached so the serialize+parse+round cost
     runs once per period instead of on every request; ``cache_key`` carries the
-    layer's (count, max-pk) signature so a reseed busts it, and the per-process
-    LocMemCache also clears on every deploy/rebuild. ``Cache-Control`` lets the
-    browser reuse it across navigations.
+    layer's signature (``_layer_signature``), so a reseed or an edit busts it.
+    The browser keeps its copy but asks each time whether it is still current
+    (``no-cache`` with an ``ETag`` made from the same key): an unchanged layer
+    costs a 304 and no body, and an edited zone shows on the next page load.
 
     ``build`` is a callable returning the raw ``serialize("geojson", ...)`` string;
     ``mutate`` optionally post-processes the parsed dict before rounding.
@@ -969,8 +988,15 @@ def _geojson_response(cache_key, build, *, max_age=3600, mutate=None):
                 geom["coordinates"] = _round_coords(geom["coordinates"])
         body = json.dumps(data, separators=(",", ":"))
         cache.set(cache_key, body, max_age)
-    response = HttpResponse(body, content_type="application/json")
-    response["Cache-Control"] = f"public, max-age={max_age}"
+    etag = '"' + hashlib.sha1(cache_key.encode()).hexdigest()[:20] + '"'
+    # Caddy compresses the body and marks the tag it passes on ("...-gzip"), and the
+    # browser sends that marked tag back, so the check looks for this tag's hash inside it.
+    if request is not None and etag.strip('"') in request.headers.get("If-None-Match", ""):
+        response = HttpResponseNotModified()
+    else:
+        response = HttpResponse(body, content_type="application/json")
+    response["ETag"] = etag
+    response["Cache-Control"] = "public, no-cache"
     return response
 
 
@@ -984,6 +1010,7 @@ def boundaries_geojson(request):
             "geojson", qs, geometry_field="geometry",
             fields=["name", "description", "area_sq_miles"],
         ),
+        request=request,
     )
 
 
@@ -1041,6 +1068,7 @@ def flowlines_geojson(request):
             "geojson", qs, geometry_field="geometry",
             fields=["name", "feature_type", "stream_order"],
         ),
+        request=request,
     )
 
 
@@ -1054,6 +1082,7 @@ def zones_geojson(request):
             "geojson", qs, geometry_field="geometry",
             fields=["name", "zone_type"],
         ),
+        request=request,
     )
 
 

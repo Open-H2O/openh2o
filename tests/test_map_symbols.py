@@ -49,6 +49,8 @@ POINT_LAYERS = {
     "wells-points": "well",
     "pods-points": "pod",
     "stations-points": "station",
+    "stations-groundwater": "stationGroundwater",
+    "stations-weather": "stationWeather",
     "recharge-points": "recharge",
     "drinking-points": "drinking",
 }
@@ -380,11 +382,13 @@ class TestThePaletteOnTheLightMap:
                 low[role] = f"{light[role]} at {alpha} paints {blend}: {ratio:.2f}:1"
         assert low == {}
 
-    def test_rivers_and_canals_are_still_told_apart_on_the_light_map(self):
-        light = _light_palette()
-        _, river_chroma = _oklch(light["river"])
-        _, canal_chroma = _oklch(light["canal"])
-        assert canal_chroma <= 0.75 * river_chroma, "the canal is the grayer of the two"
+    def test_rivers_and_canals_share_one_blue_and_are_told_apart_by_the_dash(self, client_in):
+        """USGS draws a canal in the stream blue, told apart by its dash, on every background."""
+        assert _light_palette()["canal"] == _light_palette()["river"]
+        assert _palette()["canal"] == _palette()["river"]
+        layers = _layers_by_id(_rendered(client_in))
+        assert "line-dasharray" not in layers["flowlines-rivers"]
+        assert "'line-dasharray': OH2O.CANAL_DASH" in layers["flowlines-canals"]
 
     @pytest.mark.parametrize("which", ["dark", "light"])
     def test_no_two_point_kinds_share_a_hue_and_a_shape(self, which):
@@ -425,7 +429,8 @@ class TestThePaletteOnTheLightMap:
 NOT_AN_AREA = {
     "boundary-casing", "boundary-outline", "boundary-line", "drawing-line", "drawing-fill",
     "parcel-highlight-fill", "parcel-highlight-line", "openet-area-fill", "openet-area-line",
-    "zones-outline", "service-areas-outline", "flowlines-rivers", "flowlines-canals",
+    "zones-outline", "service-areas-outline", "subbasins-outline", "other-zones-outline",
+    "flowlines-rivers", "flowlines-canals",
     "flowlines-line", "field-line",
 }
 #: A source that holds areas of a kind of record: use areas, recharge basins, a finished outline.
@@ -475,7 +480,9 @@ class TestOneWayToDrawAnArea:
     def test_the_map_page_takes_its_zone_lines_from_the_helper(self, client_in):
         layers = _layers_by_id(_rendered(client_in))
         assert "paint: OH2O.areaPaint('zone', 'outline')" in layers["zones-outline"]
-        assert "paint: OH2O.areaPaint('zone', 'other')" in layers["service-areas-outline"]
+        assert "paint: OH2O.areaPaint('zone', 'service')" in layers["service-areas-outline"]
+        assert "paint: OH2O.areaPaint('zone', 'other')" in layers["subbasins-outline"]
+        assert "paint: OH2O.areaPaint('zone', 'other')" in layers["other-zones-outline"]
 
     def test_the_zone_drawing_map_reads_the_type_field_and_follows_it(self):
         text = _source("geography/zone_create.html")
@@ -525,7 +532,8 @@ class TestTheOpeningSet:
             layer_id for layer_id, element in layers.items()
             if re.search(r"(?<![\w-])label:\s*'", element) and "visible: false" in element
         }
-        assert off == {"service-areas-outline", "drinking-points", "stations-points"}
+        assert off == {"service-areas-outline", "subbasins-outline", "other-zones-outline",
+                       "drinking-points", "stations-points", "stations-groundwater", "stations-weather"}
 
     def test_with_crop_et_figures_the_crop_et_layer_starts_off_too(self, client_in, area):
         layers = _layers_by_id(_rendered(client_in))
@@ -533,10 +541,22 @@ class TestTheOpeningSet:
             layer_id for layer_id, element in layers.items()
             if re.search(r"(?<![\w-])label:\s*'", element) and "visible: false" in element
         }
-        assert off == {"service-areas-outline", "drinking-points", "stations-points", "openet-area-fill"}
+        assert off == {"service-areas-outline", "subbasins-outline", "other-zones-outline",
+                       "drinking-points", "stations-points", "stations-groundwater", "stations-weather",
+                       "openet-area-fill"}
 
-    def test_canals_draw_from_zoom_11(self, client_in):
-        assert "minzoom: 11" in _layers_by_id(_rendered(client_in))["flowlines-canals"]
+    def test_named_canals_draw_from_the_opening_view_and_unnamed_ditches_from_zoom_11(self, client_in):
+        layers = _layers_by_id(_rendered(client_in))
+        assert "minzoom" not in layers["flowlines-canals"]
+        assert "['!=', ['coalesce', ['get', 'name'], ''], '']" in layers["flowlines-canals"]
+        assert "minzoom: 11" in layers["flowlines-canals-minor"]
+        assert "['==', ['coalesce', ['get', 'name'], ''], '']" in layers["flowlines-canals-minor"]
+
+    def test_a_canal_is_a_plain_dash(self, client_in):
+        layers = _layers_by_id(_rendered(client_in))
+        for layer_id in ("flowlines-canals", "flowlines-canals-minor"):
+            assert "'line-dasharray': OH2O.CANAL_DASH" in layers[layer_id]
+        assert re.search(r"OH2O\.CANAL_DASH\s*=\s*\[6, 3\]", _map_core())
 
 
 # -- 9. Popups lead with the map label; one boundary label per boundary ------

@@ -18,7 +18,6 @@ impossible row.
 """
 
 import json
-import re
 
 import factory
 import pytest
@@ -148,8 +147,13 @@ def test_flowlines_geojson_trims_precision_and_preserves_geometry(auth_client):
 
 
 @pytest.mark.django_db
-def test_flowlines_geojson_sets_cache_control(auth_client):
+def test_flowlines_geojson_is_revalidated_and_an_unchanged_layer_costs_a_304(auth_client):
+    """The browser keeps the layer but asks each time; an unchanged layer sends no body."""
+    cache.clear()
     FlowlineFactory(name="Cached Creek", feature_type="Canal")
     resp = auth_client.get(reverse("geography:flowlines_geojson"))
     assert resp.status_code == 200
-    assert re.search(r"max-age=\d+", resp.headers.get("Cache-Control", ""))
+    assert resp.headers["Cache-Control"] == "public, no-cache"
+    etag = resp.headers["ETag"]
+    again = auth_client.get(reverse("geography:flowlines_geojson"), HTTP_IF_NONE_MATCH=etag)
+    assert again.status_code == 304

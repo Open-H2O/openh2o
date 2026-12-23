@@ -201,8 +201,8 @@ def _save_irrigation_method(parcel, method_pk, start_month=None):
 
 
 #: Zone kinds the list names a use area by. A management area (a GSA) or a
-#: subbasin is the groundwater zone a district answers to; an "Other area"
-#: (a surface service area, say) shows only when the use area has neither.
+#: subbasin is the groundwater zone a district answers to; a surface water service
+#: area or an "Other area" shows only when the use area has neither.
 _LIST_ZONE_KINDS = ("management_area", "subbasin")
 
 

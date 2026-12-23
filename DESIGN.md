@@ -525,19 +525,23 @@ The table gives the colors as built. `tests/test_map_palette_single_source.py` k
 | Role | Token | Aerial and dark map | Light map |
 | --- | --- | --- | --- |
 | River | `--color-entity-river` | #4FA3E0 | #2F7FB8 |
-| Canal | `--color-entity-canal` | #6F9FC4 | #5C86A8 |
+| Canal | `--color-entity-canal` | #4FA3E0 | #2F7FB8 |
+| Water name | `--color-entity-water-label` | #6AB4E8 | #205F8F |
 | OpenET field outline | `--color-entity-openet` | #E7EEF2 | #161C21 |
 | Boundary | `--color-entity-frame` | #E7EEF2 | #161C21 |
 | Boundary casing | `--color-entity-frame-casing` | #0B121B | #F6F4EF |
 | Management area | `--color-entity-management-area` | #F2CF5B | #8A6100 |
-| Other zones | `--color-entity-service-area` | #46B3C4 | #0B6F66 |
+| Surface water service area | `--color-entity-service-area` | #5FD3A0 | #0E7A55 |
+| Subbasin or other area | `--color-entity-other-zone` | #AEBBC4 | #5B6770 |
 | Point of diversion | `--color-entity-pod` | #46B3C4 | #0B6F66 |
 | Use area fill | `--color-entity-use-area` | #1B7FAF | #1B7FAF |
 | Use area line | `--color-entity-use-area-line` | #3DB4E0 | #165F8C |
 | Well | `--color-entity-well` | #E0A446 | #9A6A0C |
 | Drinking-water facility | `--color-entity-drinking` | #A9DCFF | #2F86C4 |
 | Recharge | `--color-entity-recharge` | #9B87F5 | #6E57D6 |
-| Station | `--color-entity-station` | #C3CDD6 | #5F6B75 |
+| Station, surface water | `--color-entity-station` | #C3CDD6 | #5F6B75 |
+| Station, groundwater | `--color-entity-station-groundwater` | #D08A5E | #8F4F27 |
+| Station, weather | `--color-entity-station-weather` | #9BD27E | #3D7A2A |
 | Selection | `--color-entity-selection` | #F4F7F9 | #161C21 |
 | Ring inside a filled mark | `--color-entity-mark-ring` | #F4F7F9 | #FFFFFF |
 | No figure | `--color-entity-no-figure` | #8FA3AE | #6F828C |
@@ -551,7 +555,7 @@ Each kind of point record has its own hue and its own shape, registered as the m
 
 - well: a 13 px circle
 - point of diversion: a 13 px square
-- monitoring station: a 14 px triangle
+- monitoring station: a 14 px shape for what it measures (`datasync/measures.py`, from the station's own parameter codes): a grey triangle for surface water (stream gages, river stage, reservoirs), the downward triangle hydrogeologists draw for a water level, in earth brown, for groundwater, and a green cross for weather. A station whose codes the table does not know keeps the grey triangle. A map that colours its stations by how recent their data is (the Monitoring Stations list and the Monitoring page) keeps each station's shape in its freshness colour, and a station's own page draws its own mark.
 - recharge site: a 15 px diamond
 - drinking-water facility: a 21 px ring, which sits around the well's circle where the two share a place
 
@@ -561,15 +565,16 @@ Every map uses one set of area values (`OH2O.areas`):
 
 - A use area is a use-area fill at 0.5 opacity at zoom 9, easing to 0.35 from zoom 12. Its use-area-line outline is 0.8 px at zoom 9, growing to 2 px at zoom 14.
 - A recharge basin is a recharge fill at 0.3 with a 2 px recharge outline.
-- A zone is a line with a clear fill, so it can still be clicked. A management area is a 1.25 px solid butter line over a dark casing 1.25 px wide on each side, and any other zone is a 1.25 px solid line in the other-zone color, and every zone line has round joins. A zone line is never dashed, because a dash breaks up over an outline traced from parcel corners, and never a ground color such as sand; the casing keeps the butter line clear of pale ground. Zone lines are at 0.9 opacity.
+- A zone is a line with a clear fill, so it can still be clicked. A management area is a 1.25 px solid butter line over a dark casing 1.25 px wide on each side, a surface water service area the same in mint, and a subbasin or other area a 1.25 px solid grey line, and every zone line has round joins. A service area has no fill: its outline joins the use areas it serves, so a fill would only recolor them. A zone line is never dashed, because a dash breaks up over an outline traced from parcel corners, and never a ground color such as sand; the casing keeps the butter line clear of pale ground. Zone lines are at 0.9 opacity.
 
 The Map page draws these other layers:
 
 - The boundary is a 2 px frame-color line with one label inside it, in capitals, haloed in the casing color.
-- Management areas carry their names on the map. Other zones sit under the panel label Subbasins and other areas, off when the Map page opens.
-- Rivers are wider by stream order. Canals are thinner and drawn from zoom 11. On the aerial and dark map rivers and canals are partly see-through: rivers more so on low orders, canals at 0.75 opacity. On the light map they are drawn solid (`OH2O.solidOnLight`).
-- River names follow the line and keep to stretches that turn less than 25 degrees.
-- Drinking-water facilities and monitoring stations are off when the Map page opens.
+- Each zone type has its own row in the Layers panel: Management areas, Surface water service areas, Subbasins and Other areas. A row whose type has no zone is left out (`hideWhenEmpty`). Management areas are on when the Map page opens and carry their names; the other three are off. A service area's name shows at every zoom, in mint; a subbasin's from zoom 8; an other area's from zoom 11.
+- Water is one blue, as the USGS US Topo specification draws it. Rivers are wider by stream order. A canal or ditch is the same blue at a small stream's width (1.2 px at zoom 9 to 2.6 px at zoom 16) dashed (`OH2O.CANAL_DASH`: 6 line widths of line, 3 of gap; the specification's three dots after each dash are left off), and its key in the Layers panel draws the same dash. Named canals show from the opening view; unnamed ditches from zoom 11. Every river and canal sits on a thin dark edge in the frame casing color, so it holds over the aerial. On the aerial and dark map rivers are partly see-through on low orders; on the light map they are drawn solid (`OH2O.solidOnLight`).
+- Water names follow the line, keep to stretches that turn less than 25 degrees, and are set in blue italic (`OH2O.FONT_WATER`, the water-name color), the USGS convention for every water label.
+- The aerial photo is toned back on every map (`OH2O.AERIAL_TONE`: saturation -0.3, top brightness 0.85), so the water and the records read over it. Crop ET tones it further while that layer shows.
+- Drinking-water facilities and monitoring stations are off when the Map page opens. Monitoring stations have three rows in the Layers panel, one for each mark: Streams and reservoirs, Groundwater levels and Weather.
 
 Crop ET is the only fill graded by value. It shades OpenET fields by crop ET in inches, per month or per water year. The five classes run from pale straw to deep blue (`--color-entity-crop-et-1` to `-5`), darker meaning more water used. The breaks in `OH2O.cropET.BREAKS` are fixed: 0 to 10 by 2 for a month, and 0 to 50 by 10 for a water year. A field with no figure is the no-figure gray (`OH2O.cropET.NO_FIGURE`), with its own legend entry, never one of the five classes. The layer sits under the panel section Crop ET, with the row Crop ET, OpenET fields. It exists only when OpenET figures exist, and it is off when the Map page opens.
 

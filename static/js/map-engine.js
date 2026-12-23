@@ -42,6 +42,7 @@ function countFeatures(layer, sourceCounts) {
         if (f.contains !== undefined) return text.indexOf(f.contains) !== -1;
         if (f.notContains !== undefined) return text.indexOf(f.notContains) === -1;
         if (f.notVal !== undefined) return raw !== f.notVal;
+        if (f.notIn !== undefined) return f.notIn.indexOf(raw) === -1;
         return raw === f.val;
     }).length;
 }
@@ -191,7 +192,7 @@ function countFeatures(layer, sourceCounts) {
         section.className = 'layer-section';
         var header = document.createElement('div');
         header.className = 'layer-section-header';
-        header.innerHTML = '<span class="section-chevron">&#9662;</span> ' + sectionName;
+        header.innerHTML = '<span class="section-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span> ' + sectionName;
         header.addEventListener('click', function() { section.classList.toggle('collapsed'); });
         section.appendChild(header);
 
@@ -471,7 +472,10 @@ map.on('load', function() {
             // A source that was never fetched (an inline source, say) has no
             // feature array to count, and blank is more honest there than 0.
             if (!layer || !sourceCounts[badge.dataset.countSource]) { badge.textContent = ''; return; }
-            badge.textContent = countFeatures(layer, sourceCounts);
+            var n = countFeatures(layer, sourceCounts);
+            badge.textContent = n.toLocaleString('en-US');
+            // A row that keys a kind of record the site has none of (a zone type no zone has) leaves the panel.
+            if (layer.hideWhenEmpty && n === 0) { var row = badge.closest('.layer-toggle'); if (row) row.style.display = 'none'; }
         });
 
         // ── Popups (single instance) ──

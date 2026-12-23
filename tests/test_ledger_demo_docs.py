@@ -45,7 +45,7 @@ def test_each_surface_allocation_is_its_years_deliveries_plus_the_margin():
     _build_physical_merced()
     call_command("seed_merced_ledgers")
     sw = WaterType.objects.get(code="SW")
-    zones = Zone.objects.filter(zone_type="custom", name__startswith="MER Surface Service Area")
+    zones = Zone.objects.filter(zone_type="service_area", name__startswith="MER Surface Service Area")
     assert zones.count() == 2
     checked = 0
     for zone in zones:

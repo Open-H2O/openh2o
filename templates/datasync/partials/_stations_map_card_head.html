@@ -15,6 +15,10 @@ the shared partial's generic branches were never asked to say. So this
 partial takes the finished `line` (datasync/views.py::station_list) and only
 lays out the row.
 
+A second row keys the shapes, each in the station grey: a station is drawn in the
+shape of what it measures (datasync/measures.py), so the colour says how recent
+its data is and the shape says what it measures.
+
 Each key is the station's triangle (.swatch-mark-station) in its freshness
 token (`--color-fresh`, `--color-stale`, `--color-dormant`, through the
 .state-* classes in map-engine.css), never a literal hex: the row dots in
@@ -38,5 +42,10 @@ Words, from the including page/partial:
       <span class="map-card-head-key"><span class="swatch-mark swatch-mark-station state-dead"></span>Dormant</span>
       {% if hand_key %}<span class="map-card-head-key"><span class="swatch-mark swatch-mark-station"></span>Entered by hand</span>{% endif %}
     </span>
+  </p>
+  <p class="map-card-head-shapes text-base text-secondary">
+    <span class="map-card-head-key"><span class="swatch-mark swatch-mark-station state-shape"></span>Streams and reservoirs</span>
+    <span class="map-card-head-key"><span class="swatch-mark swatch-mark-station-groundwater state-shape"></span>Groundwater levels</span>
+    <span class="map-card-head-key"><span class="swatch-mark swatch-mark-station-weather state-shape"></span>Weather</span>
   </p>
 </div>

@@ -332,7 +332,7 @@
     if (!window.OH2O || !OH2O.detailPaneMap) return window.setTimeout(go, 50);
     OH2O.detailPaneMap({
       card: 'detail-map-card', host: 'detail-map', dataEl: 'detail-geojson-data',
-      source: 'station',
+      source: 'station', mark: '{{ station_mark|default:"station" }}',
       popup: function (p) {
         return OH2O.popupHtml({ title: p.station_name || 'Monitoring station',
           lines: ['ID: ' + (p.external_station_id || '—')] });

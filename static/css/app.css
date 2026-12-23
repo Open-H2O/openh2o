@@ -6013,6 +6013,14 @@ html:not([data-theme="light"]) .about-logo--dark { display: block; }
     gap: var(--space-sm);
     white-space: nowrap;
 }
+/* The Monitoring Stations head's second row: what each station shape means. */
+.map-card-head > p.map-card-head-shapes {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--space-xs) var(--space-lg);
+    margin: var(--space-xs) 0 0;
+}
 .map-card-head-key .swatch-line { width: 16px; }
 .map-card-head-key .swatch-dot {
     background: currentColor;
