@@ -187,20 +187,20 @@ class TestTheCountLine:
                 facility_type=facility_type, is_source=is_source,
             )
 
-    def test_storage_and_clear_well_are_other_not_sources(self, client_in):
+    def test_the_summary_counts_each_type_by_epas_name(self, client_in):
         self._mix()
-        text = _text(client_in.get(reverse("drinking:facilities")))
-        assert (
-            "5 facilities: 1 source, 1 treatment plant, 1 distribution system, 2 other"
-        ) in re.sub(r"\s+,", ",", text)
+        summary = client_in.get(reverse("drinking:facilities")).context["summary"]
+        assert summary["count"] == 5
+        assert len(summary["types"]) == 5
+        assert all(n == 1 for _name, n in summary["types"])
 
-    def test_other_is_left_off_when_there_are_none(self, client_in):
+    def test_a_type_with_no_facility_is_not_listed(self, client_in):
         system = WaterSystemFactory()
         SystemFacilityFactory(system=system, facility_type="WL", is_source=True)
         SystemFacilityFactory(system=system, facility_type="TP", is_source=False)
-        text = re.sub(r"\s+,", ",", _text(client_in.get(reverse("drinking:facilities"))))
-        assert "2 facilities: 1 source, 1 treatment plant, 0 distribution systems" in text
-        assert " other" not in text.split("2 facilities:")[1][:120]
+        summary = client_in.get(reverse("drinking:facilities")).context["summary"]
+        assert summary["count"] == 2
+        assert len(summary["types"]) == 2
 
     def test_the_count_is_one_query(self, client_in, django_assert_num_queries):
         from drinking.views.facilities import _facility_population_counts

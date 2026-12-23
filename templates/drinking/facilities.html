@@ -70,36 +70,22 @@ nobody would notice until one of them broke.
   `test_no_template_ships_a_multi_line_django_comment` now guards it.
   {% endcomment %}
   {% comment %}
-  The map card holds the controls, the note and the map. A site with no
-  facility at all has no map card, so the controls keep a plain card of their
-  own: its head would only say nothing has a location.
+  The controls first, in one row: they drive the map, the summary beside it
+  and the list below. Then the map card (its head, the map, and the coverage
+  note under it) beside the summary of what the filters select
+  (.overview-split). A site with no facility at all has the controls alone.
   {% endcomment %}
-  {% if not all_count %}
   <div class="card-raised toolbar-row">
     {% include "drinking/partials/_facility_filters.html" %}
   </div>
-  {% else %}
+  {% if all_count %}
+  <div class="overview-split">
   <div class="card-raised" style="padding: 0; overflow: hidden;">
     {% include "partials/_map_card_head.html" with head_id="facilities-map-head" title="Facilities" noun="facility" noun_plural="facilities" key_label="Facility" swatch="mark" swatch_token="drinking" %}
-    {% if located_count %}
-    {% comment %}
-    Two columns under the head: the controls and the note at the left, the map
-    at the right. One column below 1,100px, the controls above the map.
-    {% endcomment %}
-    <div class="facility-map-split">
-      <div class="facility-map-aside">
-        {% include "drinking/partials/_facility_filters.html" %}
-        {% include "drinking/partials/_facility_note.html" %}
-      </div>
-      <div id="drinking-facilities-map" style="height: 400px; width: 100%;"></div>
-    </div>
-    {% else %}
-    {% comment %} No located facility: no map column. The controls in one row, then the no-location sentence. {% endcomment %}
-    <div class="toolbar-row facility-map-toolbar">
-      {% include "drinking/partials/_facility_filters.html" %}
-    </div>
+    {% if located_count %}<div id="drinking-facilities-map" style="width: 100%;"></div>{% endif %}
     {% include "drinking/partials/_facility_note.html" %}
-    {% endif %}
+  </div>
+  {% include "drinking/partials/_facility_summary.html" %}
   </div>
   {% endif %}
 

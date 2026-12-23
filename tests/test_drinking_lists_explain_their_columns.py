@@ -135,13 +135,10 @@ class TestFacilitiesListNamesWhyACellIsEmpty:
             "distinct from a field that does not apply"
         )
 
-    def test_the_card_head_names_the_three_counts(self, client_in, facility_mix):
-        text = _squash(
-            client_in.get(reverse("drinking:facilities")).content.decode()
-        )
-        assert (
-            "3 facilities: 1 source, 1 treatment plant, 1 distribution system"
-        ) in text
+    def test_the_summary_counts_the_three_types(self, client_in, facility_mix):
+        summary = client_in.get(reverse("drinking:facilities")).context["summary"]
+        assert summary["count"] == 3
+        assert sorted(n for _name, n in summary["types"]) == [1, 1, 1]
 
 
 class TestISS135FacilitiesFilterSendsQOnce:

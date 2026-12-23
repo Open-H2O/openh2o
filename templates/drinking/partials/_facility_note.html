@@ -4,11 +4,7 @@
   has a location. The page includes it once; `_facility_results.html` includes
   it again with oob=True on an htmx request, so it follows every swap of
   #results (UAT-001: it once went stale outside #results).
-{% endcomment %}<div id="facilities-map-note" class="facility-map-note{% if not located_count %} facility-map-note--wide{% endif %}"{% if oob %} hx-swap-oob="true"{% endif %}>{% if mapped_facility_count %}
-<p class="page-description">
-  The map shows only facilities with a location recorded. Each sampling
-  point is placed at its facility's location.
-</p>
+{% endcomment %}<div id="facilities-map-note" class="facility-map-note"{% if oob %} hx-swap-oob="true"{% endif %}>{% if mapped_facility_count %}
 {% if q or facility_type or activity_status %}
 <p class="page-description">
   {% if total_count and not result_located_count %}{# 2026-10-18: a filter whose results have no location (approved row). #}
@@ -24,10 +20,8 @@
 {% endif %}
 {% elif total_facility_count %}{# A site with no facilities shows the empty page below, not this #}
 <p class="page-description">
-  No facility on this site has a location recorded, so this page cannot show
-  a map yet. EPA's record lacks coordinates, so a facility has no location
-  until a host administrator enters one on the administration site at
-  /admin/, under Drinking Water, System facilities.
+  No facility on this site has a location recorded yet, so there is no map.
+  EPA's record has no coordinates; an administrator enters each facility's location.
 </p>
 {% endif %}
 </div>

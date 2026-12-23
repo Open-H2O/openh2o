@@ -279,7 +279,7 @@ class TestTheTypeFilterNamesNoDroppedModule:
             text.strip() for text in re.findall(r"<option[^>]*>(.*?)</option>",
                                                 select, re.S)
         ]
-        assert options == ["All Types"], (
+        assert options == ["All types"], (
             "an empty database rendered a facility-type option list"
         )
 

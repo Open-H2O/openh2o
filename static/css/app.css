@@ -3965,7 +3965,8 @@ div[id$="-map"] {
     display: flex;
     flex-direction: column;
 }
-.overview-split > .card-raised > [id$="-overview-map"] {
+.overview-split > .card-raised > [id$="-overview-map"],
+.overview-split > .card-raised > #drinking-facilities-map {
     flex: 1 1 auto;
     min-height: 380px;
 }
@@ -5987,58 +5988,16 @@ html:not([data-theme="light"]) .about-logo--dark { display: block; }
     background: currentColor;
 }
 
-/* The facilities list's map card: under the head, the controls and the
-   coverage note in a left column (19rem at least) and the map at the right
-   (2.4fr). One column below 1,100px, the controls above the map. */
-.facility-map-split {
-    display: grid;
-    grid-template-columns: minmax(19rem, 1fr) minmax(0, 2.4fr);
-}
-.facility-map-aside {
-    padding: var(--space-lg);
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-md);
-    border-right: 1px solid var(--color-border);
-}
-.facility-map-aside .form-select,
-.facility-map-aside .form-input {
-    width: 100%;
-}
-@media (max-width: 1100px) {
-    .facility-map-split {
-        grid-template-columns: minmax(0, 1fr);
-    }
-    .facility-map-aside {
-        border-right: 0;
-        border-bottom: 1px solid var(--color-border);
-    }
-}
 /* The Search box takes the row's spare width where the controls sit in a row. */
 .toolbar-row > .facility-filter-search {
     flex: 1;
     min-width: 200px;
 }
-/* No located facility: the controls in one row under the head, as the toolbar
-   looked before. */
-.facility-map-toolbar {
-    padding: var(--space-md) var(--space-lg);
-}
-/* The coverage note, ruled off from the controls above it. */
-.facility-map-note {
-    margin-top: var(--space-xs);
-    padding-top: var(--space-md);
-    border-top: 1px solid var(--color-border);
-}
+/* The coverage note under the facilities map, when a filter is set or no
+   facility has a location. */
 .facility-map-note .page-description {
     max-width: none;
     margin: 0;
-}
-.facility-map-note .page-description + .page-description {
-    margin-top: var(--space-sm);
-}
-.facility-map-note--wide {
-    margin-top: 0;
     padding: var(--space-md) var(--space-lg);
 }
 

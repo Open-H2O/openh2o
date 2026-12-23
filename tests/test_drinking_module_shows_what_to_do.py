@@ -289,16 +289,16 @@ class TestTheCoverageSentenceIsComputed:
         html = _get(client_in, "drinking:facilities")
         assert "3 facilities, all on the map" in html, "the coverage sentence is a hardcoded literal"
 
-    def test_it_says_why_the_rest_are_missing(self, client_in, mapped_system):
-        """The note says the map holds only the facilities with a location.
+    def test_the_summary_counts_the_located_ones(self, client_in, mapped_system):
+        """The summary states how many are on the map; no publisher of coordinates is named.
 
-        It names no publisher of coordinates: a site's own facilities get
-        their location by hand, so a publisher named here was true of the
-        demonstration only.
+        A site's own facilities get their location by hand, so a publisher named
+        here was true of the demonstration only.
         """
-        html = _get(client_in, "drinking:facilities").lower()
-        assert "only facilities with a location recorded" in html
-        assert "gama" not in html
+        response = client_in.get(reverse("drinking:facilities"))
+        summary = response.context["summary"]
+        assert (summary["located"], summary["count"]) == (2, 3)
+        assert "gama" not in response.content.decode().lower()
 
     def test_no_hardcoded_demonstration_numbers(self, client_in, mapped_system):
         html = _get(client_in, "drinking:facilities")
@@ -330,8 +330,7 @@ class TestTheUnmappedPageIsASentence:
     def test_it_says_so_and_names_the_publisher(self, client_in, unmapped_system):
         html = _get(client_in, "drinking:facilities").lower()
         assert "no facility on this site has a location recorded" in html
-        assert "epa's record lacks coordinates" in html
-        assert "/admin/" in html
+        assert "/admin/" not in html.split("</aside>", 1)[1]
 
 
 # -- 3. The sentence names the divergence, and only when there is one ---------

@@ -24,7 +24,7 @@ rebuilt on every keystroke.
 Every number is computed in `drinking/views/facilities.py::facilities` on each
 render and NEVER written down.
 {% endcomment %}
-{% if hx_request and all_count %}{% include "drinking/partials/_facility_note.html" with oob=True %}{% endif %}
+{% if hx_request and all_count %}{% include "drinking/partials/_facility_note.html" with oob=True %}{% include "drinking/partials/_facility_summary.html" with oob=True %}{% endif %}
 
 {% if page_obj.object_list %}
 <div class="card-raised table-scroll" style="padding: 0;">
@@ -38,7 +38,6 @@ render and NEVER written down.
   narrowed the table to.
   {% endcomment %}
   <div class="ledger-card-head">
-    <div class="text-secondary text-base">{{ total_count }} facilit{{ total_count|pluralize:"y,ies" }}: {{ n_source }} source{{ n_source|pluralize }}, {{ n_tp }} treatment plant{{ n_tp|pluralize }}, {{ n_ds }} distribution system{{ n_ds|pluralize }}{% if n_other %}, {{ n_other }} other{% endif %}</div>
     <div class="text-secondary text-base">EPA&rsquo;s record gives a water type for source facilities only.{% if 'wells' in enabled_modules %} The Well column names each well facility&rsquo;s metered well, or says Not linked.{% endif %}</div>
   </div>
   <table class="data-table">
@@ -48,8 +47,8 @@ render and NEVER written down.
         <th>Name</th>
         <th>Type</th>
         <th>Status</th>
-        <th>Water Type</th>
-        <th>Sampling Points</th>
+        <th>Water type</th>
+        <th>Sampling points</th>
         <th>Well</th>
       </tr>
     </thead>
