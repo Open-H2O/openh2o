@@ -795,7 +795,7 @@ MODULE_REGISTRY: dict = {
             NavEntry(
                 url_name="reporting:reporting_settings",
                 label="Reporting Settings",
-                icon="report",
+                icon="filing",
                 section=SECTION_SETTINGS,
                 order=25,
                 active_match="/reporting/settings/",

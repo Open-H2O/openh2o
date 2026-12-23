@@ -62,6 +62,8 @@ HIDDEN_FIELDS = frozenset({"id", "created_at", "fingerprint_parts"})
 VALUE_MAX = 160
 
 COMMAND_FILTER = "commands"
+# Changes made by a signed-in person, whoever it was: Home's Recent changes.
+PEOPLE_FILTER = "people"
 
 
 # -- The event tables ---------------------------------------------------------
@@ -356,6 +358,11 @@ def _index_sql(filters):
         where.append(
             "pgh_context_id IN (SELECT id FROM pghistory_context"
             " WHERE metadata ? 'command')"
+        )
+    elif person == PEOPLE_FILTER:
+        where.append(
+            "pgh_context_id IN (SELECT id FROM pghistory_context"
+            " WHERE metadata ? 'user')"
         )
     elif person:
         where.append(
@@ -664,6 +671,11 @@ def recent_changes(filters, page=1, per_page=PAGE_SIZE):
     """One page of change rows (a Django ``Page``), newest first."""
     paginator = Paginator(_ChangeIndex(filters), per_page)
     return paginator.get_page(page)
+
+
+def latest_changes(filters, limit=PANEL_SIZE):
+    """The newest change rows the filters admit, without counting them all."""
+    return _ChangeIndex(filters)[0:limit]
 
 
 def changes_for(obj, limit=PANEL_SIZE, fields=None):

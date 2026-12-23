@@ -60,7 +60,7 @@ def _without(*names):
 
 #: The pending pin for the signed-in query count. STEP 2 replaces it with the
 #: figure measured against the finished change, and nothing more.
-HOME_QUERY_CEILING = 16
+HOME_QUERY_CEILING = 21
 
 
 class UserFactory(factory.django.DjangoModelFactory):
@@ -302,6 +302,9 @@ def test_signed_in_home_query_count_is_bounded(client_in):
 
     Measured: 16 queries on 2026-10-08 (12 before this plan's change; the water-year
     existence check and the three new counts add four), pinned plus nothing.
+    21 on 2026-12-23: Home's records add five (the two latest water years, the
+    last month run in both, the reports not marked filed, the schedule rows due
+    by the end of next month, and the latest changes people made).
 
     One warm-up request comes first, so process-wide caches (content types,
     and anything else memoised on first use) are filled before the measured

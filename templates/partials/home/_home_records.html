@@ -1,0 +1,81 @@
+{% load humanize %}{% comment %}
+Home's records under the task cards (ruling: Home may hold what the site's own
+records say). Left: the latest water years and the reports not yet marked
+filed, then the sampling visits due this month and next. Right: the latest
+changes people made. Each part shows only when its module runs and has rows;
+with one side empty the other takes the full width. config.views builds the
+lists (_home_water_years, _home_reports, _home_sampling, _home_changes).
+{% endcomment %}
+{% if water_years or unfiled_reports or sampling_any or recent_changes %}
+<div class="home-records{% if not recent_changes or not water_years and not unfiled_reports and not sampling_any %} home-records--one{% endif %}">
+  {% if water_years or unfiled_reports or sampling_any %}
+  <div class="page-stack">
+    {% if water_years or unfiled_reports %}
+    <section class="card-raised use-area-summary">
+      <div class="use-area-summary-head">
+        <h2 class="section-header-flush">{% if water_years and unfiled_reports %}Water years and reports{% elif water_years %}Water years{% else %}Reports{% endif %}</h2>
+        {% if has_water_year %}<a href="{% url 'accounting:dashboard' %}" class="text-sm">Dashboard &rarr;</a>{% endif %}
+      </div>
+      <div class="use-area-summary-groups">
+        {% for year in water_years %}
+        <div class="budget-breakdown-group">
+          <div class="budget-breakdown-title"><a href="{% url 'accounting:period_detail' year.pk %}">{{ year.name }}</a></div>
+          <div class="budget-breakdown-row"><span>Status</span><b>{% if year.is_finalized %}Finalized{% else %}Open{% endif %}</b></div>
+          <div class="budget-breakdown-row"><span>Calculated through</span><b>{% if year.calculated_through %}{{ year.calculated_through|date:"M Y" }}{% else %}Not calculated{% endif %}</b></div>
+        </div>
+        {% endfor %}
+        {% if unfiled_reports %}
+        <div class="budget-breakdown-group">
+          <div class="budget-breakdown-title"><a href="{% url 'reporting:report_list' %}">Reports not marked filed</a></div>
+          {% for sub in unfiled_reports %}
+          <div class="budget-breakdown-row use-area-summary-wrap"><span><a href="{% url 'reporting:report_detail' sub.pk %}">{{ sub.report_template.name }}</a> <span class="text-tertiary">{{ sub.reporting_period.name }}</span></span><b>{{ sub.get_status_display }}</b></div>
+          {% endfor %}
+          {% if unfiled_report_count > unfiled_reports|length %}<div class="budget-breakdown-row"><span><a href="{% url 'reporting:report_list' %}">{{ unfiled_report_count|intcomma }} in all</a></span><b></b></div>{% endif %}
+        </div>
+        {% endif %}
+      </div>
+    </section>
+    {% endif %}
+
+    {% if sampling_any %}
+    <section class="card-raised use-area-summary">
+      <div class="use-area-summary-head">
+        <h2 class="section-header-flush">Sampling due</h2>
+        <a href="{% url 'drinking:schedule' %}" class="text-sm">Schedule &rarr;</a>
+      </div>
+      <div class="use-area-summary-groups">
+        <div class="budget-breakdown-group">
+          <div class="budget-breakdown-title">Sampling visits</div>
+          {% if sampling.passed %}<div class="budget-breakdown-row"><span>Next due date passed</span><b>{{ sampling.passed|intcomma }}</b></div>{% endif %}
+          <div class="budget-breakdown-row"><span>Due in {{ sampling.this_month|date:"F Y" }}</span><b>{{ sampling.this_month_count|intcomma }}</b></div>
+          <div class="budget-breakdown-row"><span>Due in {{ sampling.next_month|date:"F Y" }}</span><b>{{ sampling.next_month_count|intcomma }}</b></div>
+        </div>
+        {% if sampling.coming %}
+        <div class="budget-breakdown-group">
+          <div class="budget-breakdown-title">Next visits</div>
+          {% for visit in sampling.coming %}
+          <div class="budget-breakdown-row use-area-summary-wrap"><span><a href="{% url 'drinking:schedule' %}?sampling_point={{ visit.sampling_point.pk }}{% if visit.group %}&amp;group={{ visit.group|urlencode }}{% endif %}">{{ visit.sampling_point.ps_code }}</a> <span class="text-tertiary">{% if visit.group %}{{ visit.group }}{% else %}{{ visit.first.label }}{% endif %}</span></span><b>{% if visit.next_due_is_month %}{{ visit.next_due|date:"M Y" }}{% else %}{{ visit.next_due|date:"M j" }}{% endif %}</b></div>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </div>
+    </section>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  {% if recent_changes %}
+  <section class="card-raised use-area-summary">
+    <div class="use-area-summary-head">
+      <h2 class="section-header-flush">Recent changes</h2>
+      <a href="{% url 'change_history' %}" class="text-sm">All changes &rarr;</a>
+    </div>
+    <div class="budget-breakdown-group">
+      {% for row in recent_changes %}
+      <div class="budget-breakdown-row use-area-summary-wrap"><span>{% if row.record_url %}<a href="{{ row.record_url }}">{{ row.record_name }}</a>{% else %}{{ row.record_name }}{% endif %} <span class="text-tertiary">{{ row.record_type|lower }} {{ row.action }} by {{ row.who }}</span></span><b>{{ row.when|date:"M j, g:i A" }}</b></div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+</div>
+{% endif %}

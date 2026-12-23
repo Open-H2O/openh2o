@@ -908,6 +908,22 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
     color: var(--color-text-tertiary);
 }
 
+/* Home's records under the task cards: the water year, reports and sampling
+   on the left, recent changes on the right; one column when a side is empty
+   or the window is narrower than 1,280 px. */
+.home-records {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: var(--space-lg) 32px;
+    align-items: start;
+    margin-top: 28px;
+}
+.home-records--one { grid-template-columns: minmax(0, 1fr); }
+.home-records > .card-raised { margin: 0; }
+@media (max-width: 1279px) {
+    .home-records { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* The counts strip: no box, a figure over its label, 44 px between counts. */
 .home-stat-bar {
     display: flex;
