@@ -16,6 +16,7 @@ against face value: the right's own page carries that comparison.
       <div class="budget-breakdown-row"><span>Water rights</span><b>{{ summary.count|intcomma }}</b></div>
       {% for word, n in summary.statuses %}<div class="budget-breakdown-row use-area-summary-part"><span>{{ word }}</span><b>{{ n|intcomma }}</b></div>{% endfor %}
       <div class="budget-breakdown-row"><span>Points of diversion</span><b>{{ summary.pods|intcomma }}</b></div>
+      <div class="budget-breakdown-row use-area-summary-part"><span>Rights with no point of diversion</span><b>{{ summary.no_pod|intcomma }}</b></div>
     </div>
     <div class="budget-breakdown-group">
       <div class="budget-breakdown-title">Types</div>
@@ -29,10 +30,5 @@ against face value: the right's own page carries that comparison.
       <div class="budget-breakdown-row"><span>Rights with records</span><b>{{ summary.with_records|intcomma }} of {{ summary.count|intcomma }}</b></div>
     </div>
     {% endif %}
-    <div class="budget-breakdown-group">
-      <div class="budget-breakdown-title">Data completeness</div>
-      <div class="budget-breakdown-row"><span>No point of diversion</span><b>{{ summary.no_pod|intcomma }}</b></div>
-      {% if summary.period %}<div class="budget-breakdown-row"><span>No record in {{ summary.period.name }}</span><b>{{ summary.no_records|intcomma }}</b></div>{% endif %}
-    </div>
   </div>
 </div>

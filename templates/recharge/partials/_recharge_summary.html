@@ -18,6 +18,8 @@ its start date falls in; struck events count nowhere.
       {% for word, n in summary.statuses %}<div class="budget-breakdown-row use-area-summary-part"><span>{{ word }}</span><b>{{ n|intcomma }}</b></div>{% endfor %}
       <div class="use-area-summary-sublabel">By type</div>
       {% for word, n in summary.types %}<div class="budget-breakdown-row use-area-summary-part"><span>{{ word }}</span><b>{{ n|intcomma }}</b></div>{% endfor %}
+      <div class="budget-breakdown-row"><span>No point of diversion linked</span><b>{{ summary.no_pod|intcomma }}</b></div>
+      <div class="budget-breakdown-row"><span>No outline on the map</span><b>{{ summary.no_outline|intcomma }}</b></div>
     </div>
     {% if summary.period %}
     <div class="budget-breakdown-group">
@@ -27,11 +29,5 @@ its start date falls in; struck events count nowhere.
       <div class="budget-breakdown-row"><span>Sites with events</span><b>{{ summary.with_events|intcomma }} of {{ summary.count|intcomma }}</b></div>
     </div>
     {% endif %}
-    <div class="budget-breakdown-group">
-      <div class="budget-breakdown-title">Data completeness</div>
-      {% if summary.period %}<div class="budget-breakdown-row"><span>No event in {{ summary.period.name }}</span><b>{{ summary.no_events|intcomma }}</b></div>{% endif %}
-      <div class="budget-breakdown-row"><span>No point of diversion linked</span><b>{{ summary.no_pod|intcomma }}</b></div>
-      <div class="budget-breakdown-row"><span>No outline on the map</span><b>{{ summary.no_outline|intcomma }}</b></div>
-    </div>
   </div>
 </div>

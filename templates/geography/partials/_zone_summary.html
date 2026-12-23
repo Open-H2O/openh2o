@@ -2,8 +2,9 @@
 The figures beside the Zones map, for every zone the list's filter selects
 (geography.views.zone_summary). On an htmx swap the results partial renders
 this again out of band (oob), so the figures follow the search and the type
-filter as the map does. Inventory, one group per kind of water allocated this
-water year (never added across kinds), and data completeness. A zone's water
+filter as the map does. Inventory, then one group per kind of water allocated
+this water year (never added across kinds). Each gap in the records sits under
+the figure it qualifies, not in a group of its own. A zone's water
 left over does not cover another zone's use, so remaining is counted by zone,
 never totalled.
 {% endcomment %}
@@ -17,8 +18,10 @@ never totalled.
       <div class="budget-breakdown-title">Inventory</div>
       <div class="budget-breakdown-row"><span>Zones</span><b>{{ summary.count|intcomma }}</b></div>
       {% for word, n in summary.types %}<div class="budget-breakdown-row use-area-summary-part"><span>{{ word }}</span><b>{{ n|intcomma }}</b></div>{% endfor %}
-      {% if summary.parcels_on %}
+      {% if summary.period %}<div class="budget-breakdown-row use-area-summary-part"><span>No allocation this water year</span><b>{{ summary.no_allocation|intcomma }}</b></div>{% endif %}
+      {% if summary.parcels_on %}<div class="budget-breakdown-row use-area-summary-part"><span>No use areas assigned</span><b>{{ summary.no_use_areas|intcomma }}</b></div>
       <div class="budget-breakdown-row"><span>Use areas</span><b>{{ summary.use_areas|intcomma }}</b></div>
+      <div class="budget-breakdown-row use-area-summary-part"><span>No acres on record</span><b>{{ summary.no_acres|intcomma }}</b></div>
       <div class="budget-breakdown-row"><span>Acres</span><b>{{ summary.acres|floatformat:2|intcomma }}</b></div>
       {% endif %}
     </div>
@@ -31,13 +34,5 @@ never totalled.
       <div class="budget-breakdown-row"><span>Remaining at or above zero</span><b>{{ k.left|intcomma }} zone{{ k.left|pluralize }}</b></div>
     </div>
     {% endfor %}
-    <div class="budget-breakdown-group">
-      <div class="budget-breakdown-title">Data completeness</div>
-      {% if summary.period %}<div class="budget-breakdown-row"><span>No allocation for {{ summary.period.name }}</span><b>{{ summary.no_allocation|intcomma }}</b></div>{% endif %}
-      {% if summary.parcels_on %}
-      <div class="budget-breakdown-row"><span>No use areas assigned</span><b>{{ summary.no_use_areas|intcomma }}</b></div>
-      <div class="budget-breakdown-row"><span>Use areas with no acres on record</span><b>{{ summary.no_acres|intcomma }}</b></div>
-      {% endif %}
-    </div>
   </div>
 </div>
