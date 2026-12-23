@@ -4822,40 +4822,18 @@ summary > .text-tertiary {
 
 /* -- About page ---------------------------------------------------------- */
 
-.about-hero {
-    text-align: center;
-    padding: var(--space-xl) 0;
-}
-
-.about-logo {
-    max-width: 200px;
-    height: auto;
-    border-radius: var(--radius-lg);
-    margin-bottom: var(--space-lg);
-}
-/* Two pictures of the logo, each on its theme's own ground (logo.png on the
-   paper, logo-dark.png on the navy), so neither shows as a square. */
-.about-logo--dark { display: none; }
-html:not([data-theme="light"]) .about-logo--light { display: none; }
-html:not([data-theme="light"]) .about-logo--dark { display: block; }
-
-.about-title {
-    font-size: 2rem;
-    font-weight: 800;
-    color: var(--color-accent);
-    margin: 0 0 var(--space-xs) 0;
-}
-
+/* The opening paragraph of About and the prose of Demonstration data sources:
+   plain, left-aligned, at the Help pages' 75ch (`.help-page p`). About opens
+   with this paragraph in its own section; the logo and a second wordmark that
+   stood above it were removed (the sidebar carries the logo). */
 .about-purpose {
     font-size: 1rem;
     color: var(--color-text-secondary);
     line-height: 1.65;
     text-align: left;
-    /* Centred under the logo and wordmark: the box is narrower than the page
-       (it holds the prose measure), and a zero inline margin left it hanging
-       off the logo's axis. */
-    margin: var(--space-md) auto 0;
+    margin: var(--space-md) 0 0;
 }
+.card-raised > .about-purpose:first-child { margin-top: 0; }
 
 /* -- Report type badges (history table) ---------------------------------- */
 /* Badge styles handled by existing .badge-pill + .badge-gold / .badge-blue */

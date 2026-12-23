@@ -34,19 +34,12 @@
   Accounting Platform's source code is copied.
 {% endcomment %}<div class="page-stack page-help help-page">
 
-  <section class="about-hero">
-    {% if logo_exists %}
-    <img src="{% static 'img/logo.png' %}" alt="OpenH2O logo" class="about-logo about-logo--light">
-    <img src="{% static 'img/logo-dark.png' %}" alt="OpenH2O logo" class="about-logo about-logo--dark">
-    {% endif %}
-    {% comment %} The wordmark, not the page's title: the page head carries the one h1
-       (see base.html). {% endcomment %}
-    <p class="about-title">OpenH2O</p>
-    {% module_nouns "measurements:measurements" "accounting:deliveries" "wells:wells" "surface:surface diversions" "recharge:managed aquifer recharge" "accounting:mixed-use accounting" as data_nouns %}<p class="about-purpose card-raised">
+  <div class="card-raised">
+    {% module_nouns "measurements:measurements" "accounting:deliveries" "wells:wells" "surface:surface diversions" "recharge:managed aquifer recharge" "accounting:mixed-use accounting" as data_nouns %}<p class="about-purpose">
       OpenH2O is open-source software that keeps an organization's {{ data_nouns }} in one system the organization runs itself.
-      An AI agent or a person can install it on an office computer or a server from <a href="{{ source_code_url }}" class="text-link" target="_blank" rel="noopener noreferrer">its source code</a>.
+      An AI agent or a person can install it on an office computer or server from <a href="{{ source_code_url }}" class="text-link" target="_blank" rel="noopener noreferrer">its source code</a>.
     </p>
-  </section>
+  </div>
 
   <div class="card-raised">
     <h2 class="section-header">Who OpenH2O is for</h2>

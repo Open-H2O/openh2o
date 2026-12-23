@@ -1,8 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-import os
 from datetime import timedelta
 
-from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q
 from django.http import Http404
@@ -470,9 +468,8 @@ def global_search(request):
 
 
 def about(request):
-    """Public About page with policy timeline and platform purpose."""
-    logo_path = os.path.join(settings.BASE_DIR, "static", "img", "logo.png")
-    return render(request, "about.html", {"logo_exists": os.path.isfile(logo_path)})
+    """Public About page: what OpenH2O is, who it is for, where it comes from and who made it."""
+    return render(request, "about.html")
 
 
 def demonstration_data(request):
