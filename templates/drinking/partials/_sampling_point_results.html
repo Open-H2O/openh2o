@@ -10,48 +10,9 @@ OH2O.followResults needs to filter it.
 {% endcomment %}{% if hx_request and all_count %}{% include "partials/_map_card_head.html" with head_id="sampling-points-map-head" title="Sampling points" noun="sampling point" noun_plural="sampling points" key_label="Facility with sampling points" swatch="mark" swatch_token="drinking" line=line oob=True %}{% endif %}
 {{ result_pks|json_script:"results-map-pks" }}
 
-{% comment %}
-The GAMA coverage paragraph. Lives HERE, not on the page around it, because it
-quotes `point_total_count` / `mapped_point_count` / `total_facility_count` /
-`mapped_facility_count` — numbers an htmx swap must keep current the same way
-the Facilities page's coverage sentence does (UAT-001, `_facility_results.html`).
-It says WHY not every point is on the map at all; the card head above already
-says how many of the CURRENT list matched and how many of those are located.
-
-No "wells" in these sentences: the word belongs to a module a drinking-water
-utility may not run, and the droppability vocabulary gate fails a kept page
-that names a domain the deployment does not have.
-
-No GAMA: OpenH2O has no GAMA import, and only the Merced
-seed's coordinates came from it; a facility otherwise gets a location only at
-/admin/ (SystemFacilityAdmin, the Location field).
-{% endcomment %}{% if mapped_facility_count %}
-<p class="page-description">
-  The map shows {{ mapped_point_count }} of the {{ point_total_count }} sampling
-  point{{ point_total_count|pluralize }} at their facilities' locations.{% if unmapped_point_count == 1 %}
-  The other 1 belongs to a facility with no location recorded.{% elif unmapped_point_count %}
-  The other {{ unmapped_point_count }} belong to facilities with no location recorded.{% endif %}
-  An administrator enters a facility's location at /admin/ under Drinking
-  Water &gt; System facilities.
-</p>
-{% else %}
-<p class="page-description">
-  No facility on this site has a location recorded, so there is no map. EPA
-  does not publish facility coordinates. An administrator enters a facility's
-  location at /admin/ under Drinking Water &gt; System facilities.
-</p>
-{% endif %}
-
+{% if hx_request and all_count %}{% include "drinking/partials/_sampling_points_summary.html" with oob=True %}{% endif %}
 {% if page_obj.object_list %}
 <div class="card-raised table-scroll" style="padding: 0;">
-  {% comment %}
-  The card head above the table (shape 1, the ledger list's
-  own no-h2 form). The line explaining the "Sample results" and "Latest
-  Sample" columns is not needed: the headings say it.
-  {% endcomment %}
-  <div class="ledger-card-head">
-    <div class="text-secondary text-base">{{ total_count }} sampling point{{ total_count|pluralize }}</div>
-  </div>
   <table class="data-table">
     <thead>
       <tr>
@@ -59,7 +20,7 @@ seed's coordinates came from it; a facility otherwise gets a location only at
         <th>Name</th>
         <th>Facility</th>
         <th>Type</th>
-        <th>Latest Sample</th>
+        <th>Latest sample</th>
         <th>Sample results</th>
       </tr>
     </thead>

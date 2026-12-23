@@ -1,0 +1,30 @@
+{% load humanize %}{% comment %}
+The figures beside the Sampling points map, for every point the filters
+select (drinking.views.sampling_points.sampling_points_summary). On an htmx
+swap the results partial renders this again out of band (oob), so the figures
+follow the search and the type filter as the map does. Points by type, the
+facilities they sit at, how many are on the map (a point is drawn at its
+facility's location), their results and the newest sample. The panel states
+what the records hold and lists no gaps.
+{% endcomment %}
+<div class="card-raised use-area-summary" id="sampling-points-summary"{% if oob %} hx-swap-oob="true"{% endif %}>
+  <div class="use-area-summary-head">
+    <h2 class="section-header-flush">{{ summary_label }}</h2>
+  </div>
+  <div class="use-area-summary-groups">
+    <div class="budget-breakdown-group">
+      <div class="budget-breakdown-title">Inventory</div>
+      <div class="budget-breakdown-row"><span>Sampling points</span><b>{{ summary.count|intcomma }}</b></div>
+      <div class="use-area-summary-sublabel">By type</div>
+      {% for word, n in summary.types %}<div class="budget-breakdown-row use-area-summary-part"><span>{{ word }}</span><b>{{ n|intcomma }}</b></div>{% endfor %}
+      <div class="budget-breakdown-row"><span>Facilities</span><b>{{ summary.facilities|intcomma }}</b></div>
+      <div class="budget-breakdown-row"><span>On the map</span><b>{{ summary.located|intcomma }} of {{ summary.count|intcomma }}</b></div>
+    </div>
+    <div class="budget-breakdown-group">
+      <div class="budget-breakdown-title">Results</div>
+      <div class="budget-breakdown-row"><span>Sample results</span><b>{{ summary.results|intcomma }}</b></div>
+      <div class="budget-breakdown-row"><span>Points with results</span><b>{{ summary.with_results|intcomma }} of {{ summary.count|intcomma }}</b></div>
+      {% if summary.latest %}<div class="budget-breakdown-row"><span>Latest sample</span><b>{{ summary.latest|date:"M j, Y" }}</b></div>{% endif %}
+    </div>
+  </div>
+</div>

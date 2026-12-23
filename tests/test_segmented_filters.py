@@ -87,7 +87,7 @@ LISTS = [
     ("surface:pod_list", "status", "All statuses", "status_choices"),
     ("surface:water_rights_list", "status", "All statuses", "status_choices"),
     ("geography:zone_list", "zone_type", "All types", "zone_type_choices"),
-    ("drinking:sampling_points", "point_type", "All Point Types", "point_type_choices"),
+    ("drinking:sampling_points", "point_type", "All types", "point_type_choices"),
     ("datasync:station_list", "active", None, None),
 ]
 
