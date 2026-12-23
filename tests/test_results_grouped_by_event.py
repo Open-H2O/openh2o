@@ -296,3 +296,32 @@ class TestSamplingPointPageFoldsHistoryIntoItsHead:
             )
         ).content.decode()
         assert "Sampling history" not in html
+
+
+def test_the_summary_counts_the_results_that_count(db):
+    """Two events at one point, three results; the voided one counts nowhere.
+
+    Worked out by hand: 2 results, 2 events, 1 point, 2 analytes, Mar 1 to
+    Sep 1, 2025, 2 laboratories and 2 methods (Lab C and 353.2 are voided).
+    """
+    from datetime import date
+
+    from drinking.models import SampleResult
+    from drinking.views.results import results_summary
+    from tests.factories import AnalyteFactory, SampleEventFactory, SampleResultFactory, SamplingPointFactory
+
+    point = SamplingPointFactory()
+    first = SampleEventFactory(sampling_point=point, sample_date=date(2025, 3, 1))
+    second = SampleEventFactory(sampling_point=point, sample_date=date(2025, 9, 1))
+    nitrate, arsenic = AnalyteFactory(), AnalyteFactory()
+    SampleResultFactory(event=first, analyte=nitrate, lab_name="Lab A", method="300.0")
+    SampleResultFactory(event=second, analyte=arsenic, lab_name="Lab B", method="200.8")
+    voided = SampleResultFactory(event=second, analyte=nitrate, lab_name="Lab C", method="353.2")
+    SampleResult.objects.filter(pk=voided.pk).update(voided_at=date(2025, 10, 1))
+    summary = results_summary(SampleResult.objects.all())
+    assert summary["results"] == 2
+    assert summary["events"] == 2
+    assert summary["points"] == 1
+    assert summary["analytes"] == 2
+    assert (summary["first"], summary["latest"]) == (date(2025, 3, 1), date(2025, 9, 1))
+    assert (summary["labs"], summary["methods"]) == (2, 2)
