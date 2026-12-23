@@ -32,7 +32,7 @@ gaps.
       {% if summary.hand %}<div class="budget-breakdown-row"><span>Entered by hand</span><b>{{ summary.hand|intcomma }}</b></div>{% endif %}
       {% if summary.latest %}<div class="budget-breakdown-row"><span>Latest reading</span><b>{{ summary.latest|date:"M j, Y" }}</b></div>{% endif %}
       {% if summary.period %}
-      <div class="budget-breakdown-row"><span>Readings this water year</span><b>{{ summary.readings|intcomma }}</b></div>
+      <div class="budget-breakdown-row"><span>Readings</span><b>{{ summary.readings|intcomma }}</b></div>
       <div class="budget-breakdown-row"><span>Stations with readings</span><b>{{ summary.with_readings|intcomma }} of {{ summary.count|intcomma }}</b></div>
       {% endif %}
     </div>
