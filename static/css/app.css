@@ -4239,29 +4239,6 @@ div[id$="-map"] {
     }
 }
 
-/* -- Result count bar (list result partials header) ---------------------- */
-
-.result-count-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: var(--space-md);
-}
-
-.count-pill {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    background: var(--color-elevated);
-    border: 1px solid var(--color-border-hover);
-    border-radius: var(--radius-pill);
-    padding: 1px 10px;
-    font-size: var(--fs-xs);
-    font-weight: 600;
-    color: var(--color-text-primary);
-    margin-right: var(--space-xs);
-}
-
 /* -- Pagination row ------------------------------------------------------ */
 
 .pagination-row {

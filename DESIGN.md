@@ -199,7 +199,7 @@ The map's panels, keys, pop-ups and buttons have no blur, shadow or glow; the le
 | `--radius-md` | 4px | Among others, the buttons, the form fields, the messages and toasts, the explainer pop-out, a whole-card link, the station sync switch, and the map's toolbar groups, coordinates and zoom buttons |
 | `--radius-lg` | 0 | A panel, and the map's Layers panel, legend and pop-ups, which are square |
 | `--radius-xl` | 0 | No rule reads it |
-| `--radius-pill` | 100px | The Demo chip (`.notice-badge`) and the count beside a list's results (`.count-pill`) |
+| `--radius-pill` | 100px | The Demo chip (`.notice-badge`) |
 
 The names stay separate where the values match, so that one line in `static/css/tokens.css` can move one kind of corner.
 

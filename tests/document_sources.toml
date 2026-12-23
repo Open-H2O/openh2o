@@ -1731,7 +1731,7 @@ labels = [
   { text = "Import lab results", where = "templates/drinking/results.html" },
   { text = "Sample results", where = "templates/drinking/results.html" },
   { text = "Add sampling points", where = "templates/drinking/overview.html" },
-  { text = "Drinking water", where = "templates/drinking/overview.html" },
+  { text = "Drinking water", where = "core/modules.py" },
 ]
 checked_at = "59b5fce9"
 
@@ -1833,7 +1833,7 @@ files = [
 ]
 labels = [
   { text = "Add sampling points", where = "templates/drinking/overview.html" },
-  { text = "Drinking water", where = "templates/drinking/overview.html" },
+  { text = "Drinking water", where = "core/modules.py" },
 ]
 checked_at = "59b5fce9"
 
