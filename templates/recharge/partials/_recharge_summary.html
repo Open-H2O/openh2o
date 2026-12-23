@@ -18,8 +18,6 @@ its start date falls in; struck events count nowhere.
       {% for word, n in summary.statuses %}<div class="budget-breakdown-row use-area-summary-part"><span>{{ word }}</span><b>{{ n|intcomma }}</b></div>{% endfor %}
       <div class="use-area-summary-sublabel">By type</div>
       {% for word, n in summary.types %}<div class="budget-breakdown-row use-area-summary-part"><span>{{ word }}</span><b>{{ n|intcomma }}</b></div>{% endfor %}
-      <div class="budget-breakdown-row"><span>No point of diversion linked</span><b>{{ summary.no_pod|intcomma }}</b></div>
-      <div class="budget-breakdown-row"><span>No outline on the map</span><b>{{ summary.no_outline|intcomma }}</b></div>
     </div>
     {% if summary.period %}
     <div class="budget-breakdown-group">

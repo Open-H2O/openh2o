@@ -3,8 +3,7 @@ The figures beside the Use Areas map, for every use area the list's filter
 selects (parcels.views.use_area_summary). On an htmx swap the results partial
 renders this again out of band (oob), so the figures follow the search and
 the status filter as the map does. Three groups: inventory, water sources and
-water balance; each gap in the records sits under the figure it qualifies,
-not in a group of its own. A zero is printed: it is a
+water balance; the panel lists no gaps in the records. A zero is printed: it is a
 finding too. The balance counts (below, at and above zero) go by the two
 decimals the table prints.
 {% endcomment %}
@@ -21,8 +20,6 @@ decimals the table prints.
       {% for word, n in summary.statuses %}<div class="budget-breakdown-row"><span>{{ word }}</span><b>{{ n|intcomma }}</b></div>{% endfor %}
       {% for name, n in summary.zones %}<div class="budget-breakdown-row"><span>{{ name }}</span><b>{{ n|intcomma }}</b></div>{% endfor %}
       <div class="budget-breakdown-row"><span>Irrigation method set</span><b>{{ summary.method_set|intcomma }} of {{ summary.count|intcomma }}</b></div>
-      <div class="budget-breakdown-row"><span>No account</span><b>{{ summary.no_account|intcomma }}</b></div>
-      <div class="budget-breakdown-row"><span>No outline on the map</span><b>{{ summary.no_outline|intcomma }}</b></div>
     </div>
     {% if summary.surface_on or summary.wells_on %}
     <div class="budget-breakdown-group">

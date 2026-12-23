@@ -20,10 +20,7 @@ part taken again downstream is shown under it.
       {% for word, n in summary.statuses %}<div class="budget-breakdown-row use-area-summary-part"><span>{{ word }}</span><b>{{ n|intcomma }}</b></div>{% endfor %}
       <div class="budget-breakdown-row"><span>Streams and canals</span><b>{{ summary.streams|intcomma }}</b></div>
       <div class="budget-breakdown-row"><span>Water rights</span><b>{{ summary.rights|intcomma }}</b></div>
-      <div class="budget-breakdown-row use-area-summary-part"><span>Points with no water right</span><b>{{ summary.no_right|intcomma }}</b></div>
       <div class="budget-breakdown-row"><span>Use areas served</span><b>{{ summary.use_areas|intcomma }}</b></div>
-      <div class="budget-breakdown-row use-area-summary-part"><span>Points with no use area</span><b>{{ summary.no_use_area|intcomma }}</b></div>
-      <div class="budget-breakdown-row"><span>No measuring device</span><b>{{ summary.no_device|intcomma }}</b></div>
     </div>
     {% if summary.period %}
     <div class="budget-breakdown-group">
@@ -33,7 +30,6 @@ part taken again downstream is shown under it.
       <div class="budget-breakdown-row"><span>Returned to stream</span><b>{{ summary.returned|floatformat:2|intcomma }}</b></div>
       <div class="budget-breakdown-row"><span>Net diversion</span><b>{{ summary.net|floatformat:2|intcomma }}</b></div>
       <div class="budget-breakdown-row"><span>Records</span><b>{{ summary.records|intcomma }}</b></div>
-      <div class="budget-breakdown-row use-area-summary-part"><span>Points with no record</span><b>{{ summary.no_records|intcomma }}</b></div>
     </div>
     {% endif %}
   </div>
