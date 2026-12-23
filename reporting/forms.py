@@ -3,7 +3,7 @@
 from django import forms
 
 from accounting.models import ReportingPeriod
-from reporting.models import ReportTemplate
+from reporting.models import ReportingProfile, ReportTemplate
 from reporting.report_types import unavailable_report_types
 
 
@@ -43,3 +43,26 @@ class ReportGenerateForm(forms.Form):
             queryset = queryset.exclude(report_type__in=excluded)
 
         self.fields["report_template"].queryset = queryset
+
+
+class ReportingSettingsForm(forms.ModelForm):
+    """The Reporting Settings page: the GEARS correspondence ID."""
+
+    class Meta:
+        model = ReportingProfile
+        fields = ["gears_correspondence_id"]
+        labels = {"gears_correspondence_id": "GEARS correspondence ID"}
+        help_texts = {
+            "gears_correspondence_id": (
+                "The ID the State Water Board mailed you for your GEARS account. "
+                "The report pages print it beside the filing steps."
+            ),
+        }
+        widgets = {
+            "gears_correspondence_id": forms.TextInput(
+                attrs={"class": "form-input", "autocomplete": "off"}
+            ),
+        }
+
+    def clean_gears_correspondence_id(self):
+        return self.cleaned_data["gears_correspondence_id"].strip()

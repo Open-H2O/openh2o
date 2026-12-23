@@ -14,6 +14,7 @@ from datetime import date
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 from django.conf import settings
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Q
@@ -23,9 +24,10 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from accounting.models import ReportingPeriod
+from core.access import admin_required
 from core.models import SiteConfig
 from parcels.models import ParcelLedger
-from reporting.forms import ReportGenerateForm
+from reporting.forms import ReportGenerateForm, ReportingSettingsForm
 from reporting.generators import (
     SHARED_SUPPLY_DIVERGENCE_THRESHOLD,
     build_shared_supply_comparison,
@@ -332,13 +334,15 @@ def _report_detail_context(submission):
     page and its in-pane HTMX render, so both render identically and never drift
     (Bucket 3, DESIGN.md "Kinds of page")."""
     report_type = submission.report_template.report_type
+    profile = ReportingProfile.objects.first()
+    has_correspondence_id = bool(profile and profile.gears_correspondence_id)
     return {
         "submission": submission,
         "report_type": report_type,
         "is_gears": report_type.startswith("gears"),
         "is_calwatrs": report_type.startswith("calwatrs"),
         # Single-tenant: one agency profile carries the GEARS Correspondence ID.
-        "profile": ReportingProfile.objects.first(),
+        "profile": profile,
         # The metadata card's File field shows the file itself, not its
         # storage path (submission.generated_file carries the "reports/" prefix).
         "generated_filename": (
@@ -348,9 +352,15 @@ def _report_detail_context(submission):
         "figures": report_file_figures(submission),
         # What to settle before filing, errors first; a note (level "info")
         # after them. The message restating the file's size and total is left
-        # out: the page prints those figures from the file itself.
+        # out: the page prints those figures from the file itself. The checks are
+        # stored when the report is made, so the missing correspondence ID check is
+        # dropped once Reporting Settings has the ID.
         "checks": sorted(
-            (w for w in (submission.validation_warnings or []) if not w.get("figures")),
+            (
+                w for w in (submission.validation_warnings or [])
+                if not w.get("figures")
+                and not (has_correspondence_id and w.get("settings"))
+            ),
             key=lambda w: {"error": 0, "warning": 1}.get(w.get("level"), 2),
         ),
     }
@@ -786,3 +796,33 @@ def report_prefill(request, pk):
     if request.headers.get("HX-Request"):
         return render(request, "reporting/partials/_openet_prefill.html", context)
     return render(request, "reporting/report_prefill.html", context)
+
+
+@login_required
+@admin_required
+def reporting_settings(request):
+    """The Reporting Settings page: the GEARS correspondence ID, kept on the site's one
+    ReportingProfile.
+
+    A site with no profile yet gets one on the first save, named after the site's
+    agency, so the page never needs the administration site. A site that makes no
+    GEARS file (no wells) has no use for the ID, so the page is not there.
+    """
+    if not report_family_is_available("gears"):
+        raise Http404
+    profile = ReportingProfile.objects.first()
+    if profile is None:
+        config = SiteConfig.objects.first()
+        profile = ReportingProfile(
+            legal_entity_name=(config.agency_name if config else "") or "OpenH2O"
+        )
+
+    if request.method == "POST":
+        form = ReportingSettingsForm(request.POST, instance=profile)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Reporting settings saved.")
+            return redirect("reporting:reporting_settings")
+    else:
+        form = ReportingSettingsForm(instance=profile)
+    return render(request, "reporting/reporting_settings.html", {"form": form})

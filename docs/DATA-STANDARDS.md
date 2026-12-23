@@ -250,7 +250,8 @@ The by-ET file leaves out:
 OpenH2O makes a report for one water year and one file, GEARS or CalWATRS. Before it
 makes the report's file, OpenH2O runs checks, and the report's page lists them. Every
 report's checks include a warning when the water year is not finalized. Every GEARS
-report's checks include a warning when the GEARS Correspondence ID is missing. For the
+report's checks include a warning when the GEARS correspondence ID is missing; an
+administrator enters it on the Reporting Settings page, reached from Settings. For the
 by-ET file, the checks also give:
 
 - the number of lines and the total acre-feet, or an error in their place when the

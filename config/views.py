@@ -150,6 +150,10 @@ SETTINGS_SENTENCES = {
         "Methodology Settings sets the steps of the monthly calculation, "
         "their order, which are on, and each step's settings."
     ),
+    "reporting:reporting_settings": (
+        "Reporting Settings holds the GEARS correspondence ID that the report "
+        "pages print beside the filing steps."
+    ),
     "core:users_list": (
         "Users lists every account, active or deactivated, with its role and "
         "status. Add a person, change another person's role or email address, "

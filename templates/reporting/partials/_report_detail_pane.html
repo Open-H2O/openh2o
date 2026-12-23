@@ -116,7 +116,7 @@
         <h2 class="section-header-flush">Before you file</h2>
         <ul class="report-checks">
           {% for w in checks %}
-          <li class="report-check report-check--{{ w.level }}">{{ w.message }}</li>
+          <li class="report-check report-check--{{ w.level }}">{{ w.message }}{% if w.settings and user_is_admin %} <a href="{% url 'reporting:reporting_settings' %}">Open Reporting Settings</a>{% endif %}</li>
           {% endfor %}
         </ul>
       </div>

@@ -406,8 +406,9 @@ def test_every_registry_icon_key_has_a_partial():
 
 
 def test_every_sidebar_entry_is_rendered_and_no_settings_entry_is():
-    """All 20 sidebar entries appear when every gate is open; the 5 settings
-    entries (Methodology, Delivery Settings, Users, Site Health, Setup Wizard)
+    """All 20 sidebar entries appear when every gate is open; the 6 settings
+    entries (Methodology, Delivery Settings, Reporting Settings, Users, Site
+    Health, Setup Wizard)
     are the Settings page's rows and never appear here.
 
     Guards the failure mode a byte-diff cannot: if the registry loop silently
@@ -415,10 +416,10 @@ def test_every_sidebar_entry_is_rendered_and_no_settings_entry_is():
     """
     html = render_sidebar(path="/", user_is_admin=True, access_enforced=False)
     every = [e for spec in enabled_modules() for e in spec.nav]
-    assert len(every) == 25
+    assert len(every) == 26
     settings_rows = [e for e in every if e.section == "settings"]
     drawn = [e for e in every if e.section != "settings"]
-    assert len(settings_rows) == 5 and len(drawn) == 20
+    assert len(settings_rows) == 6 and len(drawn) == 20
     for entry in drawn:
         assert f">{entry.label}</span>" in html, (
             f"Nav entry {entry.url_name!r} ({entry.label}) is missing from the sidebar"

@@ -229,6 +229,11 @@ class NavEntry:
     module is not enabled, the entry belongs to that section instead of
     `section`. Zones belongs to Water accounting, and to the unlabelled top
     block on a site that does not run it.
+
+    `needs` names modules besides the owner that the entry is useless without;
+    the entry is left out when any of them is not enabled. Reporting Settings
+    holds the GEARS correspondence ID, and only a site with wells makes a GEARS
+    file.
     """
 
     url_name: str
@@ -247,6 +252,7 @@ class NavEntry:
     also_matches: tuple = ()
     writes: bool = False
     section_without: tuple = ()
+    needs: tuple = ()
 
     def owned_prefix_length(self, path: str) -> int:
         """Length of the longest prefix of `path` this entry owns, or -1.
@@ -785,6 +791,16 @@ MODULE_REGISTRY: dict = {
                 section=SECTION_REPORTING,
                 order=10,
                 active_match="/reporting/",
+            ),
+            NavEntry(
+                url_name="reporting:reporting_settings",
+                label="Reporting Settings",
+                icon="report",
+                section=SECTION_SETTINGS,
+                order=25,
+                active_match="/reporting/settings/",
+                visibility=VISIBILITY_AGENCY_ADMIN,
+                needs=("wells",),
             ),
         ),
         seed_commands=("seed_report_templates",),
@@ -1433,7 +1449,12 @@ def _resolved(entry, names):
 def _composed_entries(modules) -> list:
     """Every module-owned entry, resolved for the enabled modules."""
     names = {spec.name for spec in modules}
-    return [_resolved(entry, names) for spec in modules for entry in spec.nav]
+    return [
+        _resolved(entry, names)
+        for spec in modules
+        for entry in spec.nav
+        if all(name in names for name in entry.needs)
+    ]
 
 
 def sidebar_entries(modules) -> list:

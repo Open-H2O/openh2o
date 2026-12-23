@@ -2,8 +2,8 @@
 """The Settings page and the Settings button in the top bar (plan 151.8-01, D4, D6, D7).
 
 The Operations/Admin switch is out of the sidebar. The
-settings that apply to the whole site (Methodology, Delivery Settings, Users,
-Site Health, Setup Wizard) now open from one Settings page, reached by a
+settings that apply to the whole site (Methodology, Delivery Settings,
+Reporting Settings, Users, Site Health, Setup Wizard) now open from one Settings page, reached by a
 written-out Settings button beside the sign-in name. The button and the page
 follow the rule `admin_required` already applies: an administrator always, any
 signed-in person while ACCESS_CONTROL_ENFORCED is off.
@@ -40,6 +40,12 @@ ROWS = [
         "Delivery Settings determine how OpenH2O counts surface deliveries and "
         "canal seepage, and what happens to a zone's unused allocation at the "
         "end of the water year.",
+    ),
+    (
+        "Reporting Settings",
+        "/reporting/settings/",
+        "Reporting Settings holds the GEARS correspondence ID that the report "
+        "pages print beside the filing steps.",
     ),
     (
         "Users",
@@ -174,7 +180,7 @@ def test_an_open_demonstration_site_does_not_say_only_an_administrator_sees_it(s
     assert _text(description.group(1)) == "This page lists the settings that apply to the whole site."
 
 
-def test_an_administrator_sees_the_five_rows_in_order_with_their_sentences(enforced):
+def test_an_administrator_sees_the_rows_in_order_with_their_sentences(enforced):
     html = _client(_user("set-rows", is_staff=True)).get("/settings/").content.decode()
     main = _main(html)
     text = _text(main)
@@ -234,7 +240,12 @@ def test_a_non_administrator_on_an_open_site_gets_the_page_without_admin_rows(op
     assert response.status_code == 200
     main = _main(response.content.decode())
     hrefs = _row_hrefs(main)
-    for gone in ("/accounting/methodology/", "/accounting/delivery-settings/", "/users/"):
+    for gone in (
+        "/accounting/methodology/",
+        "/accounting/delivery-settings/",
+        "/reporting/settings/",
+        "/users/",
+    ):
         assert gone not in hrefs, gone
     assert "/health/" in hrefs
     assert "/setup/" in hrefs
@@ -299,6 +310,7 @@ def test_a_visitor_who_is_not_signed_in_has_no_button(open_site):
         "/settings/",
         "/accounting/methodology/",
         "/accounting/delivery-settings/",
+        "/reporting/settings/",
         "/users/",
         "/health/",
         "/setup/",

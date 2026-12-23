@@ -76,9 +76,10 @@ def _gears_filing_warnings(reporting_period: ReportingPeriod) -> list[PreflightM
         warnings.append({
             "level": "warning",
             "message": (
-                "Add your GEARS Correspondence ID to your Reporting Profile. "
-                "You need it to log into GEARS."
+                "Add your GEARS correspondence ID in Settings, under Reporting Settings. "
+                "You need it to sign in to GEARS."
             ),
+            "settings": True,
         })
     return warnings
 
