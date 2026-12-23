@@ -146,6 +146,7 @@ EXPECTED_LIT = {
     "/reporting/reports/<int:pk>/prefill/": "Reports",
     "/reporting/reports/generate/": "Reports",
     "/reporting/reports/shared-supply-check/": "Reports",
+    "/reporting/settings/": "Reporting Settings",
     "/settings/": "Settings",
     "/setup/": "Setup Wizard",
     "/setup/demonstration/": "Setup Wizard",
@@ -269,6 +270,7 @@ SECTION_OF = {
     # Settings page's list, and a page lighting one lights the header button.
     "Methodology": "Settings",
     "Delivery Settings": "Settings",
+    "Reporting Settings": "Settings",
     "Users": "Settings",
     "Site Health": "Settings",
     "Setup Wizard": "Settings",
