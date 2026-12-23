@@ -370,7 +370,7 @@ class TestCalwatrsReturnFlowValidatorInformational:
         # A partial return is silent — gross volume reported, no error, and not a
         # full passthrough so no info note either.
         assert all(w["level"] != "error" for w in result)
-        assert all("return the full" not in w["message"] for w in result)
+        assert all("send all they divert" not in w["message"] for w in result)
 
 
 # ---------------------------------------------------------------------------

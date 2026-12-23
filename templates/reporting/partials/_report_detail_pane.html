@@ -45,120 +45,90 @@
 </div>
 {% endif %}
 
+{% load humanize %}
 <div class="pane-stack">
 
   {% comment %}
-    There is no red DEMONSTRATION box here: it would be a second,
-    louder demo notice under the site-wide one; the box below says how filing
-    works on every deployment, and every export carries
-    DEMONSTRATION-NOT-SUBMITTABLE in its name and header.
+    The file and what to do with it, in one bar: the no-filing statement
+    (CLAUDE.md, guarded by tests/test_no_filing_path_claim.py), then the
+    download after the sentence that qualifies it, then the two aids.
   {% endcomment %}
-  {# What this file is, and that there is no filing path: CLAUDE.md, guarded by tests/test_no_filing_path_claim.py #}
-  {% comment %}
-    Download CSV sits in this box's row, after the
-    statement that qualifies it (text left, button right, the shape of the
-    "Save typing" card below). not on the title line above the
-    sentence that says the state system will not take the file.
-  {% endcomment %}
-  <div class="alert-info row-between">
-    <p class="text-secondary text-sm m-0">
-      <strong style="color: var(--color-text-primary);">OpenH2O does not submit reports to the state.</strong>
-      This file contains your figures in the state system's format, but that system does
-      not currently accept files from OpenH2O. No data is sent to the Water Board.
-    </p>
-    {% if submission.generated_file %}
-    <a class="btn-primary" href="{% url 'reporting:report_download' pk=submission.pk %}">Download CSV</a>
-    {% endif %}
+  <div class="alert-info row-between report-file-bar">
+    <p class="text-secondary m-0"><strong style="color: var(--color-text-primary);">OpenH2O does not submit reports to the state.</strong> No data is sent to the Water Board. You file this yourself.</p>
+    <span class="report-file-actions">{% if submission.generated_file %}<a class="btn-primary" href="{% url 'reporting:report_download' pk=submission.pk %}">Download CSV</a>{% endif %}{% if is_calwatrs %}<a class="btn-secondary" href="{% url 'reporting:calwatrs_worksheet' pk=submission.pk %}">Open worksheet</a>{% endif %}<a class="btn-secondary" href="{% url 'reporting:report_prefill' pk=submission.pk %}">Prepare with OpenET</a></span>
   </div>
 
-  {% if report_type == "gears_by_et" %}
-  {% comment %} What the by-ET file holds: one line per well and month (reporting/generators.py
-       _gears_by_et_build). The months and use areas it leaves out are named in the checks below. {% endcomment %}
-  <div class="card-raised">
-    <h3 class="section-header-sm">What the by-ET file holds</h3>
-    <div class="page-stack text-secondary text-sm" style="gap: var(--space-sm);">
-      <p class="m-0">The by-ET file is OpenH2O's GEARS file of groundwater extraction estimated from crop ET. The by-well file is OpenH2O's other GEARS file, of meter readings.</p>
-      <p class="m-0">Each line of the by-ET file is one well and one month. The Measurement Method column reads "Unmetered/Estimated". For a use area linked to a well, in a month a meter reading does not cover, the estimate is the month's ETAW met by groundwater divided by the use area's irrigation efficiency. A month calculated before OpenH2O began keeping the estimate does not have one. The file counts that month at its ETAW met by groundwater, without dividing by irrigation efficiency. A use area linked to one well puts its whole estimate on that well. A use area linked to more than one well has its estimate divided among those wells by the shares on the wells' pages, so the use area is counted once.</p>
-      <p class="m-0">OpenH2O records a month's crop ET when OpenET sends it. OpenH2O's monthly calculation then makes the estimate. A month recorded and not yet calculated does not have an estimate yet.</p>
-      <p class="m-0">The by-ET file leaves out use areas not linked to a well. For each use area, the by-ET file leaves out the months a meter reading covers, which the by-well file reports, so a use area's month is in one of the two files at most. The by-ET file also leaves out months OpenET has not yet sent crop ET for, and months OpenH2O has recorded and not yet calculated.</p>
-      <p class="m-0">The card headed Validation warnings on this page gives the number of use areas left out because they are not linked to a well. The checks do not name those use areas.</p>
+  <div class="report-split">
+
+    <div class="page-stack">
+      {% comment %} What the file holds, read from the file itself
+           (reporting.views.report_file_figures), and when and how it was made. {% endcomment %}
+      <div class="card-raised use-area-summary">
+        <div class="use-area-summary-head"><h2 class="section-header-flush">In this file</h2></div>
+        <div class="use-area-summary-groups">
+          <div class="budget-breakdown-group">
+            <div class="budget-breakdown-title">Figures</div>
+            {% if figures %}
+            <div class="budget-breakdown-row"><span>Total</span><b>{{ figures.total|floatformat:"2g" }} AF</b></div>
+            <div class="budget-breakdown-row"><span>Lines</span><b>{{ figures.lines|intcomma }}</b></div>
+            <div class="budget-breakdown-row"><span>{% if figures.family == "gears" %}Wells{% else %}Points of diversion{% endif %}</span><b>{{ figures.places|intcomma }}</b></div>
+            {% if figures.rights is not None %}<div class="budget-breakdown-row"><span>Water rights</span><b>{{ figures.rights|intcomma }}</b></div>{% endif %}
+            <div class="budget-breakdown-row"><span>Months</span><b>{{ figures.months }}</b></div>
+            {% else %}
+            <div class="budget-breakdown-row"><span>File</span><b><span class="value-empty">No file yet</span></b></div>
+            {% endif %}
+            <div class="budget-breakdown-title report-group-gap">Made</div>
+            <div class="budget-breakdown-row"><span>Generated</span><b>{% if submission.generated_at %}{{ submission.generated_at|date:"M j, Y H:i" }}{% else %}<span class="value-empty">Not generated</span>{% endif %}</b></div>
+            {% comment %} The methodology behind the water year's calculated months when the file was
+                 made (ReportSubmission.record_method). {% endcomment %}
+            <div class="budget-breakdown-row"><span>Methodology</span><b>{% if submission.method_count is None %}<span class="value-empty">Not recorded</span>{% elif submission.method_count == 1 %}{{ submission.method_name }}{% elif submission.method_count > 1 %}More than one{% else %}No month calculated{% endif %}</b></div>
+            {% if submission.method_count == 1 and submission.settings_code %}<div class="budget-breakdown-row"><span>Settings</span><b class="text-mono">{{ submission.settings_code }}</b></div>{% endif %}
+          </div>
+          {% if figures and figures.by_month %}
+          <div class="budget-breakdown-group">
+            <div class="budget-breakdown-title">By month (AF)</div>
+            {% for month, volume in figures.by_month %}
+            <div class="budget-breakdown-row"><span>{{ month|date:"M Y" }}</span><b>{{ volume|floatformat:"2g" }}</b></div>
+            {% endfor %}
+          </div>
+          {% endif %}
+        </div>
+        {% if generated_filename %}<p class="text-tertiary text-sm report-file-name">{{ generated_filename }}</p>{% endif %}
+      </div>
+
+      <details class="card-raised report-how">
+        <summary>How OpenH2O makes these figures</summary>
+        {% if report_type == "gears_by_et" %}
+        <p>One line for each well and month without a meter reading. The figure is the month's ETAW met by groundwater on the use areas linked to the well, divided by their irrigation efficiency.</p>
+        <p>Months with a meter reading are in the by-well file. A use area not linked to a well is left out of this file; a meter reading entered on it goes in the by-well file.</p>
+        {% elif report_type == "gears_by_well" %}
+        <p>One line for each well and month with a meter reading. The figure is the metered volume.</p>
+        {% else %}
+        <p>One line for each point of diversion, water right and month, from the diversion records. A point shared by more than one right is divided by its source fractions.</p>
+        {% endif %}
+        {% url 'methods' as methods_help_url %}<p><a href="{{ methods_help_url }}">Methods behind the numbers</a></p>
+      </details>
     </div>
-  </div>
-  {% endif %}
 
-  {% comment %}
-    Metadata: Report type and Period are in the head, which says both once;
-    Download is in the no-filing box above,
-    so this card carries only when the file was made and what it is.
-  {% endcomment %}
-  <!-- Metadata -->
-  <div class="card-raised">
-    <div style="display: grid; grid-template-columns: auto 1fr; gap: var(--space-sm) var(--space-xl);">
-      <div class="field-group mb-0">
-        <div class="field-label">Generated</div>
-        <div class="field-value-sm">
-          {% if submission.generated_at %}{{ submission.generated_at|date:"M j, Y H:i" }}{% else %}<span class="value-empty">Not generated</span>{% endif %}
-        </div>
+    <div class="page-stack">
+      {% if checks %}
+      <div class="card-raised">
+        <h2 class="section-header-flush">Before you file</h2>
+        <ul class="report-checks">
+          {% for w in checks %}
+          <li class="report-check report-check--{{ w.level }}">{{ w.message }}</li>
+          {% endfor %}
+        </ul>
       </div>
-      {% comment %} The methodology behind the water year's calculated months when the file was
-           made (ReportSubmission.record_method); the one-methodology form is the month
-           calculation page's own, "Methodology: <name>, settings <code>". {% endcomment %}
-      <div class="field-group mb-0">
-        <div class="field-label">Methodology</div>
-        <div class="field-value-sm">
-          {% if submission.method_count is None %}<span class="value-empty">Not recorded</span>{% elif submission.method_count == 1 %}{{ submission.method_name }}{% if submission.settings_code %}, settings {{ submission.settings_code }}{% endif %}{% elif submission.method_count > 1 %}More than one methodology{% else %}No month of the water year calculated{% endif %}
-        </div>
-      </div>
-      <div class="field-group mb-0" style="grid-column: 1 / -1;">
-        <div class="field-label">File</div>
-        <div class="field-value-sm">
-          {% if submission.generated_file %}<span class="field-value-mono">{{ generated_filename }}</span>{% else %}<span class="value-empty">No file yet</span>{% endif %}
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Validation Warnings -->
-  {% if submission.validation_warnings %}
-  <div class="card-raised">
-    <h3 class="section-header-sm">Validation warnings</h3>
-    <div class="page-stack" style="gap: var(--space-xs);">
-      {% for w in submission.validation_warnings %}
-      {% if w.level == "error" %}
-      <div class="alert-error" style="border: none;">{{ w.message }}</div>
-      {% else %}
-      <div class="alert-warning" style="border: none;">{{ w.message }}</div>
       {% endif %}
-      {% endfor %}
-    </div>
-  </div>
-  {% endif %}
 
-  {% comment %} Optional aid: start a filing's monthly numbers from the recorded crop ET.
-       Quiet, inset block: a convenience, not a step in filing. {% endcomment %}
-  <div class="card-raised card-inset">
-    {% url 'methods' as methods_help_url %}
-    {% if report_type == "gears_by_et" %}{% firstof "Each figure starts as the crop ET OpenH2O records from OpenET for that month. OpenH2O saves your changes only on the Prepare with OpenET page." as prefill_explainer %}{% else %}{% firstof "Each figure starts as the crop ET OpenH2O records from OpenET for that month. OpenH2O saves your changes only on the Prepare with OpenET page. The report's download file keeps the crop ET OpenH2O records." as prefill_explainer %}{% endif %}
-    {% with rt=submission.report_template.report_type %}
-    <div class="row-between" style="gap: var(--space-md); flex-wrap: wrap;">
-      <div style="flex: 1; min-width: 16rem;">
-        <p style="margin: 0; font-weight: 600; color: var(--color-text-secondary); display: flex; align-items: center; gap: var(--space-xs);">Start from OpenET's figures{% include "partials/_explainer_popout.html" with title="Where these numbers come from" text=prefill_explainer link=methods_help_url link_label="Methods behind the numbers" %}</p>
-        <p class="text-tertiary text-xs" style="margin: var(--space-xs) 0 0;">
-          On the Prepare with OpenET page, OpenH2O fills in {% if rt == "gears_by_well" %}each well's share of OpenET's monthly crop ET{% elif rt == "calwatrs_a1" or rt == "calwatrs_a2" %}each point of diversion's share of OpenET's monthly crop ET{% else %}OpenET's monthly crop ET for each use area{% endif %}. You can change any figure to match your own records before you file.
-        </p>
+      {% include "reporting/partials/_handoff.html" %}
+
+      <div id="status-section">
+        {% include "reporting/partials/_status_section.html" %}
       </div>
-      <a href="{% url 'reporting:report_prefill' pk=submission.pk %}"
-         class="btn-secondary btn-sm" style="text-decoration: none; flex-shrink: 0;">Prepare with OpenET</a>
     </div>
-    {% endwith %}
-  </div>
 
-  <!-- Per-system handoff: how to actually file this -->
-  {% include "reporting/partials/_handoff.html" %}
-
-  <!-- Status and Transitions -->
-  <div id="status-section">
-    {% include "reporting/partials/_status_section.html" %}
   </div>
 
 </div>

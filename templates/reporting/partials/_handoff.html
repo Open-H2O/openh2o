@@ -1,64 +1,22 @@
-{% if is_gears %}
+{% comment %}
+  How to file the report, in four steps. OpenH2O does not submit reports to the
+  state (CLAUDE.md); each step is the reader's own.
+{% endcomment %}
 <div class="card-raised">
-  <h3 class="section-header-sm">Filing this in GEARS</h3>
-  <div class="alert-warning text-sm mb-md" style="border: none;">
-    Treat what follows as your own numbers, ready for whatever route the state
-    gives you.
-  </div>
-  <p class="text-tertiary text-xs mb-md">
-    The download below carries the monthly extraction figures OpenH2O
-    calculated, laid out to the GEARS data specification. It is useful for
-    checking your own numbers and for keeping your own copy of what you reported.
-  </p>
-
-  <div class="mb-md">
-    <div class="field-label">Your GEARS correspondence ID</div>
-    {% if profile.gears_correspondence_id %}
-    <div class="text-secondary text-sm" style="font-family: var(--font-mono);">
-      {{ profile.gears_correspondence_id }}
-    </div>
-    {% else %}
-    <div class="alert-warning text-sm" style="border: none;">
-      No Correspondence ID on file. You need it to log into GEARS; add it to the
-      Reporting Profile at /admin/ under Reporting &gt; Reporting profiles.
-    </div>
-    {% endif %}
-  </div>
-
-  <ol class="text-secondary text-sm" style="margin: 0; padding-left: 1.25rem; display: grid; gap: var(--space-xs);">
-    <li>
-      Download the file:
-      {% if submission.generated_file %}
-      <a href="{% url 'reporting:report_download' pk=submission.pk %}"
-         style="color: var(--color-accent); text-decoration: none; font-weight: 600;">Download file</a>
-      {% else %}<span class="text-tertiary">(no file generated yet)</span>{% endif %}
-    </li>
-    <li>Check the figures against your own records before they go anywhere.</li>
-    <li>File with the state by whatever route they have given your agency;
-      whoever certifies the filing does so under penalty of perjury.</li>
-    <li>Come back here and <strong>Record as Filed</strong> with the confirmation number.</li>
+  <h2 class="section-header-flush">Filing it</h2>
+  {% if is_gears %}
+  <ol class="report-steps">
+    <li>Download the file.</li>
+    <li>Check the figures against your own records.</li>
+    <li>File them in GEARS yourself{% if profile.gears_correspondence_id %}, with correspondence ID <span class="text-mono">{{ profile.gears_correspondence_id }}</span>{% endif %}. Whoever certifies the filing does so under penalty of perjury.</li>
+    <li>Record it as filed below, with the state's confirmation number.</li>
   </ol>
-</div>
-
-{% elif is_calwatrs %}
-<div class="card-raised">
-  <h3 class="section-header-sm">Filing this in CalWATRS</h3>
-  <div class="alert-warning text-sm mb-md" style="border: none;">
-    You enter these figures in CalWATRS yourself.
-  </div>
-  <p class="text-tertiary text-xs mb-md">
-    The worksheet puts one block for each point of diversion on a single page.
-    Each block lists the point's monthly values.
-  </p>
-
-  <ol class="text-secondary text-sm" style="margin: 0 0 var(--space-md); padding-left: 1.25rem; display: grid; gap: var(--space-xs);">
-    <li>Open the transcription worksheet (below) and keep it beside the CalWATRS form.</li>
-    <li>Sign in to CalWATRS and enter each point of diversion's monthly volume and max rate.</li>
-    <li>Certify the filing in CalWATRS under penalty of perjury.</li>
-    <li>Come back here and <strong>Record as Filed</strong> with the confirmation number.</li>
+  {% elif is_calwatrs %}
+  <ol class="report-steps">
+    <li>Open the worksheet beside the CalWATRS form.</li>
+    <li>Enter each point of diversion's monthly volume and maximum rate.</li>
+    <li>Certify the filing in CalWATRS, under penalty of perjury.</li>
+    <li>Record it as filed below, with the state's confirmation number.</li>
   </ol>
-
-  <a href="{% url 'reporting:calwatrs_worksheet' pk=submission.pk %}"
-     class="btn-primary btn-sm" style="text-decoration: none;">Open transcription worksheet</a>
+  {% endif %}
 </div>
-{% endif %}

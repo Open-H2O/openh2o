@@ -92,7 +92,7 @@ class TestReportPageLeadsWithItsDownload:
         # line carries no action now; the box carries exactly one.
         actions = body.split('class="page-head-actions"')[1].split("</div>", 1)[0]
         assert actions.count('class="btn-primary"') == 0
-        box = body.split('class="alert-info row-between"', 1)[1].split("</div>", 1)[0]
+        box = body.split('class="alert-info row-between report-file-bar"', 1)[1].split("</div>", 1)[0]
         assert box.count('class="btn-primary"') == 1
         assert "Download CSV" in box
         assert reverse("reporting:report_download", args=[sub.pk]) in box

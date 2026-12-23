@@ -7195,3 +7195,52 @@ footer > span + .theme-switch { margin-left: var(--space-md); }
     break-inside: avoid;
     padding: 2px 0;
 }
+
+/* A report's page: the file bar, then the file's figures beside what to do
+   with it (two columns from 1,280 px, one below). */
+.report-file-bar { gap: var(--space-md); flex-wrap: wrap; }
+.report-file-bar > p { flex: 1 1 24rem; }
+.report-file-actions { display: inline-flex; flex-wrap: wrap; gap: var(--space-sm); }
+.report-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-lg) 32px;
+    align-items: start;
+}
+@media (min-width: 1280px) {
+    .report-split { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+}
+.report-group-gap { margin-top: var(--space-md); }
+.report-file-name {
+    margin: var(--space-md) 0 0;
+    font-family: var(--font-mono);
+    overflow-wrap: anywhere;
+}
+.report-how > summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--color-text-secondary);
+}
+.report-how > p {
+    margin: var(--space-sm) 0 0;
+    max-width: 70ch;
+    color: var(--color-text-secondary);
+}
+.report-checks,
+.report-steps {
+    margin: var(--space-sm) 0 0;
+    display: grid;
+    gap: var(--space-sm);
+    color: var(--color-text-secondary);
+}
+.report-checks { list-style: none; padding: 0; }
+.report-steps { padding-left: 1.25rem; }
+.report-check { padding-left: 1.6rem; position: relative; }
+.report-check::before {
+    position: absolute;
+    left: 0;
+    font-weight: 700;
+}
+.report-check--error::before { content: "!"; color: var(--color-error); }
+.report-check--warning::before { content: "!"; color: var(--color-deficit); }
+.report-check--info::before { content: "i"; color: var(--color-text-tertiary); }

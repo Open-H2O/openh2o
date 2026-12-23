@@ -254,6 +254,79 @@ def report_generate(request):
     })
 
 
+#: The columns a generated file is read by, per family: the volume, the place
+#: each line is for, and (CalWATRS) the water right.
+_FILE_COLUMNS = {
+    "gears": {"volume": "Extraction Volume (AF)", "place": "Well Registration ID", "right": None},
+    "calwatrs": {"volume": "Volume (AF)", "place": "POD Name", "right": "Water Right ID"},
+}
+
+
+def report_file_figures(submission):
+    """What the report's own file holds, read from the file itself.
+
+    ``None`` when there is no file or it cannot be read. Otherwise a dict:
+    ``lines`` (lines below the header), ``total`` (acre-feet, the volume
+    column summed), ``places`` (distinct wells or points of diversion),
+    ``rights`` (CalWATRS: distinct water rights), ``months`` (distinct months)
+    and ``by_month`` (``[(first day of the month, acre-feet)]`` in order).
+    A line before the header (the demonstration's notice) is skipped.
+    """
+    import csv
+
+    if not submission.generated_file:
+        return None
+    family = "gears" if submission.report_template.report_type.startswith("gears") else "calwatrs"
+    columns = _FILE_COLUMNS[family]
+    path = os.path.join(settings.MEDIA_ROOT, submission.generated_file)
+    try:
+        with open(path, encoding="utf-8", newline="") as handle:
+            rows = list(csv.reader(handle))
+    except OSError:
+        return None
+    header_at = next(
+        (i for i, row in enumerate(rows) if columns["volume"] in row and "Month" in row), None
+    )
+    if header_at is None:
+        return None
+    header = rows[header_at]
+    volume_at, month_at = header.index(columns["volume"]), header.index("Month")
+    place_at = header.index(columns["place"]) if columns["place"] in header else None
+    right_at = header.index(columns["right"]) if columns["right"] in header else None
+    total = Decimal("0")
+    by_month, places, rights, lines = {}, set(), set(), 0
+    for row in rows[header_at + 1:]:
+        if len(row) < len(header):
+            continue
+        lines += 1
+        try:
+            volume = Decimal(row[volume_at] or "0")
+        except InvalidOperation:
+            volume = Decimal("0")
+        total += volume
+        by_month[row[month_at]] = by_month.get(row[month_at], Decimal("0")) + volume
+        if place_at is not None:
+            places.add(row[place_at])
+        if right_at is not None:
+            rights.add(row[right_at])
+    months = []
+    for key in sorted(by_month):
+        try:
+            year, month = (int(part) for part in key.split("-")[:2])
+            months.append((date(year, month, 1), by_month[key]))
+        except ValueError:
+            continue
+    return {
+        "family": family,
+        "lines": lines,
+        "total": total,
+        "places": len(places),
+        "rights": len(rights) if right_at is not None else None,
+        "months": len(months),
+        "by_month": months,
+    }
+
+
 def _report_detail_context(submission):
     """Per-submission detail context, shared by the standalone report_detail
     page and its in-pane HTMX render, so both render identically and never drift
@@ -271,6 +344,14 @@ def _report_detail_context(submission):
         "generated_filename": (
             os.path.basename(submission.generated_file)
             if submission.generated_file else ""
+        ),
+        "figures": report_file_figures(submission),
+        # What to settle before filing, errors first; a note (level "info")
+        # after them. The message restating the file's size and total is left
+        # out: the page prints those figures from the file itself.
+        "checks": sorted(
+            (w for w in (submission.validation_warnings or []) if not w.get("figures")),
+            key=lambda w: {"error": 0, "warning": 1}.get(w.get("level"), 2),
         ),
     }
 
