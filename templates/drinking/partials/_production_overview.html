@@ -1,0 +1,48 @@
+{% load humanize %}{% comment %}
+The year's water produced or purchased: a bar per month beside a summary
+(drinking.views.production._production_overview). One series, so one hue and
+no legend; each bar's figure is its hover title, and the table below is the
+chart's table view. Every figure reads in the unit the year was reported in
+(gallons when the records carry two units), the same unit as the table's
+totals. Sold water came out of the water produced, so it is never added to
+the year's total and is named on its own line. On a void the table partial
+renders this again out of band (oob).
+{% endcomment %}{% with o=overview %}
+<div class="overview-split" id="production-overview"{% if oob %} hx-swap-oob="true"{% endif %}>
+  <div class="card-raised">
+    <div class="use-area-summary-head">
+      <h2 class="section-header-flush">Produced or purchased by month</h2>
+      <span class="text-tertiary text-xs">{{ year }} · {{ o.unit_words }}</span>
+    </div>
+    {% if o.chart %}{% with c=o.chart %}
+    <svg class="production-chart" viewBox="0 0 {{ c.width }} {{ c.height }}" role="img" aria-label="Water produced or purchased in {{ year }}, by month, in {{ o.unit_words }}. The table below lists each month's figure.">
+      {% for t in c.ticks %}<line class="production-chart-grid" x1="{{ c.left }}" x2="{{ c.right }}" y1="{{ t.y }}" y2="{{ t.y }}"/><text class="production-chart-axis" x="{{ c.left|add:'-8' }}" y="{{ t.y }}" text-anchor="end" dominant-baseline="middle">{{ t.label }}</text>{% endfor %}
+      {% for b in c.bars %}<path class="production-chart-bar" d="{{ b.path }}"><title>{{ b.title }}</title></path>{% endfor %}
+      {% for m in c.months %}<text class="production-chart-axis" x="{{ m.x }}" y="{{ c.label_y }}" text-anchor="middle">{{ m.label }}</text>{% endfor %}
+    </svg>
+    {% endwith %}{% endif %}
+  </div>
+  <div class="card-raised use-area-summary" id="production-summary">
+    <div class="use-area-summary-head">
+      <h2 class="section-header-flush">{{ year }}</h2>
+      <span class="text-tertiary text-xs">Figures in {{ o.unit_words }}</span>
+    </div>
+    <div class="use-area-summary-groups">
+      <div class="budget-breakdown-group">
+        <div class="budget-breakdown-title">The year</div>
+        <div class="budget-breakdown-row"><span>Produced or purchased</span><b>{{ o.supply }}</b></div>
+        {% if o.supply_sources %}<div class="use-area-summary-sublabel">By source</div>
+        {% for s in o.supply_sources %}<div class="budget-breakdown-row use-area-summary-part"><span>{{ s.label }}</span><b>{{ s.total }}</b></div>{% endfor %}{% endif %}
+        {% if o.sold %}<div class="budget-breakdown-row"><span>Sold</span><b>{{ o.sold }}</b></div>
+        {% for s in o.sold_sources %}<div class="budget-breakdown-row use-area-summary-part"><span>{{ s.label }}</span><b>{{ s.total }}</b></div>{% endfor %}{% endif %}
+      </div>
+      <div class="budget-breakdown-group">
+        <div class="budget-breakdown-title">Months</div>
+        <div class="budget-breakdown-row"><span>Months reported</span><b>{{ o.months_reported }} of 12</b></div>
+        {% if o.peak %}<div class="budget-breakdown-row"><span>Highest month</span><b>{{ o.peak.month }}, {{ o.peak.total }}</b></div>{% endif %}
+        {% if o.low %}<div class="budget-breakdown-row"><span>Lowest month</span><b>{{ o.low.month }}, {{ o.low.total }}</b></div>{% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endwith %}

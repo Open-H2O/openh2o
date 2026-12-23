@@ -196,6 +196,124 @@ def _shown_columns(by_key: dict, type_codes: list[str]) -> tuple[list[int], list
     return shown, shown_labels
 
 
+#: Gallons in one of each reported unit, and the unit's short and long names.
+_UNIT_GALLONS = {"G": Decimal("1"), "MG": Decimal("1000000"), "AF": Decimal("325851"), "CCF": Decimal("748.05")}
+_UNIT_SHORT = {"G": "gal", "MG": "MG", "AF": "AF", "CCF": "CCF"}
+_UNIT_WORDS = {"G": "gallons", "MG": "million gallons (MG)", "AF": "acre-feet (AF)", "CCF": "hundred cubic feet (CCF)"}
+_MONTH_ABBR = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+
+def _display_unit(records) -> str:
+    """The unit the year's figures are read in: the one every record was reported in, else gallons.
+
+    A year reported in one unit reads in it throughout, totals included, so a
+    month in MG never sits over a total in gallons. A year whose records carry
+    two units reads its totals in gallons, the unit both convert to.
+    """
+    units = {r.unit_as_reported for r in records}
+    return units.pop() if len(units) == 1 and next(iter(units), None) in _UNIT_GALLONS else "G"
+
+
+def _in_unit(gallons: Decimal, unit: str) -> str:
+    """A volume in gallons, printed in ``unit`` with its short name."""
+    value = gallons / _UNIT_GALLONS[unit]
+    if unit == "G":
+        return f"{int(value.to_integral_value()):,} gal"
+    return f"{value:,.2f} {_UNIT_SHORT[unit]}"
+
+
+def _nice_step(top: float) -> float:
+    """A round tick step that puts three to five gridlines under ``top``."""
+    import math
+
+    if top <= 0:
+        return 1.0
+    raw = top / 4
+    power = 10 ** math.floor(math.log10(raw))
+    for mult in (1, 2, 2.5, 5, 10):
+        if raw <= mult * power:
+            return mult * power
+    return 10 * power
+
+
+def _production_chart(month_gallons: dict, unit: str) -> dict:
+    """The month bars of water produced or purchased, as SVG geometry.
+
+    One series, so one hue and no legend; a bar is drawn only for a month with
+    a record, its top rounded and its foot on the baseline. Each bar carries
+    its figure as a hover title; the table below is the chart's table view.
+    """
+    width, height, left, right, top, bottom = 720, 260, 64, 8, 12, 28
+    plot_w, plot_h = width - left - right, height - top - bottom
+    values = {m: float(g / _UNIT_GALLONS[unit]) for m, g in month_gallons.items()}
+    high = max(values.values(), default=0.0)
+    step = _nice_step(high)
+    ceiling = step * max(1, -(-high // step)) if high else step
+    band = plot_w / 12
+    bar_w = band * 0.62
+    bars = []
+    for i in range(12):
+        x = left + band * i + (band - bar_w) / 2
+        month = i + 1
+        if month in values:
+            h = plot_h * values[month] / ceiling
+            y = top + plot_h - h
+            r = min(4.0, h / 2, bar_w / 2)
+            path = (
+                f"M{x:.1f},{top + plot_h:.1f} V{y + r:.1f} Q{x:.1f},{y:.1f} {x + r:.1f},{y:.1f} "
+                f"H{x + bar_w - r:.1f} Q{x + bar_w:.1f},{y:.1f} {x + bar_w:.1f},{y + r:.1f} V{top + plot_h:.1f} Z"
+            )
+            bars.append({"path": path, "title": f"{PRODUCTION_MONTH_NAMES[month]}: {_in_unit(month_gallons[month], unit)}"})
+    ticks = []
+    n = 0
+    while n * step <= ceiling + 1e-9:
+        value = n * step
+        y = top + plot_h - plot_h * value / ceiling
+        label = f"{value:,.0f}" if step >= 1 else f"{value:,.2f}"
+        ticks.append({"y": round(y, 1), "label": label})
+        n += 1
+    months = [{"x": round(left + band * i + band / 2, 1), "label": _MONTH_ABBR[i]} for i in range(12)]
+    return {
+        "width": width, "height": height, "left": left, "right": width - right,
+        "base": top + plot_h, "label_y": height - 8, "bars": bars, "ticks": ticks, "months": months,
+    }
+
+
+def _production_overview(by_key: dict, type_codes: list[str], shown: list[int], unit: str) -> dict:
+    """The summary beside the chart: the year's water produced or purchased, by source and by month."""
+    supply_codes = [c for c in type_codes if c not in SOLD_TYPE_CODES]
+    month_gallons: dict = {}
+    for (month, code), records in by_key.items():
+        if month is not None and code in supply_codes:
+            month_gallons[month] = month_gallons.get(month, Decimal("0")) + sum(
+                (r.volume_gallons for r in records), Decimal("0")
+            )
+    sources = []
+    for i in shown:
+        code, label = PRODUCTION_TYPE_CHOICES[i]
+        gallons = sum((r.volume_gallons for (_m, t), rows in by_key.items() if t == code for r in rows), Decimal("0"))
+        sources.append({"label": label, "sold": code in SOLD_TYPE_CODES, "total": _in_unit(gallons, unit)})
+    supply = sum(
+        (r.volume_gallons for (_m, t), rows in by_key.items() if t in supply_codes for r in rows), Decimal("0")
+    )
+    sold = sum(
+        (r.volume_gallons for (_m, t), rows in by_key.items() if t in SOLD_TYPE_CODES for r in rows), Decimal("0")
+    )
+    peak = max(month_gallons.items(), key=lambda kv: kv[1]) if month_gallons else None
+    low = min(month_gallons.items(), key=lambda kv: kv[1]) if month_gallons else None
+    return {
+        "unit_words": _UNIT_WORDS[unit],
+        "supply": _in_unit(supply, unit),
+        "sold": _in_unit(sold, unit) if sold else "",
+        "supply_sources": [s for s in sources if not s["sold"]],
+        "sold_sources": [s for s in sources if s["sold"]],
+        "months_reported": len(month_gallons),
+        "peak": {"month": PRODUCTION_MONTH_NAMES[peak[0]], "total": _in_unit(peak[1], unit)} if peak else None,
+        "low": {"month": PRODUCTION_MONTH_NAMES[low[0]], "total": _in_unit(low[1], unit)} if low else None,
+        "chart": _production_chart(month_gallons, unit) if month_gallons else None,
+    }
+
+
 def _production_table_context(system, year, *, void_key=None, void_reason="", void_error="", notice="", warning=""):
     """What the year table shows for ``system`` and ``year``.
 
@@ -231,6 +349,9 @@ def _production_table_context(system, year, *, void_key=None, void_reason="", vo
 
     rows = _production_rows(by_key, type_codes, voided_by_key)
     totals = _production_totals(by_key, type_codes)
+    unit = _display_unit([r for rows_ in by_key.values() for r in rows_])
+    for t in totals:
+        t["display"] = _in_unit(t["gallons"], unit)
 
     # The year
     # total is water produced or purchased. Water sold to another system came
@@ -272,6 +393,7 @@ def _production_table_context(system, year, *, void_key=None, void_reason="", vo
                 gallons = sum((r.volume_gallons for r in column_records), Decimal("0"))
                 pair["sum"] = {
                     "gallons_whole": int(gallons.to_integral_value()),
+                    "display": _in_unit(gallons, unit),
                     "count": len(column_records),
                     "word": "facilities" if all(r.facility_id for r in column_records) else "records",
                 }
@@ -288,6 +410,8 @@ def _production_table_context(system, year, *, void_key=None, void_reason="", vo
     totals = [totals[i] for i in shown]
 
     return {
+        "unit": unit,
+        "overview": _production_overview(by_key, type_codes, shown, unit),
         "system": system,
         "year": year,
         "type_codes": type_codes,
@@ -316,6 +440,8 @@ def render_production_table(
         row.system, row.year, void_key=void_key, void_reason=void_reason,
         void_error=void_error, notice=notice, warning=warning,
     )
+    # A void swaps the table whole; the chart and summary beside it follow out of band.
+    context["overview_oob"] = True
     return render(request, "drinking/partials/_production_table.html", context)
 
 

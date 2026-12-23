@@ -7172,3 +7172,12 @@ footer > span + .theme-switch { margin-left: var(--space-md); }
     width: auto;
     min-width: 44rem;
 }
+
+/* The Production page's month chart: one series in a Reservoir step, a
+   recessive grid and axis in the text inks. The bars' tops are rounded and
+   their feet sit on the baseline (drinking.views.production._production_chart). */
+.production-chart { width: 100%; height: auto; display: block; margin-top: var(--space-sm); }
+.production-chart-bar { fill: var(--reservoir-500); }
+.production-chart-bar:hover { fill: var(--reservoir-600); }
+.production-chart-grid { stroke: var(--color-border); stroke-width: 1; }
+.production-chart-axis { fill: var(--color-text-tertiary); font-size: 12px; font-variant-numeric: tabular-nums; }
