@@ -243,4 +243,5 @@ A schema-resident module switched off breaks nothing at import time, so `manage.
 - `AUTH_USER_MODEL` is `core.User`, set from the first migration. Never change it after migrations have run.
 - PostGIS: every geographic model uses spatial fields.
 - One organization per site. Serving several organizations from one site is outside the design.
+- Label demonstration data as demonstration on every row it appears in, not only site-wide: published-source rows and invented rows sit side by side, and a screenshot of one must not read as a real record. Extend `SiteConfig.demonstration_mode` and the Demo chip rather than adding a second marker, and name the source of a real value ("EPA Envirofacts", "DDW SDWIS4").
 - The license is AGPL-3.0-or-later. Whoever changes OpenH2O and runs it for others offers its users the source. See `LICENSE` and `NOTICE`.
