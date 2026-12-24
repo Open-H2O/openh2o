@@ -42,6 +42,7 @@
           <th>Email</th>
           <th>Role</th>
           <th>Status</th>
+          <th>Last signed in</th>
           <th class="th-right">Actions</th>
         </tr>
       </thead>
@@ -50,24 +51,32 @@
         <tr>
           <td>{{ u.get_full_name|blank }}{% if u.title %}<br><span class="text-secondary text-sm">{{ u.title }}</span>{% endif %}</td>
           <td class="text-secondary">{{ u.email|default:u.username }}</td>
+          {% comment %} The role shows once: the control on a row this reader may change, plain text otherwise. A role is a label, not a status, so it has no dot. {% endcomment %}
           <td>
-            {% if u.role_value == "host_administrator" %}
-              <span class="badge badge-pill badge-gold">Host administrator</span>
-            {% elif u.role_value == "administrator" %}
-              <span class="badge badge-pill badge-gold">Administrator</span>
-            {% elif u.role_value == "viewer" %}
-              <span class="badge badge-pill badge-grey">Viewer</span>
+            {% if u.row_editable and user_can_write %}
+            <form method="post" action="{% url 'core:user_set_role' u.pk %}" class="row-start" style="gap: var(--space-xs); flex-wrap: nowrap;">
+              {% csrf_token %}
+              <label class="sr-only" for="role-{{ u.pk }}">Role for {{ u.email|default:u.username }}</label>
+              <select name="role" id="role-{{ u.pk }}" class="form-select form-select--compact">
+                {% for value, label in role_choices %}
+                <option value="{{ value }}"{% if value == u.role_value %} selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+              <button type="submit" class="btn-secondary btn-sm">Change role</button>
+            </form>
             {% else %}
-              <span class="badge badge-pill badge-grey">Operator</span>
+            {{ u.role_name }}
             {% endif %}
           </td>
           <td>
             {% if u.is_active %}
               <span class="badge badge-pill badge-green">Active</span>
+              {% if u.must_choose_password %}<br><span class="text-secondary text-sm">Has not chosen a password yet</span>{% endif %}
             {% else %}
               <span class="badge badge-pill badge-grey">Inactive</span>
             {% endif %}
           </td>
+          <td class="text-secondary" style="white-space: nowrap;">{% if u.last_login %}{{ u.last_login|date:"M j, Y" }}{% else %}Never{% endif %}</td>
           <td class="th-right">
             {% if u == request.user %}
               {% comment %} A host administrator's own row names the page, not "Another administrator can", since only another host administrator can. {% endcomment %}
@@ -78,16 +87,6 @@
               <span class="value-empty">View only.</span>
             {% else %}
             <div class="row-start" style="gap: var(--space-xs); justify-content: flex-end; flex-wrap: wrap;">
-              <form method="post" action="{% url 'core:user_set_role' u.pk %}" class="row-start" style="display:inline-flex; gap: var(--space-xs); flex-wrap: wrap; justify-content: flex-end;">
-                {% csrf_token %}
-                <label class="sr-only" for="role-{{ u.pk }}">Role for {{ u.email|default:u.username }}</label>
-                <select name="role" id="role-{{ u.pk }}" class="form-select form-select--compact">
-                  {% for value, label in role_choices %}
-                  <option value="{{ value }}"{% if value == u.role_value %} selected{% endif %}>{{ label }}</option>
-                  {% endfor %}
-                </select>
-                <button type="submit" class="btn-secondary btn-sm">Change role</button>
-              </form>
               <form method="post" action="{% url 'core:user_toggle_active' u.pk %}" style="display:inline;">
                 {% csrf_token %}
                 <button type="submit" class="btn-secondary btn-sm">
@@ -113,10 +112,8 @@
   </div>
   {% endif %}
 
-  {% comment %} The only way into /changes/:
-       there is no sidebar entry or record-page panel for it. Plain
-       text, no card, no icon, no explanation. {% endcomment %}
-  <p class="text-tertiary text-sm"><a href="{% url 'change_history' %}" class="text-tertiary text-sm">Change history</a></p>
+  {% comment %} The change history filtered to people's accounts: who changed a role, a status or an address. Plain text, no card, no icon. {% endcomment %}
+  <p class="text-tertiary text-sm"><a href="{% url 'change_history' %}?type=core.User" class="text-tertiary text-sm">Changes to these accounts</a></p>
 
 </div>
 {% endblock %}
