@@ -548,6 +548,11 @@ def who_for(metadata, people):
 def _record_url(obj):
     if obj is None:
         return ""
+    if obj._meta.label == "core.User":
+        # An account has no page of its own: the Users page lists it.
+        from django.urls import reverse
+
+        return reverse("core:users_list")
     if kind_for(obj):
         from core.identifiers import identifier_for
 
@@ -561,12 +566,47 @@ def _record_url(obj):
         return ""
 
 
+# A person's account: the four switches behind a role are shown as the one role
+# the Users page names, and the username (always the email) is left out.
+USER_ROLE_FIELDS = ("is_staff", "is_superuser", "agency_admin", "read_only")
+USER_HIDDEN_FIELDS = frozenset((*USER_ROLE_FIELDS, "username"))
+
+
+def _role_name(event):
+    """The Users page's name for the role an account event records."""
+    from types import SimpleNamespace
+
+    from core.forms import HOST_ADMINISTRATOR_CHOICE, ROLE_CHOICES, role_of
+
+    flags = SimpleNamespace(**{name: getattr(event, name) for name in USER_ROLE_FIELDS})
+    return dict(ROLE_CHOICES + [HOST_ADMINISTRATOR_CHOICE])[role_of(flags)]
+
+
+def _role_change(first, last, role_shown):
+    """The account's Role line, or None when the role did not change."""
+    if not role_shown:
+        return None
+    if first.pgh_label == LABEL_INSERT:
+        return None if last.pgh_label == LABEL_DELETE else FieldChange("Role", "", _role_name(last))
+    if last.pgh_label == LABEL_DELETE:
+        return FieldChange("Role", _role_name(last), "")
+    if first.pgh_label != LABEL_BEFORE:
+        return FieldChange("Role", "not recorded", _role_name(last))
+    before, after = _role_name(first), _role_name(last)
+    return None if before == after else FieldChange("Role", before, after)
+
+
 def _row_for(label, obj_id, first, last, at, metadata, people, names, live, only=None):
     if first is None or last is None:
         return None
     event_model = type(last)
     tracked = event_model.pgh_tracked_model
     fields_ = tracked_fields(event_model, only)
+    role = None
+    if tracked._meta.label == "core.User":
+        role_shown = any(f.name in USER_ROLE_FIELDS for f in fields_)
+        fields_ = [f for f in fields_ if f.name not in USER_HIDDEN_FIELDS]
+        role = _role_change(first, last, role_shown)
 
     def values(event):
         return {f.name: getattr(event, f.name) for f in fields_}
@@ -600,6 +640,8 @@ def _row_for(label, obj_id, first, last, at, metadata, people, names, live, only
             if text:
                 pair = ("", text) if side == "after" else (text, "")
                 changes.append(FieldChange(field_name(f), *pair))
+        if role is not None:
+            changes.append(role)
         if not changes:
             return None
     else:
@@ -625,6 +667,8 @@ def _row_for(label, obj_id, first, last, at, metadata, people, names, live, only
                     _format_value(f, new, names),
                 )
             )
+        if role is not None:
+            changes.append(role)
         if not changes:
             return None
 

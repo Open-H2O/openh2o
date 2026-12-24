@@ -26,7 +26,7 @@ by core.changes.format_decimal and friends; this template composes nothing.
       {% if show_record %}
       <td>
         <span class="text-tertiary text-sm">{{ row.record_type }}</span><br>
-        {% if row.record_url %}<a href="{{ row.record_url }}" class="data-table-link">{{ row.record_name }}</a>{% else %}{{ row.record_name }}{% endif %}
+        {% comment %} An account links to the Users page, which only an administrator reaches. {% endcomment %}{% if row.record_url and row.record_type != "User" or row.record_url and user_is_admin %}<a href="{{ row.record_url }}" class="data-table-link">{{ row.record_name }}</a>{% else %}{{ row.record_name }}{% endif %}
       </td>
       {% endif %}
       <td>
