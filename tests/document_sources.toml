@@ -3180,7 +3180,49 @@ checked_at = "d09cd007"
 
 [[section]]
 document = "templates/help/methods.html"
-heading = "How OpenH2O calculates a month"
+heading = "On this page"
+files = []
+why_none = "A list of jump links to the page's own sections and rows; no claim about how OpenH2O behaves."
+labels = []
+checked_at = "6419a322"
+
+[[section]]
+document = "templates/help/methods.html"
+heading = "The figures, in order"
+files = [
+  "accounting/steps.py",
+  "accounting/precip_math.py",
+  "accounting/management/commands/seed_calculation_plan.py",
+  "accounting/management/commands/run_calculations.py",
+  "accounting/engine_run.py",
+  "parcels/services.py",
+  "accounting/recharge_policy.py",
+  "core/models.py",
+  "templates/accounting/partials/_dashboard_content.html",
+]
+labels = []
+checked_at = "6419a322"
+
+[[section]]
+document = "templates/help/methods.html"
+heading = "Waiting, fallow and finalized months"
+files = [
+  "accounting/steps.py",
+  "accounting/precip_math.py",
+  "accounting/management/commands/seed_calculation_plan.py",
+  "accounting/management/commands/run_calculations.py",
+  "accounting/engine_run.py",
+  "parcels/services.py",
+  "accounting/recharge_policy.py",
+  "core/models.py",
+  "templates/accounting/partials/_dashboard_content.html",
+]
+labels = []
+checked_at = "6419a322"
+
+[[section]]
+document = "templates/help/methods.html"
+heading = "Rounding and the stored figures"
 files = [
   "accounting/steps.py",
   "accounting/precip_math.py",

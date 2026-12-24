@@ -2450,6 +2450,45 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
     margin-top: 20px;
 }
 
+/* "On this page" on Methods behind the numbers: every section and topic as a
+   jump link, in columns, so a reader finds a row without reading the page. */
+.help-contents {
+    columns: 3 16rem;
+    column-gap: var(--space-xl);
+}
+.help-contents-group {
+    break-inside: avoid;
+    margin-bottom: var(--space-md);
+}
+.help-contents-head {
+    display: block;
+    font-weight: 600;
+    color: var(--color-text-primary);
+    margin-bottom: var(--space-xs);
+}
+.help-contents ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+.help-contents li {
+    font-size: var(--fs-sm);
+    line-height: 1.6;
+}
+.help-contents a {
+    text-decoration: none;
+}
+.help-contents li a {
+    color: var(--color-accent);
+}
+.help-contents a:hover {
+    text-decoration: underline;
+}
+/* A jump lands the row below the top bar. */
+.help-page [id] {
+    scroll-margin-top: 72px;
+}
+
 /* A subsection that follows a table (Methods behind the numbers' three parts of
    the headgate division) starts clear of the table's last row. */
 .table-scroll + .help-subsection {

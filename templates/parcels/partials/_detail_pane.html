@@ -65,7 +65,7 @@
             <div class="budget-seg-value">{{ water_use.totals.et|floatformat:2|intcomma }}<span class="budget-seg-unit">AF</span></div>
             <p class="statement-lead-note">{{ parcel.area_acres|floatformat:2|intcomma }} acres</p>
             {% if openet_acres is not None %}
-            <p class="statement-lead-note">{{ openet_acres|floatformat:2|intcomma }} acres in OpenET fields{% include "partials/_explainer_popout.html" with title="OpenET fields" text="OpenET sends crop ET and gridMET rainfall for each OpenET field. OpenH2O counts both on the acres of each OpenET field that lie inside this use area. OpenH2O does not count crop ET or rainfall on acres outside the OpenET fields." link=methods_help_url link_label="Methods behind the numbers" %}</p>
+            <p class="statement-lead-note">{{ openet_acres|floatformat:2|intcomma }} acres in OpenET fields{% include "partials/_explainer_popout.html" with title="OpenET fields" text="OpenET sends crop ET and gridMET rainfall for each OpenET field. OpenH2O counts both on the acres of each OpenET field that lie inside this use area. OpenH2O does not count crop ET or rainfall on acres outside the OpenET fields." link=methods_help_url|add:"#crop-et" link_label="Methods behind the numbers" %}</p>
             {% endif %}
           </div>
           {% if 'surface' in enabled_modules %}
@@ -175,7 +175,7 @@
         {% endif %}
         <div class="statement-foot">
           <p>Acre-feet. {% if water_use_lines.efficiency %}{{ water_use_lines.efficiency }} {% endif %}Choose a month to open its ledger entries. An empty cell is a month with nothing on record.{% if consumptive_balance.waiting %}{% if balance_period.is_finalized %} A month with no crop ET when the year was finalized is left out of the balance. Its meter readings still count against the groundwater allocation.{% else %} A month waiting for OpenET is left out of the balance until its crop ET arrives. Its meter readings still count against the groundwater allocation.{% endif %}{% endif %}</p>
-          <a href="{{ methods_help_url }}" class="text-tertiary back-link text-xs" style="white-space: nowrap;">Methods behind the numbers &rarr;</a>
+          <a href="{{ methods_help_url }}#figures" class="text-tertiary back-link text-xs" style="white-space: nowrap;">Methods behind the numbers &rarr;</a>
         </div>
         {% else %}
         <div class="alert-warning">

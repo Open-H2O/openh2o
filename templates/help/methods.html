@@ -35,7 +35,84 @@
 {% endcomment %}{% explainer_available "water_balances" as show_water_balances %}{% explainer_available "settings_explained" as show_settings %}<div class="page-stack page-help help-page">
 
   <div class="card-raised">
-    <h2 class="section-header">How OpenH2O calculates a month</h2>
+    <h2 class="section-header">On this page</h2>
+    <div class="help-contents">
+      <div class="help-contents-group">
+        <a class="help-contents-head" href="#figures">The figures, in order</a>
+        <ul>
+          <li><a href="#crop-et">Crop ET</a></li>
+          <li><a href="#etaw">ETAW</a></li>
+          <li><a href="#the-effective-precipitation-formula">The effective precipitation formula</a></li>
+          <li><a href="#precipitation-from-openet">Precipitation from OpenET</a></li>
+          <li><a href="#etaw-met-by-surface-water">ETAW met by surface water</a></li>
+          <li><a href="#etaw-met-by-groundwater">ETAW met by groundwater</a></li>
+          <li><a href="#a-well-with-a-meter">A well with a meter</a></li>
+          <li><a href="#a-well-with-no-meter-reading">A well with no meter reading</a></li>
+          <li><a href="#pumped-water-the-crop-did-not-use">Pumped water the crop did not use</a></li>
+          <li><a href="#the-surplus">The surplus</a></li>
+        </ul>
+      </div>
+      <div class="help-contents-group">
+        <a class="help-contents-head" href="#months">Waiting, fallow and finalized months</a>
+        <ul>
+          <li><a href="#a-month-waiting-for-openet">A month waiting for OpenET</a></li>
+          <li><a href="#a-year-finalized-with-a-month-waiting">A year finalized with a month waiting</a></li>
+          <li><a href="#a-fallow-period">A fallow period</a></li>
+          <li><a href="#a-month-with-no-delivery">A month with no delivery</a></li>
+        </ul>
+      </div>
+      <div class="help-contents-group">
+        <a class="help-contents-head" href="#stored-figures">Rounding and the stored figures</a>
+        <ul>
+          <li><a href="#rounding">Rounding</a></li>
+          <li><a href="#the-by-month-table">The By month table</a></li>
+          <li><a href="#the-figures-stored-for-a-month">The figures stored for a month</a></li>
+        </ul>
+      </div>
+      <div class="help-contents-group">
+        <a class="help-contents-head" href="#openet-figure">How OpenH2O keeps OpenET&rsquo;s figure for a month</a>
+        <ul>
+          <li><a href="#recorded-once">Recorded once</a></li>
+          <li><a href="#why-openet-revises-a-month">Why OpenET revises a month</a></li>
+          <li><a href="#provisional-and-final">Provisional and Final</a></li>
+          <li><a href="#a-newer-figure">A newer figure</a></li>
+          <li><a href="#accepting-a-newer-figure">Accepting a newer figure</a></li>
+          <li><a href="#a-finalized-water-year">A finalized water year</a></li>
+          <li><a href="#rainfall">Rainfall</a></li>
+        </ul>
+      </div>
+      <div class="help-contents-group">
+        <a class="help-contents-head" href="#headgate">How a headgate total is divided</a>
+        <ul>
+          <li><a href="#canal-losses">Canal losses</a></li>
+          <li><a href="#default-losses">Default losses</a></li>
+          <li><a href="#use-areas-own-records">Use areas&rsquo; own records</a></li>
+          <li><a href="#an-own-record-and-more-than-one-headgate">An own record and more than one headgate</a></li>
+          <li><a href="#own-records-larger-than-a-headgates-water">Own records larger than a headgate&rsquo;s water</a></li>
+          <li><a href="#shares-or-acreage">Shares or acreage</a></li>
+          <li><a href="#the-weights-and-their-rounding">The weights and their rounding</a></li>
+          <li><a href="#dividing-by-crop-et">Dividing by crop ET</a></li>
+          <li><a href="#water-left-over">Water left over</a></li>
+          <li><a href="#a-point-that-does-not-serve-a-use-area">A point that does not serve a use area</a></li>
+          <li><a href="#a-use-area-marked-fallow">A use area marked fallow</a></li>
+          <li><a href="#a-month-with-no-etaw">A month with no ETAW</a></li>
+          <li><a href="#a-use-area-waiting-for-openet">A use area waiting for OpenET</a></li>
+          <li><a href="#a-month-recorded-as-0">A month recorded as 0</a></li>
+          <li><a href="#the-date-of-a-divided-delivery">The date of a divided delivery</a></li>
+        </ul>
+      </div>
+      <div class="help-contents-group">
+        <a class="help-contents-head" href="#no-meter">Diversions with no meter</a>
+        <ul>
+          <li><a href="#a-recorded-volume">A recorded volume</a></li>
+          <li><a href="#no-volume">No volume</a></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+    <div class="card-raised" id="figures">
+    <h2 class="section-header">The figures, in order</h2>
     <div class="table-scroll">
       <table class="data-table help-cases-table">
         <thead>
@@ -45,71 +122,75 @@
           </tr>
         </thead>
         <tbody>
-          <tr>
+          <tr id="crop-et">
             <td class="col-name">Crop ET</td>
-            <td>Each use area&rsquo;s month starts from the crop ET OpenET sent for it. For a use area with OpenET fields on record, that figure is the sum of each field&rsquo;s crop ET on its acres inside the use area. The next section says how the figure is recorded and how a newer one is accepted.</td>
+            <td>Each use area&rsquo;s month starts from the crop ET OpenET sent for it. For a use area with OpenET fields on record, that figure is the sum of each field&rsquo;s crop ET on its acres inside the use area. <a class="prose-link" href="#openet-figure">How OpenH2O keeps OpenET&rsquo;s figure for a month</a> says how the figure is recorded and how a newer one is accepted.</td>
           </tr>
-          <tr>
-            <td class="col-name">A month waiting for OpenET</td>
-            <td>Until OpenET sends a month&rsquo;s crop ET, OpenH2O does not calculate that month for the use area. The month&rsquo;s meter readings and canal water go on the ledger right away, and the month joins the balance at the first calculation after the crop ET arrives.</td>
-          </tr>
-          <tr>
-            <td class="col-name">A year finalized with a month waiting</td>
-            <td>OpenH2O does not finalize a water year while one of its months is waiting for OpenET, though an administrator may finalize it anyway. The waiting month then stays out of the balance, and OpenH2O stops asking OpenET for it. Once the year is reopened, the next monthly request asks for that month again.</td>
-          </tr>
-          <tr>
+          <tr id="etaw">
             <td class="col-name">ETAW</td>
             <td>ETAW is crop ET minus effective precipitation. By default, effective precipitation is estimated with the USDA-SCS method.</td>
           </tr>
-          <tr>
+          <tr id="the-effective-precipitation-formula">
             <td class="col-name">The effective precipitation formula</td>
             <td>The USDA-SCS method works in millimeters. P is the month&rsquo;s precipitation, ET is the month&rsquo;s OpenET crop ET (even in a fallow month), and D is the soil storage in inches, 3.0 unless the setting is changed. OpenH2O first computes a storage factor, SF = 0.531747 + 0.295164 &times; D &minus; 0.057697 &times; D&sup2; + 0.003804 &times; D&sup3;. Effective precipitation is then SF &times; (1.25 &times; P<sup>0.824</sup> &minus; 2.93) &times; 10<sup>(0.000955 &times; ET)</sup>, with P<sup>0.824</sup> taken as 0 when P is 0. The result is kept between 0 and the smaller of P and ET.</td>
           </tr>
-          <tr>
-            <td class="col-name">Precipitation on OpenET fields</td>
+          <tr id="precipitation-from-openet">
+            <td class="col-name">Precipitation from OpenET</td>
             <td>When the month&rsquo;s record lists OpenET fields, OpenH2O applies the formula to each field on its own, with that field&rsquo;s rainfall and crop ET for the month. It converts each result to acre-feet over the field&rsquo;s acres inside the use area, then adds the results. When the record lists none, P and ET are the use area&rsquo;s own recorded rainfall and crop ET.</td>
           </tr>
-          <tr>
+          <tr id="etaw-met-by-surface-water">
             <td class="col-name">ETAW met by surface water</td>
             <td>A use area&rsquo;s canal delivery is its share of a headgate total, divided as the section below describes. OpenH2O multiplies the delivery by the use area&rsquo;s irrigation efficiency. ETAW met by surface water is that product or the month&rsquo;s ETAW, whichever is smaller.</td>
           </tr>
-          <tr>
+          <tr id="etaw-met-by-groundwater">
             <td class="col-name">ETAW met by groundwater</td>
             <td>On a use area with a well, the ETAW that surface water did not meet is ETAW met by groundwater. On a use area with no well, the same amount appears on the Dashboard as water use recorded, no supply reported.</td>
           </tr>
-          <tr>
+          <tr id="a-well-with-a-meter">
             <td class="col-name">A well with a meter</td>
             <td>The well&rsquo;s meter readings for the month are added up and divided among the use areas the well waters, by each use area&rsquo;s share of the well. The shares are scaled to add up to one, so shares left at the default of 1.0 divide the reading evenly. Each use area&rsquo;s part is its groundwater extraction. A well is left out of this when one of its use areas already has a meter reading of its own on the Use Ledger for the month.</td>
           </tr>
-          <tr>
+          <tr id="a-well-with-no-meter-reading">
             <td class="col-name">A well with no meter reading</td>
             <td>OpenH2O estimates the groundwater extraction by dividing ETAW met by groundwater by the use area&rsquo;s irrigation efficiency.</td>
           </tr>
-          <tr>
+          <tr id="pumped-water-the-crop-did-not-use">
             <td class="col-name">Pumped water the crop did not use</td>
             <td>With or without a meter, the extraction less ETAW met by groundwater is the pumped part of Infiltration of applied water. It is listed under Uses on the Dashboard and the water account pages.</td>
           </tr>
-          <tr>
-            <td class="col-name">A fallow period</td>
-            <td>In each month of a fallow period, from its start month through its end month, a use area&rsquo;s crop ET counts as 0. The satellite figure is still recorded with the month&rsquo;s calculation. A period with no end month lasts until someone ends it on the use area&rsquo;s page.</td>
-          </tr>
-          <tr>
+          <tr id="the-surplus">
             <td class="col-name">The surplus</td>
             <td>When effective precipitation plus the delivery times irrigation efficiency is more than crop ET, OpenH2O records the surplus in two parts: effective precipitation beyond crop ET, and surface water beyond ETAW. What happens to the surface water part depends on a setting described in {% if show_settings %}<a class="prose-link" href="{% url 'settings_explained' %}">Settings explained</a>{% else %}Settings explained{% endif %}. On the Dashboard it counts under Uses as infiltration, whatever the setting.</td>
           </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card-raised" id="months">
+    <h2 class="section-header">Waiting, fallow and finalized months</h2>
+    <div class="table-scroll">
+      <table class="data-table help-cases-table">
+        <thead>
           <tr>
-            <td class="col-name">Rounding</td>
-            <td>OpenH2O stores acre-feet to four decimal places and rounds half to even: a figure exactly halfway between two values goes to the one whose last digit is even, so 2.50285 is stored as 2.5028. Pages that print two decimal places round half up, which changes only what is printed.</td>
+            <th>Topic</th>
+            <th>How it works</th>
           </tr>
-          <tr>
-            <td class="col-name">The By month table</td>
-            <td>On a use area&rsquo;s page, the By month table rounds each column so its months add up to the water year&rsquo;s figure. Each month is rounded down, and the months closest to rounding up take the hundredths left over.</td>
+        </thead>
+        <tbody>
+          <tr id="a-month-waiting-for-openet">
+            <td class="col-name">A month waiting for OpenET</td>
+            <td>Until OpenET sends a month&rsquo;s crop ET, OpenH2O does not calculate that month for the use area. The month&rsquo;s meter readings and canal water go on the ledger right away, and the month joins the balance at the first calculation after the crop ET arrives.</td>
           </tr>
-          <tr>
-            <td class="col-name">The figures stored for a month</td>
-            <td>The canal water counted, the delivery times the use area&rsquo;s irrigation efficiency, is rounded once. Each other figure stored for the month is then rounded on its own, and ETAW is the stored crop ET minus the stored effective precipitation. The surface water stored is the delivery times irrigation efficiency in full, even where it is more than ETAW. On a use area with a well and no meter reading, the estimated extraction is the stored ETAW met by groundwater divided by the irrigation efficiency recorded on the run, rounded once to four decimal places.</td>
+          <tr id="a-year-finalized-with-a-month-waiting">
+            <td class="col-name">A year finalized with a month waiting</td>
+            <td>OpenH2O does not finalize a water year while one of its months is waiting for OpenET, though an administrator may finalize it anyway. The waiting month then stays out of the balance, and OpenH2O stops asking OpenET for it. Once the year is reopened, the next monthly request asks for that month again.</td>
           </tr>
-          <tr>
+          <tr id="a-fallow-period">
+            <td class="col-name">A fallow period</td>
+            <td>In each month of a fallow period, from its start month through its end month, a use area&rsquo;s crop ET counts as 0. The satellite figure is still recorded with the month&rsquo;s calculation. A period with no end month lasts until someone ends it on the use area&rsquo;s page.</td>
+          </tr>
+          <tr id="a-month-with-no-delivery">
             <td class="col-name">A month with no delivery</td>
             <td>A month with no canal water has its delivery stored as 0.0000 and its irrigation efficiency left blank.</td>
           </tr>
@@ -118,7 +199,35 @@
     </div>
   </div>
 
-  <div class="card-raised" id="openet-figure">
+  <div class="card-raised" id="stored-figures">
+    <h2 class="section-header">Rounding and the stored figures</h2>
+    <div class="table-scroll">
+      <table class="data-table help-cases-table">
+        <thead>
+          <tr>
+            <th>Topic</th>
+            <th>How it works</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr id="rounding">
+            <td class="col-name">Rounding</td>
+            <td>OpenH2O stores acre-feet to four decimal places and rounds half to even: a figure exactly halfway between two values goes to the one whose last digit is even, so 2.50285 is stored as 2.5028. Pages that print two decimal places round half up, which changes only what is printed.</td>
+          </tr>
+          <tr id="the-by-month-table">
+            <td class="col-name">The By month table</td>
+            <td>On a use area&rsquo;s page, the By month table rounds each column so its months add up to the water year&rsquo;s figure. Each month is rounded down, and the months closest to rounding up take the hundredths left over.</td>
+          </tr>
+          <tr id="the-figures-stored-for-a-month">
+            <td class="col-name">The figures stored for a month</td>
+            <td>The canal water counted, the delivery times the use area&rsquo;s irrigation efficiency, is rounded once. Each other figure stored for the month is then rounded on its own, and ETAW is the stored crop ET minus the stored effective precipitation. The surface water stored is the delivery times irrigation efficiency in full, even where it is more than ETAW. On a use area with a well and no meter reading, the estimated extraction is the stored ETAW met by groundwater divided by the irrigation efficiency recorded on the run, rounded once to four decimal places.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+<div class="card-raised" id="openet-figure">
     <h2 class="section-header">How OpenH2O keeps OpenET&rsquo;s figure for a month</h2>
     <div class="table-scroll">
       <table class="data-table help-cases-table">
@@ -129,31 +238,31 @@
           </tr>
         </thead>
         <tbody>
-          <tr>
+          <tr id="recorded-once">
             <td class="col-name">Recorded once</td>
             <td>OpenH2O records a use area&rsquo;s crop ET for a month the first time OpenET&rsquo;s figures for that month arrive. OpenH2O also records the day those figures arrived. OpenH2O calculates the month&rsquo;s crop ET in acre-feet from that recorded figure.</td>
           </tr>
-          <tr>
+          <tr id="why-openet-revises-a-month">
             <td class="col-name">Why OpenET revises a month</td>
             <td>OpenET may revise a month&rsquo;s figure for about 120 days after the month ends (OpenET&rsquo;s API FAQ, checked December 2026).</td>
           </tr>
-          <tr>
+          <tr id="provisional-and-final">
             <td class="col-name">Provisional and Final</td>
             <td>A recorded figure is Provisional when OpenET sent it within 120 days of the month&rsquo;s end. It is Final when OpenET sent it later. OpenH2O leaves a figure unmarked if the day it was received is unknown. A Provisional or unmarked figure becomes Final when OpenET sends the same figure after the 120 days.</td>
           </tr>
-          <tr>
+          <tr id="a-newer-figure">
             <td class="col-name">A newer figure</td>
             <td>Asking OpenET for a month again does not change the recorded figure. The month&rsquo;s calculation page shows any different figure OpenET sends beside the recorded one. OpenH2O treats figures that match to the hundredth of an acre-foot as the same. The OpenET sync command lists every month with a different figure.</td>
           </tr>
-          <tr>
+          <tr id="accepting-a-newer-figure">
             <td class="col-name">Accepting a newer figure</td>
             <td>A person who can correct records may accept the newer figure on the month&rsquo;s calculation page. Acceptance takes a reason of 10 to 500 characters. OpenH2O replaces the recorded figure as a correction. The page keeps the earlier figure struck through with the day, the person and the reason. OpenH2O recalculates the month at once.</td>
           </tr>
-          <tr>
+          <tr id="a-finalized-water-year">
             <td class="col-name">A finalized water year</td>
             <td>The month&rsquo;s calculation page shows the newer figure in a finalized water year. OpenH2O leaves the recorded figure unchanged. Only an administrator can accept the newer figure. The acceptance needs a reason and is recorded as an exception to the closed year.</td>
           </tr>
-          <tr>
+          <tr id="rainfall">
             <td class="col-name">Rainfall</td>
             <td>OpenH2O records a month&rsquo;s rainfall with its crop ET when the month&rsquo;s figures first arrive. Rainfall sent again later does not change the recorded rainfall. OpenH2O replaces the recorded rainfall with the rainfall sent with a newer crop ET figure when a person accepts that figure. The month&rsquo;s calculation page does not show a newer figure when only the rainfall changes.</td>
           </tr>
@@ -162,7 +271,7 @@
     </div>
   </div>
 
-  <div class="card-raised">
+  <div class="card-raised" id="headgate">
     <h2 class="section-header">How a headgate total is divided</h2>
     <h3 class="section-header-sm help-subsection">Before the water is divided</h3>
     <div class="table-scroll">
@@ -174,23 +283,23 @@
           </tr>
         </thead>
         <tbody>
-          <tr>
+          <tr id="canal-losses">
             <td class="col-name">Canal losses</td>
             <td>OpenH2O first subtracts the canal&rsquo;s evaporation, seepage and spill from the net diversion for direct use. Evaporation and spill are not charged to anyone, and seepage goes to the zone&rsquo;s seepage pool.</td>
           </tr>
-          <tr>
+          <tr id="default-losses">
             <td class="col-name">Default losses</td>
             <td>When no losses are entered on the point of diversion, OpenH2O uses defaults. Seepage is 25 percent for an unlined canal, 5 percent for a lined canal, and 0 for a pipe or a canal with no lining stated. Evaporation is 1 percent for an open canal and 0 for a pipe. Spill is 0.</td>
           </tr>
-          <tr>
+          <tr id="use-areas-own-records">
             <td class="col-name">Use areas&rsquo; own records</td>
             <td>Next, OpenH2O subtracts the use areas&rsquo; own delivery records for the month. A use area with its own record that month does not take a share of what is left: its delivery is the amount on its own records. An own record is a Use Ledger entry of source type Surface diversion (Diverted in the Use Ledger&rsquo;s Source filter) for one use area and one month, entered on Add ledger entry or imported. Any water type counts. The entries the headgate division writes are not own records.</td>
           </tr>
-          <tr>
+          <tr id="an-own-record-and-more-than-one-headgate">
             <td class="col-name">An own record and more than one headgate</td>
             <td>A use area&rsquo;s own record is split among the headgates that serve it in proportion to each headgate&rsquo;s total for the month, or evenly when their totals add up to zero. A total entered as 0 counts toward that sum.</td>
           </tr>
-          <tr>
+          <tr id="own-records-larger-than-a-headgates-water">
             <td class="col-name">Own records larger than a headgate&rsquo;s water</td>
             <td>When a headgate&rsquo;s parts of its use areas&rsquo; own records add up to more than what is left after the canal&rsquo;s losses, OpenH2O does not divide that headgate&rsquo;s water that month. The calculation&rsquo;s notes name the difference.</td>
           </tr>
@@ -207,23 +316,23 @@
           </tr>
         </thead>
         <tbody>
-          <tr>
+          <tr id="shares-or-acreage">
             <td class="col-name">Shares or acreage</td>
             <td>By default, OpenH2O divides what is left among the other use areas by the shares entered on the point of diversion. It uses the shares when any one of them differs from the default of 1.0. When every share is still 1.0, it divides by acreage, and a use area with no acreage on record gets 0 acre-feet. When no use area has an acreage on record either, it divides evenly.</td>
           </tr>
-          <tr>
+          <tr id="the-weights-and-their-rounding">
             <td class="col-name">The weights and their rounding</td>
             <td>Each use area&rsquo;s weight is its share divided by the total of the shares, or its acreage divided by the total acreage. Its amount is the water times its weight, rounded to four decimal places. The use area with the largest amount takes the rounding difference, so the amounts add up to the total exactly.</td>
           </tr>
-          <tr>
+          <tr id="dividing-by-crop-et">
             <td class="col-name">Dividing by crop ET</td>
             <td>At a point set to divide by crop ET, each use area&rsquo;s ceiling is its ETAW divided by its irrigation efficiency, rounded to four decimal places. When the water covers every ceiling, each use area receives its ceiling. When it does not, OpenH2O divides the water in proportion to ETAW, holds any use area that would pass its ceiling at the ceiling, and divides the rest among the others the same way, until every use area is at or under its ceiling. The use area with the most room below its ceiling takes the rounding difference, and the next one takes what it cannot.</td>
           </tr>
-          <tr>
+          <tr id="water-left-over">
             <td class="col-name">Water left over</td>
             <td>At a point that divides by crop ET, the water left after every use area has received its ceiling is shown on the point of diversion&rsquo;s page. OpenH2O does not charge it to a use area.</td>
           </tr>
-          <tr>
+          <tr id="a-point-that-does-not-serve-a-use-area">
             <td class="col-name">A point that does not serve a use area</td>
             <td>OpenH2O subtracts the canal&rsquo;s losses and does not divide the rest. The point of diversion&rsquo;s page shows the rest as delivered to the named site the point feeds, or as Not delivered to a use area. It is not credited to anyone.</td>
           </tr>
@@ -240,23 +349,23 @@
           </tr>
         </thead>
         <tbody>
-          <tr>
+          <tr id="a-use-area-marked-fallow">
             <td class="col-name">A use area marked fallow</td>
             <td>In a month a use area is marked fallow, it is left out of a division by shares, and the water goes to the other use areas. When every use area without its own record is fallow that month, the water is not charged to any use area and is shown on the point of diversion&rsquo;s page instead.</td>
           </tr>
-          <tr>
+          <tr id="a-month-with-no-etaw">
             <td class="col-name">A month with no ETAW</td>
             <td>At a point that divides by crop ET, OpenH2O divides by the shares entered on the point of diversion in a month when no use area on the headgate has any ETAW, or by acreage when no shares are entered.</td>
           </tr>
-          <tr>
+          <tr id="a-use-area-waiting-for-openet">
             <td class="col-name">A use area waiting for OpenET</td>
             <td>At a point that divides by crop ET, a month in which any use area it serves is waiting for OpenET is divided by shares, or by acreage when no shares are entered. Once every use area has the month&rsquo;s crop ET, OpenH2O divides the month again by crop ET.</td>
           </tr>
-          <tr>
+          <tr id="a-month-recorded-as-0">
             <td class="col-name">A month recorded as 0</td>
             <td>OpenH2O does not record a delivery to any use area for a month when a diversion&rsquo;s volume for that month is 0.</td>
           </tr>
-          <tr>
+          <tr id="the-date-of-a-divided-delivery">
             <td class="col-name">The date of a divided delivery</td>
             <td>A divided delivery carries the date and the water year of the diversion record it was divided from. That date may be any day in the month.</td>
           </tr>
@@ -265,7 +374,7 @@
     </div>
   </div>
 
-  <div class="card-raised">
+  <div class="card-raised" id="no-meter">
     <h2 class="section-header">Diversions with no meter</h2>
     <div class="table-scroll">
       <table class="data-table help-cases-table">
@@ -276,11 +385,11 @@
           </tr>
         </thead>
         <tbody>
-          <tr>
+          <tr id="a-recorded-volume">
             <td class="col-name">A recorded volume</td>
             <td>OpenH2O uses any volume entered for the month, including 0.</td>
           </tr>
-          <tr>
+          <tr id="no-volume">
             <td class="col-name">No volume</td>
             <td>OpenH2O does not record a delivery for a diversion with no meter reading and no volume entered for a month. The use areas it serves do not receive canal water from it that month. OpenH2O does not estimate a delivery from the crop need of the use areas.</td>
           </tr>
