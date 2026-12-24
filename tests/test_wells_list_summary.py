@@ -62,10 +62,7 @@ def test_the_summary_counts_metered_pumping_in_the_year(two_wells):
     assert summary["count"] == 2
     assert summary["metered"] == 1 and summary["unmetered"] == 1
     assert summary["metered_af"] == Decimal("65.5000")
-    assert summary["read_count"] == 2 and summary["read_wells"] == 1
-    assert summary["no_depth"] == 1
-    assert summary["serves_none"] == 1
-    assert summary["metered_no_reads"] == 0
+    assert summary["read_count"] == 2
     assert per_row[two_wells["a"].pk]["metered_af"] == Decimal("65.5000")
     assert per_row[two_wells["a"].pk]["use_areas"] == 1
     assert per_row[two_wells["b"].pk]["metered_af"] is None

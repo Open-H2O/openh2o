@@ -67,8 +67,6 @@ def test_net_diversion_adds_and_the_rediverted_part_is_shown(three_points):
     assert summary["returned"] == Decimal("300.0000")
     assert summary["net"] == Decimal("200.0000")
     assert summary["records"] == 3
-    assert summary["no_records"] == 1
-    assert summary["no_use_area"] == 1
     assert per_row[three_points["up"].pk]["diverted"] == Decimal("400.0000")
     assert per_row[three_points["up"].pk]["last"] == date(2026, 6, 1)
     assert per_row[three_points["idle"].pk]["last"] is None

@@ -164,14 +164,11 @@ def zone_summary(zones, period):
 
     per_row = {z.pk: {"acres": acres.get(z.pk), "budgets": []} for z in zones}
     kinds = {}
-    no_allocation = 0
     if period is not None and is_enabled("accounting"):
         for z in zones:
             allocs = _zone_allocations(z).filter(reporting_period=period)
             rows = _zone_budgets(z, allocs, ParcelZone.objects.none())
             per_row[z.pk]["budgets"] = rows
-            if not rows:
-                no_allocation += 1
             for r in rows:
                 name = r["water_type"].name.lower().capitalize()
                 k = kinds.setdefault(name, {
@@ -197,9 +194,6 @@ def zone_summary(zones, period):
         "acres": sum((a or Decimal("0")) for a in distinct.values()),
         "kinds": sorted(kinds.values(), key=lambda k: (not k["is_groundwater"], k["name"])),
         "period": period,
-        "no_allocation": no_allocation,
-        "no_use_areas": sum(1 for z in zones if not members.get(z.pk)),
-        "no_acres": sum(1 for a in distinct.values() if a is None),
     }
     return summary, per_row
 

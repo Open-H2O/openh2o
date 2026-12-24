@@ -49,7 +49,7 @@ def test_the_whole_list(four_use_areas):
     assert summary["acres"] == Decimal("60.75")
     assert summary["zones"] == [("East GSA", 2), ("West GSA", 1)]
     assert (summary["canal_only"], summary["well_only"], summary["canal_and_well"], summary["neither"]) == (1, 1, 1, 1)
-    assert (summary["method_set"], summary["no_account"], summary["no_outline"]) == (1, 3, 1)
+    assert summary["method_set"] == 1
     assert summary["year"] is None
     a = four_use_areas[0]
     assert rows[a.pk]["zones"] == ["East GSA"] and rows[a.pk]["wells"] == 0 and len(rows[a.pk]["canals"]) == 1
@@ -61,4 +61,4 @@ def test_the_summary_follows_the_filter(four_use_areas):
     assert summary["acres"] == Decimal("30.25")
     assert summary["zones"] == [("West GSA", 1)]
     assert (summary["canal_only"], summary["well_only"], summary["canal_and_well"], summary["neither"]) == (0, 0, 1, 1)
-    assert (summary["method_set"], summary["no_account"], summary["no_outline"]) == (0, 2, 1)
+    assert summary["method_set"] == 0

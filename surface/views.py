@@ -195,11 +195,6 @@ def pods_summary(pods, period):
         point_of_diversion_id__in=ids
     ).values_list("point_of_diversion_id", "parcel_id"):
         served.setdefault(pod_id, set()).add(parcel_id)
-    with_device = set(
-        PointOfDiversionDevice.objects.filter(
-            point_of_diversion_id__in=ids, removed_on__isnull=True
-        ).values_list("point_of_diversion_id", flat=True)
-    )
     last = {}
     for pod_id, month in DiversionRecord.objects.current().filter(
         point_of_diversion_id__in=ids
@@ -235,10 +230,6 @@ def pods_summary(pods, period):
         "rediverted": rediverted,
         "net": total_diverted - total_returned,
         "records": sum(counts.values()),
-        "no_records": sum(1 for pk in ids if not counts.get(pk)) if period is not None else None,
-        "no_right": sum(1 for *_x, right in rows if not right),
-        "no_use_area": sum(1 for pk in ids if not served.get(pk)),
-        "no_device": sum(1 for pk in ids if pk not in with_device),
     }
     per_row = {
         pk: {
@@ -1014,8 +1005,6 @@ def rights_summary(rights, period):
         "diverted": sum(diverted.values(), Decimal("0")),
         "records": sum(counts.values()),
         "with_records": len(counts),
-        "no_pod": sum(1 for pk in ids if not pods.get(pk)),
-        "no_records": sum(1 for pk in ids if not counts.get(pk)) if period is not None else None,
     }
     per_row = {
         pk: {

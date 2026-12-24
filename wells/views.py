@@ -191,7 +191,7 @@ def wells_summary(wells, period):
     ):
         served.setdefault(well_id, set()).add(parcel_id)
 
-    volumes, read_wells, read_count = {}, set(), 0
+    volumes, read_count = {}, 0
     if period is not None:
         meter_well = {m[0]: w for w, ms in meters.items() for m in ms if m[2] == "acre_feet"}
         for meter_id, volume in MeterReading.objects.current().filter(
@@ -201,7 +201,6 @@ def wells_summary(wells, period):
         ).values_list("meter_id", "calculated_volume"):
             well_id = meter_well[meter_id]
             volumes[well_id] = volumes.get(well_id, Decimal("0")) + (volume or Decimal("0"))
-            read_wells.add(well_id)
             read_count += 1
 
     status_words = dict(Well.STATUS_CHOICES)
@@ -220,11 +219,7 @@ def wells_summary(wells, period):
         "use_areas": len(set().union(*served.values())) if served else 0,
         "period": period,
         "metered_af": sum(volumes.values(), Decimal("0")),
-        "read_wells": len(read_wells),
         "read_count": read_count,
-        "no_depth": sum(1 for *_x, depth in rows if depth is None),
-        "serves_none": sum(1 for pk in ids if not served.get(pk)),
-        "metered_no_reads": len(metered - read_wells) if period is not None else None,
         "parcels_on": is_enabled("parcels"),
     }
     per_row = {

@@ -58,8 +58,6 @@ def test_the_summary_counts_the_years_diversions(two_rights):
     assert summary["diverted"] == Decimal("200.0000")
     assert summary["records"] == 2
     assert summary["with_records"] == 1
-    assert summary["no_pod"] == 1
-    assert summary["no_records"] == 1
     assert per_row[two_rights["a"].pk]["diverted"] == Decimal("200.0000")
     assert per_row[two_rights["b"].pk]["pods"] == 0
 

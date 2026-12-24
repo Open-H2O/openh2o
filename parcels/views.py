@@ -294,8 +294,6 @@ def use_area_summary(parcels, period):
         "surface_on": is_enabled("surface"),
         "wells_on": is_enabled("wells"),
         "method_set": len(with_method & set(ids)),
-        "no_account": len(set(ids) - set(accounts)),
-        "no_outline": parcels.filter(geometry__isnull=True).count(),
         "period": period,
         "year": None,
     }

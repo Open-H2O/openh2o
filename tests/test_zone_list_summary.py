@@ -83,8 +83,6 @@ def test_the_summary_adds_one_kind_of_water_and_counts_zones_below_zero(two_zone
     assert groundwater["short_af"] == Decimal("60.00")
     assert groundwater["left"] == 1
     assert "remaining" not in groundwater
-    assert summary["no_allocation"] == 1
-    assert summary["no_use_areas"] == 1
     [over_row] = per_row[two_zones["over"].pk]["budgets"]
     assert over_row["remaining"] == Decimal("-60.0000")
     assert per_row[two_zones["left"].pk]["acres"] == Decimal("40.00")

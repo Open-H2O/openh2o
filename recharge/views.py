@@ -148,9 +148,6 @@ def recharge_summary(sites, period):
         "recharged": sum(volumes.values(), Decimal("0")),
         "events": sum(counts.values()),
         "with_events": len(counts),
-        "no_events": sum(1 for pk in ids if not counts.get(pk)) if period is not None else None,
-        "no_pod": sum(1 for pk in ids if not pods.get(pk)),
-        "no_outline": sum(1 for *_x, geom in rows if geom is None),
     }
     per_row = {
         pk: {

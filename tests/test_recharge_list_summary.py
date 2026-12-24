@@ -50,7 +50,6 @@ def test_the_summary_counts_the_years_events(two_sites):
     assert summary["recharged"] == Decimal("100.0000")
     assert summary["events"] == 2
     assert summary["with_events"] == 1
-    assert summary["no_events"] == 1
     assert per_row[two_sites["a"].pk]["last"] == date(2026, 3, 1)
     assert per_row[two_sites["b"].pk]["recharged"] == Decimal("0")
 
