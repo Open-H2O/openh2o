@@ -3307,6 +3307,20 @@ checked_at = "d09cd007"
 
 [[section]]
 document = "templates/help/settings_explained.html"
+heading = "On this page"
+files = [
+  "accounting/engine_run.py",
+  "accounting/management/commands/run_accounting.py",
+  "accounting/management/commands/run_calculations.py",
+  "crontab.txt",
+]
+labels = [
+  { text = "Run the calculation", where = "templates/accounting/period_detail.html" },
+]
+checked_at = "d8b9de6a"
+
+[[section]]
+document = "templates/help/settings_explained.html"
 heading = "Methodology Settings"
 files = [
   "accounting/management/commands/seed_calculation_plan.py",
@@ -3314,9 +3328,11 @@ files = [
   "accounting/precip_math.py",
   "accounting/steps.py",
   "templates/accounting/partials/_methodology_steps.html",
+  "accounting/engine_run.py",
 ]
 labels = [
   { text = "Methodology Settings", where = "templates/accounting/methodology_settings.html" },
+  { text = "Load the default calculation plan", where = "templates/accounting/methodology_settings.html" },
   { text = "Fraction", where = "templates/accounting/partials/_methodology_steps.html" },
   { text = "Soil storage (in)", where = "templates/accounting/partials/_methodology_steps.html" },
   { text = "Lowest remainder (AF)", where = "templates/accounting/partials/_methodology_steps.html" },
@@ -3340,6 +3356,9 @@ files = [
   "accounting/management/commands/rollover_allocations.py",
   "surface/diversion_import.py",
   "core/identifiers.py",
+  "core/water_year.py",
+  "accounting/forms.py",
+  "accounting/engine_run.py",
 ]
 labels = [
   { text = "Delivery settings", where = "templates/accounting/delivery_settings.html" },
@@ -3368,19 +3387,6 @@ checked_at = "6419a322"
 
 [[section]]
 document = "templates/help/settings_explained.html"
-heading = "When a change takes effect"
-files = [
-  "accounting/management/commands/run_calculations.py",
-  "accounting/models.py",
-  "accounting/management/commands/rollover_allocations.py",
-  "accounting/services.py",
-  "surface/diversion_import.py",
-]
-labels = []
-checked_at = "e720eb19"
-
-[[section]]
-document = "templates/help/settings_explained.html"
 heading = "Where to go next"
 files = [
   "templates/accounting/methodology_settings.html",
@@ -3405,7 +3411,7 @@ checked_at = "d09cd007"
 [[section]]
 document = "templates/help/budgets_allocations.html"
 heading = "From a zone’s ceiling to an account’s allocation"
-files = ["accounting/models.py", "accounting/views/allocations.py", "accounting/views/common.py", "core/access.py"]
+files = ["accounting/models.py", "accounting/views/allocations.py", "accounting/views/common.py", "core/access.py", "accounting/year_reading.py"]
 labels = [
   { text = "Allocations", where = "core/modules.py" },
 ]
@@ -3428,6 +3434,7 @@ files = [
   "accounting/management/commands/rollover_allocations.py",
   "geography/views.py",
   "templates/accounting/partials/_active_accounts_table.html",
+  "accounting/year_reading.py",
 ]
 labels = []
 checked_at = "e720eb19"

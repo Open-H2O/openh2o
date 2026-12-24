@@ -1419,8 +1419,11 @@ FIXED_NAV_ENTRIES: tuple = (
     NavEntry(
         url_name="settings_explained", label="Settings explained",
         icon="", section=SECTION_HELP, order=40, active_match="/help/settings/",
-        # The help page with no entry of its own, linked from it.
-        also_matches=("/help/budgets-allocations/",),
+    ),
+    NavEntry(
+        url_name="budgets_allocations", label="Allocations & ceilings",
+        icon="", section=SECTION_HELP, order=45,
+        active_match="/help/budgets-allocations/",
     ),
     NavEntry(
         url_name="glossary", label="Glossary", icon="", section=SECTION_HELP,
