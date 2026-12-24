@@ -440,12 +440,13 @@ def test_delivery_settings_headings_are_the_names_settings_explained_uses(admini
     assert help_page.status_code == 200
     source = help_page.content.decode()
     start = re.search(r'<h2 class="section-header">\s*Delivery Settings\s*</h2>', source)
-    assert start, "Settings explained has no Delivery Settings table"
+    assert start, "Settings explained has no Delivery Settings section"
     table = source[start.end():]
     following = re.search(r'<h2\b', table)
     table = table[:following.start()] if following else table
-    names = [_text(n) for n in re.findall(r'<td class="col-name">(.*?)</td>', table, re.S)]
-    assert names, "the Delivery Settings table on Settings explained has no names"
+    names = [_text(n) for n in re.findall(
+        r'<h3 class="[^"]*\bsetting-name\b[^"]*">(.*?)</h3>', table, re.S)]
+    assert names, "the Delivery Settings section on Settings explained names no settings"
 
     missing = [h for h in headings if h not in names]
     assert not missing, (

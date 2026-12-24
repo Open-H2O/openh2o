@@ -2484,6 +2484,85 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
 .help-contents a:hover {
     text-decoration: underline;
 }
+/* Settings explained: one block per setting, each with its own address. The
+   block's facts are a small two-column table, label left in the tertiary
+   colour and the fact right, so every setting reads in the same order: what it
+   sets, its choices or default, where it is changed, when a change takes
+   effect, what is worth knowing. Hairlines between rows only; no frame. */
+.setting-block {
+    margin-top: 28px;
+}
+.section-header + .setting-block {
+    margin-top: 20px;
+}
+.setting-block .setting-name {
+    margin-bottom: 6px;
+}
+.setting-facts {
+    width: 100%;
+    max-width: calc(75ch + 11rem);
+    border-collapse: collapse;
+}
+.setting-facts th,
+.setting-facts td {
+    vertical-align: top;
+    text-align: left;
+    padding: 7px 0;
+    border-top: 1px solid var(--color-border);
+    font-size: var(--fs-sm);
+    line-height: 1.5;
+}
+.setting-facts th {
+    width: 11rem;
+    padding-right: var(--space-lg);
+    font-weight: 500;
+    color: var(--color-text-tertiary);
+}
+.setting-facts td {
+    color: var(--color-text-secondary);
+}
+.setting-choices,
+.setting-notes {
+    margin: 0;
+    padding-left: 1.1em;
+}
+.setting-choices li + li,
+.setting-notes li + li {
+    margin-top: 2px;
+}
+.setting-default {
+    margin-left: 6px;
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    color: var(--color-text-tertiary);
+}
+/* The link from a settings screen's card or step to its block on Settings
+   explained. */
+.setting-explained-link {
+    font-size: var(--fs-xs);
+    font-weight: 500;
+    color: var(--color-accent);
+    text-decoration: none;
+}
+.setting-explained-link:hover {
+    text-decoration: underline;
+}
+.methodology-step-explained {
+    margin-left: var(--space-sm);
+}
+/* A settings screen's card or step that Settings explained links to lands
+   below the top bar. */
+.card-raised[id],
+.methodology-step[id] {
+    scroll-margin-top: 72px;
+}
+.setting-card-eyebrow {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--space-md);
+}
+
 /* A jump lands the row below the top bar. */
 .help-page [id] {
     scroll-margin-top: 72px;

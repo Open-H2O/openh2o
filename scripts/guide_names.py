@@ -121,9 +121,6 @@ SETTINGS_SCREENS: dict = {
 #: that it stands for, which must still be there.
 SETTINGS_EXPLAINED_WORDS: dict = {
     "Calculation steps": "reorder, enable or disable, and set each step's parameters",
-    "Effective precipitation method": "Subtract effective precipitation",
-    "Fixed percentage": "Fraction",
-    "Soil moisture storage": "Soil storage (in)",
 }
 
 #: (document, name, reason). A name here is not reported for that document.
@@ -600,7 +597,7 @@ def check_settings_explained(text: str, root: Path = REPO_ROOT) -> list[Finding]
             continue
         words = " ".join(_normal(shown_words(root / path)) for path in screen)
         block = "\n".join(shown.split("\n")[first - 1:last])
-        for match in re.finditer(r'<td class="col-name">(.*?)</td>', block, re.S):
+        for match in re.finditer(r'<h3 class="[^"]*\bsetting-name\b[^"]*">(.*?)</h3>', block, re.S):
             name = page_text(match.group(1))
             number = first + block.count("\n", 0, match.start())
             on_screen = SETTINGS_EXPLAINED_WORDS.get(name, name)

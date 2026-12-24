@@ -12,194 +12,327 @@
     <span class="breadcrumb-separator">/</span>
     <span class="breadcrumb-current">Settings explained</span>
   </nav>
-  <p class="page-description">This page lists OpenH2O&rsquo;s settings, where each one is set, its default and when a change takes effect.</p>
+  <p class="page-description">This page explains the settings on Methodology Settings and Delivery Settings, and the server&rsquo;s access control: what each one sets, its default and when a change takes effect.</p>
 </div>
 {% endblock %}
 
 {% block content %}
 {% comment %}
-  The page is grouped by the screen each setting is
-  on; one fact lives on one page. Methods
-  behind the numbers says how the figures are calculated; this page alone says
-  what each setting is, its default and when a change takes effect. The old
-  Surface delivery settings page was folded in here, and its address forwards
-  to this one (config/views.py surface_deliveries). Facts read in the code:
-  accounting/views/settings_pages.py methodology_step_config (the editable knobs and their
-  defaults), core/forms.py DeliverySettingsForm, run_calculations.py
-  _over_delivery_decision (where a credit goes), rollover_allocations.py
-  (expiry and debt), config/settings/base.py ACCESS_CONTROL_ENFORCED.
+  One block per setting, each with its own address (#water-year), so the
+  settings screens link straight to the block a reader needs and a reader who
+  lands on one block finds every fact about that setting in it: what it sets,
+  its choices or default, where it is changed, when a change takes effect, and
+  the rules worth knowing. Each block's facts are a small table with its labels
+  in the first column (`.setting-facts`). The page is grouped by the screen
+  each setting is on; Methods behind the numbers says how the figures are
+  calculated, and this page alone says what each setting is.
 
-  The page names `accounting` and `surface` as its subject (config/views.py
-  EXPLAINER_MODULES). `wells` is not among them, so the credit row is guarded
-  on it.
+  Facts read in the code: accounting/views/settings_pages.py
+  (methodology_step_config, the editable knobs and their defaults),
+  accounting/management/commands/seed_calculation_plan.py (the default plan),
+  accounting/precip_math.py METHOD_LABELS, core/forms.py DeliverySettingsForm,
+  core/water_year.py start_month_is_locked, accounting/forms.py
+  start_month_error, rollover_allocations.py (expiry and debt),
+  config/settings/base.py ACCESS_CONTROL_ENFORCED, core/access.py.
+
+  The old Surface delivery settings page was folded in here, and its address
+  forwards to this one (config/views.py surface_deliveries). The page names
+  `accounting` and `surface` as its subject (config/views.py
+  EXPLAINER_MODULES); `recharge` is not among them, so its words are guarded.
+
+  The settings screens link here by these ids: Delivery Settings' cards
+  (templates/accounting/delivery_settings.html) and the Methodology Settings
+  steps (templates/accounting/partials/_methodology_steps.html). Renaming an
+  id breaks those links.
 {% endcomment %}{% url 'accounting:methodology_settings' as methodology_url %}
 {% url 'accounting:delivery_settings' as delivery_url %}
 {% explainer_available "methods" as show_methods %}
 <div class="page-stack page-help help-page">
 
   <div class="card-raised">
+    <h2 class="section-header">On this page</h2>
+    <p class="text-secondary text-base" id="calculations">Each calculated month keeps the settings it was calculated with. A changed setting reaches the figures when the calculation runs again: every night for every water year that is not finalized, once the server&rsquo;s scheduled jobs are installed, or at once when someone presses Run the calculation on a water year&rsquo;s page. A finalized water year keeps its figures.</p>
+    <div class="help-contents mt-md">
+      <div class="help-contents-group">
+        <a class="help-contents-head" href="#methodology-settings">Methodology Settings</a>
+        <ul>
+          <li><a href="#calculation-steps">Calculation steps</a></li>
+          <li><a href="#method">Method</a></li>
+          <li><a href="#fraction">Fraction</a></li>
+          <li><a href="#soil-storage">Soil storage (in)</a></li>
+          <li><a href="#lowest-remainder">Lowest remainder (AF)</a></li>
+        </ul>
+      </div>
+      <div class="help-contents-group">
+        <a class="help-contents-head" href="#delivery-settings">Delivery Settings</a>
+        <ul>
+          <li><a href="#default-irrigation-efficiency">Default irrigation efficiency</a></li>
+          <li><a href="#surface-water-in-excess-of-etaw">Surface water in excess of ETAW</a></li>
+          <li><a href="#canal-seepage">Canal seepage</a></li>
+          <li><a href="#share-left-in-the-basin">Share left in the basin</a></li>
+          <li><a href="#unused-allocation">Unused allocation at year-end</a></li>
+          <li><a href="#water-year">Water year</a></li>
+          <li><a href="#reporting-year">Reporting year</a></li>
+          <li><a href="#record-addresses">Record addresses</a></li>
+        </ul>
+      </div>
+      <div class="help-contents-group">
+        <a class="help-contents-head" href="#server-configuration">Server configuration</a>
+        <ul>
+          <li><a href="#access-control">Access control</a></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="card-raised" id="methodology-settings">
     <h2 class="section-header">Methodology Settings</h2>
-    <div class="table-scroll">
-      <table class="data-table help-cases-table">
-        <thead>
-          <tr>
-            <th>Setting</th>
-            <th>What it sets</th>
-            <th>Default</th>
-          </tr>
-        </thead>
+
+    <div class="setting-block" id="calculation-steps">
+      <h3 class="section-header-sm setting-name">Calculation steps</h3>
+      <table class="setting-facts">
         <tbody>
-          <tr>
-            <td class="col-name">Calculation steps</td>
-            <td>The order of the calculation steps, and which of them are switched on.</td>
-            <td>{% if show_methods %}All four steps are switched on and follow the order described in <a class="prose-link" href="{% url 'methods' %}">Methods behind the numbers</a>.{% else %}All four steps, switched on.{% endif %}</td>
-          </tr>
-          <tr>
-            <td class="col-name">Effective precipitation method</td>
-            <td>All of the month&rsquo;s rain, a fixed percentage of it, or the USDA-SCS method.</td>
-            <td>The USDA-SCS method</td>
-          </tr>
-          <tr>
-            <td class="col-name">Fixed percentage</td>
-            <td>The share of the month&rsquo;s rain counted under the fixed percentage method.</td>
-            <td>70 percent</td>
-          </tr>
-          <tr>
-            <td class="col-name">Soil moisture storage</td>
-            <td>The soil moisture storage the USDA-SCS method assumes.</td>
-            <td>3.0 inches</td>
-          </tr>
-          <tr>
-            <td class="col-name">Lowest remainder</td>
-            <td>Raises the remainder (crop ET, less effective precipitation, less the delivery times irrigation efficiency) to the Lowest remainder whenever the remainder falls below it, and leaves a remainder at or above the Lowest remainder unchanged.</td>
-            <td>0 acre-feet</td>
-          </tr>
+          <tr><th scope="row">What it sets</th><td>The order of the calculation steps, which of them are switched on, and each step&rsquo;s Step name.</td></tr>
+          <tr><th scope="row">Default</th><td>None until an administrator presses Load the default calculation plan. That plan has four steps, all switched on{% if show_methods %}, in the order <a class="prose-link" href="{% url 'methods' %}">Methods behind the numbers</a> describes{% endif %}.</td></tr>
+          <tr><th scope="row">Change it on</th><td><a class="prose-link" href="{{ methodology_url }}">Methodology Settings</a></td></tr>
+          <tr><th scope="row">Takes effect</th><td>{% include "help/partials/_settings_recalculated.html" %}</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="setting-block" id="method">
+      <h3 class="section-header-sm setting-name">Method</h3>
+      <table class="setting-facts">
+        <tbody>
+          <tr><th scope="row">What it sets</th><td>How the Subtract effective precipitation step counts the month&rsquo;s rain.</td></tr>
+          <tr><th scope="row">Choices</th><td>
+            <ul class="setting-choices">
+              <li>Raw (all precipitation)</li>
+              <li>Fraction of precipitation</li>
+              <li>USDA-SCS (TR-21) <span class="setting-default">default</span></li>
+            </ul>
+          </td></tr>
+          <tr><th scope="row">Change it on</th><td><a class="prose-link" href="{{ methodology_url }}#step-subtract_effective_precip">Methodology Settings</a>, in the Subtract effective precipitation step</td></tr>
+          <tr><th scope="row">Takes effect</th><td>{% include "help/partials/_settings_recalculated.html" %}</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="setting-block" id="fraction">
+      <h3 class="section-header-sm setting-name">Fraction</h3>
+      <table class="setting-facts">
+        <tbody>
+          <tr><th scope="row">What it sets</th><td>The share of the month&rsquo;s rain counted under Fraction of precipitation, from 0 to 1.</td></tr>
+          <tr><th scope="row">Default</th><td>0.70</td></tr>
+          <tr><th scope="row">Change it on</th><td><a class="prose-link" href="{{ methodology_url }}#step-subtract_effective_precip">Methodology Settings</a>, in the Subtract effective precipitation step</td></tr>
+          <tr><th scope="row">Takes effect</th><td>{% include "help/partials/_settings_recalculated.html" %}</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="setting-block" id="soil-storage">
+      <h3 class="section-header-sm setting-name">Soil storage (in)</h3>
+      <table class="setting-facts">
+        <tbody>
+          <tr><th scope="row">What it sets</th><td>The soil moisture storage, in inches, that USDA-SCS (TR-21) assumes.</td></tr>
+          <tr><th scope="row">Default</th><td>3.0</td></tr>
+          <tr><th scope="row">Change it on</th><td><a class="prose-link" href="{{ methodology_url }}#step-subtract_effective_precip">Methodology Settings</a>, in the Subtract effective precipitation step</td></tr>
+          <tr><th scope="row">Takes effect</th><td>{% include "help/partials/_settings_recalculated.html" %}</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="setting-block" id="lowest-remainder">
+      <h3 class="section-header-sm setting-name">Lowest remainder (AF)</h3>
+      <table class="setting-facts">
+        <tbody>
+          <tr><th scope="row">What it sets</th><td>The lowest figure, in acre-feet, a use area&rsquo;s month may reach after the subtractions.</td></tr>
+          <tr><th scope="row">Default</th><td>0</td></tr>
+          <tr><th scope="row">Change it on</th><td><a class="prose-link" href="{{ methodology_url }}#step-clamp_floor">Methodology Settings</a>, in the Lowest remainder step</td></tr>
+          <tr><th scope="row">Takes effect</th><td>{% include "help/partials/_settings_recalculated.html" %}</td></tr>
+          <tr><th scope="row">Good to know</th><td>
+            <ul class="setting-notes">
+              <li>A month below it is raised to it.</li>
+              <li>The raise counts first as rain beyond crop ET, and the rest as surface water in excess of ETAW.</li>
+            </ul>
+          </td></tr>
         </tbody>
       </table>
     </div>
   </div>
 
-  <div class="card-raised">
+  <div class="card-raised" id="delivery-settings">
     <h2 class="section-header">Delivery Settings</h2>
-    <div class="table-scroll">
-      <table class="data-table help-cases-table">
-        <thead>
-          <tr>
-            <th>Setting</th>
-            <th>What it sets</th>
-            <th>Default</th>
-          </tr>
-        </thead>
+
+    <div class="setting-block" id="default-irrigation-efficiency">
+      <h3 class="section-header-sm setting-name">Default irrigation efficiency</h3>
+      <table class="setting-facts">
         <tbody>
-          <tr>
-            <td class="col-name">Default irrigation efficiency</td>
-            <td>The efficiency of a use area with no irrigation method on file. A use area with an irrigation method on file uses the efficiency of its method, for both its surface water and its groundwater.</td>
-            <td>75 percent</td>
-          </tr>
-          <tr>
-            <td class="col-name">Surface water in excess of ETAW</td>
-            <td>Not credited to anyone, or shown on the use area&rsquo;s page as its own line.</td>
-            <td>Not credited to anyone</td>
-          </tr>
-          <tr>
-            <td class="col-name">Canal seepage</td>
-            <td>Whether a water account is credited with a canal&rsquo;s seepage:
-              <ul class="concept-list">
-                <li>Not credited to anyone</li>
-                <li>Shared by acre among the use areas the canal serves, less the share left in the basin</li>
-                <li>Credited to the canal&rsquo;s owner only, less the share left in the basin. The owner is the water account named on the canal&rsquo;s point of diversion page.</li>
-              </ul>
-              OpenH2O records the seepage in the basin&rsquo;s water budget under every choice.</td>
-            <td>Not credited to anyone</td>
-          </tr>
-          <tr>
-            <td class="col-name">Share left in the basin</td>
-            <td>The share of canal seepage{% if 'recharge' in enabled_modules %} and of a recharge event&rsquo;s water{% endif %} that stays in the basin when the rest is credited to a water account. A changed share applies to credits recorded after the change.</td>
-            <td>10 percent</td>
-          </tr>
-          <tr>
-            <td class="col-name">Unused allocation at year-end</td>
-            <td>Carried into the next water year as a credit, or left to expire. Each zone can have its own choice, set on the zone&rsquo;s page. An overdrawn allocation is always carried into the next water year as a debt.</td>
-            <td>Carried into the next water year</td>
-          </tr>
-          <tr>
-            <td class="col-name">Water year</td>
-            <td>The month each water year starts in. OpenH2O uses the start month to place each month in a water year for carry-over, credits and the finalized-year lock. A water year that starts in January is named by its calendar year. Set it before the first allocation is entered.</td>
-            <td>October</td>
-          </tr>
-          <tr>
-            <td class="col-name">Reporting year</td>
-            <td>The year a diversion record file uses when it gives a year and a month but no date: a water year starting in October, a calendar year, or a season starting in a chosen month.</td>
-            <td>Water year</td>
-          </tr>
-          <tr>
-            <td class="col-name">Record addresses</td>
-            <td>The web address under which each record&rsquo;s address is published. Each record&rsquo;s address is this address followed by /id/&lt;kind&gt;/&lt;number&gt;/, so changing it changes every record&rsquo;s address.</td>
-            <td>This site&rsquo;s own address</td>
-          </tr>
+          <tr><th scope="row">What it sets</th><td>The efficiency of a use area with no irrigation method on file.</td></tr>
+          <tr><th scope="row">Default</th><td>75 percent</td></tr>
+          <tr><th scope="row">Change it on</th><td><a class="prose-link" href="{{ delivery_url }}#default-irrigation-efficiency">Delivery Settings</a></td></tr>
+          <tr><th scope="row">Takes effect</th><td>{% include "help/partials/_settings_recalculated.html" %}</td></tr>
+          <tr><th scope="row">Good to know</th><td>A use area with an irrigation method on file uses the efficiency of its method, for both its surface water and its groundwater.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="setting-block" id="surface-water-in-excess-of-etaw">
+      <h3 class="section-header-sm setting-name">Surface water in excess of ETAW</h3>
+      <table class="setting-facts">
+        <tbody>
+          <tr><th scope="row">What it sets</th><td>What happens to the surface water a use area receives beyond its ETAW.</td></tr>
+          <tr><th scope="row">Choices</th><td>
+            <ul class="setting-choices">
+              <li>Not credited to anyone <span class="setting-default">default</span></li>
+              <li>Shown on the use area&rsquo;s page as its own line</li>
+            </ul>
+          </td></tr>
+          <tr><th scope="row">Change it on</th><td><a class="prose-link" href="{{ delivery_url }}#surface-water-in-excess-of-etaw">Delivery Settings</a></td></tr>
+          <tr><th scope="row">Takes effect</th><td>{% include "help/partials/_settings_recalculated.html" %}</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="setting-block" id="canal-seepage">
+      <h3 class="section-header-sm setting-name">Canal seepage</h3>
+      <table class="setting-facts">
+        <tbody>
+          <tr><th scope="row">What it sets</th><td>Whether a water account is credited with a canal&rsquo;s seepage.</td></tr>
+          <tr><th scope="row">Choices</th><td>
+            <ul class="setting-choices">
+              <li>Not credited to anyone <span class="setting-default">default</span></li>
+              <li>Shared by acre among the use areas the canal serves, less the share left in the basin</li>
+              <li>Credited to the canal&rsquo;s owner only, less the share left in the basin</li>
+            </ul>
+          </td></tr>
+          <tr><th scope="row">Change it on</th><td><a class="prose-link" href="{{ delivery_url }}#canal-seepage">Delivery Settings</a></td></tr>
+          <tr><th scope="row">Takes effect</th><td>{% include "help/partials/_settings_recalculated.html" %}</td></tr>
+          <tr><th scope="row">Good to know</th><td>
+            <ul class="setting-notes">
+              <li>OpenH2O records the seepage in the basin&rsquo;s water budget under every choice.</li>
+              <li>The owner is the water account named on the canal&rsquo;s point of diversion page.</li>
+            </ul>
+          </td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="setting-block" id="share-left-in-the-basin">
+      <h3 class="section-header-sm setting-name">Share left in the basin</h3>
+      <table class="setting-facts">
+        <tbody>
+          <tr><th scope="row">What it sets</th><td>The share of canal seepage{% if 'recharge' in enabled_modules %} and of a recharge event&rsquo;s water{% endif %} that stays in the basin when the rest is credited to a water account.</td></tr>
+          <tr><th scope="row">Default</th><td>10 percent</td></tr>
+          <tr><th scope="row">Change it on</th><td><a class="prose-link" href="{{ delivery_url }}#share-left-in-the-basin">Delivery Settings</a></td></tr>
+          <tr><th scope="row">Takes effect</th><td>For credits recorded after the change.{% if 'recharge' in enabled_modules %} A recharge event&rsquo;s credit changes only when that event is saved again.{% endif %}</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="setting-block" id="unused-allocation">
+      <h3 class="section-header-sm setting-name">Unused allocation at year-end</h3>
+      <table class="setting-facts">
+        <tbody>
+          <tr><th scope="row">What it sets</th><td>What happens to a zone&rsquo;s unused groundwater allocation at the end of the water year.</td></tr>
+          <tr><th scope="row">Choices</th><td>
+            <ul class="setting-choices">
+              <li>Carried into the next water year as a credit <span class="setting-default">default</span></li>
+              <li>Left to expire</li>
+            </ul>
+          </td></tr>
+          <tr><th scope="row">Change it on</th><td><a class="prose-link" href="{{ delivery_url }}#unused-allocation">Delivery Settings</a>, for the whole site, or on a zone&rsquo;s page for that zone alone</td></tr>
+          <tr><th scope="row">Takes effect</th><td>OpenH2O writes the carry-over only when whoever runs the server runs the rollover_allocations command for the water year that closed. Nothing schedules it. A changed choice applies from the next run.</td></tr>
+          <tr><th scope="row">Good to know</th><td>
+            <ul class="setting-notes">
+              <li>Surface water is never carried over.</li>
+              <li>An overdrawn allocation is always carried into the next water year as a debt.</li>
+              <li>A water account&rsquo;s surplus expires only when every zone it has a groundwater plan in lets surplus expire.</li>
+            </ul>
+          </td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="setting-block" id="water-year">
+      <h3 class="section-header-sm setting-name">Water year</h3>
+      <table class="setting-facts">
+        <tbody>
+          <tr><th scope="row">What it sets</th><td>The month each water year starts in. OpenH2O uses it to place each month in a water year for carry-over, credits and the finalized-year lock.</td></tr>
+          <tr><th scope="row">Default</th><td>October</td></tr>
+          <tr><th scope="row">Change it on</th><td><a class="prose-link" href="{{ delivery_url }}#water-year">Delivery Settings</a></td></tr>
+          <tr><th scope="row">Takes effect</th><td>At once, on every page that places a month in a water year and in the finalized-year lock. Carry-over and credits already recorded keep the water year they were recorded under.</td></tr>
+          <tr><th scope="row">Good to know</th><td>
+            <ul class="setting-notes">
+              <li>Every water year must start in this month, and OpenH2O refuses one that starts in another, so set it before you create the first water year.</li>
+              <li>Once a water year is finalized{% if 'recharge' in enabled_modules %} or a recharge event is on file{% endif %}, the month can no longer be changed.</li>
+              <li>A water year that starts in January is named by its calendar year.</li>
+            </ul>
+          </td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="setting-block" id="reporting-year">
+      <h3 class="section-header-sm setting-name">Reporting year</h3>
+      <table class="setting-facts">
+        <tbody>
+          <tr><th scope="row">What it sets</th><td>The year a diversion record file uses when it gives a year and a month but no date.</td></tr>
+          <tr><th scope="row">Choices</th><td>
+            <ul class="setting-choices">
+              <li>Water year: October to September <span class="setting-default">default</span></li>
+              <li>Calendar year: January to December</li>
+              <li>A single irrigation season each year, starting in a month you choose</li>
+            </ul>
+          </td></tr>
+          <tr><th scope="row">Change it on</th><td><a class="prose-link" href="{{ delivery_url }}#reporting-year">Delivery Settings</a></td></tr>
+          <tr><th scope="row">Takes effect</th><td>For files imported after the change. Records already imported keep their months.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="setting-block" id="record-addresses">
+      <h3 class="section-header-sm setting-name">Record addresses</h3>
+      <table class="setting-facts">
+        <tbody>
+          <tr><th scope="row">What it sets</th><td>The web address under which each record&rsquo;s address is published. Each record&rsquo;s address is this address followed by /id/&lt;kind&gt;/&lt;number&gt;/.</td></tr>
+          <tr><th scope="row">Default</th><td>This site&rsquo;s own address</td></tr>
+          <tr><th scope="row">Change it on</th><td><a class="prose-link" href="{{ delivery_url }}#record-addresses">Delivery Settings</a></td></tr>
+          <tr><th scope="row">Takes effect</th><td>At once: changing it changes every record&rsquo;s address.</td></tr>
         </tbody>
       </table>
     </div>
   </div>
 
-  <div class="card-raised">
+  <div class="card-raised" id="server-configuration">
     <h2 class="section-header">Server configuration</h2>
-    <div class="table-scroll">
-      <table class="data-table help-cases-table">
-        <thead>
-          <tr>
-            <th>Setting</th>
-            <th>What it sets</th>
-            <th>Default</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td class="col-name">Access control</td>
-            <td>Whether only an administrator can:
-              <ul class="concept-list">
-                <li>change Methodology Settings and Delivery Settings</li>
-                <li>open the Setup Wizard</li>
-                <li>finalize a water year</li>
-                <li>correct or void a record in a finalized water year</li>
-                <li>choose a zone&rsquo;s year-end handling</li>
-                <li>manage users</li>
-              </ul>
-              Anyone who is signed in except a viewer can do those things while access control is off. While access control is on, people cannot create their own sign-in accounts: an administrator adds each person on the Users page with + Add user and gives them a starting password, and anyone who tries to sign up, including with a Google address without a sign-in account, is told to ask an administrator for an account. Anyone can create a sign-in account from the sign-in page while access control is off.</td>
-            <td>On</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
 
-  <div class="card-raised">
-    <h2 class="section-header">When a change takes effect</h2>
-    <div class="table-scroll">
-      <table class="data-table help-cases-table">
-        <thead>
-          <tr>
-            <th>Change</th>
-            <th>When it takes effect</th>
-          </tr>
-        </thead>
+    <div class="setting-block" id="access-control">
+      <h3 class="section-header-sm setting-name">Access control</h3>
+      <table class="setting-facts">
         <tbody>
-          <tr>
-            <td class="col-name">A setting that changes a figure</td>
-            <td>Each calculated month keeps the settings it was calculated with. A changed setting other than the water year start affects a past month only when that month is recalculated.{% if 'recharge' in enabled_modules %} It affects a recharge event's credit only when that event is saved again.{% endif %}</td>
-          </tr>
-          <tr>
-            <td class="col-name">The water year start</td>
-            <td>A changed start month applies at once to every page that places a month in a water year and to the finalized-year lock. Carry-over and credits already recorded keep the water year they were recorded under.</td>
-          </tr>
-          <tr>
-            <td class="col-name">The year-end choice</td>
-            <td>OpenH2O records the carry-over when the rollover_allocations command is run on the server for the water year that closed. A changed choice applies from the next run.</td>
-          </tr>
-          <tr>
-            <td class="col-name">The reporting year</td>
-            <td>A changed reporting year applies to files imported after the change. Records already imported keep their months.</td>
-          </tr>
+          <tr><th scope="row">What it sets</th><td>Whether only an administrator can do the things listed below. While it is off, anyone who is signed in except a viewer can do them.</td></tr>
+          <tr><th scope="row">Administrator only</th><td>
+            <ul class="setting-notes">
+              <li>open Settings</li>
+              <li>change Methodology Settings and Delivery Settings</li>
+              <li>open the Setup Wizard</li>
+              <li>finalize a water year</li>
+              <li>correct or void a record in a finalized water year</li>
+              <li>choose a zone&rsquo;s year-end handling</li>
+              <li>manage users</li>
+            </ul>
+          </td></tr>
+          <tr><th scope="row">Default</th><td>On</td></tr>
+          <tr><th scope="row">Change it on</th><td>The server: whoever runs it sets the line ACCESS_CONTROL_ENFORCED in the server&rsquo;s .env file.</td></tr>
+          <tr><th scope="row">Takes effect</th><td>When the site restarts.</td></tr>
+          <tr><th scope="row">Sign-in accounts</th><td>
+            <ul class="setting-notes">
+              <li>While access control is on, people cannot create their own sign-in accounts. An administrator adds each person on the Users page with + Add user and gives them a starting password.</li>
+              <li>Anyone who tries to sign up while it is on, including with a Google address without a sign-in account, is told to ask an administrator for an account.</li>
+              <li>While it is off, anyone can create a sign-in account from the sign-in page.</li>
+            </ul>
+          </td></tr>
         </tbody>
       </table>
     </div>
@@ -218,7 +351,7 @@
       </a>
       <a href="{{ delivery_url }}" class="card-raised card-link">
         <div class="concept-panel-title" style="justify-content: space-between;"><span>Delivery Settings</span><span class="text-accent">&rarr;</span></div>
-        <p class="text-secondary text-sm">This page holds the settings in the Delivery Settings table above.</p>
+        <p class="text-secondary text-sm">This page holds the settings in the Delivery Settings section above.</p>
       </a>{% endif %}
     </div>
   </div>
