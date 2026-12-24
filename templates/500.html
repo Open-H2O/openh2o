@@ -3,18 +3,33 @@
   Django renders this for an unhandled error with an empty context: no request,
   no context processors. It extends nothing, reads no model, and links home by
   a plain address, because a URL tag can itself fail while an error is shown.
+
+  The pages shown outside the app (this one, 403_csrf.html and
+  error-pages/503.html) share Sign in's look: the logo above one framed card,
+  the title, one sentence, a note, one way on. The theme is the reader's pick
+  on the Light | Dark switch, or the computer's setting (templates/partials/_head.html).
 {% endcomment %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <script>
+    (function () {
+      var v = null;
+      try { v = localStorage.getItem('oh2o-theme'); } catch (e) {}
+      if (v !== 'light' && v !== 'dark') {
+        v = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      }
+      document.documentElement.setAttribute('data-theme', v);
+    })();
+    </script>
     <title>Server error · OpenH2O</title>
     <link rel="icon" type="image/svg+xml" href="{% static 'img/favicon.svg' %}?v=4">
     <link rel="icon" type="image/png" sizes="32x32" href="{% static 'img/favicon.png' %}?v=4">
-    <link rel="stylesheet" href="{% static 'css/tokens.css' %}?v=214">
+    <link rel="stylesheet" href="{% static 'css/tokens.css' %}?v=215">
     <link rel="stylesheet" href="{% static 'css/output.css' %}">
-    <link rel="stylesheet" href="{% static 'css/app.css' %}?v=214">
+    <link rel="stylesheet" href="{% static 'css/app.css' %}?v=215">
 </head>
 <body style="display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: var(--space-lg);">
     <div class="auth-stack">
@@ -24,8 +39,9 @@
         </a>
         <div class="card-raised empty-state" style="width: 100%;">
             <h1 class="auth-title">Server error</h1>
-            <p class="empty-state-text">OpenH2O could not show this page. The error is recorded in the server's log.</p>
-            <a href="/" class="btn-primary">Back to Home</a>
+            <p class="empty-state-text">OpenH2O could not show this page.</p>
+            <p class="form-help">The error is recorded in the server's log. If it keeps happening, tell the person who runs this site.</p>
+            <a href="/" class="btn-primary btn-sm">Back to Home</a>
         </div>
     </div>
 </body>

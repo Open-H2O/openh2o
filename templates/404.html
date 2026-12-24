@@ -14,21 +14,15 @@
 {% block page_title %}Page not found{% endblock %}
 {% block page_head_class %}page-head--medium{% endblock %}
 
-{% block breadcrumbs %}
-<div class="breadcrumb-bar">
-  <nav class="breadcrumb" aria-label="Breadcrumb">
-    <a href="{% url 'index' %}">Home</a>
-    <span class="breadcrumb-separator">/</span>
-    <span class="breadcrumb-current">Page not found</span>
-  </nav>
-</div>
-{% endblock %}
+{% comment %} The error pages share one shape: the title says what happened, one
+sentence says what is true, a note under it says what was kept, and one button goes
+on. They belong to no sidebar section, so they carry no breadcrumb. {% endcomment %}
 
 {% block content %}
 <div class="page-stack page-medium">
   <div class="card-raised empty-state">
     <p class="empty-state-text">OpenH2O has no page at <code class="text-mono">{{ request_path }}</code>.</p>
-    <a href="{% url 'index' %}" class="btn-primary">Back to Home</a>
+    <a href="{% url 'index' %}" class="btn-primary btn-sm">Back to Home</a>
   </div>
 </div>
 {% endblock %}

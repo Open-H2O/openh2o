@@ -34,7 +34,6 @@ OLD_VALUES = ("#040608", "#080b10", "#0e1219", "#e8edf4", "#8899aa", "#4d5e6f")
 # map-core.js lowered 2026-12-21 after the map controls and the light map were rewritten.
 # Counts may only fall. When one does, lower it here in the same commit.
 BASELINE = {
-    "error-pages/503.html": {"#040608": 2, "#080b10": 2, "#4d5e6f": 1, "#8899aa": 1, "#e8edf4": 1},
     "static/js/map-core.js": {"#040608": 13, "#080b10": 1, "#8899aa": 6},
 }
 

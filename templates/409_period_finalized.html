@@ -11,22 +11,14 @@
 {% block page_title %}Water year finalized{% endblock %}
 {% block page_head_class %}page-head--medium{% endblock %}
 
-{% block breadcrumbs %}
-<div class="breadcrumb-bar">
-  <nav class="breadcrumb" aria-label="Breadcrumb">
-    <a href="{% url 'index' %}">Home</a>
-    <span class="breadcrumb-separator">/</span>
-    <span class="breadcrumb-current">Water year finalized</span>
-  </nav>
-  <p class="page-description">Nothing was changed.</p>
-</div>
-{% endblock %}
+{% comment %} The shape every error page shares (templates/404.html). The button goes to the water years, where the sentence says the year is reopened. {% endcomment %}
 
 {% block content %}
 <div class="page-stack page-medium">
   <div class="card-raised empty-state">
     <p class="empty-state-text">{{ finalized_message }}</p>
-    <a href="{% url 'index' %}" class="btn-primary">Back to Home</a>
+    <p class="form-help">Nothing was changed.</p>
+    <a href="{% url 'accounting:periods_list' %}" class="btn-primary btn-sm">Go to Water Years</a>
   </div>
 </div>
 {% endblock %}
