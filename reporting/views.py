@@ -209,7 +209,18 @@ def report_generate(request):
             errors = [w for w in warnings if w["level"] == "error"]
 
             if errors and not request.POST.get("force"):
-                context = {"form": form, "warnings": warnings, "has_errors": True}
+                # Errors first, then warnings, then notes: the report page's order.
+                context = {
+                    "form": form,
+                    "warnings": sorted(
+                        warnings,
+                        key=lambda w: {"error": 0, "warning": 1}.get(w.get("level"), 2),
+                    ),
+                    "has_errors": True,
+                    "chosen_template": template,
+                    "chosen_period": period,
+                    "report_type_filter": report_type_filter,
+                }
                 return render(request, "reporting/report_generate.html", context)
 
             media_dir = os.path.join(settings.MEDIA_ROOT, "reports")

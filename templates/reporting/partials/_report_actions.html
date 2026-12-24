@@ -12,6 +12,9 @@
   than only the one the eye can check. Both flags are True on a full deployment,
   which is what keeps this page byte-identical there.
 
+  A viewer, who cannot make a report, is shown no Generate button; the route
+  refuses them too (core.access.VIEWER_WRITE_PAGE_PATTERN).
+
   Two placement details, both deliberate and both easy to undo by accident:
 
   * The `{% templatetag openblock %} if %}` tags sit INLINE with the markup they
@@ -39,7 +42,7 @@
     </p>
     <div class="row-between" style="align-items: center; gap: var(--space-sm);">
       <span class="text-tertiary text-xs">{{ gears_count }} generated</span>
-      <a href="{% url 'reporting:report_generate' %}?type=gears" class="btn-primary btn-sm" style="text-decoration: none;">Generate</a>
+      {% if user_can_write %}<a href="{% url 'reporting:report_generate' %}?type=gears" class="btn-primary btn-sm" style="text-decoration: none;">Generate</a>{% endif %}
     </div>
   </div>{% endif %}
 
@@ -56,7 +59,7 @@
     </p>
     <div class="row-between" style="align-items: center; gap: var(--space-sm);">
       <span class="text-tertiary text-xs">{{ calwatrs_count }} generated</span>
-      <a href="{% url 'reporting:report_generate' %}?type=calwatrs" class="btn-primary btn-sm" style="text-decoration: none;">Generate</a>
+      {% if user_can_write %}<a href="{% url 'reporting:report_generate' %}?type=calwatrs" class="btn-primary btn-sm" style="text-decoration: none;">Generate</a>{% endif %}
     </div>
   </div>{% endif %}
 

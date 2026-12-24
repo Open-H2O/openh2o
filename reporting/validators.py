@@ -41,8 +41,8 @@ def validate_report(reporting_period: ReportingPeriod, report_type: str) -> list
         warnings.append({
             "level": "warning",
             "message": (
-                f"Water year '{reporting_period.name}' is not finalized; finalize it so the "
-                "numbers can't change after you certify the filing."
+                f"{reporting_period.name} is not finalized. Finalize it so its figures "
+                "cannot change after you file."
             ),
         })
 
@@ -94,8 +94,8 @@ def _gears_by_well_warnings(reporting_period: ReportingPeriod) -> list[Preflight
         warnings.append({
             "level": "error",
             "message": (
-                "No meter readings for this period — GEARS by-well requires metered "
-                "extraction volumes."
+                "This water year has no meter readings. The by-well file holds only "
+                "metered volumes."
             ),
         })
 
@@ -163,8 +163,10 @@ def _duplicate_reading_warnings(reporting_period: ReportingPeriod) -> list[Prefl
         return [{
             "level": "error",
             "message": (
-                f"{dupe_count} duplicate parcel-month reading(s) — GEARS rejects more "
-                "than one volume per well per month."
+                "Once, a use area has two or more meter reading entries in one month."
+                if dupe_count == 1 else
+                f"{dupe_count} times, a use area has two or more meter reading entries "
+                "in one month."
             ),
         }]
     return []
@@ -190,8 +192,14 @@ def _well_split_warnings() -> list[PreflightMessage]:
         return [{
             "level": "warning",
             "message": (
-                f"{len(bad_wells)} well(s) have a hand-set parcel split that doesn't "
-                "add up to 100% — check those entries (the file normalizes it anyway)."
+                (
+                    "1 well has a hand-set split across use areas that does not add up "
+                    "to 100%. "
+                    if len(bad_wells) == 1 else
+                    f"{len(bad_wells)} wells have a hand-set split across use areas that "
+                    "does not add up to 100%. "
+                )
+                + "The file scales each split to 100%; check the entries."
             ),
         }]
     return []
@@ -234,10 +242,14 @@ def _unlinked_parcel_warnings(reporting_period: ReportingPeriod) -> list[Preflig
         return [{
             "level": "warning",
             "message": (
-                f"{len(unlinked)} metered parcel(s) have no well link — their "
-                "extraction appears in the GEARS file as an unallocated "
-                "[INCOMPLETE] row with no registration ID. Link each parcel to "
-                "its well so the volume is attributed."
+                (
+                    "1 metered use area is not linked to a well. Its extraction goes "
+                    if len(unlinked) == 1 else
+                    f"{len(unlinked)} metered use areas are not linked to a well. Their "
+                    "extraction goes "
+                )
+                + "in the GEARS file as an unallocated line marked [INCOMPLETE], with no "
+                "registration ID. Link each use area to its well."
             ),
         }]
     return []
@@ -371,8 +383,8 @@ def _calwatrs_warnings(reporting_period: ReportingPeriod, report_type: str) -> l
         warnings.append({
             "level": "error",
             "message": (
-                f"No {diversion_type.replace('_', ' ')} diversion records for this period — "
-                "the CalWATRS form would have nothing to enter."
+                f"This water year has no {diversion_type.replace('_', ' ')} diversion "
+                "records, so the CalWATRS file would have no lines."
             ),
         })
 
@@ -453,8 +465,10 @@ def _duplicate_pod_month_warnings(reporting_period: ReportingPeriod, diversion_t
         return [{
             "level": "error",
             "message": (
-                f"{dupe_count} duplicate POD-month record(s) — CalWATRS expects one entry "
-                "per point of diversion per month."
+                "Once, a point of diversion has two or more diversion records in one month."
+                if dupe_count == 1 else
+                f"{dupe_count} times, a point of diversion has two or more diversion "
+                "records in one month."
             ),
         }]
     return []
@@ -479,10 +493,16 @@ def _pods_without_right_warnings(reporting_period: ReportingPeriod) -> list[Pref
         return [{
             "level": "warning",
             "message": (
-                f"{len(pods_no_wr_names)} point(s) of diversion have no linked water "
-                f"right ({names}) — their rows are withheld from the CalWATRS file "
-                "(a blank Water Right ID is flagged as an unauthorized diversion, "
-                "Water Code §1846). Link each POD to its right first."
+                (
+                    f"1 point of diversion has no linked water right ({names}). The "
+                    "CalWATRS file leaves out its lines. Link it to its water right."
+                )
+                if len(pods_no_wr_names) == 1 else
+                (
+                    f"{len(pods_no_wr_names)} points of diversion have no linked water "
+                    f"right ({names}). The CalWATRS file leaves out their lines. Link "
+                    "each one to its water right."
+                )
             ),
         }]
     return []
@@ -539,9 +559,14 @@ def _pod_split_warnings() -> list[PreflightMessage]:
         return [{
             "level": "warning",
             "message": (
-                f"{len(bad_pods)} point(s) of diversion have a hand-set parcel split "
-                "that doesn't add up to 100% — check those entries (the file "
-                "normalizes it anyway)."
+                (
+                    "1 point of diversion has a hand-set split across use areas that "
+                    "does not add up to 100%. "
+                    if len(bad_pods) == 1 else
+                    f"{len(bad_pods)} points of diversion have a hand-set split across "
+                    "use areas that does not add up to 100%. "
+                )
+                + "The file scales each split to 100%; check the entries."
             ),
         }]
     return []
@@ -574,9 +599,13 @@ def _return_flow_passthrough_warnings(reporting_period: ReportingPeriod, diversi
         return [{
             "level": "info",
             "message": (
-                f"{len(passthrough_pods)} point(s) of diversion send all they divert "
-                f"back to the stream ({names}). The state takes their full volume in "
-                "Volume (AF), with the amount returned in Return Flow (AF)."
+                f"1 point of diversion sends all it diverts back to the stream ({names}). "
+                "The state takes its full volume in Volume (AF), with the amount returned "
+                "in Return Flow (AF)."
+                if len(passthrough_pods) == 1 else
+                f"{len(passthrough_pods)} points of diversion send all they divert back "
+                f"to the stream ({names}). The state takes their full volume in Volume "
+                "(AF), with the amount returned in Return Flow (AF)."
             ),
         }]
     return []

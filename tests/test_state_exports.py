@@ -108,7 +108,7 @@ class TestGearsOrphanMeteredParcel:
         messages = " ".join(
             w["message"] for w in validate_report(period, "gears_by_well")
         )
-        assert "no well link" in messages.lower()
+        assert "not linked to a well" in messages.lower()
 
 
 # ---------------------------------------------------------------------------
@@ -181,7 +181,7 @@ class TestCalwatrsPodNormalization:
         messages = " ".join(
             w["message"] for w in validate_report(period, "calwatrs_a1")
         )
-        assert "doesn't add up to 100%" in messages
+        assert "does not add up to 100%" in messages
 
 
 # ---------------------------------------------------------------------------
