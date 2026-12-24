@@ -241,7 +241,8 @@ class TestRenderedPages:
         assert reverse("drinking:onboard") in body
         assert STEP_CARD.findall(body) == [
             ("1", "Add your water system"),
-            ("2", "Create zones"),
+            ("2", "Run the Setup Wizard"),
+            ("3", "Create zones"),
         ]
 
     def test_the_pwsid_card_is_gone_when_drinking_is_off(
@@ -263,7 +264,7 @@ class TestRenderedPages:
 
         numbered = STEP_CARD.findall(body)
         assert [int(n) for n, _ in numbered] == list(range(1, len(numbered) + 1))
-        assert numbered[0] == ("1", "Create zones")
+        assert numbered[0] == ("1", "Run the Setup Wizard")
 
     def test_the_drinking_wizard_row_names_only_what_it_brings_in(
         self, admin_client, settings
@@ -283,7 +284,7 @@ class TestRenderedPages:
         assert "The Setup Wizard uses a boundary: the outline of the land your records cover." in drinking
         # Default wording, approved by the maintainer on 2026-11-22. To change the wording, update this test in the same commit.
         assert "The wizard uses the boundary to bring in the groundwater subbasins and streams inside it and nearby." in drinking
-        assert "Run the wizard before Step 2, because it does part of that step." in drinking
+        assert "The wizard does part of Step 3." in drinking
 
         settings.OPENH2O_MODULES = list(mod.ALL_MODULE_NAMES)
         full = admin_client.get("/help/getting-started/").content.decode()
@@ -292,4 +293,4 @@ class TestRenderedPages:
             "uses the boundary to bring in the groundwater subbasins, parcels, streams and monitoring stations"
             in full
         )
-        assert "Run the wizard before Steps 2, 3 and 6, because it does part of each of those steps." in full
+        assert "The wizard does part of Steps 3, 4 and 7." in full

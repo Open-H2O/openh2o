@@ -2980,6 +2980,18 @@ files = [
   "templates/accounting/period_detail.html",
   "accounting/management/commands/run_accounting.py",
   "accounting/management/commands/run_calculations.py",
+  "core/water_year.py",
+  "core/forms.py",
+  "accounting/calculation.py",
+  "templates/accounting/methodology_settings.html",
+  "templates/accounting/periods_list.html",
+  "datasync/freshness.py",
+  "datasync/management/commands/sync_openet_parcels.py",
+  "templates/drinking/overview.html",
+  "templates/drinking/results.html",
+  "templates/drinking/schedule.html",
+  "templates/drinking/production.html",
+  "templates/surface/pod_list.html",
 ]
 labels = [
   { text = "Water accounting", where = "core/modules.py" },
@@ -3003,6 +3015,17 @@ labels = [
   { text = "Add ledger entry", where = "templates/accounting/ledger_list.html" },
   { text = "Upload CSV", where = "templates/accounting/ledger_list.html" },
   { text = "Run the calculation", where = "templates/accounting/period_detail.html" },
+  { text = "Add water year", where = "templates/accounting/periods_list.html" },
+  { text = "Delivery Settings", where = "core/modules.py" },
+  { text = "Methodology Settings", where = "core/modules.py" },
+  { text = "Load the default calculation plan", where = "templates/accounting/methodology_settings.html" },
+  { text = "Needs API key", where = "datasync/freshness.py" },
+  { text = "Monitoring dashboard", where = "templates/datasync/station_list.html" },
+  { text = "Add sampling points", where = "templates/drinking/overview.html" },
+  { text = "Import lab results", where = "templates/drinking/results.html" },
+  { text = "Import the state's schedule", where = "templates/drinking/schedule.html" },
+  { text = "Import points of diversion", where = "templates/surface/pod_list.html" },
+  { text = "Import diversion records", where = "templates/surface/pod_list.html" },
 ]
 checked_at = "6419a322"
 

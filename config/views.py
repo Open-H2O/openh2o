@@ -524,6 +524,7 @@ def demonstration_data(request):
 #: entry, not setup.
 GETTING_STARTED_STEPS = (
     ("pwsid", "drinking"),
+    ("wizard", "setup"),
     ("zones", None),
     ("use_areas", "parcels"),
     ("wells", "wells"),

@@ -128,7 +128,7 @@ class TestGettingStartedNumbering:
         result = _getting_started_numbering()
         # 149.1-04 (2026-10-07): the state-report step came off the page at
         # so a full deployment numbers 1 through 10.
-        assert sorted(result["steps"].values()) == list(range(1, 11))
+        assert sorted(result["steps"].values()) == list(range(1, 12))
         # 149.1-04 (2026-10-07): the wizard citation lost wells and surface.
         # setup/services.py WIZARD_STEPS imports use areas (parcels) and
         # monitoring stations, and no wells or recharge basins, so the view's
@@ -139,7 +139,9 @@ class TestGettingStartedNumbering:
         # accounting run is the last four.
         # 150.1 (2026-10-10): zones joined the citation, because the wizard's
         # basins step adds zones; the accounting range left with its note.
-        assert result["wizard_cited_steps"] == "2, 3 and 6"
+        # 2026-12-23: the Setup Wizard became a numbered step (Step 2), so the
+        # steps it does part of moved up by one.
+        assert result["wizard_cited_steps"] == "3, 4 and 7"
         assert result["wizard_cited_count"] == 3
 
     def test_the_citations_only_ever_name_steps_that_render(self, monkeypatch):
@@ -202,7 +204,7 @@ class TestGettingStartedNumbering:
         }
         monkeypatch.setattr(config_views, "is_enabled", lambda name: name in nine)
         result = config_views._getting_started_numbering()
-        assert result["steps"] == {"pwsid": 1, "zones": 2}
+        assert result["steps"] == {"pwsid": 1, "wizard": 2, "zones": 3}
 
 
 def test_the_old_surface_delivery_settings_address_forwards_to_settings_explained(admin_client):

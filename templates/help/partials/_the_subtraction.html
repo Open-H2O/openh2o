@@ -83,7 +83,7 @@
             {% if delivery_split == "own" %}
             This is the use area's own delivery record, entered on its ledger or imported.
             {% elif delivery_split == "fixed_share" %}
-            The delivery record is the headgate's monthly total, from a meter or the ditch tender's estimate. The total was divided by the shares entered for each use area, or by acreage where none were entered.
+            The delivery record is the headgate's monthly total, from a meter or the ditch tender's estimate. The total was divided by the shares entered on the point of diversion, or by acreage when no share differs from 1.0.
             {% else %}
             The delivery record is the headgate's monthly total, from a meter or the ditch tender's estimate.
             {% endif %}

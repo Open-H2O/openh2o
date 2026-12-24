@@ -2578,6 +2578,15 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
     width: 22%;
 }
 
+/* The worked example on How water balances work: a name and one figure a row,
+   grouped as Supplies, Uses and Balance like the Dashboard. Held narrow so each
+   figure sits beside its name instead of across the whole Help width. */
+.help-figures-table {
+    min-width: 0;
+    max-width: 28rem;
+}
+.help-figures-table .col-name { width: auto; }
+
 /* The glossary: the term column holds names up to seven words,
    the pill column says whose word it is, and the Read more column is one
    link or nothing, kept to the link's width so an empty cell leaves no
@@ -2600,7 +2609,7 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
    and the one-digit number gutter against "10" and "11"). Scoped to the
    modifier so Methods' steps table does not move. */
 .help-steps-table--setup td.col-step:first-child {
-    width: 22%;
+    width: 20%;
     position: relative;
     padding-left: 2.4em;
 }
@@ -2614,8 +2623,11 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
     left: 0;
 }
 
+/* 34%: the longest section path, "Sources and monitoring > Monitoring Stations"
+   (344 px), holds one line at the Help width; the Where cells are the links
+   themselves. The step column gives up 2 points for it. */
 .help-steps-table--setup .col-where {
-    width: 26%;
+    width: 34%;
 }
 
 /* The worked example on Allocations & ceilings: the figure column
