@@ -4695,6 +4695,36 @@ summary > .text-tertiary {
     color: var(--color-base);
     border-color: var(--color-accent);
 }
+/* A finished wizard step: a green check, the name in plain text, a link back. */
+.step-badge-done {
+    background: var(--color-supply);
+    color: var(--color-base);
+    border-color: var(--color-supply);
+}
+.wizard-steps {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-md);
+}
+.wizard-step {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-sm);
+    font-size: var(--fs-sm);
+    color: var(--color-text-tertiary);
+    text-decoration: none;
+}
+.wizard-step--done {
+    color: var(--color-text-secondary);
+}
+.wizard-step--done:hover span:last-child {
+    text-decoration: underline;
+}
+.wizard-step--current {
+    font-weight: 600;
+    color: var(--color-accent);
+}
 
 /* -- HTMX indicator (hidden until request in flight) -------------------- */
 

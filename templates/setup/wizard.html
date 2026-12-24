@@ -12,7 +12,7 @@
     <span class="breadcrumb-separator">/</span>
     <span class="breadcrumb-current">{% if choosing %}Start{% else %}Boundary{% endif %}</span>
   </nav>
-  <p class="page-description">{% if choosing %}How do you want to start?{% else %}Upload a boundary, type an extent, or start without one.{% endif %}</p>
+  <p class="page-description">{% if choosing %}How do you want to start?{% else %}Choose a boundary on file, upload one, type an extent, or start without one.{% endif %}</p>
 </div>
 {% endblock %}
 
@@ -66,23 +66,7 @@
   </div>
   {% endif %}
 
-  {% comment %}Step indicator: the wizard's step names, used on every crumb, title and heading.{% endcomment %}
-  <div class="row-start" style="gap: var(--space-lg);">
-    <div class="row-start">
-      <span class="step-badge step-badge-active">1</span>
-      <span class="text-base" style="font-weight: 600; color: var(--color-accent);">Boundary</span>
-    </div>
-    <span class="text-tertiary">›</span>
-    <div class="row-start">
-      <span class="step-badge">2</span>
-      <span class="text-base text-tertiary">Confirm</span>
-    </div>
-    <span class="text-tertiary">›</span>
-    <div class="row-start">
-      <span class="step-badge">3</span>
-      <span class="text-base text-tertiary">Populate</span>
-    </div>
-  </div>
+  {% include "setup/partials/_steps.html" with current=1 %}
   {% if 'parcels' in enabled_modules %}<p class="text-secondary text-sm m-0">The basins and parcels come from the California Department of Water Resources and cover California only.</p>{% endif %}
 
   {% include "partials/_messages.html" %}
@@ -167,7 +151,7 @@
           style="display: none;"
           onchange="updateZoneLabel(this.files[0])"
         >
-        <p class="text-base text-secondary mt-xs">When the file holds several polygons, OpenH2O combines them into one boundary.</p>
+        <p class="form-help">When the file holds several polygons, OpenH2O combines them into one boundary.</p>
         <p class="form-help">OpenH2O reads a shapefile's projection from the .prj file in its zip and converts the coordinates to WGS84 longitude and latitude when needed. A KML or GeoJSON file is read as WGS84.</p>
       </div>
 

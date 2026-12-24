@@ -2296,7 +2296,7 @@ labels = [
   { text = "Upload a boundary file", where = "templates/setup/wizard.html" },
   { text = "Type an extent", where = "templates/setup/wizard.html" },
   { text = "Start without one", where = "templates/setup/wizard.html" },
-  { text = "I have my own data", where = "templates/setup/run.html" },
+  { text = "Uncheck all", where = "templates/setup/run.html" },
   { text = "Enable all", where = "templates/setup/partials/_station_review.html" },
 ]
 checked_at = "953a3149"
