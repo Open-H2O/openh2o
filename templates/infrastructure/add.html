@@ -33,8 +33,8 @@
   {% csrf_token %}
 
   {% if error %}
-  <div class="card-raised" style="border-left: 3px solid var(--furnace-400); padding: var(--space-md); margin-bottom: var(--space-lg);">
-    <p class="text-base" style="margin: 0; color: var(--furnace-400);">{{ error }}</p>
+  <div class="alert-error" style="margin-bottom: var(--space-lg);">
+    <p>{{ error }}</p>
   </div>
   {% endif %}
 
@@ -508,6 +508,12 @@
     OH2O.frameOnBoundary(map, '{% url "geography:boundaries_geojson" %}').then(function() {
       map.addSource('drawing', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
       // The outline being drawn is in the frame colour, not gold: gold is a well.
+      // While the shape is open it is filled lightly in the same colour, so a person sees what they enclose.
+      map.addLayer({
+        id: 'drawing-fill', type: 'fill', source: 'drawing',
+        filter: ['==', ['geometry-type'], 'Polygon'],
+        paint: { 'fill-color': OH2O.colors.frame, 'fill-opacity': 0.15 }
+      });
       map.addLayer({
         id: 'drawing-line', type: 'line', source: 'drawing',
         paint: { 'line-color': OH2O.colors.frame, 'line-width': 2, 'line-dasharray': [4, 2] }
@@ -520,25 +526,12 @@
 
       map.addSource('finished', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
       // A finished outline is a basin or pond: the recharge purple, as every map draws one.
-      map.addLayer({
-        id: 'finished-fill', type: 'fill', source: 'finished',
-        paint: { 'fill-color': OH2O.colors.recharge, 'fill-opacity': 0.25 }
-      });
-      map.addLayer({
-        id: 'finished-line', type: 'line', source: 'finished',
-        paint: { 'line-color': OH2O.colors.recharge, 'line-width': 2 }
-      });
+      OH2O.addAreaLayers(map, 'finished', 'finished', 'recharge');
 
       map.addSource('parcels', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-      map.addLayer({
-        id: 'parcels-fill', type: 'fill', source: 'parcels',
-        paint: { 'fill-color': OH2O.colors.useArea, 'fill-opacity': 0.2 },
-        layout: { 'visibility': 'none' }
-      });
-      map.addLayer({
-        id: 'parcels-line', type: 'line', source: 'parcels',
-        paint: { 'line-color': OH2O.colors.useAreaLine, 'line-width': 1.5 },
-        layout: { 'visibility': 'none' }
+      // The use areas to pick from, drawn as every map draws one; they show only in pick mode.
+      OH2O.addAreaLayers(map, 'parcels', 'parcels', 'parcel').forEach(function(id) {
+        map.setLayoutProperty(id, 'visibility', 'none');
       });
 
       map.addSource('parcel-highlight', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
@@ -653,7 +646,9 @@
     vertices.forEach(function(v) {
       features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: v }, properties: {} });
     });
-    if (vertices.length >= 2) {
+    if (vertices.length >= 3) {
+      features.push({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [vertices.concat([vertices[0]])] }, properties: {} });
+    } else if (vertices.length === 2) {
       features.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: vertices }, properties: {} });
     }
     map.getSource('drawing').setData({ type: 'FeatureCollection', features: features });
@@ -800,7 +795,7 @@
   function activateParcelSelect() {
     parcelMode = 'select';
     map.setLayoutProperty('parcels-fill', 'visibility', 'visible');
-    map.setLayoutProperty('parcels-line', 'visibility', 'visible');
+    map.setLayoutProperty('parcels-outline', 'visibility', 'visible');
     var btn = document.getElementById('btn-parcel-map');
     btn.textContent = 'Cancel selection';
     btn.classList.add('active');
@@ -919,7 +914,7 @@
     parcelMode = null;
     parcelPopup.remove();
     map.setLayoutProperty('parcels-fill', 'visibility', 'none');
-    map.setLayoutProperty('parcels-line', 'visibility', 'none');
+    map.setLayoutProperty('parcels-outline', 'visibility', 'none');
     var selectBtn = document.getElementById('btn-parcel-map');
     selectBtn.textContent = 'Select on map';
     selectBtn.classList.remove('active');

@@ -229,6 +229,11 @@ class NavEntry:
     module is not enabled, the entry belongs to that section instead of
     `section`. Zones belongs to Water accounting, and to the unlabelled top
     block on a site that does not run it.
+
+    `needs` names modules besides the owner that the entry is useless without;
+    the entry is left out when any of them is not enabled. Reporting Settings
+    holds the GEARS correspondence ID, and only a site with wells makes a GEARS
+    file.
     """
 
     url_name: str
@@ -247,6 +252,7 @@ class NavEntry:
     also_matches: tuple = ()
     writes: bool = False
     section_without: tuple = ()
+    needs: tuple = ()
 
     def owned_prefix_length(self, path: str) -> int:
         """Length of the longest prefix of `path` this entry owns, or -1.
@@ -786,6 +792,16 @@ MODULE_REGISTRY: dict = {
                 order=10,
                 active_match="/reporting/",
             ),
+            NavEntry(
+                url_name="reporting:reporting_settings",
+                label="Reporting Settings",
+                icon="filing",
+                section=SECTION_SETTINGS,
+                order=25,
+                active_match="/reporting/settings/",
+                visibility=VISIBILITY_AGENCY_ADMIN,
+                needs=("wells",),
+            ),
         ),
         seed_commands=("seed_report_templates",),
         # `core` for ReportSubmission.certified_by, `geography` for
@@ -1125,7 +1141,7 @@ SCHEMA_EXCEPTIONS: tuple = (
         model="ParcelZone",
         field="parcel",
         target="parcels",
-        where="geography/models.py:144",
+        where="geography/models.py:149",
         why=(
             "ParcelZone is the use-area-to-zone join, and zoning is geography's "
             "job. geography is standard, so this arrow is what pins parcels "
@@ -1403,8 +1419,11 @@ FIXED_NAV_ENTRIES: tuple = (
     NavEntry(
         url_name="settings_explained", label="Settings explained",
         icon="", section=SECTION_HELP, order=40, active_match="/help/settings/",
-        # The help page with no entry of its own, linked from it.
-        also_matches=("/help/budgets-allocations/",),
+    ),
+    NavEntry(
+        url_name="budgets_allocations", label="Allocations & ceilings",
+        icon="", section=SECTION_HELP, order=45,
+        active_match="/help/budgets-allocations/",
     ),
     NavEntry(
         url_name="glossary", label="Glossary", icon="", section=SECTION_HELP,
@@ -1433,7 +1452,12 @@ def _resolved(entry, names):
 def _composed_entries(modules) -> list:
     """Every module-owned entry, resolved for the enabled modules."""
     names = {spec.name for spec in modules}
-    return [_resolved(entry, names) for spec in modules for entry in spec.nav]
+    return [
+        _resolved(entry, names)
+        for spec in modules
+        for entry in spec.nav
+        if all(name in names for name in entry.needs)
+    ]
 
 
 def sidebar_entries(modules) -> list:

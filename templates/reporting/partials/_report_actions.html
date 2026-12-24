@@ -12,6 +12,9 @@
   than only the one the eye can check. Both flags are True on a full deployment,
   which is what keeps this page byte-identical there.
 
+  A viewer, who cannot make a report, is shown no Generate button; the route
+  refuses them too (core.access.VIEWER_WRITE_PAGE_PATTERN).
+
   Two placement details, both deliberate and both easy to undo by accident:
 
   * The `{% templatetag openblock %} if %}` tags sit INLINE with the markup they
@@ -24,7 +27,7 @@
     invisible to a reader, perfectly visible in the markup, and exactly the kind
     of leak this guards against. This was caught by a test, not by review.
 {% endcomment %}
-<div class="card-grid">
+<div class="card-grid card-grid--fit">
 
   {% if gears_available %}<!-- GEARS -->
   <div class="card-raised" style="display: flex; flex-direction: column; gap: var(--space-sm);">
@@ -39,7 +42,7 @@
     </p>
     <div class="row-between" style="align-items: center; gap: var(--space-sm);">
       <span class="text-tertiary text-xs">{{ gears_count }} generated</span>
-      <a href="{% url 'reporting:report_generate' %}?type=gears" class="btn-primary btn-sm" style="text-decoration: none;">Generate</a>
+      {% if user_can_write %}<a href="{% url 'reporting:report_generate' %}?type=gears" class="btn-primary btn-sm" style="text-decoration: none;">Generate</a>{% endif %}
     </div>
   </div>{% endif %}
 
@@ -56,7 +59,7 @@
     </p>
     <div class="row-between" style="align-items: center; gap: var(--space-sm);">
       <span class="text-tertiary text-xs">{{ calwatrs_count }} generated</span>
-      <a href="{% url 'reporting:report_generate' %}?type=calwatrs" class="btn-primary btn-sm" style="text-decoration: none;">Generate</a>
+      {% if user_can_write %}<a href="{% url 'reporting:report_generate' %}?type=calwatrs" class="btn-primary btn-sm" style="text-decoration: none;">Generate</a>{% endif %}
     </div>
   </div>{% endif %}
 
@@ -67,7 +70,7 @@
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
       </span>
       <span style="font-weight: 600; font-size: 1.0625rem;">Shared-supply check</span>
-      <span class="badge badge-grey">A check, not a filing</span>
+      <span class="badge badge-label">A check, not a filing</span>
     </div>
     <p class="text-secondary text-sm" style="margin: 0; flex: 1;">
       This check compares each hand-entered share of a shared water source with the share

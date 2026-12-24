@@ -2,6 +2,7 @@
 
 {% block title %}Settings · OpenH2O{% endblock %}
 {% block page_title %}Settings{% endblock %}
+{% block page_head_class %}page-head--medium{% endblock %}
 
 {% block breadcrumbs %}
 <div class="breadcrumb-bar">
@@ -14,7 +15,7 @@
 {% endblock %}
 
 {% block content %}
-<div class="page-stack page-wide">
+<div class="page-stack page-medium">
   {% comment %}One row per settings entry the registry gives this site
   (core.modules.settings_entries_for), with the same predicates the sidebar
   applied to its entries: an administrator-only row is left out for anyone who

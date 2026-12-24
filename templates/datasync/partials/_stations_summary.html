@@ -1,0 +1,40 @@
+{% load humanize %}{% comment %}
+The figures beside the Monitoring stations map, for every station the list's
+filters select (datasync.views.stations_summary). On an htmx swap the results
+partial renders this again out of band (oob), so the figures follow the four
+filters as the map does. Inventory (by source, and the syncing split when the
+list holds both), Reporting in the map key's own words, and the water year's
+readings. Stations measure different things in different units, so readings
+are counted, never added. The panel states what the records hold and lists no
+gaps.
+{% endcomment %}
+<div class="card-raised use-area-summary" id="stations-summary"{% if oob %} hx-swap-oob="true"{% endif %}>
+  <div class="use-area-summary-head">
+    <h2 class="section-header-flush">{{ summary_label }}</h2>
+    {% if summary.period %}<span class="text-tertiary text-xs">Readings for {{ summary.period.name }}</span>{% endif %}
+  </div>
+  <div class="use-area-summary-groups">
+    <div class="budget-breakdown-group">
+      <div class="budget-breakdown-title">Inventory</div>
+      <div class="budget-breakdown-row"><span>Stations</span><b>{{ summary.count|intcomma }}</b></div>
+      <div class="use-area-summary-sublabel">By source</div>
+      {% for name, n in summary.sources %}<div class="budget-breakdown-row use-area-summary-part use-area-summary-wrap"><span>{{ name }}</span><b>{{ n|intcomma }}</b></div>{% endfor %}
+      {% if summary.show_syncing %}
+      <div class="budget-breakdown-row"><span>Syncing</span><b>{{ summary.syncing|intcomma }}</b></div>
+      <div class="budget-breakdown-row"><span>Not syncing</span><b>{{ summary.not_syncing|intcomma }}</b></div>
+      {% endif %}
+    </div>
+    <div class="budget-breakdown-group">
+      <div class="budget-breakdown-title">Reporting</div>
+      <div class="budget-breakdown-row"><span>Up to date</span><b>{{ summary.fresh|intcomma }}</b></div>
+      <div class="budget-breakdown-row"><span>Slightly behind</span><b>{{ summary.stale|intcomma }}</b></div>
+      <div class="budget-breakdown-row"><span>Dormant</span><b>{{ summary.dead|intcomma }}</b></div>
+      {% if summary.hand %}<div class="budget-breakdown-row"><span>Entered by hand</span><b>{{ summary.hand|intcomma }}</b></div>{% endif %}
+      {% if summary.latest %}<div class="budget-breakdown-row"><span>Latest reading</span><b>{{ summary.latest|date:"M j, Y" }}</b></div>{% endif %}
+      {% if summary.period %}
+      <div class="budget-breakdown-row"><span>Readings</span><b>{{ summary.readings|intcomma }}</b></div>
+      <div class="budget-breakdown-row"><span>Stations with readings</span><b>{{ summary.with_readings|intcomma }} of {{ summary.count|intcomma }}</b></div>
+      {% endif %}
+    </div>
+  </div>
+</div>

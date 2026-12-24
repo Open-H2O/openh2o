@@ -1,0 +1,48 @@
+{% load static %}
+{% comment %}
+  Django's own CSRF refusal (django.views.csrf.csrf_failure) renders this when a
+  submitted form does not carry back the check its page was given: the page was
+  left open past a sign-in or sign-out, the browser keeps no cookies for the
+  site, or the site's address and HTTPS settings do not match how it is reached
+  (DEPLOY.md, sections 3 and 4). It gets a plain context, no request and no
+  context processors, so it links home by a plain address, as 500.html does,
+  and shares that page's look. Django's reason string is a developer's
+  sentence and stays off the page.
+{% endcomment %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <script>
+    (function () {
+      var v = null;
+      try { v = localStorage.getItem('oh2o-theme'); } catch (e) {}
+      if (v !== 'light' && v !== 'dark') {
+        v = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      }
+      document.documentElement.setAttribute('data-theme', v);
+    })();
+    </script>
+    <title>Form not accepted · OpenH2O</title>
+    <link rel="icon" type="image/svg+xml" href="{% static 'img/favicon.svg' %}?v=4">
+    <link rel="icon" type="image/png" sizes="32x32" href="{% static 'img/favicon.png' %}?v=4">
+    <link rel="stylesheet" href="{% static 'css/tokens.css' %}?v=218">
+    <link rel="stylesheet" href="{% static 'css/output.css' %}">
+    <link rel="stylesheet" href="{% static 'css/app.css' %}?v=218">
+</head>
+<body style="display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: var(--space-lg);">
+    <div class="auth-stack">
+        <a href="/" class="auth-brand">
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><path fill="currentColor" d="M6.02 14h11.96a6 6 0 0 1-11.96 0z"/><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" d="M12 2.6s6 6.4 6 10.9a6 6 0 0 1-12 0C6 9 12 2.6 12 2.6z"/></svg>
+            <span class="auth-brand-name">Open<span class="text-accent">H2O</span></span>
+        </a>
+        <div class="card-raised empty-state" style="width: 100%;">
+            <h1 class="auth-title">Form not accepted</h1>
+            <p class="empty-state-text">OpenH2O could not confirm that this form came from one of its own pages, so it did not accept it. Go back, reload the page and send the form again.</p>
+            <p class="form-help">Nothing was changed. If signing in is refused every time, check the site's address and HTTPS settings in <code class="text-mono">.env</code> against DEPLOY.md, sections 3 and 4.</p>
+            <a href="/" class="btn-primary btn-sm">Back to Home</a>
+        </div>
+    </div>
+</body>
+</html>

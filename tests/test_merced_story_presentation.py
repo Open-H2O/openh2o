@@ -59,7 +59,7 @@ def seeded_site(db):
 
 def _district_zone(right_id):
     return Zone.objects.get(
-        zone_type="custom",
+        zone_type="service_area",
         name__startswith="MER Surface Service Area",
         name__contains=right_id,
     )

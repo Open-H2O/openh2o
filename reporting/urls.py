@@ -7,6 +7,7 @@ from reporting import views
 app_name = "reporting"
 
 urlpatterns = [
+    path("settings/", views.reporting_settings, name="reporting_settings"),
     path("reports/", views.report_list, name="report_list"),
     path("reports/shared-supply-check/", views.shared_supply_check, name="shared_supply_check"),
     path("reports/generate/", views.report_generate, name="report_generate"),

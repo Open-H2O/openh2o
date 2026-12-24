@@ -8,6 +8,7 @@ year-end recovery-horizon override. Also serves the spatial layers as GeoJSON
 endpoints — boundaries, zones, flowlines, zone labels, and the tie lines that
 draw wells and points of diversion to the parcel centroids they serve.
 """
+import hashlib
 import json
 from decimal import Decimal
 
@@ -18,7 +19,7 @@ from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.core.serializers import serialize
 from django.db.models import Count, Max, Q, QuerySet, Sum
-from django.http import HttpResponse
+from django.http import HttpResponse, HttpResponseNotModified
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -118,6 +119,85 @@ def _crop_et_layer():
 # ---------------------------------------------------------------------------
 
 
+def _zone_summary_label(q, type_label, count):
+    """The panel's heading: "All zones", or what the filter selected."""
+    if not q and not type_label:
+        return "All zones"
+    parts = [f"{count} zone" if count == 1 else f"{count} zones"]
+    if type_label:
+        parts.append(f"of type {type_label.lower()}")
+    if q:
+        parts.append(f"matching \u201c{q}\u201d")
+    return " ".join(parts)
+
+
+def zone_summary(zones, period):
+    """The figures beside the Zones map, for every zone the list's filter selects.
+
+    ``zones`` is the filtered queryset (all pages); ``period`` the water year
+    the allocation figures are for, or None. Returns the panel's groups and,
+    per zone pk, the row figures the table adds (acres and each allocation's
+    available, used and remaining). Allocations are grouped by kind of water
+    and never added across kinds; remaining is never totalled across zones,
+    because one zone's water left over does not cover another zone's use.
+    """
+    zones = list(zones)
+    ids = [z.pk for z in zones]
+    parcels_on = is_enabled("parcels")
+    acres, members = {}, {}
+    if parcels_on:
+        for zid, pid, area in ParcelZone.objects.filter(
+            zone_id__in=ids, end_date__isnull=True
+        ).values_list("zone_id", "parcel_id", "parcel__area_acres"):
+            members.setdefault(zid, {})[pid] = area
+        for zid, parcels in members.items():
+            acres[zid] = sum((a or Decimal("0")) for a in parcels.values())
+    distinct = {}
+    for parcels in members.values():
+        distinct.update(parcels)
+
+    type_words = dict(Zone.ZONE_TYPE_CHOICES)
+    type_counts = {}
+    for z in zones:
+        word = type_words.get(z.zone_type, "No type")
+        type_counts[word] = type_counts.get(word, 0) + 1
+
+    per_row = {z.pk: {"acres": acres.get(z.pk), "budgets": []} for z in zones}
+    kinds = {}
+    if period is not None and is_enabled("accounting"):
+        for z in zones:
+            allocs = _zone_allocations(z).filter(reporting_period=period)
+            rows = _zone_budgets(z, allocs, ParcelZone.objects.none())
+            per_row[z.pk]["budgets"] = rows
+            for r in rows:
+                name = r["water_type"].name.lower().capitalize()
+                k = kinds.setdefault(name, {
+                    "name": name, "is_groundwater": r.get("is_groundwater", False),
+                    "available": Decimal("0"), "used": Decimal("0"),
+                    "short": 0, "short_af": Decimal("0"), "left": 0,
+                })
+                k["available"] += r["available"]
+                k["used"] += r["used"]
+                # By the two decimals the rows print, so the total is the
+                # sum of the figures a reader adds up from the table.
+                remaining = r["remaining"].quantize(Decimal("0.01"))
+                if remaining < 0:
+                    k["short"] += 1
+                    k["short_af"] -= remaining
+                else:
+                    k["left"] += 1
+    summary = {
+        "count": len(zones),
+        "types": sorted(type_counts.items()),
+        "parcels_on": parcels_on,
+        "use_areas": len(distinct),
+        "acres": sum((a or Decimal("0")) for a in distinct.values()),
+        "kinds": sorted(kinds.values(), key=lambda k: (not k["is_groundwater"], k["name"])),
+        "period": period,
+    }
+    return summary, per_row
+
+
 @login_required
 def zone_list(request):
     """Zones OVERVIEW: a boundary map of every zone + a searchable list.
@@ -160,6 +240,20 @@ def zone_list(request):
     page_number = request.GET.get("page", 1)
     page_obj = paginator.get_page(page_number)
 
+    # The summary beside the map and the table's added columns describe the
+    # whole filtered set, for the current water year (?period= picks another).
+    from accounting.models import ReportingPeriod
+    from accounting.views.accounts import _accounts_list_period
+
+    period = None
+    if is_enabled("accounting"):
+        period = _accounts_list_period(
+            ReportingPeriod.objects.order_by("-start_date"), request.GET.get("period", "").strip()
+        )
+    summary, per_row = zone_summary(queryset, period)
+    for zone in page_obj:
+        zone.list_figures = per_row.get(zone.pk, {})
+
     # The map card's head and the map that follows the list. Every
     # Zone carries a required ``geometry`` (see the model), so
     # ``located_count`` always equals ``all_count`` here — the shared head
@@ -180,6 +274,17 @@ def zone_list(request):
         "q": q,
         "zone_type": zone_type,
         "zone_type_choices": Zone.ZONE_TYPE_CHOICES,
+        "summary": summary,
+        "summary_label": _zone_summary_label(q, zone_type_label, paginator.count),
+        # The map card keys each kind of zone line the site has: a management area is always
+        # keyed; a service area and the grey line (a subbasin or other area) only when one exists.
+        "zone_key_service": (
+            "Surface water service area" if Zone.objects.filter(zone_type="service_area").exists() else ""
+        ),
+        "zone_key_other": (
+            "Subbasin or other area"
+            if Zone.objects.exclude(zone_type__in=("management_area", "service_area")).exists() else ""
+        ),
     }
 
     return list_response(
@@ -831,18 +936,26 @@ def _round_coords(node, ndigits=6):
 
 
 def _layer_signature(qs):
-    """A cheap (count, max-pk) cache signature for a layer queryset.
+    """A cheap (count, max-pk, last-edit) cache signature for a layer queryset.
 
-    One aggregate query. The pair is unique per dataset state: a reseed
-    (delete+recreate) raises max-pk even if the count is unchanged, so a stale
-    cached body is never served across a reseed, and two different layers that
-    happen to share a count never collide.
+    One aggregate query. A reseed (delete+recreate) raises max-pk even if the
+    count is unchanged, and two different layers that happen to share a count
+    never collide. A model that records its last edit (``updated_at``: a zone,
+    a boundary) adds the latest one, so a zone renamed, retyped or redrawn is
+    served fresh at once: the cache is the database cache, which outlives a
+    restart and a deploy, and without the edit time an edited zone kept its old
+    name and type on the map for up to an hour.
     """
-    agg = qs.aggregate(c=Count("pk"), m=Max("pk"))
-    return f"{agg['c']}:{agg['m']}"
+    fields = {f.name for f in qs.model._meta.get_fields()}
+    aggregates = {"c": Count("pk"), "m": Max("pk")}
+    if "updated_at" in fields:
+        aggregates["u"] = Max("updated_at")
+    agg = qs.aggregate(**aggregates)
+    edited = agg["u"].isoformat() if agg.get("u") else ""
+    return f"{agg['c']}:{agg['m']}:{edited}"
 
 
-def _geojson_response(cache_key, build, *, max_age=3600, mutate=None):
+def _geojson_response(cache_key, build, *, max_age=3600, mutate=None, request=None):
     """Serialize a layer once, trim coordinate precision, cache the bytes, return.
 
     Map layers render at zoom <= 18, where 6-decimal degrees (~0.1 m) is already
@@ -850,9 +963,10 @@ def _geojson_response(cache_key, build, *, max_age=3600, mutate=None):
     roughly halving the payload (the flowlines layer alone is ~2.8 MB raw). The
     rounded, whitespace-stripped body is cached so the serialize+parse+round cost
     runs once per period instead of on every request; ``cache_key`` carries the
-    layer's (count, max-pk) signature so a reseed busts it, and the per-process
-    LocMemCache also clears on every deploy/rebuild. ``Cache-Control`` lets the
-    browser reuse it across navigations.
+    layer's signature (``_layer_signature``), so a reseed or an edit busts it.
+    The browser keeps its copy but asks each time whether it is still current
+    (``no-cache`` with an ``ETag`` made from the same key): an unchanged layer
+    costs a 304 and no body, and an edited zone shows on the next page load.
 
     ``build`` is a callable returning the raw ``serialize("geojson", ...)`` string;
     ``mutate`` optionally post-processes the parsed dict before rounding.
@@ -868,8 +982,15 @@ def _geojson_response(cache_key, build, *, max_age=3600, mutate=None):
                 geom["coordinates"] = _round_coords(geom["coordinates"])
         body = json.dumps(data, separators=(",", ":"))
         cache.set(cache_key, body, max_age)
-    response = HttpResponse(body, content_type="application/json")
-    response["Cache-Control"] = f"public, max-age={max_age}"
+    etag = '"' + hashlib.sha1(cache_key.encode()).hexdigest()[:20] + '"'
+    # Caddy compresses the body and marks the tag it passes on ("...-gzip"), and the
+    # browser sends that marked tag back, so the check looks for this tag's hash inside it.
+    if request is not None and etag.strip('"') in request.headers.get("If-None-Match", ""):
+        response = HttpResponseNotModified()
+    else:
+        response = HttpResponse(body, content_type="application/json")
+    response["ETag"] = etag
+    response["Cache-Control"] = "public, no-cache"
     return response
 
 
@@ -883,6 +1004,7 @@ def boundaries_geojson(request):
             "geojson", qs, geometry_field="geometry",
             fields=["name", "description", "area_sq_miles"],
         ),
+        request=request,
     )
 
 
@@ -940,6 +1062,7 @@ def flowlines_geojson(request):
             "geojson", qs, geometry_field="geometry",
             fields=["name", "feature_type", "stream_order"],
         ),
+        request=request,
     )
 
 
@@ -953,6 +1076,7 @@ def zones_geojson(request):
             "geojson", qs, geometry_field="geometry",
             fields=["name", "zone_type"],
         ),
+        request=request,
     )
 
 

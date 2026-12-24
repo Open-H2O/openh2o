@@ -45,6 +45,9 @@ ENFORCED: list = [
     # (2026-10-10) the source's share rose to 0.53 from words that
     # were never prose.
     "templates/help/partials/_the_subtraction.html",
+    # Settings explained's one "Takes effect" line for the settings that change
+    # a figure (2026-12-23): one sentence and a link, printed in each block.
+    "templates/help/partials/_settings_recalculated.html",
     # 150-03 (2026-10-09): About carried to the help-page shape; measured 18 blocks,
     # longest 43, share 0.35 on the day it joined.
     "templates/about.html",

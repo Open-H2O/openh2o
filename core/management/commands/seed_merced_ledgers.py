@@ -440,7 +440,7 @@ class Command(BaseCommand):
 
         district_zone_ids = list(
             Zone.objects.filter(
-                zone_type="custom", name__startswith=DISTRICT_ZONE_PREFIX
+                zone_type="service_area", name__startswith=DISTRICT_ZONE_PREFIX
             ).values_list("id", flat=True)
         )
         gsa_zone_ids = list(
@@ -630,7 +630,7 @@ class Command(BaseCommand):
                 defaults={
                     "boundary": boundary,
                     "geometry": union,
-                    "zone_type": "custom",
+                    "zone_type": "service_area",
                     "description": (
                         f"Surface-water service area for {right.holder_name} "
                         f"({right.right_id}). The outline joins the fields this right serves. "

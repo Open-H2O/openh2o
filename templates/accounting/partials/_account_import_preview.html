@@ -54,7 +54,7 @@ pressed. A count of zero has no row.
     {% if account_lines %}
     <p class="form-label mt-md">Accounts</p>
     <table class="data-table import-counts">
-      <colgroup><col style="width: 10%;"><col style="width: 48%;"><col></colgroup>
+      <colgroup><col style="width: 4rem;"><col style="width: 48%;"><col></colgroup>
       <tbody>
         {% for count, what, action in account_lines %}<tr><td class="td-num">{{ count|intcomma }}</td><td>{{ what }}</td><td class="text-secondary">{{ action }}</td></tr>{% endfor %}
       </tbody>
@@ -67,7 +67,7 @@ pressed. A count of zero has no row.
 
     <p class="form-label mt-lg">Rows of the file</p>
     <table class="data-table import-counts">
-      <colgroup><col style="width: 10%;"><col style="width: 48%;"><col></colgroup>
+      <colgroup><col style="width: 4rem;"><col style="width: 48%;"><col></colgroup>
       <tbody>
         {% for row in row_lines %}<tr><td class="td-num">{{ row.count|intcomma }}</td><td>{{ row.what }}
           {% include "core/partials/_listed.html" with items=row.listed.items total=row.listed.total not_listed=row.listed.not_listed what="rows" lines=row.lines %}</td><td class="text-secondary">{{ row.action }}</td></tr>{% endfor %}
@@ -76,7 +76,7 @@ pressed. A count of zero has no row.
 
     {% if has_work %}
     {% for sentence in finalized %}<p class="text-base text-secondary mt-lg">{{ sentence }}</p>{% endfor %}
-    {% if type_error %}<p class="text-base mt-md" style="color: var(--color-error);">{{ type_error }}</p>{% endif %}
+    {% if type_error %}<p class="text-base mt-md text-error">{{ type_error }}</p>{% endif %}
     <div class="row-start pt-sm mt-lg" style="gap: var(--space-sm);">
       <button type="submit" class="btn-primary" hx-post="{% url 'accounting:account_import_commit' %}" hx-target="#import-area" hx-include="closest form">Import</button>
       <a href="{% url 'accounting:account_import' %}" class="btn-secondary">Choose another file</a>

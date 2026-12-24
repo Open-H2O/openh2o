@@ -1,110 +1,89 @@
 /* map-engine.css — OpenH2O interactive map chrome (shared across all maps)
-   Dark-mode cartographic UI built on the VanderDev design tokens (tokens.css).
-   Pairs with map-core.js (basemap + symbology) and map-engine.js (panel logic). */
+   Design E's map controls in both themes, built on the tokens in tokens.css. A control is
+   opaque on the ground color (--color-card) inside a control outline, with a 4 px corner;
+   a panel, a legend and a popup frame are square; none of them blurs, shadows or glows.
+   The pressed button takes the primary button's colors. Sizes are E's times 1.08.
+   Pairs with map-core.js (basemap + symbology) and map-engine.js (panel logic).
+   Map colors (the swatches and keys) are the --color-entity-* tokens, which follow the base
+   map: map-core.js sets data-map-base on the map's container and its card (tokens.css). */
 
 /* ── Map container ── */
 #map { width: 100%; height: 100%; }
 
-/* Floating glass panel shared base */
-.map-glass {
-    background: color-mix(in oklch, var(--color-card) 88%, transparent);
-    border: 1px solid var(--color-border-hover, rgba(100,140,180,0.13));
-    backdrop-filter: blur(14px) saturate(1.1);
-    -webkit-backdrop-filter: blur(14px) saturate(1.1);
-    box-shadow: var(--shadow-pop-lg, 0 12px 28px rgba(0,0,0,0.45));
-}
+/* MapLibre's stylesheet sets a typeface of its own on the map's controls and
+   pop-ups; the site has one typeface. */
+div.maplibregl-map { font-family: var(--font-display); }
 
 /* ── Top bar: basemap toggle + tools ── */
 /* All map controls share a consistent 10px inset from the map edge. The left
-   column stacks top-down: toolbar (10px) → coords (52px) → zoom/compass (~85px,
+   column stacks top-down: toolbar (10px) → coords (60px) → zoom/compass (98px,
    positioned via .maplibregl-ctrl-top-left below). */
 #toolbar {
     position:absolute; top:10px; left:10px; z-index:10;
     display:flex; gap:10px; align-items:center;
 }
 .tb-group {
-    display:flex;
-    background: color-mix(in oklch, var(--color-card) 88%, transparent);
-    border:1px solid var(--color-border-hover, rgba(100,140,180,0.13));
+    display:flex; gap:3px; padding:3px;
+    background: var(--color-card);
+    border:1px solid var(--color-border-interactive);
     border-radius:var(--radius-md);
-    overflow:hidden;
-    backdrop-filter:blur(14px) saturate(1.1);
-    -webkit-backdrop-filter:blur(14px) saturate(1.1);
-    box-shadow:var(--shadow-pop-sm, 0 4px 16px rgba(0,0,0,0.4));
 }
 .tb-btn {
-    padding:9px 15px;
-    color:var(--color-text-secondary, #8899aa);
+    height:33px; padding:0 14px;
+    color:var(--color-text-secondary);
     font-family:var(--font-display);
-    font-size:12px;
-    font-weight:500;
-    letter-spacing:0.2px;
+    font-size:var(--fs-xs);
+    font-weight:600;
     cursor:pointer;
     border:none;
+    border-radius:calc(var(--radius-md) - 2px);
     background:transparent;
-    transition:color .18s, background .18s;
-    display:flex; align-items:center; gap:7px;
-    border-right:1px solid var(--color-border, rgba(100,140,180,0.07));
+    display:flex; align-items:center; justify-content:center; gap:7px;
     white-space:nowrap;
 }
-.tb-btn:last-child { border-right:none; }
-.tb-btn:hover { color:var(--color-text-primary, #e8edf4); background:var(--color-elevated, #242a33); }
-.tb-btn.active {
-    color:var(--color-base, #040608);
-    background:var(--color-accent, #46B3C4);
-    font-weight:700;
-    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12);
-}
+.tb-btn:hover { color:var(--color-text-primary); background:var(--color-hover); }
+.tb-btn.active { color:var(--color-primary-ink); background:var(--color-primary-bg); }
+.tb-btn.active:hover { background:var(--color-primary-hover); }
 .tb-btn svg { opacity:0.9; }
 
 /* ── Layer control panel (right side) ── */
 #controls {
     position:absolute; top:10px; right:10px; z-index:10;
-    background: color-mix(in oklch, var(--color-card) 90%, transparent);
-    border:1px solid var(--color-border-hover, rgba(100,140,180,0.13));
+    background: var(--color-card);
+    border:1px solid var(--color-border-interactive);
     border-radius:var(--radius-lg);
     padding:0;
-    min-width:248px; max-width:288px;
-    backdrop-filter:blur(14px) saturate(1.1);
-    -webkit-backdrop-filter:blur(14px) saturate(1.1);
-    box-shadow:var(--shadow-pop-lg, 0 12px 28px rgba(0,0,0,0.45));
+    min-width:248px; max-width:336px;
     overflow:hidden;
-    /* The zoom control now lives top-left, so the right edge is the panel's
+    /* The zoom control lives top-left, so the right edge is the panel's
        alone — it only has to clear the attribution credit in the bottom-right
-       corner. Reserve ~56px (10px top inset + ~24px credit + gaps). A long layer
-       list scrolls inside .panel-body; the header band stays pinned. */
+       corner. A long layer list scrolls inside .panel-body; the header band
+       stays pinned. */
     display:flex; flex-direction:column;
-    max-height: calc(100% - 56px);
+    max-height: calc(100% - 66px);
 }
-/* Panel header band */
+/* Panel header: a plain title in the text color over a hairline. */
 .panel-head {
     display:flex; align-items:center; justify-content:space-between;
-    padding:12px 16px 10px;
-    border-bottom:1px solid var(--color-border, rgba(100,140,180,0.07));
-    background: linear-gradient(180deg, var(--color-accent-muted, rgba(70,179,196,0.10)), transparent);
+    padding:10px 14px 9px;
+    border-bottom:1px solid var(--color-border);
 }
 #controls h3, .panel-head h3 {
-    font-size:11px; font-weight:800; color:var(--color-accent, #46B3C4);
-    margin:0; letter-spacing:1.4px; text-transform:uppercase;
-    display:flex; align-items:center; gap:7px;
-}
-#controls h3::before, .panel-head h3::before {
-    content:''; width:3px; height:13px; border-radius:var(--radius-sm);
-    background:var(--color-accent, #46B3C4);
+    font-size:var(--fs-sm); font-weight:600; color:var(--color-text-primary);
+    margin:0;
 }
 .panel-toggle-all {
-    font-family:var(--font-display); font-size:10px; font-weight:600;
-    letter-spacing:0.4px; text-transform:uppercase;
-    color:var(--color-text-tertiary, #6b7f94);
-    background:transparent; border:1px solid var(--color-border-hover, rgba(100,140,180,0.13));
-    border-radius:var(--radius-sm); padding:3px 8px; cursor:pointer; transition:all .18s;
+    font-family:var(--font-display); font-size:var(--fs-xs); font-weight:600;
+    color:var(--color-text-secondary);
+    background:transparent; border:1px solid var(--color-border-interactive);
+    border-radius:var(--radius-sm); padding:3px 9px; cursor:pointer;
 }
-.panel-toggle-all:hover { color:var(--color-text-primary, #e8edf4); border-color:var(--color-accent, #46B3C4); }
+.panel-toggle-all:hover { color:var(--color-text-primary); background:var(--color-hover); }
 
 /* scrollbar-gutter reserves the thin scrollbar's width (app.css `*` rule,
    scrollbar-width:thin) so it can't sit on top of the last row's text, the
    same reasoning `.master-pane`/`.detail-pane` (app.css) already use. */
-.panel-body { padding:10px 14px 12px; flex:1; min-height:0; overflow-y:auto; scrollbar-gutter: stable; }
+.panel-body { padding:6px 14px 10px; flex:1; min-height:0; overflow-y:auto; scrollbar-gutter: stable; }
 
 /* A bottom fade over the panel's last visible row, shown only
    while `.panel-body` can still scroll further (map-engine.js toggles the
@@ -112,50 +91,43 @@
    MONITORING at 1,440 x 900 with nothing on screen to say more was below.
    Lives on #controls (never scrolls) rather than on .panel-body itself
    (which does), so the fade stays pinned to the panel's bottom edge instead
-   of scrolling away with the content it is meant to sit over. Its top corners
-   are square where it meets the rows it fades over; its bottom corners read
-   the panel's own token, so they round with the panel. */
+   of scrolling away with the content it is meant to sit over. */
 #controls.panel-can-scroll::after {
     content: '';
     position: absolute; left: 0; right: 0; bottom: 0; height: 28px;
     pointer-events: none;
-    background: linear-gradient(180deg, transparent, color-mix(in oklch, var(--color-card) 92%, transparent));
-    border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+    background: linear-gradient(180deg, transparent, var(--color-card));
 }
 
+/* A layer row: 28 px, the name, then its count as a plain figure. */
 .layer-toggle {
     display:flex; align-items:center; gap:9px;
-    padding:5px 7px; margin:1px -7px; border-radius:var(--radius-sm); cursor:pointer;
-    font-size:12.5px; color:var(--color-text-secondary, #8899aa);
-    transition:color .15s, background .15s;
+    height:28px; padding:0 7px; margin:0 -7px; border-radius:var(--radius-sm); cursor:pointer;
+    font-size:var(--fs-xs); color:var(--color-text-secondary);
 }
-.layer-toggle:hover { color:var(--color-text-primary, #e8edf4); background:var(--color-elevated, #242a33); }
+.layer-toggle:hover { color:var(--color-text-primary); background:var(--color-hover); }
 .layer-toggle .layer-name { flex:1; }
 .layer-toggle input[type="checkbox"] {
     appearance:none; width:15px; height:15px;
-    border:1.5px solid var(--color-text-tertiary, #6b7f94);
+    border:1.5px solid var(--color-border-interactive);
     border-radius:var(--radius-sm); cursor:pointer;
-    position:relative; transition:all .18s; flex-shrink:0;
+    position:relative; flex-shrink:0;
 }
 .layer-toggle input[type="checkbox"]:checked {
-    background:var(--color-accent, #46B3C4); border-color:var(--color-accent, #46B3C4);
+    background:var(--color-accent); border-color:var(--color-accent);
 }
 .layer-toggle input[type="checkbox"]:checked::after {
     content:'\2713'; position:absolute; top:-2px; left:2px;
-    font-size:12px; color:var(--color-base, #040608); font-weight:bold;
+    font-size:12px; color:var(--color-base); font-weight:bold;
 }
+.layer-toggle input[type="checkbox"]:focus-visible { outline:2px solid var(--color-accent); outline-offset:2px; }
 /* A layer checkbox inside a map's toolbar bar (OH2O.mountOpenETFieldsToggle): the bar's
    button size, not the layer panel's row. */
 .tb-group > .tb-btn.layer-toggle {
     margin: 0;
-    /* No vertical padding: the checkbox would make the bar taller than the Dark and
-       Aerial buttons; the group stretches to their height instead. */
-    padding: 0 15px;
-    /* Deliberately square, like the bar's other buttons: .tb-group draws the
-       corner and clips to it, so a second corner on the toggle would read as a
-       seam inside the bar. */
-    border-radius: 0;
-    font-size: 12px;
+    height: 33px;
+    padding: 0 12px;
+    font-size: var(--fs-xs);
     gap: 8px;
 }
 /* A dashed-line swatch; the script sets its colour from OH2O.colors. */
@@ -168,150 +140,175 @@
 .map-credit-chip {
     position: absolute; left: 10px; bottom: 10px; z-index: 5;
     padding: 3px 8px;
-    font-size: 11px;
+    font-size: var(--fs-xs);
     color: var(--color-text-secondary);
-    background: color-mix(in oklch, var(--color-card) 88%, transparent);
-    border: 1px solid var(--color-border-hover);
+    background: var(--color-card);
+    border: 1px solid var(--color-border-interactive);
     border-radius: var(--radius-sm);
 }
 .map-credit-chip[hidden] { display: none; }
 .tb-group[hidden] { display: none; }
-/* Feature-count badge */
+/* Feature count: a plain figure. */
 .layer-count {
-    font-family:var(--font-mono, monospace); font-size:10px; font-weight:600;
-    color:var(--color-text-tertiary, #6b7f94);
-    background:var(--color-inset, #12151b); border-radius:var(--radius-sm);
-    padding:1px 6px; min-width:20px; text-align:center; flex-shrink:0;
+    font-size:var(--fs-xs); font-variant-numeric:tabular-nums;
+    color:var(--color-text-tertiary);
+    min-width:20px; text-align:right; flex-shrink:0;
 }
 
 /* Swatches */
 .swatch { width:12px; height:4px; border-radius:var(--radius-sm); flex-shrink:0; }
 .swatch-line { width:20px; height:0; flex-shrink:0; border-top:3px solid; border-radius:var(--radius-sm); }
 .swatch-line-dash { border-top-style:dashed; }
-.swatch-dot { width:12px; height:12px; border-radius:50%; flex-shrink:0; box-shadow:0 0 0 1.5px rgba(255,255,255,0.85), 0 0 7px currentColor; }
+.swatch-dot { width:12px; height:12px; border-radius:50%; flex-shrink:0; box-sizing:border-box; border:1.5px solid var(--color-entity-mark-ring); }
 .swatch-square { width:12px; height:12px; border-radius:var(--radius-sm); flex-shrink:0; }
-.swatch-letter { width:14px; height:14px; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:700; color:var(--color-text-secondary, #8899aa); border:1.5px solid var(--color-text-tertiary, #6b7f94); border-radius:var(--radius-sm); line-height:1; }
+.swatch-letter { width:14px; height:14px; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:700; color:var(--color-text-secondary); border:1.5px solid var(--color-text-tertiary); border-radius:var(--radius-sm); line-height:1; }
 .swatch-triangle { flex-shrink:0; font-size:15px; line-height:1; }
 .swatch-diamond { flex-shrink:0; font-size:15px; line-height:1; }
-.swatch-fill { width:15px; height:15px; border-radius:var(--radius-sm); flex-shrink:0; border:1px solid rgba(255,255,255,0.18); }
+.swatch-fill { width:15px; height:15px; border-radius:var(--radius-sm); flex-shrink:0; border:1px solid var(--color-border); }
 
 /* A key in the shape of a record's mark (OH2O.marks), for the card heads above
    the overview maps and the popups: the colour is the role token, and the
    freshness keys on the Monitoring page set it to their own colour. */
 .swatch-mark { display:inline-block; flex:none; box-sizing:border-box; }
-.swatch-mark-well { width:12px; height:12px; border-radius:50%; background:currentColor; border:1.5px solid var(--color-entity-selection); color:var(--color-entity-well); }
-.swatch-mark-pod { width:11px; height:11px; background:currentColor; border:1.5px solid var(--color-entity-selection); color:var(--color-entity-pod); }
-.swatch-mark-recharge { width:10px; height:10px; margin:0 2px; transform:rotate(45deg); background:currentColor; border:1.5px solid var(--color-entity-selection); color:var(--color-entity-recharge); }
+.swatch-mark-well { width:12px; height:12px; border-radius:50%; background:currentColor; border:1.5px solid var(--color-entity-mark-ring); color:var(--color-entity-well); }
+.swatch-mark-pod { width:11px; height:11px; background:currentColor; border:1.5px solid var(--color-entity-mark-ring); color:var(--color-entity-pod); }
+.swatch-mark-recharge { width:10px; height:10px; margin:0 2px; transform:rotate(45deg); background:currentColor; border:1.5px solid var(--color-entity-mark-ring); color:var(--color-entity-recharge); }
 .swatch-mark-drinking { width:12px; height:12px; border-radius:50%; border:2.5px solid currentColor; color:var(--color-entity-drinking); }
 .swatch-mark-station { width:0; height:0; margin:0 1px; border-left:6px solid transparent; border-right:6px solid transparent; border-bottom:11px solid currentColor; color:var(--color-entity-station); }
+/* A station's key by what it measures: the downward triangle for groundwater, the cross for weather. */
+.swatch-mark-station-groundwater { width:0; height:0; margin:0 1px; border-left:6px solid transparent; border-right:6px solid transparent; border-top:11px solid currentColor; color:var(--color-entity-station-groundwater); }
+.swatch-mark-station-weather { width:12px; height:12px; background:linear-gradient(currentColor, currentColor) center / 4px 12px no-repeat, linear-gradient(currentColor, currentColor) center / 12px 4px no-repeat; color:var(--color-entity-station-weather); }
+/* A shape key on a map whose colours mean something else (freshness): the shape in the station grey. */
+.swatch-mark.state-shape { color:var(--color-entity-station); }
 .swatch-mark.state-fresh { color:var(--color-fresh); }
 .swatch-mark.state-stale { color:var(--color-stale); }
 .swatch-mark.state-dead { color:var(--color-dormant); }
 
+/* A key on the light theme's panel over the aerial palette. The aerial's pale colors sit on a pale
+   panel, where the map draws each over a dark casing; the swatch gets the same casing, one pixel
+   on every side, following its shape (a dash, a triangle, a ring, a diamond, a circle, a square).
+   The hue is unchanged. Nothing is added where the panel is dark or the palette is the light one,
+   whose colors are dark already. */
+html[data-theme="light"] [data-map-base="dark"] :is(.swatch-line, .swatch-dot, .swatch-square, .swatch-custom,
+    .layer-swatch-dashed, .swatch-mark, .swatch-triangle, .swatch-diamond) {
+    filter: drop-shadow(1px 0 0 var(--color-entity-frame-casing)) drop-shadow(-1px 0 0 var(--color-entity-frame-casing))
+        drop-shadow(0 1px 0 var(--color-entity-frame-casing)) drop-shadow(0 -1px 0 var(--color-entity-frame-casing));
+}
+
 /* ── Layer section groupings ── */
-.layer-section { margin-bottom: 6px; padding-bottom:6px; border-bottom:1px solid var(--color-border, rgba(100,140,180,0.06)); }
+.layer-section { margin-bottom: 4px; padding-bottom:4px; border-bottom:1px solid var(--color-border); }
 .layer-section:last-child { border-bottom:none; margin-bottom:0; }
 .layer-section-header {
-    font-size: 10px; font-weight: 700; letter-spacing: 1px;
-    text-transform: uppercase; color: var(--color-text-tertiary, #6b7f94);
-    padding: 6px 0 4px; cursor: pointer; display: flex; align-items: center; gap: 6px;
+    font-size: var(--fs-xs); font-weight: 600;
+    color: var(--color-text-secondary);
+    height: 28px; cursor: pointer; display: flex; align-items: center; gap: 6px;
     user-select: none;
 }
-.layer-section-header:hover { color: var(--color-text-secondary, #8899aa); }
-.section-chevron { font-size: 8px; transition: transform .2s; opacity:0.8; }
+.layer-section-header:hover { color: var(--color-text-primary); }
+/* A chevron the size of the heading beside it, drawn like the sidebar's; inline-flex so the collapsed state can turn it. */
+.section-chevron { display: inline-flex; width: 12px; height: 12px; }
+.section-chevron svg { width: 12px; height: 12px; }
 .layer-section.collapsed .section-chevron { transform: rotate(-90deg); }
 .layer-section.collapsed .layer-toggle { display: none; }
 
 /* ── Legend (bottom left) ── */
 #legend {
     position:absolute; bottom:10px; left:10px; z-index:10;
-    background: color-mix(in oklch, var(--color-card) 90%, transparent);
-    border:1px solid var(--color-border-hover, rgba(100,140,180,0.13));
-    border-radius:var(--radius-md);
+    background: var(--color-card);
+    border:1px solid var(--color-border-interactive);
+    border-radius:var(--radius-lg);
     padding:12px 16px 13px;
     min-width:194px;
-    /* The legend holds one row per management-area zone, and an agency can have
+    /* The legend holds the crop ET block and a row per named zone, and an agency can have
        many, so it needs a ceiling or it grows off the top of the map.
 
        Bound against the MAP BOX (`100%` of #map-wrapper), never the viewport.
        `100vh` measures the whole browser window, but this box is absolutely
        positioned inside #map-wrapper, which is shorter than the window by the
-       header, the breadcrumb, the demo banner and the footer — so a vh-based cap
-       simply never bites. Measured on staging before the fix: the legend's top
-       edge sat at -40px, hanging over the toolbar and the coordinate readout.
+       header, the breadcrumb, the demo banner and the footer, so a vh-based cap
+       simply never bites.
 
-       190px = the zoom/compass control's bottom edge (175px into the box) plus
+       230px = the zoom/compass control's bottom edge (about 207px into the box) plus
        this element's own 10px offset and a little air. */
-    max-height: calc(100% - 190px);
+    max-height: calc(100% - 230px);
     overflow-y: auto;
-    backdrop-filter:blur(14px) saturate(1.1);
-    -webkit-backdrop-filter:blur(14px) saturate(1.1);
-    box-shadow:var(--shadow-pop-sm, 0 4px 16px rgba(0,0,0,0.4));
 }
 #legend h4 {
-    font-size:10px; font-weight:800; color:var(--color-accent, #46B3C4);
-    letter-spacing:1.2px; text-transform:uppercase; margin-bottom:9px;
-    display:flex; align-items:center; gap:6px;
+    font-size:var(--fs-sm); font-weight:600; color:var(--color-text-primary);
+    margin:0 0 8px;
 }
-#legend h4::before { content:''; width:3px; height:11px; border-radius:var(--radius-sm); background:var(--color-accent, #46B3C4); }
 .legend-row {
     display:flex; align-items:center; gap:9px;
-    padding:3px 0; font-size:11.5px; color:var(--color-text-secondary, #8899aa);
+    padding:3px 0; font-size:var(--fs-xs); color:var(--color-text-secondary);
 }
 
 /* ── MapLibre popups (cartographic info card) ── */
+/* A square hairline frame on the ground color: no colored edge, no tinted title. */
 .maplibregl-popup-content {
-    background: color-mix(in oklch, var(--color-card) 96%, transparent) !important;
-    color:var(--color-text-secondary, #8899aa) !important;
-    border:1px solid var(--color-border-hover, rgba(100,140,180,0.13)) !important;
-    border-left:3px solid var(--color-accent, #46B3C4) !important;
-    border-radius:var(--radius-md) !important;
+    background: var(--color-card) !important;
+    color:var(--color-text-secondary) !important;
+    border:1px solid var(--color-border-interactive) !important;
+    border-radius:var(--radius-lg) !important;
     font-family:var(--font-display);
-    font-size:12.5px; line-height:1.65;
+    font-size:var(--fs-xs); line-height:1.65;
     /* Horizontal inset so body text (bare text nodes after <br>) doesn't sit
-       flush against the gold border; the header + footer link break back out
+       flush against the frame; the header + footer link break back out
        to full width via negative margins below. */
     padding:0 14px 12px !important;
-    box-shadow:var(--shadow-pop-lg, 0 12px 28px rgba(0,0,0,0.5)) !important;
+    box-shadow:none !important;
     overflow:hidden;
     min-width:170px;
 }
 .maplibregl-popup-content strong:first-child {
     display:block;
-    background: linear-gradient(180deg, var(--color-accent-muted, rgba(70,179,196,0.10)), transparent);
-    color:var(--color-text-primary, #e8edf4);
-    font-size:13px; font-weight:700; letter-spacing:0.2px;
-    /* full-bleed banner; extra right pad clears the close (×) button */
+    color:var(--color-text-primary);
+    font-size:var(--fs-sm); font-weight:600;
+    /* full-bleed head over a hairline; extra right pad clears the close (×) button */
     margin:0 -14px 8px; padding:10px 30px 8px 14px;
-    border-bottom:1px solid var(--color-border, rgba(100,140,180,0.07));
+    border-bottom:1px solid var(--color-border);
 }
 .maplibregl-popup-content br:first-of-type { display:none; }
 .maplibregl-popup-content a {
     display:block; margin:8px -14px 0;
-    color:var(--color-accent, #46B3C4) !important; font-weight:600; text-decoration:none;
-    border-top:1px solid var(--color-border, rgba(100,140,180,0.07)); padding:8px 14px 0;
+    color:var(--color-accent) !important; font-weight:600; text-decoration:none;
+    border-top:1px solid var(--color-border); padding:8px 14px 0;
 }
 /* Every map's popup is built by OH2O.popupHtml: the title above, then one
    .popup-line per fact, then its links. A second link sits under the first
    without a second rule. */
 .maplibregl-popup-content .popup-line { color: var(--color-text-secondary); }
-.maplibregl-popup-content .popup-line-muted { font-size: 11.5px; color: var(--color-text-tertiary); }
+.maplibregl-popup-content .popup-line-muted { font-size: var(--fs-xs); color: var(--color-text-tertiary); }
 .maplibregl-popup-content .popup-figure { font-size: 15px; font-weight: 600; color: var(--color-text-primary); font-variant-numeric: tabular-nums; }
 .maplibregl-popup-content a + a { margin-top: 0; border-top: 0; padding-top: 4px; }
 /* A station's freshness beside its age in the popup: the station triangle in the freshness colour. */
 .popup-line .swatch-mark { margin-right: 6px; vertical-align: middle; }
-.maplibregl-popup-content a:hover { color:var(--color-accent-hover, #5FC2D2) !important; }
-.maplibregl-popup-tip { border-top-color:var(--color-card, #1a1e27) !important; }
-.maplibregl-popup-close-button { color:var(--color-text-tertiary, #6b7f94) !important; font-size:18px; padding:4px 8px; }
-.maplibregl-popup-close-button:hover { color:var(--color-accent, #46B3C4) !important; background:transparent !important; }
+.maplibregl-popup-content a:hover { text-decoration: underline; }
+.maplibregl-popup-tip { border-top-color:var(--color-card) !important; border-bottom-color:var(--color-card) !important; }
+.maplibregl-popup-close-button { color:var(--color-text-tertiary) !important; font-size:18px; padding:4px 8px; }
+.maplibregl-popup-close-button:hover { color:var(--color-text-primary) !important; background:transparent !important; }
 
 /* ── MapLibre native controls ── */
-.maplibregl-ctrl-group { background: color-mix(in oklch, var(--color-card) 90%, transparent) !important; border:1px solid var(--color-border-hover, rgba(100,140,180,0.13)) !important; border-radius:var(--radius-md) !important; box-shadow:var(--shadow-pop-sm) !important; }
-.maplibregl-ctrl-group button { background:transparent !important; }
-.maplibregl-ctrl-group button:hover { background:var(--color-elevated, #242a33) !important; }
-.maplibregl-ctrl-group button span { filter:invert(0.7); }
-.maplibregl-ctrl-attrib { background:color-mix(in oklch, var(--color-base) 85%, transparent) !important; color:var(--color-text-tertiary, #6b7f94) !important; font-size:10px !important; border-radius:var(--radius-sm) 0 0 0 !important; }
-.maplibregl-ctrl-attrib a { color:var(--color-blue-bright, #5A95BC) !important; }
+.maplibregl-ctrl-group {
+    background: var(--color-card) !important;
+    border:1px solid var(--color-border-interactive) !important;
+    border-radius:var(--radius-md) !important;
+    box-shadow:none !important;
+}
+.maplibregl-ctrl-group button { background:transparent !important; width:35px; height:35px; }
+.maplibregl-ctrl-group button + button { border-top:1px solid var(--color-border-interactive) !important; }
+.maplibregl-ctrl-group button:hover { background:var(--color-hover) !important; }
+/* The icons are dark strokes: they read as they are on the light theme's paper, and are
+   turned light on the dark theme's ground. */
+.maplibregl-ctrl-group button span { filter:none; }
+html[data-theme="dark"] .maplibregl-ctrl-group button span,
+html[data-theme="dark"] .maplibregl-ctrl-attrib-button { filter:invert(1); }
+.maplibregl-ctrl-attrib {
+    background:var(--color-card) !important; color:var(--color-text-tertiary) !important;
+    font-size:11px !important;
+    border:1px solid var(--color-border-interactive); border-radius:var(--radius-sm) !important;
+}
+.maplibregl-ctrl-attrib:not(.maplibregl-compact) { display:flex; align-items:center; min-height:35px; padding:0 10px !important; }
+.maplibregl-ctrl-attrib a { color:var(--color-accent) !important; }
 /* Scale bar: centered along the MAP's bottom edge, anchored to the map container
    itself. The old `position:fixed` pinned it to the viewport, which dropped it
    onto the page footer below the map. Centering MapLibre's own bottom-left ctrl
@@ -319,46 +316,42 @@
    clear of the legend (bottom-left) and the zoom/attribution stack (bottom-right). */
 .maplibregl-ctrl-bottom-left { left:50% !important; transform:translateX(-50%) !important; bottom:10px !important; }
 /* Zoom/compass group: relocated to the left column, below #toolbar (top 10px,
-   ~34px tall) and #coords (top 52px, ~25px tall). The container's own 10px inner
-   margin supplies the 10px left inset, so top:75px lands the group ~8px under the
+   41px tall) and #coords (top 60px, 29px tall). The container's own 10px inner
+   margin supplies the 10px left inset, so top:88px lands the group 8px under the
    coords readout. */
-.maplibregl-ctrl-top-left { top:75px !important; left:0 !important; }
+.maplibregl-ctrl-top-left { top:88px !important; left:0 !important; }
 .maplibregl-ctrl-bottom-left .maplibregl-ctrl-scale { position:static !important; bottom:auto !important; left:auto !important; transform:none !important; margin:0 !important; }
-/* Deliberately square, one of the few literals DESIGN.md allows: the scale
-   bar is a RULER. Its ends mark the measured distance, so a corner would round
-   away the two points the reader is asked to measure between. */
-.maplibregl-ctrl-scale { background:color-mix(in oklch, var(--color-card) 88%, transparent) !important; color:var(--color-text-secondary, #8899aa) !important; border:none !important; border-bottom:2px solid var(--color-accent, #46B3C4) !important; font-family:var(--font-mono); font-size:10px !important; letter-spacing:0.3px; padding:4px 11px !important; border-radius:0 !important; backdrop-filter:blur(10px); }
+/* Deliberately square: the scale bar is a RULER. Its ends mark the measured
+   distance, so a corner would round away the two points the reader is asked to
+   measure between. */
+.maplibregl-ctrl-scale { background:var(--color-card) !important; color:var(--color-text-secondary) !important; border:none !important; border-bottom:2px solid var(--color-accent) !important; font-family:var(--font-mono); font-size:var(--fs-xs) !important; padding:4px 11px !important; border-radius:0 !important; }
 
 /* ── Coordinate display ── */
 #coords {
-    position:absolute; top:52px; left:10px; z-index:10;
-    background: color-mix(in oklch, var(--color-card) 88%, transparent);
-    border:1px solid var(--color-border-hover, rgba(100,140,180,0.13));
+    position:absolute; top:60px; left:10px; z-index:10;
+    background: var(--color-card);
+    border:1px solid var(--color-border-interactive);
     border-radius:var(--radius-md);
     padding:5px 12px;
     font-family:var(--font-mono);
-    font-size:11px;
-    color:var(--color-text-secondary, #8899aa);
-    backdrop-filter:blur(14px);
-    -webkit-backdrop-filter:blur(14px);
-    box-shadow:var(--shadow-pop-sm, 0 2px 8px rgba(0,0,0,0.3));
+    font-size:var(--fs-xs);
+    color:var(--color-text-secondary);
     display:flex; align-items:center; gap:9px;
     user-select:all;
     cursor:pointer;
 }
-#coords:hover { border-color:var(--color-accent, #46B3C4); color:var(--color-text-primary, #e8edf4); }
+#coords:hover { color:var(--color-text-primary); }
 #coords .coord-text { letter-spacing:0.4px; }
 #coords .coord-link {
-    color:var(--color-text-tertiary, #6b7f94);
+    color:var(--color-text-tertiary);
     display:flex; align-items:center;
     text-decoration:none;
-    transition:color .2s;
 }
-#coords .coord-link:hover { color:var(--color-blue-bright, #5A95BC); }
+#coords .coord-link:hover { color:var(--color-accent); }
 #coord-toast {
     position:fixed; bottom:80px; left:50%; transform:translateX(-50%) scale(1);
-    background:var(--color-accent, #46B3C4); color:var(--color-base, #040608);
-    padding:6px 16px; border-radius:var(--radius-sm); font-size:13px; font-weight:700;
+    background:var(--color-primary-bg); color:var(--color-primary-ink);
+    padding:6px 16px; border-radius:var(--radius-sm); font-size:var(--fs-sm); font-weight:600;
     font-family:var(--font-display);
     opacity:0; transition:opacity .3s, transform .2s; pointer-events:none; z-index:100;
 }
@@ -371,42 +364,41 @@
 
 /* ── Measure tooltip ── */
 .measure-popup .maplibregl-popup-content {
-    background:var(--color-base, #040608) !important;
-    border:1px solid var(--color-accent, #46B3C4) !important;
-    border-left:3px solid var(--color-accent, #46B3C4) !important;
     padding:6px 12px !important;
-    font-size:12px; font-weight:700;
-    color:var(--color-accent, #46B3C4) !important;
+    font-size:var(--fs-xs); font-weight:600;
+    color:var(--color-text-primary) !important;
 }
-.measure-popup .maplibregl-popup-content strong:first-child { background:none; border:none; padding:0; margin:0; color:var(--color-accent) !important; }
+.measure-popup .maplibregl-popup-content strong:first-child { border:none; padding:0; margin:0; color:var(--color-text-primary) !important; }
 
 /* A well's or point of diversion's use areas and shares, in its popup (OH2O.shareRows). */
-.popup-shares { margin: 8px 0 6px; padding-top: 6px; border-top: 1px solid var(--color-border-hover, rgba(100,140,180,0.13)); }
-.popup-shares-head { font-size: 11px; color: var(--color-text-secondary); margin-bottom: 3px; }
+.popup-shares { margin: 8px 0 6px; padding-top: 6px; border-top: 1px solid var(--color-border); }
+.popup-shares-head { font-size: var(--fs-xs); color: var(--color-text-secondary); margin-bottom: 3px; }
 .popup-share { display: flex; justify-content: space-between; gap: 16px; font-variant-numeric: tabular-nums; }
-.popup-shares-more { font-size: 11px; color: var(--color-text-secondary); margin-top: 2px; }
+.popup-shares-more { font-size: var(--fs-xs); color: var(--color-text-secondary); margin-top: 2px; }
 /* The scale is a ruler in the bottom-right corner above the credit: the bar itself
-   drawn as a bracket, no slab behind it (it was a box wider than its bar). */
+   drawn as a bracket on the ground color, so its figure reads over the aerial in either theme. */
 .maplibregl-ctrl-bottom-right .maplibregl-ctrl-scale {
-    background: transparent !important; backdrop-filter: none;
     border: 2px solid var(--color-text-primary) !important; border-top: none !important;
-    color: var(--color-text-primary) !important; text-shadow: 0 0 3px var(--color-base), 0 0 2px var(--color-base);
+    color: var(--color-text-primary) !important;
     padding: 0 4px 1px !important; margin: 0 10px 4px 0 !important;
-    font-family: inherit; font-size: 10.5px !important; letter-spacing: 0;
+    font-family: inherit; font-size: var(--fs-xs) !important; letter-spacing: 0;
 }
 /* A picked source's popup placed beside its use areas has no tip: it would point at open ground. */
 .maplibregl-popup.popup-beside .maplibregl-popup-tip { display: none; }
 
 /* The crop ET layer's block at the top of the legend: its chooser, classes and source. */
 .legend-select {
-    display: block; width: 100%; max-width: 220px; margin: 0 0 10px; padding: 4px 6px; font-size: 11.5px;
+    display: block; width: 100%; max-width: 220px; margin: 0 0 10px; padding: 4px 6px; font-size: var(--fs-xs);
     background: var(--color-inset); color: var(--color-text-primary);
-    border: 1px solid var(--color-border-interactive, rgba(125,165,205,0.6)); border-radius: var(--radius-sm);
+    border: 1px solid var(--color-border-interactive); border-radius: var(--radius-sm);
 }
-.legend-note { margin: 6px 0 0; font-size: 11px; color: var(--color-text-tertiary); max-width: 26ch; }
+.legend-note { margin: 6px 0 0; font-size: var(--fs-xs); color: var(--color-text-tertiary); max-width: 26ch; }
 .legend-note a { color: var(--color-accent); }
 .legend-ramp { display: grid; grid-template-columns: repeat(5, 1fr); height: 10px; max-width: 220px; border-radius: var(--radius-sm); overflow: hidden; }
 .legend-ramp-ticks { display: flex; justify-content: space-between; max-width: 220px; margin-top: 3px;
-    font-size: 10.5px; color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }
+    font-size: var(--fs-xs); color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }
 /* An OpenET field's lines under a use area's popup, when the crop ET layer is on. */
-.popup-openet-field { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--color-border-hover, rgba(100,140,180,0.13)); }
+.popup-openet-field { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--color-border); }
+
+/* A popup sits above the map's own controls, so a well picked near the toolbar keeps its title. */
+.maplibregl-popup { z-index: 20; }

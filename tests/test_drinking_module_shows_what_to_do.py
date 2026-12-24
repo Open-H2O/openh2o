@@ -202,68 +202,28 @@ def _hrefs_with_class(client, route, css_class, **params):
     }
 
 
-# -- 1. The whole stat tile is the anchor ------------------------------------
+# -- 1. The summary links its counts to the three lists -----------------------
 
 
-class TestTheStatTileIsTheTarget:
-    """The page always advertised the affordance and honoured 40% of it.
+class TestTheSummaryLinksTheLists:
+    """The counts sit in the summary beside the system's record; each label links its list."""
 
-    `.card-raised:hover` lights the entire tile; only the digits navigated. These
-    two assertions are what stops the next edit quietly shrinking the target
-    back, which would look identical on a screenshot.
-    """
-
-    def test_every_stat_card_is_itself_an_anchor(self, client_in, mapped_system):
-        audit = _audit(client_in, "drinking:overview")
-        assert len(audit.stat_cards) == 3, (
-            f"expected three stat tiles, parsed {len(audit.stat_cards)}"
-        )
-        for tag, href, _ in audit.stat_cards:
-            assert tag == "a", (
-                f"a stat tile is a <{tag}>, so only part of it navigates"
-            )
-            assert href, "a stat tile is an anchor with no destination"
-
-    def test_the_three_tiles_route_to_the_three_lists(self, client_in, mapped_system):
-        hrefs = {
-            href for _, href, _ in _audit(client_in, "drinking:overview").stat_cards
-        }
-        assert hrefs == {
+    def test_the_three_counts_route_to_the_three_lists(self, client_in, mapped_system):
+        hrefs = _hrefs_with_class(client_in, "drinking:overview", "data-table-link")
+        assert {
             reverse("drinking:facilities"),
             reverse("drinking:sampling_points"),
             reverse("drinking:results"),
-        }
+        } <= hrefs
 
-    def test_the_tile_anchor_does_not_underline_its_label(
-        self, client_in, mapped_system
-    ):
-        """Found on staging at 1440x900, after the change was already built.
-
-        An `<a>` underlines by default and paints that decoration through its
-        in-flow descendants, so wrapping the tile underlined "Facilities",
-        "Sampling points" and "Sample results" — labels that have never carried
-        one. The mock-up measurement in the plan reported the tile change
-        pixel-identical and did not show this.
-
-        Asserted on the attribute, because a Django test renders markup and
-        cannot read a computed style. That is the honest limit of this check:
-        it catches the property being deleted, not a new rule elsewhere
-        re-introducing an underline.
-        """
-        for tag, _, style in _audit(client_in, "drinking:overview").stat_cards:
-            assert "text-decoration" in style.replace(" ", "") or "none" in style, (
-                f"a <{tag}> stat tile lost its text-decoration reset, so its "
-                "label underlines"
-            )
-            assert "none" in style.split("text-decoration")[-1]
+    def test_the_summary_counts_are_the_fixtures(self, client_in, mapped_system):
+        response = client_in.get(reverse("drinking:overview"))
+        system = response.context["systems"][0]
+        assert (system.facility_count, system.sampling_point_count, system.result_count) == (3, 4, 0)
+        assert system.facility_types == [("Well", 2), ("Distribution System", 1)]
+        assert system.points_with_results == 0
 
     def test_no_anchor_is_nested_inside_another(self, client_in, mapped_system):
-        """Invalid HTML, and it fails INVISIBLY.
-
-        A browser reparents the inner anchor out of the outer one, so the
-        tile-wide target silently collapses to the digits again with nothing
-        wrong to look at.
-        """
         audit = _audit(client_in, "drinking:overview")
         assert audit.nested == [], (
             f"anchors nested inside anchors: {audit.nested}"
@@ -329,16 +289,16 @@ class TestTheCoverageSentenceIsComputed:
         html = _get(client_in, "drinking:facilities")
         assert "3 facilities, all on the map" in html, "the coverage sentence is a hardcoded literal"
 
-    def test_it_says_why_the_rest_are_missing(self, client_in, mapped_system):
-        """The note says the map holds only the facilities with a location.
+    def test_the_summary_counts_the_located_ones(self, client_in, mapped_system):
+        """The summary states how many are on the map; no publisher of coordinates is named.
 
-        It names no publisher of coordinates: a site's own facilities get
-        their location by hand, so a publisher named here was true of the
-        demonstration only.
+        A site's own facilities get their location by hand, so a publisher named
+        here was true of the demonstration only.
         """
-        html = _get(client_in, "drinking:facilities").lower()
-        assert "only facilities with a location recorded" in html
-        assert "gama" not in html
+        response = client_in.get(reverse("drinking:facilities"))
+        summary = response.context["summary"]
+        assert (summary["located"], summary["count"]) == (2, 3)
+        assert "gama" not in response.content.decode().lower()
 
     def test_no_hardcoded_demonstration_numbers(self, client_in, mapped_system):
         html = _get(client_in, "drinking:facilities")
@@ -370,8 +330,7 @@ class TestTheUnmappedPageIsASentence:
     def test_it_says_so_and_names_the_publisher(self, client_in, unmapped_system):
         html = _get(client_in, "drinking:facilities").lower()
         assert "no facility on this site has a location recorded" in html
-        assert "epa's record lacks coordinates" in html
-        assert "/admin/" in html
+        assert "/admin/" not in html.split("</aside>", 1)[1]
 
 
 # -- 3. The sentence names the divergence, and only when there is one ---------
@@ -475,69 +434,45 @@ class TestTheMapIsUnfilteredAndSaysSo:
 
 
 class TestTheStepSequence:
-    STEPS = ("Add a water system", "Add sampling points", "Import lab results")
+    """Only the steps not yet done show; a set-up system carries no tutorial."""
 
-    def test_the_three_steps_render_in_order(self, client_in, mapped_system):
+    def test_a_system_with_points_shows_only_the_import_step(self, client_in, mapped_system):
+        """The fixture holds 3 / 4 / 0: points added, no results yet."""
         html = _get(client_in, "drinking:overview")
-        positions = []
-        for heading in self.STEPS:
-            assert heading in html, f"the page is missing the step {heading!r}"
-            positions.append(html.index(heading))
-        assert positions == sorted(positions), (
-            f"the steps render out of order: {positions}"
-        )
+        assert html.count('class="card-raised step-card"') == 1
+        assert "Step 3 · not yet" in html
+        assert "Step 1" not in html and "Step 2" not in html
 
-    def test_there_are_exactly_three_step_cards(self, client_in, mapped_system):
+    def test_a_bare_system_shows_steps_two_and_three_in_order(self, client_in, db):
+        WaterSystemFactory(pwsid="CA0000002", name="Bare Water System")
         html = _get(client_in, "drinking:overview")
-        assert html.count('class="card-raised step-card"') == 3
+        assert html.count('class="card-raised step-card"') == 2
+        assert "Step 1" not in html
+        assert html.index("Step 2 · not yet") < html.index("Step 3 · not yet")
 
-    def test_each_step_links_somewhere(self, client_in, mapped_system):
-        """Scoped to `text-accent`, the step cards' own link class.
-
-        NOT to every anchor on the page: the sidebar registers both "Onboard
-        System" and the importer, so an unscoped assertion would pass on a page
-        with no step cards at all.
-        """
+    def test_the_steps_and_the_refresh_link_go_where_they_say(self, client_in, db):
+        """Scoped to `text-accent`: the sidebar also links the importer."""
+        system = WaterSystemFactory(pwsid="CA0000002", name="Bare Water System")
         hrefs = _hrefs_with_class(client_in, "drinking:overview", "text-accent")
         assert reverse("drinking:onboard") in hrefs
-        assert reverse(
-            "drinking:onboard_points", args=[mapped_system["system"].pwsid]
-        ) in hrefs
+        assert reverse("drinking:onboard_points", args=[system.pwsid]) in hrefs
         assert reverse("drinking:import") in hrefs
 
-    def test_the_point_builder_link_carries_this_systems_pwsid(
-        self, client_in, mapped_system
-    ):
-        """The PWSID comes from the loop, so a second system links to itself.
-
-        A deployment carrying a wholesaler alongside its own system must not send
-        both cards to whichever one happened to be first.
-        """
+    def test_the_point_builder_link_carries_this_systems_pwsid(self, client_in, db):
+        """The PWSID comes from the loop, so a second system links to itself."""
+        WaterSystemFactory(pwsid="CA2410009", name="Cedar Grove Water District")
         second = WaterSystemFactory(pwsid="CA9999999", name="Wholesale Supplier")
         hrefs = _hrefs_with_class(client_in, "drinking:overview", "text-accent")
         assert reverse("drinking:onboard_points", args=["CA2410009"]) in hrefs
         assert reverse("drinking:onboard_points", args=[second.pwsid]) in hrefs
 
-    def test_the_completion_state_is_computed_not_written_down(
-        self, client_in, mapped_system
-    ):
-        """The fixture holds 3 / 4 / 0 — none of the demonstration's numbers.
+    def test_a_system_with_points_and_results_shows_no_step(self, client_in, mapped_system):
+        from tests.factories import SampleEventFactory, SampleResultFactory
 
-        A numeral typed into the eyebrow passes on staging and fails right here.
-        """
+        event = SampleEventFactory(sampling_point=mapped_system["points"][0])
+        SampleResultFactory(event=event)
         html = _get(client_in, "drinking:overview")
-        assert "Step 1 · done · 3 facilities" in html
-        assert "Step 2 · done · 4 points" in html
-        assert "Step 3 · not yet" in html
-
-    def test_an_undone_step_says_not_yet(self, client_in, db):
-        """A system with no points and no results: two steps outstanding."""
-        WaterSystemFactory(pwsid="CA0000002", name="Bare Water System")
-        html = _get(client_in, "drinking:overview")
-        assert "Step 1 · done" in html
-        assert "Step 2 · not yet" in html
-        assert "Step 3 · not yet" in html
-        assert "done" not in html.split("Step 2")[1].split("Onboard a water")[0]
+        assert 'class="card-raised step-card"' not in html
 
     def test_the_page_states_no_coverage_literal(self, client_in, mapped_system):
         html = _get(client_in, "drinking:overview")

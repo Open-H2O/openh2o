@@ -49,7 +49,7 @@
       <p class="text-base text-secondary mt-md">{{ nothing }}</p>
       {% else %}
       <table class="data-table import-counts mt-md">
-        <colgroup><col style="width: 10%;"><col style="width: 38%;"><col></colgroup>
+        <colgroup><col style="width: 4rem;"><col style="width: 38%;"><col></colgroup>
         <tbody>
           {% for row in per_zone %}<tr><td class="td-num">{{ row.count|intcomma }}</td><td>{{ row.what }}</td><td class="text-secondary">{{ row.action }}</td></tr>{% endfor %}
           {% if outside_count %}<tr><td class="td-num">{{ outside_count|intcomma }}</td><td>{{ outside_what }}

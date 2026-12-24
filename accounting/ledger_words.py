@@ -342,3 +342,73 @@ def well_share_words(well_name, volume, share):
         f"{WELL_METER_SHARE_WORDS} {well_name} pumped {volume} AF this month, "
         f"this use area's share is {share}"
     )
+
+
+# --------------------------------------------------------------------------
+# The Use Ledger's From and Basis columns.
+#
+# The page shows each row's stored description in two short parts: where the
+# water came from, and the figures the amount was worked out from. The stored
+# sentence is never changed: it stays in the record, in the CSV download and
+# in the cell's title. Only the sentences this module writes are read; any
+# other description (typed, uploaded, written before these shapes) is shown
+# whole under Basis, with the row's kind of entry under From.
+# --------------------------------------------------------------------------
+
+_DELIVERY_SENTENCE = re.compile(
+    r"^Share of (?P<total>[\d,]+\.\d{2}) AF (?P<verb>delivered from|taken to storage from) (?P<name>.+?)"
+    r"(?:, after (?P<returned>[\d,]+\.\d{2}) AF of the (?P<diverted>[\d,]+\.\d{2}) AF diverted was returned to the stream)?"
+    r"(?:, after canal losses of (?P<loss>[\d.]+)%)?"
+    r"(?:, divided up from the canal total by " + re.escape(DELIVERY_SHARE_BY_FIXED)
+    + r", (?P<share>[\d.]+%), " + re.escape(DELIVERY_SHARE_SOURCE)
+    + r"|, " + re.escape(DELIVERY_SHARE_BY_USE) + r")$"
+)
+_METER_SENTENCE = re.compile(
+    "^" + re.escape(WELL_METER_SHARE_WORDS)
+    + r" (?P<well>.+) pumped (?P<volume>[\d,]*\.?\d+) AF this month, this use area's share is (?P<share>[\d.]+%)$"
+)
+_PUMPING_ESTIMATE_PREFIX = "ETAW met by groundwater (estimated): "
+
+_KIND_WORDS = {
+    "calculated": "Calculation",
+    "allocation": "Allocation",
+    "recharge": "Recharge",
+    "adjustment": "Adjustment",
+    "meter_reading": "Meter reading",
+    "manual_entry": "Entered by hand",
+    "csv_import": "CSV upload",
+    "surface_diversion": "Diversion",
+}
+
+
+def _af(text):
+    """A stored figure ("8.6270", "1,234.5") at the Amount column's two decimals."""
+    return f"{Decimal(text.replace(',', '')):,.2f}"
+
+
+def ledger_from_and_basis(source_type, description):
+    """``(from_words, basis_words)`` for one Use Ledger row.
+
+    A canal share: the headgate, then "15% of 239.10 AF, after 26% canal
+    losses". A well's meter share: "Meter, <well>", then "100% of 8.63 AF
+    pumped". The calculation's estimate: "Calculation", then the formula.
+    Anything else: the kind of entry, then the stored description whole.
+    """
+    text = (description or "").strip()
+    m = _DELIVERY_SENTENCE.match(text)
+    if m:
+        name = m["name"] + (" (to storage)" if m["verb"] == "taken to storage from" else "")
+        basis = f"{m['share']} of {m['total']} AF" if m["share"] else f"Share by ETAW of {m['total']} AF"
+        if m["returned"]:
+            basis += f", after {m['returned']} AF of {m['diverted']} AF returned to the stream"
+        if m["loss"]:
+            basis += f", after {m['loss']}% canal losses"
+        return name, basis
+    m = _METER_SENTENCE.match(text)
+    if m:
+        return f"Meter, {m['well']}", f"{m['share']} of {_af(m['volume'])} AF pumped"
+    if text == PUMPING_ESTIMATE_WORDS:
+        return "Calculation", "ETAW \u2212 ETAW met by surface water"
+    if text == NO_PUMPING_DERIVED_WORDS:
+        return "Calculation", text
+    return _KIND_WORDS.get(source_type, ""), text

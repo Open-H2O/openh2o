@@ -42,6 +42,7 @@ function countFeatures(layer, sourceCounts) {
         if (f.contains !== undefined) return text.indexOf(f.contains) !== -1;
         if (f.notContains !== undefined) return text.indexOf(f.notContains) === -1;
         if (f.notVal !== undefined) return raw !== f.notVal;
+        if (f.notIn !== undefined) return f.notIn.indexOf(raw) === -1;
         return raw === f.val;
     }).length;
 }
@@ -84,38 +85,43 @@ function countFeatures(layer, sourceCounts) {
 
         var swatch = document.createElement('span');
         var st = layer.swatch || 'dot';
+        // A swatch reads the palette's token, never its hex, so it follows the base map the
+        // layer is painted over (OH2O.tokenize, map-core.js).
+        var tint = OH2O.tokenize(layer.swatchColor || '#888');
+        var styled = OH2O.tokenize(layer.swatchStyle);
         if (st === 'line') {
             swatch.className = 'swatch-line';
-            if (layer.swatchStyle) swatch.style.cssText = layer.swatchStyle;
-            else swatch.style.borderColor = layer.swatchColor || '#888';
+            if (layer.swatchStyle) swatch.style.cssText = styled;
+            else swatch.style.borderColor = tint;
         } else if (st === 'line-dash') {
             swatch.className = 'swatch-line swatch-line-dash';
-            swatch.style.borderColor = layer.swatchColor || '#888';
+            swatch.style.borderColor = tint;
         } else if (st === 'dot') {
             swatch.className = 'swatch-dot';
-            swatch.style.background = layer.swatchColor || '#888';
-            swatch.style.color = layer.swatchColor || '#888'; // drives glow via currentColor
+            swatch.style.background = tint;
         } else if (st === 'square') {
             swatch.className = 'swatch-square';
-            if (layer.swatchStyle) swatch.style.cssText = layer.swatchStyle;
-            else swatch.style.background = layer.swatchColor || '#888';
+            if (layer.swatchStyle) swatch.style.cssText = styled;
+            else swatch.style.background = tint;
         } else if (st === 'fill') {
             swatch.className = 'swatch-fill';
-            if (layer.swatchStyle) swatch.style.cssText = layer.swatchStyle;
-            else swatch.style.background = layer.swatchColor || '#888';
+            if (layer.swatchStyle) swatch.style.cssText = styled;
+            else swatch.style.background = tint;
         } else if (st === 'letter') {
             swatch.className = 'swatch-letter';
             swatch.textContent = layer.swatchText || 'A';
         } else if (st === 'triangle') {
             swatch.className = 'swatch-triangle';
-            swatch.style.color = layer.swatchColor || '#ff6b4a';
+            swatch.style.color = OH2O.tokenize(layer.swatchColor || '#ff6b4a');
             swatch.textContent = layer.swatchText || '▲';
         } else if (st === 'diamond') {
             swatch.className = 'swatch-diamond';
-            swatch.style.color = layer.swatchColor || '#44aaff';
+            swatch.style.color = OH2O.tokenize(layer.swatchColor || '#44aaff');
             swatch.textContent = layer.swatchText || '◆';
         } else if (st === 'custom') {
-            if (layer.swatchStyle) swatch.style.cssText = layer.swatchStyle;
+            // A mark in its own shape; the crop ET ramp is a fill, not a mark, and takes no casing.
+            if (!/gradient/.test(layer.swatchStyle || '')) swatch.className = 'swatch-custom';
+            if (layer.swatchStyle) swatch.style.cssText = styled;
         }
 
         var name = document.createElement('span');
@@ -186,7 +192,7 @@ function countFeatures(layer, sourceCounts) {
         section.className = 'layer-section';
         var header = document.createElement('div');
         header.className = 'layer-section-header';
-        header.innerHTML = '<span class="section-chevron">&#9662;</span> ' + sectionName;
+        header.innerHTML = '<span class="section-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span> ' + sectionName;
         header.addEventListener('click', function() { section.classList.toggle('collapsed'); });
         section.appendChild(header);
 
@@ -246,7 +252,8 @@ function countFeatures(layer, sourceCounts) {
 function buildSwatch(swatchType, color, swatchStyle) {
     var sw = document.createElement('span');
     var st = swatchType || 'dot';
-    if (st === 'dot') { sw.className = 'swatch-dot'; sw.style.background = color; sw.style.color = color; }
+    color = OH2O.tokenize(color); swatchStyle = OH2O.tokenize(swatchStyle);
+    if (st === 'dot') { sw.className = 'swatch-dot'; sw.style.background = color; }
     else if (st === 'square' || st === 'fill') { sw.className = 'swatch-fill'; if (swatchStyle) sw.style.cssText = swatchStyle; else sw.style.background = color; }
     else if (st === 'line') { sw.className = 'swatch-line'; sw.style.borderColor = color; }
     else if (st === 'line-dash') { sw.className = 'swatch-line swatch-line-dash'; sw.style.borderColor = color; }
@@ -315,6 +322,8 @@ var map = new maplibregl.Map({
 if (MAP_CONFIG.fitBounds) {
     map.fitBounds(MAP_CONFIG.fitBounds, { padding: MAP_CONFIG.fitBoundsPadding || 40, duration: 0 });
 }
+// The base map follows the page's theme while the map is open (map-core.js watches it).
+if (OH2O.switchBasemap) OH2O.switchBasemap(map, currentBase);
 
 // Zoom/compass live TOP-LEFT with the rest of the map controls (basemap, tools,
 // coords) so the entire RIGHT edge belongs to the LAYERS panel and the two can
@@ -327,7 +336,7 @@ map.addControl(new maplibregl.ScaleControl({ maxWidth: 120, unit: 'imperial' }),
 window.switchBase = function(mode) {
     currentBase = OH2O.switchBasemap(map, mode);
     document.querySelectorAll('#toolbar .tb-group:first-child .tb-btn').forEach(function(b) { b.classList.remove('active'); });
-    var btn = document.getElementById(mode === 'dark' ? 'btn-dark' : 'btn-aerial');
+    var btn = document.getElementById(currentBase === 'map' ? 'btn-map' : 'btn-aerial');
     if (btn) btn.classList.add('active');
 };
 
@@ -378,7 +387,7 @@ map.on('click', function(e) {
     var pt = [e.lngLat.lng, e.lngLat.lat];
     _mPts.push(pt);
     var el = document.createElement('div');
-    el.style.cssText = 'width:10px;height:10px;background:' + MEASURE + ';border:2px solid ' + OH2O.colors.frameCasing + ';border-radius:50%;';
+    el.style.cssText = 'width:10px;height:10px;background:' + OH2O.tokenize(MEASURE) + ';border:2px solid ' + OH2O.tokenize(OH2O.colors.frameCasing) + ';border-radius:50%;';
     _mMarkers.push(new maplibregl.Marker({ element: el }).setLngLat(pt).addTo(map));
     if (_mPts.length > 1) {
         var gj = { type:'Feature', geometry:{ type:'LineString', coordinates:_mPts } };
@@ -463,7 +472,10 @@ map.on('load', function() {
             // A source that was never fetched (an inline source, say) has no
             // feature array to count, and blank is more honest there than 0.
             if (!layer || !sourceCounts[badge.dataset.countSource]) { badge.textContent = ''; return; }
-            badge.textContent = countFeatures(layer, sourceCounts);
+            var n = countFeatures(layer, sourceCounts);
+            badge.textContent = n.toLocaleString('en-US');
+            // A row that keys a kind of record the site has none of (a zone type no zone has) leaves the panel.
+            if (layer.hideWhenEmpty && n === 0) { var row = badge.closest('.layer-toggle'); if (row) row.style.display = 'none'; }
         });
 
         // ── Popups (single instance) ──

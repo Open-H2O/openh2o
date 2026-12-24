@@ -15,6 +15,7 @@
   above the strip; every table below carries the period in its subtitle.
 {% endcomment %}
 <div class="card-raised period-card">
+  <div class="period-card-top">
   <div class="row-between period-card-head">
     <h2 class="section-header-flush">This period</h2>
     <select name="period"
@@ -28,9 +29,14 @@
     </select>
   </div>
   <div class="text-secondary text-sm">{{ selected_period.start_date|date:"M j, Y" }} to {{ selected_period.end_date|date:"M j, Y" }} &middot; {% if selected_period.is_finalized %}<span class="text-primary">Finalized{% if selected_period.finalized_at %} {{ selected_period.finalized_at|date:"M j, Y" }}{% endif %}</span>{% else %}<span class="text-primary">Open</span>{% endif %}</div>
+  </div>
 
+  <div class="period-card-body">
+  <div class="period-card-col">
   {% include "accounting/partials/_needs_attention.html" %}
+  </div>
 
+  <div class="period-card-col">
   <div class="period-card-label">Latest data</div>
   <div class="period-card-facts">
     <span>Last ledger entry</span><b>{% if last_ledger_date %}{{ last_ledger_date|date:"M j, Y" }}{% else %}None yet{% endif %}</b>
@@ -44,4 +50,6 @@
     <a href="{% url 'accounting:csv_upload' %}" class="btn-secondary btn-sm">Upload CSV</a>
   </div>
   {% endif %}
+  </div>
+  </div>
 </div>

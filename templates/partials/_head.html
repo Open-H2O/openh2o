@@ -1,0 +1,60 @@
+{% load static %}{% comment %}
+  The head every page shares: base.html, base_auth.html and the allauth layout include
+  this and keep only what is their own (title, diagnostics, scripts, extra_head).
+
+  The stylesheets carry ONE version stamp, the number after "v=" below; change it
+  in the one place when any of the three files changes. Before this partial the three
+  heads asked for three different app.css versions and the sign-in pages read a stale copy.
+{% endcomment %}
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    {% comment %}
+      The theme, set before any stylesheet paints so a page never flashes the
+      other theme. A pick on the Light | Dark switch is kept in this browser
+      (localStorage "oh2o-theme"); with no pick the page follows the computer's
+      own light or dark setting, and keeps following it if that setting changes.
+      Without JavaScript the page is dark (tokens.css :root). The switch's
+      buttons carry data-theme-pick; the handler below serves every page.
+    {% endcomment %}
+    <script>
+    (function () {
+      var KEY = 'oh2o-theme', root = document.documentElement;
+      var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
+      function stored() { try { var v = localStorage.getItem(KEY); return v === 'light' || v === 'dark' ? v : null; } catch (e) { return null; } }
+      function apply(theme) {
+        root.setAttribute('data-theme', theme);
+        var picks = document.querySelectorAll('[data-theme-pick]');
+        for (var i = 0; i < picks.length; i++) {
+          picks[i].setAttribute('aria-pressed', picks[i].getAttribute('data-theme-pick') === theme ? 'true' : 'false');
+        }
+      }
+      function current() { return stored() || (mq && mq.matches ? 'light' : 'dark'); }
+      apply(current());
+      if (mq && mq.addEventListener) {
+        mq.addEventListener('change', function () { if (!stored()) apply(current()); });
+      }
+      document.addEventListener('DOMContentLoaded', function () { apply(current()); });
+      document.addEventListener('click', function (e) {
+        var btn = e.target.closest && e.target.closest('[data-theme-pick]');
+        if (!btn) return;
+        var theme = btn.getAttribute('data-theme-pick');
+        try { localStorage.setItem(KEY, theme); } catch (err) {}
+        apply(theme);
+      });
+    })();
+    </script>
+    <!-- The tab icon: the drawing first (it turns cyan on a dark tab bar), the pictures after -->
+    <link rel="icon" type="image/svg+xml" href="{% static 'img/favicon.svg' %}?v=4">
+    <link rel="icon" type="image/png" sizes="32x32" href="{% static 'img/favicon.png' %}?v=4">
+    <link rel="icon" type="image/png" sizes="192x192" href="{% static 'img/favicon-192.png' %}?v=4">
+    <link rel="apple-touch-icon" sizes="180x180" href="{% static 'img/apple-touch-icon.png' %}?v=4">
+
+    <!-- Inter, served from this site (the latin file; the full file loads only for a character outside it) -->
+    <link rel="preload" href="{% static 'fonts/Inter-latin-variable.woff2' %}" as="font" type="font/woff2" crossorigin>
+
+    <!-- Design tokens (loaded separately for cache control) -->
+    <link rel="stylesheet" href="{% static 'css/tokens.css' %}?v=218">
+    <!-- Compiled Tailwind CSS -->
+    <link rel="stylesheet" href="{% static 'css/output.css' %}?v=218">
+    <!-- App layout and component styles -->
+    <link rel="stylesheet" href="{% static 'css/app.css' %}?v=218">

@@ -916,7 +916,7 @@ def test_the_station_page_shows_the_new_value_the_struck_first_one_a_revised_sta
     assert "background: var(--color-elevated)" in revised
     assert "record-void-text" not in plain
     assert _cells(plain)[3] == "Published"
-    assert "rgba(34,197,94,0.1)" in plain
+    assert "color: var(--color-supply)" in plain
     # No row menu on a reading a source sent.
     assert "row-actions" not in body[body.index('id="station-readings-card"'):]
 

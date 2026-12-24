@@ -35,7 +35,7 @@
       first.{% else %}A schedule belongs to a water system.{% endif %}
     </p>
   </div>
-  {% elif not rows %}
+  {% elif not has_any %}
   <div class="card-raised">
     <h2 class="card-header-ruled">Nothing on the schedule yet</h2>
     {% if user_can_write %}
@@ -50,9 +50,54 @@
     {% endif %}
   </div>
   {% else %}
+  <form class="card-raised toolbar-row" method="get" action="{% url 'drinking:schedule' %}">
+    <div style="min-width: 200px; max-width: 340px;">
+      <label class="form-label" for="filter-point">Sampling point</label>
+      <select id="filter-point" name="sampling_point" class="form-select" style="width: 100%;">
+        <option value="">All sampling points</option>
+        {% for point in sampling_points %}
+          <option value="{{ point.pk }}" {% if point_id == point.pk|stringformat:"s" %}selected{% endif %}>{{ point.ps_code }} · {{ point.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div style="min-width: 200px;">
+      <label class="form-label" for="filter-group">Group</label>
+      <select id="filter-group" name="group" class="form-select">
+        <option value="">All groups</option>
+        {% for name in groups %}
+          <option value="{{ name }}" {% if group|lower == name|lower %}selected{% endif %}>{{ name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label class="form-label" for="filter-frequency">Frequency</label>
+      <select id="filter-frequency" name="frequency" class="form-select">
+        <option value="">All frequencies</option>
+        {% for key, name in frequencies %}
+          <option value="{{ key }}" {% if frequency == key %}selected{% endif %}>{{ name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label class="form-label" for="filter-due">Next due in</label>
+      <select id="filter-due" name="due" class="form-select">
+        <option value="">Any year</option>
+        {% for year in due_years %}
+          <option value="{{ year }}" {% if due_year == year|stringformat:"s" %}selected{% endif %}>{{ year }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="row-end" style="align-self: flex-end;">
+      <button type="submit" class="btn-secondary btn-sm">Apply</button>
+      <a href="{% url 'drinking:schedule' %}" class="btn-secondary btn-sm">Clear</a>
+    </div>
+  </form>
+
+  {% include "drinking/partials/_schedule_summary.html" %}
+
   <div class="card-raised table-scroll" style="padding: 0;">
     <div class="ledger-card-head row-start" style="justify-content: space-between; gap: var(--space-md);">
-      <div class="text-secondary text-base">{{ rows|length }} row{{ rows|length|pluralize }}, earliest date first</div>
+      <div class="text-secondary text-base">{{ visits|length }} sampling visit{{ visits|length|pluralize }}, earliest date first</div>
       {% if user_can_write %}
       <div class="row-start" style="gap: var(--space-sm);">
         <a href="{% url 'drinking:schedule_import' %}" class="btn-secondary btn-sm">Import the state's schedule</a>
@@ -60,48 +105,72 @@
       </div>
       {% endif %}
     </div>
+    {% if visits %}
     <table class="data-table">
       <thead>
         <tr>
-          <th>What is sampled</th>
           <th>Sampling point</th>
+          <th>Group</th>
+          <th>What is sampled</th>
           <th>Frequency</th>
           <th>Last done</th>
           <th>Next due</th>
-          {% if user_can_write %}<th><span class="sr-only">Edit</span></th>{% endif %}
         </tr>
       </thead>
       <tbody>
-        {% for row in rows %}
-        <tr>
-          <td>
-            {{ row.label }}
-            {% if row.group_label and row.analyte %}<div class="text-secondary text-sm">{{ row.analyte.name }}</div>{% endif %}
-            {% if row.notes %}<div class="text-secondary text-sm">{{ row.notes|linebreaksbr }}</div>{% endif %}
-          </td>
+        {% for visit in visits %}
+        <tr class="schedule-visit">
           <td class="text-sm">
-            {% if row.sampling_point %}<a href="{% url 'drinking:sampling_point_detail' row.sampling_point.pk %}" class="data-table-link text-mono">{{ row.sampling_point.ps_code }}</a>{% else %}<span class="value-empty">Not set</span>{% endif %}
+            {% if visit.sampling_point %}<a href="{% url 'drinking:sampling_point_detail' visit.sampling_point.pk %}" class="data-table-link text-mono">{{ visit.sampling_point.ps_code }}</a>
+            <div class="text-secondary text-sm">{{ visit.sampling_point.name }}</div>{% else %}<span class="value-empty">Not set</span>{% endif %}
           </td>
-          <td class="text-secondary text-sm">{{ row.get_frequency_display }}</td>
-          <td class="text-sm tabular-nums">{% if row.last_done %}{{ row.last_done|date:"M j, Y" }}{% else %}<span class="value-empty">Not recorded</span>{% endif %}</td>
+          <td class="text-sm">{% if visit.group %}{{ visit.group }}{% else %}<span class="value-empty">No group</span>{% endif %}</td>
+          <td>
+            {% if visit.rows|length == 1 %}
+              {% with row=visit.first %}
+              <div class="schedule-analyte-one">
+                <span>{{ row.label }}
+                {% if row.group_label and row.analyte %}<span class="text-secondary text-sm"> · {{ row.analyte.name }}</span>{% endif %}
+                {% if row.notes %}<span class="text-secondary text-sm"> · {{ row.notes|linebreaksbr }}</span>{% endif %}</span>
+                {% if user_can_write %}<a href="{% url 'drinking:schedule_edit' row.pk %}" class="data-table-link text-sm">Edit</a>{% endif %}
+              </div>
+              {% endwith %}
+            {% else %}
+            <details class="schedule-analytes">
+              <summary>{{ visit.rows|length }} analytes</summary>
+              <ul class="schedule-analyte-list">
+                {% for row in visit.rows %}
+                <li>
+                  <span>{{ row.label }}{% if row.notes %}<span class="text-secondary text-sm"> · {{ row.notes|linebreaksbr }}</span>{% endif %}</span>
+                  {% if user_can_write %}<a href="{% url 'drinking:schedule_edit' row.pk %}" class="data-table-link text-sm">Edit</a>{% endif %}
+                </li>
+                {% endfor %}
+              </ul>
+            </details>
+            {% endif %}
+          </td>
+          <td class="text-secondary text-sm">{{ visit.frequency }}</td>
+          <td class="text-sm tabular-nums">{% if visit.last_done %}{{ visit.last_done|date:"M j, Y" }}{% else %}<span class="value-empty">Not recorded</span>{% endif %}</td>
           <td class="text-sm tabular-nums">
-            {% if row.next_due %}
-              {% if row.next_due_is_month %}
-              {{ row.next_due|date:"M Y" }}
-              {% if row.date_passed %}<div class="text-secondary text-sm">that month has passed</div>{% endif %}
+            {% if visit.next_due %}
+              {% if visit.next_due_is_month %}
+              {{ visit.next_due|date:"M Y" }}
+              {% if visit.date_passed %}<div class="text-secondary text-sm">that month has passed</div>{% endif %}
               {% else %}
-              {{ row.next_due|date:"M j, Y" }}
-              {% if row.date_passed %}<div class="text-secondary text-sm">past the date you set</div>{% endif %}
+              {{ visit.next_due|date:"M j, Y" }}
+              {% if visit.date_passed %}<div class="text-secondary text-sm">past the date you set</div>{% endif %}
               {% endif %}
             {% else %}
               <span class="value-empty">No date set</span>
             {% endif %}
           </td>
-          {% if user_can_write %}<td class="text-sm"><a href="{% url 'drinking:schedule_edit' row.pk %}" class="data-table-link">Edit</a></td>{% endif %}
         </tr>
         {% endfor %}
       </tbody>
     </table>
+    {% else %}
+    <p class="text-base text-secondary" style="padding: var(--space-lg);">No row on the schedule matches these filters.</p>
+    {% endif %}
   </div>
   {% endif %}
 

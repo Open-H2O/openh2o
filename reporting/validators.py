@@ -24,7 +24,7 @@ if TYPE_CHECKING:
     from accounting.models import ReportingPeriod
 
 #: One pre-flight message: {"level": "error" | "warning" | "info", "message": str}.
-PreflightMessage = dict[str, str]
+PreflightMessage = dict[str, str | bool]
 
 
 def validate_report(reporting_period: ReportingPeriod, report_type: str) -> list[PreflightMessage]:
@@ -41,8 +41,8 @@ def validate_report(reporting_period: ReportingPeriod, report_type: str) -> list
         warnings.append({
             "level": "warning",
             "message": (
-                f"Water year '{reporting_period.name}' is not finalized; finalize it so the "
-                "numbers can't change after you certify the filing."
+                f"{reporting_period.name} is not finalized. Finalize it so its figures "
+                "cannot change after you file."
             ),
         })
 
@@ -76,9 +76,10 @@ def _gears_filing_warnings(reporting_period: ReportingPeriod) -> list[PreflightM
         warnings.append({
             "level": "warning",
             "message": (
-                "Add your GEARS Correspondence ID to your Reporting Profile. "
-                "You need it to log into GEARS."
+                "Add your GEARS correspondence ID in Settings, under Reporting Settings. "
+                "You need it to sign in to GEARS."
             ),
+            "settings": True,
         })
     return warnings
 
@@ -93,8 +94,8 @@ def _gears_by_well_warnings(reporting_period: ReportingPeriod) -> list[Preflight
         warnings.append({
             "level": "error",
             "message": (
-                "No meter readings for this period — GEARS by-well requires metered "
-                "extraction volumes."
+                "This water year has no meter readings. The by-well file holds only "
+                "metered volumes."
             ),
         })
 
@@ -102,6 +103,9 @@ def _gears_by_well_warnings(reporting_period: ReportingPeriod) -> list[Preflight
         total = sum((r["volume"] for r in rows), Decimal("0"))
         warnings.append({
             "level": "info",
+            # The file's own size and total: the report page prints them
+            # from the file, so it leaves this message out.
+            "figures": True,
             "message": (
                 f"The by-well file will hold {source_count} "
                 f"{'row' if source_count == 1 else 'rows'}, {total:.2f} AF in all."
@@ -159,8 +163,11 @@ def _duplicate_reading_warnings(reporting_period: ReportingPeriod) -> list[Prefl
         return [{
             "level": "error",
             "message": (
-                f"{dupe_count} duplicate parcel-month reading(s) — GEARS rejects more "
-                "than one volume per well per month."
+                "In 1 case, a use area has more than one meter reading entry for the "
+                "same month."
+                if dupe_count == 1 else
+                f"In {dupe_count} cases, a use area has more than one meter reading entry "
+                "for the same month."
             ),
         }]
     return []
@@ -186,8 +193,14 @@ def _well_split_warnings() -> list[PreflightMessage]:
         return [{
             "level": "warning",
             "message": (
-                f"{len(bad_wells)} well(s) have a hand-set parcel split that doesn't "
-                "add up to 100% — check those entries (the file normalizes it anyway)."
+                (
+                    "1 well has a hand-set split across use areas that does not add up "
+                    "to 100%. "
+                    if len(bad_wells) == 1 else
+                    f"{len(bad_wells)} wells have a hand-set split across use areas that "
+                    "does not add up to 100%. "
+                )
+                + "The file scales each split to 100%; check the entries."
             ),
         }]
     return []
@@ -203,9 +216,8 @@ def _well_coverage_warnings(reporting_period: ReportingPeriod, rows: list[dict])
             return [{
                 "level": "warning",
                 "message": (
-                    f"Only {coverage:.0f}% of active wells have data "
-                    f"({wells_with_data}/{active_wells}) — the GEARS file will only "
-                    "contain wells with readings."
+                    f"{wells_with_data} of {active_wells} active wells have a meter "
+                    "reading this water year. The file holds only those wells."
                 ),
             }]
     return []
@@ -231,10 +243,14 @@ def _unlinked_parcel_warnings(reporting_period: ReportingPeriod) -> list[Preflig
         return [{
             "level": "warning",
             "message": (
-                f"{len(unlinked)} metered parcel(s) have no well link — their "
-                "extraction appears in the GEARS file as an unallocated "
-                "[INCOMPLETE] row with no registration ID. Link each parcel to "
-                "its well so the volume is attributed."
+                (
+                    "1 metered use area is not linked to a well. Its extraction goes "
+                    if len(unlinked) == 1 else
+                    f"{len(unlinked)} metered use areas are not linked to a well. Their "
+                    "extraction goes "
+                )
+                + "in the GEARS file as an unallocated line marked [INCOMPLETE], with no "
+                "registration ID. Link each use area to its well."
             ),
         }]
     return []
@@ -272,6 +288,9 @@ def _gears_by_et_warnings(reporting_period: ReportingPeriod) -> list[PreflightMe
         total = sum((r["volume"] for r in rows), Decimal("0"))
         warnings.append({
             "level": "info",
+            # The file's own size and total: the report page prints them
+            # from the file, so it leaves this message out.
+            "figures": True,
             "message": (
                 f"Lines below the by-ET file's header: {len(rows)}. "
                 f"Total in the file: {total:.2f} acre-feet."
@@ -283,13 +302,11 @@ def _gears_by_et_warnings(reporting_period: ReportingPeriod) -> list[PreflightMe
         warnings.append({
             "level": "warning",
             "message": (
-                "1 use area not linked to a well has crop ET in acre-feet for a month without "
-                "a meter reading entered on the use area. The by-well file reports a reading "
-                "entered on such a use area. The by-ET file leaves the use area out."
+                "1 use area not linked to a well has crop ET for a month with no meter "
+                "reading. The by-ET file leaves it out."
                 if count == 1 else
-                f"{count} use areas not linked to a well have crop ET in acre-feet for months "
-                "without a meter reading entered on the use area. The by-well file reports a "
-                "reading entered on such a use area. The by-ET file leaves these use areas out."
+                f"{count} use areas not linked to a well have crop ET for months with no "
+                "meter reading. The by-ET file leaves them out."
             ),
         })
     for months, count in _months_by_count(left_out.waiting):
@@ -367,8 +384,8 @@ def _calwatrs_warnings(reporting_period: ReportingPeriod, report_type: str) -> l
         warnings.append({
             "level": "error",
             "message": (
-                f"No {diversion_type.replace('_', ' ')} diversion records for this period — "
-                "the CalWATRS form would have nothing to enter."
+                f"This water year has no {diversion_type.replace('_', ' ')} diversion "
+                "records, so the CalWATRS file would have no lines."
             ),
         })
 
@@ -449,8 +466,11 @@ def _duplicate_pod_month_warnings(reporting_period: ReportingPeriod, diversion_t
         return [{
             "level": "error",
             "message": (
-                f"{dupe_count} duplicate POD-month record(s) — CalWATRS expects one entry "
-                "per point of diversion per month."
+                "In 1 case, a point of diversion has more than one diversion record for "
+                "the same month."
+                if dupe_count == 1 else
+                f"In {dupe_count} cases, a point of diversion has more than one diversion "
+                "record for the same month."
             ),
         }]
     return []
@@ -475,10 +495,16 @@ def _pods_without_right_warnings(reporting_period: ReportingPeriod) -> list[Pref
         return [{
             "level": "warning",
             "message": (
-                f"{len(pods_no_wr_names)} point(s) of diversion have no linked water "
-                f"right ({names}) — their rows are withheld from the CalWATRS file "
-                "(a blank Water Right ID is flagged as an unauthorized diversion, "
-                "Water Code §1846). Link each POD to its right first."
+                (
+                    f"1 point of diversion has no linked water right ({names}). The "
+                    "CalWATRS file leaves out its lines. Link it to its water right."
+                )
+                if len(pods_no_wr_names) == 1 else
+                (
+                    f"{len(pods_no_wr_names)} points of diversion have no linked water "
+                    f"right ({names}). The CalWATRS file leaves out their lines. Link "
+                    "each one to its water right."
+                )
             ),
         }]
     return []
@@ -506,9 +532,8 @@ def _pod_coverage_warnings(
             return [{
                 "level": "warning",
                 "message": (
-                    f"Only {coverage:.0f}% of active PODs have data "
-                    f"({pods_with_data}/{active_pods}) — CalWATRS will only contain the "
-                    "diversions you entered."
+                    f"{pods_with_data} of {active_pods} active points of diversion have "
+                    "a diversion record this water year. The file holds only those."
                 ),
             }]
     return []
@@ -536,9 +561,14 @@ def _pod_split_warnings() -> list[PreflightMessage]:
         return [{
             "level": "warning",
             "message": (
-                f"{len(bad_pods)} point(s) of diversion have a hand-set parcel split "
-                "that doesn't add up to 100% — check those entries (the file "
-                "normalizes it anyway)."
+                (
+                    "1 point of diversion has a hand-set split across use areas that "
+                    "does not add up to 100%. "
+                    if len(bad_pods) == 1 else
+                    f"{len(bad_pods)} points of diversion have a hand-set split across "
+                    "use areas that does not add up to 100%. "
+                )
+                + "The file scales each split to 100%; check the entries."
             ),
         }]
     return []
@@ -571,11 +601,13 @@ def _return_flow_passthrough_warnings(reporting_period: ReportingPeriod, diversi
         return [{
             "level": "info",
             "message": (
-                f"{len(passthrough_pods)} point(s) of diversion return the full "
-                f"diverted volume to the stream ({names}) — their Volume (AF) is "
-                "reported gross as the state requires, with the returned amount in "
-                "the Return Flow (AF) column. Expected for non-consumptive "
-                "(hydropower passthrough) use, not a volume discrepancy."
+                f"1 point of diversion sends all it diverts back to the stream ({names}). "
+                "The state takes its full volume in Volume (AF), with the amount returned "
+                "in Return Flow (AF)."
+                if len(passthrough_pods) == 1 else
+                f"{len(passthrough_pods)} points of diversion send all they divert back "
+                f"to the stream ({names}). The state takes their full volume in Volume "
+                "(AF), with the amount returned in Return Flow (AF)."
             ),
         }]
     return []

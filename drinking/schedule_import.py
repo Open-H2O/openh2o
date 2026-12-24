@@ -11,7 +11,8 @@ How a file row finds the schedule row it changes: the same sampling point and
 either the same analyte, or no analyte and a ``group_label`` equal to the
 file's ANALYTE text (ignoring case and outer spaces). The analyte wins when
 both exist. A found row changes only ``frequency``, ``last_done``,
-``next_due`` and ``next_due_is_month``; its notes and its label are kept.
+``next_due`` and ``next_due_is_month``; its notes, its label and its group are
+kept. A new row saves the file's GROUP as its group.
 A schedule row the file leaves out is listed and left alone.
 """
 import re
@@ -148,7 +149,8 @@ def build_rows(columns, rows, system):
     Each has ``index`` (0-based; the spreadsheet's row is ``index + 2``),
     ``errors`` (sentences) and, when there are none, the values to save:
     ``point_id``, ``analyte_id``, ``name``, ``frequency``, ``months``,
-    ``last_done``, ``next_due``, ``next_due_is_month`` and ``notes``.
+    ``last_done``, ``next_due``, ``next_due_is_month``, ``group`` (the
+    file's GROUP) and ``notes``.
     """
     present = _column_map(columns)
     points, by_code, by_name = _lookups(system)
@@ -212,8 +214,6 @@ def build_rows(columns, rows, system):
             lines = []
             if frequency == "other":
                 lines.append(f"Every {months} months")
-            if cell(row, "GROUP"):
-                lines.append(f"Group: {cell(row, 'GROUP')}")
             if cell(row, "NOTES"):
                 lines.append(cell(row, "NOTES"))
             item.update(
@@ -221,6 +221,7 @@ def build_rows(columns, rows, system):
                 point=ps_code,
                 analyte_id=analyte_id,
                 name=name[:_LABEL_LENGTH],
+                group=cell(row, "GROUP")[:_LABEL_LENGTH],
                 frequency=frequency,
                 last_done=last_done,
                 next_due=due[0],
@@ -343,6 +344,7 @@ def commit_plan(plan, system):
                 sampling_point_id=item["point_id"],
                 analyte_id=item["analyte_id"],
                 group_label="" if item["analyte_id"] is not None else item["name"],
+                sample_group=item["group"],
                 frequency=item["frequency"],
                 last_done=item["last_done"],
                 next_due=item["next_due"],

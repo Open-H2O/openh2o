@@ -52,7 +52,7 @@
           {% if grand_surface_lines or grand_groundwater_lines %}<div class="kind-heading">How measured</div>{% endif %}
           {% include "accounting/partials/_supply_kind_rows.html" with label="Surface" lines=grand_surface_lines total=grand_supply_surface %}
           {% include "accounting/partials/_supply_kind_rows.html" with label="Groundwater" lines=grand_groundwater_lines total=grand_supply_groundwater %}
-          <div class="budget-breakdown-row"><span>Effective<br>precipitation</span><span class="kind-cell"></span><b>{{ grand_supply_precip|floatformat:2|intcomma }}</b></div>
+          <div class="budget-breakdown-row"><span>Effective precipitation</span><span class="kind-cell"></span><b>{{ grand_supply_precip|floatformat:2|intcomma }}</b></div>
         </div>
       </div>
       <div class="budget-op">&minus;</div>
@@ -85,7 +85,7 @@
         <div class="budget-breakdown-group">
           <div class="budget-breakdown-title">Uses by destination</div>
           <div class="budget-breakdown-row"><span>Crop ET</span><b>{{ grand_consumptive_use|floatformat:2|intcomma }}</b></div>
-          <div class="budget-breakdown-row"><span>Infiltration of<br>applied water</span><b>{{ grand_not_consumed|floatformat:2|intcomma }}</b></div>
+          <div class="budget-breakdown-row"><span>Infiltration of applied water</span><b>{{ grand_not_consumed|floatformat:2|intcomma }}</b></div>
         </div>
         {% endif %}
         <div class="budget-breakdown-group">
@@ -193,15 +193,15 @@
   attention strip routes to are on the cards themselves.
 {% endcomment %}
 <div class="card-raised" id="active-accounts">
-  <div class="row-between mb-md" style="padding-bottom: var(--space-sm); border-bottom: 1px solid var(--color-border);">
+  <div class="section-head">
     <h2 class="section-header-flush">Active water accounts</h2>
-    <span class="text-tertiary text-xs">One row per active water account. Select an account number to open the account. Figures are acre-feet (AF) for {{ selected_period.name }}.{% if use_areas_waiting %} {% if selected_period.is_finalized %}Remaining counts meter readings for months with no crop ET when the year was finalized.{% else %}Remaining counts meter readings for months waiting for OpenET.{% endif %} Groundwater leaves those months out.{% endif %}</span>
+    <span class="text-tertiary text-xs">One row per active water account. Select an account number to open the account. Figures are acre-feet (AF) for {{ selected_period.name }}. Groundwater is the amount pumped, estimated where there is no meter.{% if use_areas_waiting %} {% if selected_period.is_finalized %}Remaining counts meter readings for months with no crop ET when the year was finalized.{% else %}Remaining counts meter readings for months waiting for OpenET.{% endif %} Groundwater leaves those months out.{% endif %}</span>
   </div>
   {% include "accounting/partials/_active_accounts_table.html" %}
 </div>
 
 <div class="card-raised">
-  <div class="row-between mb-md" style="padding-bottom: var(--space-sm); border-bottom: 1px solid var(--color-border);">
+  <div class="section-head">
     <h2 class="section-header-flush">Zones</h2>
     <span class="text-tertiary text-xs">One row per zone. A use area can lie in more than one zone, so the table has no total row. Figures are acre-feet (AF) for {{ selected_period.name }}.{% if use_areas_waiting %} {% if selected_period.is_finalized %}Remaining counts meter readings for months with no crop ET when the year was finalized.{% else %}Remaining counts meter readings for months waiting for OpenET.{% endif %} Groundwater leaves those months out.{% endif %}</span>
   </div>
@@ -213,7 +213,7 @@
         <th rowspan="2" style="min-width: 146px;">Zone</th>
         <th colspan="4" class="th-group-label">Supplies</th>
         <th colspan="2" class="th-group-label">Uses</th>
-        <th rowspan="2" class="th-right">Balance</th>
+        <th rowspan="2" class="th-right th-key">Balance</th>
         {% if has_allocations %}
         {% comment %}The label is "Groundwater budget"
              (not "Extraction budget"): Remaining is spent in EXTRACTED terms (a calculated row's stamped extraction estimate, the
@@ -230,12 +230,12 @@
         <th class="th-right">Surface</th>
         <th class="th-right">Groundwater</th>
         <th class="th-right"><span class="th-stack">Effective precipitation</span></th>
-        <th class="th-right">Total</th>
+        <th class="th-right th-key">Total</th>
         <th class="th-right">Crop ET</th>
         <th class="th-right"><span class="th-stack">Infiltration of applied water</span></th>
         {% if has_allocations %}
         <th class="th-right col-sep">Allocation</th>
-        <th class="th-right">Remaining</th>
+        <th class="th-right th-key">Remaining</th>
         {% endif %}
       </tr>
     </thead>
@@ -347,16 +347,23 @@
 {% if not engine_has_never_run and 'parcels' in enabled_modules %}
 {% url 'water_balances' as wb_help_url %}
 <div class="card-raised" id="unmet-demand">
-  <div class="row-between mb-md" style="padding-bottom: var(--space-sm); border-bottom: 1px solid var(--color-border);">
+  <div class="section-head">
     <h2 class="section-header-flush">Use areas with water use recorded and no supply reported</h2>
     <span class="text-tertiary text-xs">{{ selected_period.name }}{% include "partials/_explainer_popout.html" with title="How a row is counted" text="One row per use area whose water use in a month of this water year was more than the water on its record. Each figure adds the use area's monthly amounts not met by supplies, and the column adds to the total at the bottom." link=wb_help_url link_label="How water balances work" %} · Figures are acre-feet (AF).</span>
   </div>
   {% if unmet_demand_rows %}
+  {% comment %}
+    One table per set, as design E draws it: the rows run down each set and the
+    sets stand side by side, so 47 rows do not make one long narrow strip.
+    `in_sets` only cuts the list; every row and its order are the view's.
+  {% endcomment %}
   <div class="table-scroll">
+  <div class="table-sets">
+  {% for rows in unmet_demand_rows|in_sets %}
   <table class="data-table">
     <thead>
       <tr>
-        <th style="min-width: 200px;">Use area</th>
+        <th>Use area</th>
         <th class="th-right">Crop ET</th>
         {% comment %}
           Sentence case, deliberately, against the data-table Title-Case
@@ -375,7 +382,7 @@
       </tr>
     </thead>
     <tbody>
-      {% for row in unmet_demand_rows %}
+      {% for row in rows %}
       <tr>
         <td class="font-semibold">
           <a href="{% url 'parcels:detail' row.parcel %}?period={{ selected_period.pk }}" class="link-accent">{{ row.parcel_number }}</a>
@@ -385,14 +392,10 @@
       </tr>
       {% endfor %}
     </tbody>
-    <tfoot>
-      <tr>
-        <td class="tfoot-total">Total</td>
-        <td></td>
-        <td class="td-num-bold">{{ unmet_demand_total|floatformat:2|intcomma }}</td>
-      </tr>
-    </tfoot>
   </table>
+  {% endfor %}
+  </div>
+  <div class="table-sets-total"><span class="font-semibold">Total</span><b class="font-semibold">{{ unmet_demand_total|floatformat:2|intcomma }}</b></div>
   </div>
   {% else %}
   <p class="text-tertiary text-sm">In {{ selected_period.name }}, no use area had water use recorded and no supply reported.</p>

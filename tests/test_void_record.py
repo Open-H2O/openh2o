@@ -482,11 +482,12 @@ def test_the_production_page_strikes_a_voided_month_and_leaves_it_out_of_the_tot
     )
     corrections.void(gone, user=operator, reason=REASON)
 
-    body = _client(operator).get(reverse("drinking:production") + "?year=2025").content.decode()
+    resp = _client(operator).get(reverse("drinking:production") + "?year=2025")
+    body = resp.content.decode()
 
     assert "record-void-text" in body
     assert "Voided " in body
-    assert "200 gallons produced or purchased" in body
+    assert resp.context["overview"]["supply"] == "200 gal"
     assert f"menu-record-production_record-{kept.pk}" in body
     assert f"menu-record-production_record-{gone.pk}" not in body
 

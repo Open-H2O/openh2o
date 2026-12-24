@@ -1,43 +1,47 @@
-<!-- Count badge -->
-<div class="result-count-bar">
-  <span class="text-secondary text-sm">
-    <span class="count-pill">{{ total_count }}</span>
-    water year{{ total_count|pluralize }} found
-  </span>
-</div>
-
-{% if page_obj.object_list %}
-<div class="card-raised table-scroll">
-  <table class="data-table">
+{% load humanize %}{% if page_obj.object_list %}
+<div class="card-raised" style="padding: 0;">
+  <div class="ledger-card-head">
+    <div class="text-secondary text-base">Months calculated counts the months with a calculation for at least one use area. Allocated and Used are acre-feet, by water type: Used is what was pumped for groundwater and what was delivered for any other water.</div>
+  </div>
+  <div class="table-scroll">
+  <table class="data-table text-sm">
     <thead>
       <tr>
-        <th>Name</th>
-        <th>Start Date</th>
-        <th>End Date</th>
+        <th>Water year</th>
+        <th>Dates</th>
         <th>Status</th>
+        <th class="th-right">Months calculated</th>
+        <th>Last calculated</th>
+        <th class="th-right">Ledger entries</th>
+        <th>Water</th>
+        <th class="th-right">Allocated</th>
+        <th class="th-right">Used</th>
       </tr>
     </thead>
     <tbody>
-      {% for period in page_obj %}
-      <tr>
-        <td>
-          <a href="{% url 'accounting:period_detail' period.pk %}" class="data-table-link">
-            {{ period.name }}
-          </a>
+      {% for period in page_obj %}{% with r=period.row %}
+      <tr class="row-clickable"
+          onclick="if(!event.target.closest('a')){window.location='{% url 'accounting:period_detail' period.pk %}';}">
+        <td class="nowrap-item">
+          <a href="{% url 'accounting:period_detail' period.pk %}" class="data-table-link">{{ period.name }}</a>
         </td>
-        <td class="text-secondary">{{ period.start_date|date:"M d, Y" }}</td>
-        <td class="text-secondary">{{ period.end_date|date:"M d, Y" }}</td>
-        <td>
-          {% if period.is_finalized %}
-            <span class="badge badge-pill badge-green">Finalized</span>
-          {% else %}
-            <span class="badge badge-pill badge-gold">Open</span>
-          {% endif %}
+        <td class="text-secondary nowrap-item">{{ period.start_date|date:"M j, Y" }} to {{ period.end_date|date:"M j, Y" }}</td>
+        <td class="nowrap-item">
+          {% if period.is_finalized %}<span class="badge badge-pill badge-green">Finalized</span>{% else %}<span class="badge badge-pill badge-gold">Open</span>{% endif %}
         </td>
+        <td class="td-num">{{ r.months_done }} of {{ r.months_total }}</td>
+        <td class="text-secondary nowrap-item">{% if r.request %}<span class="badge badge-pill {% if r.request.status == 'failed' %}badge-orange{% else %}badge-amber{% endif %}">{{ r.request.get_status_display }}</span>{% elif r.last_calculated %}{{ r.last_calculated|date:"M j, Y" }}{% else %}<span class="value-empty">Not calculated</span>{% endif %}</td>
+        <td class="td-num">{{ r.ledger_count|intcomma }}</td>
+        {% if r.kinds %}
+        <td class="text-secondary nowrap-item">{% for k in r.kinds %}<div>{{ k.water_type__name|lower|capfirst }}</div>{% endfor %}</td>
+        <td class="td-num">{% for k in r.kinds %}<div>{{ k.total|floatformat:2|intcomma }}</div>{% endfor %}</td>
+        <td class="td-num">{% for k in r.kinds %}<div>{{ k.used|floatformat:2|intcomma }}</div>{% endfor %}</td>
+        {% else %}<td colspan="3"><span class="value-empty">No allocations</span></td>{% endif %}
       </tr>
-      {% endfor %}
+      {% endwith %}{% endfor %}
     </tbody>
   </table>
+  </div>
 </div>
 
 <!-- Pagination -->
@@ -45,7 +49,7 @@
 <div class="pagination-row">
   {% if page_obj.has_previous %}
     <button
-      hx-get="{% url 'accounting:periods_list' %}?page={{ page_obj.previous_page_number }}&q={{ q }}"
+      hx-get="{% url 'accounting:periods_list' %}?page={{ page_obj.previous_page_number }}"
       hx-target="#results"
       class="btn-secondary btn-sm">
       Previous
@@ -56,7 +60,7 @@
   </span>
   {% if page_obj.has_next %}
     <button
-      hx-get="{% url 'accounting:periods_list' %}?page={{ page_obj.next_page_number }}&q={{ q }}"
+      hx-get="{% url 'accounting:periods_list' %}?page={{ page_obj.next_page_number }}"
       hx-target="#results"
       class="btn-secondary btn-sm">
       Next
@@ -75,11 +79,7 @@
       <line x1="3" y1="10" x2="21" y2="10"/>
     </svg>
   </div>
-  {% if q %}
-  <p class="empty-state-text">No water year matches &ldquo;{{ q }}&rdquo;.</p>
-  {% else %}
   <p class="empty-state-text">No water years yet.</p>
   {% if user_can_write %}<a href="{% url 'accounting:period_create' %}" class="btn-primary btn-sm mt-sm">+ Add water year</a>{% endif %}
-  {% endif %}
 </div>
 {% endif %}

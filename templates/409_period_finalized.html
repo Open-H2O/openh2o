@@ -8,24 +8,20 @@
 {% endcomment %}
 
 {% block title %}Water year finalized · OpenH2O{% endblock %}
-{% block page_title %}Water year finalized{% endblock %}
-
-{% block breadcrumbs %}
-<div class="breadcrumb-bar">
-  <nav class="breadcrumb" aria-label="Breadcrumb">
-    <a href="{% url 'index' %}">Home</a>
-    <span class="breadcrumb-separator">/</span>
-    <span class="breadcrumb-current">Water year finalized</span>
-  </nav>
-  <p class="page-description">Nothing was changed.</p>
-</div>
-{% endblock %}
+{% comment %} Every error page is one framed card under one title, the card Sign in and
+the server error page draw (templates/500.html), here inside the app so the sidebar
+still leads anywhere. An error page shows no records, so it has no Demo notice, and
+it belongs to no sidebar section, so it has no breadcrumb. {% endcomment %}
+{% block page_head %}{% endblock %}
+{% block demonstration_banner %}{% endblock %}
 
 {% block content %}
-<div class="page-stack page-medium">
+<div class="auth-stack error-in-app">
   <div class="card-raised empty-state">
+    <h1 class="auth-title">Water year finalized</h1>
     <p class="empty-state-text">{{ finalized_message }}</p>
-    <a href="{% url 'index' %}" class="btn-primary">Back to Home</a>
+    <p class="form-help">Nothing was changed.</p>
+    {% comment %} Only accounting locks a water year, so this page comes only with it; the guard keeps a site without it rendering (tests/test_module_template_guards.py). {% endcomment %}{% if 'accounting' in enabled_modules %}<a href="{% url 'accounting:periods_list' %}" class="btn-primary btn-sm">Go to Water Years</a>{% else %}<a href="{% url 'index' %}" class="btn-primary btn-sm">Back to Home</a>{% endif %}
   </div>
 </div>
 {% endblock %}

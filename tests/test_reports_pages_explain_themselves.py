@@ -55,7 +55,7 @@ class TestReportsPageEmptyHistoryHidesItsToolbar:
         assert "toolbar-row" not in body
         assert "No reports yet" in body
 
-    def test_one_row_renders_the_toolbar_and_a_head_naming_the_families(
+    def test_one_row_renders_the_toolbar_and_the_row(
         self, auth_client
     ):
         template, _ = ReportTemplate.objects.get_or_create(
@@ -68,7 +68,7 @@ class TestReportsPageEmptyHistoryHidesItsToolbar:
         resp = auth_client.get(reverse("reporting:report_list"))
         body = resp.content.decode()
         assert "toolbar-row" in body
-        assert "1 report: 1 GEARS, 0 CalWATRS" in body
+        assert "Probe GEARS Template" in body
         assert "Not generated" in body
 
 
@@ -92,7 +92,7 @@ class TestReportPageLeadsWithItsDownload:
         # line carries no action now; the box carries exactly one.
         actions = body.split('class="page-head-actions"')[1].split("</div>", 1)[0]
         assert actions.count('class="btn-primary"') == 0
-        box = body.split('class="card-raised row-between"', 1)[1].split("</div>", 1)[0]
+        box = body.split('class="alert-info row-between report-file-bar"', 1)[1].split("</div>", 1)[0]
         assert box.count('class="btn-primary"') == 1
         assert "Download CSV" in box
         assert reverse("reporting:report_download", args=[sub.pk]) in box
@@ -102,8 +102,9 @@ class TestReportPageLeadsWithItsDownload:
         # breadcrumb, the pane-header title and subtitle standing in for the
         # crumb row, and the metadata card's first field) and now prints only
         # where the head itself says it once: the <title> tag, the page's h1
-        # and the breadcrumb's current-page span.
-        assert body.count(template.name) == 3
+        # and the breadcrumb's current-page span. The og:title tag a shared
+        # link reads repeats the <title>, so the head holds it a fourth time.
+        assert body.count(template.name) == 4
 
     def test_a_submission_with_no_file_shows_no_download_button(self, auth_client):
         template, _ = ReportTemplate.objects.get_or_create(

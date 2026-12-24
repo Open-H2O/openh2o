@@ -33,23 +33,7 @@
 {% block content %}
 <div class="page-stack page-wide">
 
-  {% comment %} The overview map card: the head (the count line and
-       the key on one row, partials/_map_card_head.html) above the map. A use
-       area is a polygon: the key is a filled swatch in Pacific Blue
-       (--color-entity-use-area), never teal or gold. Clicking a use area opens
-       its detail page; the list below is the type-to-find path to the same,
-       and the map follows it (OH2O.followResults, rule 19). With nothing
-       located the card is its head alone: no map host, no map built. {% endcomment %}
-  {% comment %} No records at all, no map card: its head would only say nothing has a location. {% endcomment %}{% if all_count %}
-  <div class="card-raised" style="padding: 0; overflow: hidden;">
-    {% include "partials/_map_card_head.html" with head_id="parcels-overview-map-head" title="Use areas" noun="use area" noun_plural="use areas" key_label="Use area" swatch="fill" swatch_token="use-area" %}
-    {% if located_count %}
-    <div id="parcels-overview-map" style="height: 380px; width: 100%;"></div>
-    {% endif %}
-  </div>
-  {% endif %}
-
-  {% comment %} Toolbar: search + status filter, one row. {% endcomment %}
+  {% comment %} Toolbar: search + status filter, one row, first: it drives the map, the summary beside it and the list below. {% endcomment %}
   <div class="card-raised toolbar-row">
     <div style="flex: 1; min-width: 200px;">
       <label class="form-label" for="filter-search">Search</label>
@@ -66,22 +50,27 @@
         class="form-input search-input-icon"
       >
     </div>
-    <div>
-      <label class="form-label" for="filter-status">Status</label>
-      <select
-        id="filter-status" name="status"
-        hx-get="{% url 'parcels:list' %}"
-        hx-target="#results"
-        hx-trigger="change"
-        hx-include="[name='q']"
-        class="form-select"
-      >
-        <option value="" {% if not status %}selected{% endif %}>All Statuses</option>
-        {% for val, label in status_choices %}
-          <option value="{{ val }}" {% if status == val %}selected{% endif %}>{{ label }}</option>
-        {% endfor %}
-      </select>
+    {% url 'parcels:list' as list_url %}{% include "partials/_segmented_filter.html" with id="filter-status" name="status" legend="Status" url=list_url include="[name='q']" current=status all_label="All statuses" choices=status_choices %}
+  </div>
+
+  {% comment %} The map and the summary of what the filter selects, side by side (.overview-split). {% endcomment %}
+  <div class="overview-split">
+  {% comment %} The overview map card: the head (the count line and
+         the key on one row, partials/_map_card_head.html) above the map. A use
+         area is a polygon: the key is a filled swatch in Pacific Blue
+         (--color-entity-use-area), never teal or gold. Clicking a use area opens
+         its detail page; the list below is the type-to-find path to the same,
+         and the map follows it (OH2O.followResults, rule 19). With nothing
+         located the card is its head alone: no map host, no map built. {% endcomment %}
+    {% comment %} No records at all, no map card: its head would only say nothing has a location. {% endcomment %}{% if all_count %}
+    <div class="card-raised" style="padding: 0; overflow: hidden;">
+      {% include "partials/_map_card_head.html" with head_id="parcels-overview-map-head" title="Use areas" noun="use area" noun_plural="use areas" key_label="Use area" swatch="fill" swatch_token="use-area" %}
+      {% if located_count %}
+      <div id="parcels-overview-map" style="width: 100%;"></div>
+      {% endif %}
     </div>
+    {% endif %}
+    {% if all_count %}{% include "parcels/partials/_use_area_summary.html" %}{% endif %}
   </div>
 
   <!-- Results (HTMX target) -->

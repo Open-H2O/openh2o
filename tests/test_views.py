@@ -821,13 +821,17 @@ class TestWellsPages:
         assert response.status_code == 200
 
     def test_wells_list_names_the_depth(self, auth_client):
-        """143-10 (R-110): the list's master-row figure says what it measures."""
+        """The depth column's header names the measure and the unit, "Depth (ft)",
+        and the cell is the plain figure."""
         from decimal import Decimal
 
         WellFactory(name="Depth-named well", depth_ft=Decimal("340.00"))
         response = auth_client.get(reverse("wells:list"))
         assert response.status_code == 200
-        assert "Depth 340.00 ft" in response.content.decode()
+        body = response.content.decode()
+        # not wording: the column header and the figure the cell prints.
+        assert "Depth (ft)" in body and "340.00" in body
+        assert "Depth 340.00 ft" not in body
 
 
 # ---------------------------------------------------------------------------
@@ -1165,19 +1169,18 @@ class TestReportingPages:
         """A search/filter swap (HX-Request) returns just the history table, not
         the whole page.
 
-        Retargeted 143-12 (R-085): the `.result-count-bar`'s `count-pill` span
-        is gone -- the count now lives in the `ledger-card-head`'s population
-        line above the table (shape 2), so the count is asserted there.
+        The count line over the table is gone (2026-12-23), so the swap is
+        asserted by the row's own link and the absence of the page around it.
         """
-        _report_submission()
+        sub = _report_submission()
         response = auth_client.get(
             reverse("reporting:report_list"), HTTP_HX_REQUEST="true"
         )
         html = response.content.decode()
         assert response.status_code == 200
-        assert "ledger-card-head" in html
-        assert "1 report" in html
         assert "data-table" in html
+        assert reverse("reporting:report_detail", args=[sub.pk]) in html
+        assert "Start a filing" not in html
         assert "<html" not in html.lower()  # fragment, not a full document
 
     def test_report_detail_htmx_returns_pane_fragment(self, auth_client):

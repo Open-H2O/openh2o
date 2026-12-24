@@ -66,15 +66,22 @@
       </div>
 
       <div class="form-group">
-        <label class="form-label" for="{{ form.frequency.id_for_label }}">{{ form.frequency.label }}</label>
-        {{ form.frequency }}
-        {% for error in form.frequency.errors %}<p class="form-error-text">{{ error }}</p>{% endfor %}
-      </div>
-      <div class="form-group">
         <label class="form-label" for="{{ form.sampling_point.id_for_label }}">{{ form.sampling_point.label }}</label>
         {{ form.sampling_point }}
         <div class="form-help">Optional.</div>
       </div>
+      <div class="form-group">
+        <label class="form-label" for="{{ form.sample_group.id_for_label }}">{{ form.sample_group.label }}</label>
+        {{ form.sample_group }}
+        <div class="form-help">Optional. The schedule lists rows with the same sampling point, group, frequency and dates as one visit.</div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="{{ form.frequency.id_for_label }}">{{ form.frequency.label }}</label>
+        {{ form.frequency }}
+        {% for error in form.frequency.errors %}<p class="form-error-text">{{ error }}</p>{% endfor %}
+      </div>
+      <div class="form-group" aria-hidden="true"></div>
 
       <div class="form-group">
         <label class="form-label" for="{{ form.last_done.id_for_label }}">{{ form.last_done.label }}</label>

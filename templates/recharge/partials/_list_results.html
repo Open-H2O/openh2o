@@ -1,4 +1,4 @@
-{% load placeholders %}{% comment %}
+{% load placeholders humanize %}{% comment %}
 The count line is NOT here. It is the map card's head, above the map
 and outside #results, and on an htmx swap this partial re-renders that head
 out of band (hx-swap-oob on the same id) so the count follows the list without
@@ -7,36 +7,49 @@ itself, so it is included here only on an htmx request (hx_request, from the
 view). The pks below are the WHOLE filtered queryset's, before pagination:
 OH2O.followResults reads them after every swap and filters the map to them.
 {% endcomment %}{% if hx_request and all_count %}{% include "partials/_map_card_head.html" with head_id="recharge-overview-map-head" title="Recharge sites" noun="recharge site" noun_plural="recharge sites" key_label="Recharge site" swatch="mark" swatch_token="recharge" oob=True %}{% endif %}
+{% if hx_request and all_count %}{% include "recharge/partials/_recharge_summary.html" with oob=True %}{% endif %}
 {{ result_pks|json_script:"results-map-pks" }}
 
 {% if page_obj.object_list %}
-<div class="card-raised table-scroll">
-  <table class="data-table">
+<div class="card-raised" style="padding: 0;">
+  {% if summary.period %}<div class="ledger-card-head">
+    <div class="text-secondary text-base">Events and Recharged are for {{ summary.period.name }}, by each event's start date.</div>
+  </div>{% endif %}
+  <div class="table-scroll">
+  <table class="data-table text-sm">
     <thead>
       <tr>
-        <th>Recharge Site</th>
+        <th>Recharge site</th>
         <th>Type</th>
         <th>Status</th>
+        <th>Zone</th>
+        <th class="th-right">Points of diversion</th>
         <th class="th-right">Capacity per fill (AF) {% include "partials/_help_tooltip.html" with label="Capacity per fill" text="The volume the site holds per fill, as entered. The monthly calculation does not use it." %}</th>
+        <th>Last event</th>
+        {% if summary.period %}<th class="th-right">Events</th>
+        <th class="th-right th-key">Recharged (AF)</th>{% endif %}
       </tr>
     </thead>
     <tbody>
-      {% for site in page_obj %}
+      {% for site in page_obj %}{% with f=site.list_figures %}
       <tr class="row-clickable"
           onclick="if(!event.target.closest('a')){window.location='{% url 'recharge:detail' site.pk %}';}">
         <td>
-          <a href="{% url 'recharge:detail' site.pk %}" class="data-table-link">
-            {{ site.name }}
-          </a>
+          <a href="{% url 'recharge:detail' site.pk %}" class="data-table-link">{{ site.name }}</a>
         </td>
-        <td class="text-secondary text-sm">{{ site.get_site_type_display }}</td>
-        <td>{% include "recharge/partials/_status_badge.html" with status=site.status %}</td>
-        <td class="td-num text-secondary text-sm">{% if site.capacity_acre_feet %}{{ site.capacity_acre_feet|floatformat:0 }} AF{% else %}—{% endif %}</td>
+        <td class="text-secondary nowrap-item">{{ site.get_site_type_display }}</td>
+        <td class="nowrap-item">{% include "recharge/partials/_status_badge.html" with status=site.status %}</td>
+        <td class="text-secondary">{{ site.zone.name|blank }}</td>
+        <td class="td-num">{{ f.pods|intcomma }}</td>
+        <td class="td-num">{% if site.capacity_acre_feet %}{{ site.capacity_acre_feet|floatformat:2|intcomma }}{% else %}<span class="value-empty">None</span>{% endif %}</td>
+        <td class="text-secondary nowrap-item">{% if f.last %}{{ f.last|date:"M j, Y" }}{% else %}<span class="value-empty">None</span>{% endif %}</td>
+        {% if summary.period %}<td class="td-num">{{ f.events|intcomma }}</td>
+        <td class="td-num-bold">{{ f.recharged|floatformat:2|intcomma }}</td>{% endif %}
       </tr>
-      {% endfor %}
+      {% endwith %}{% endfor %}
     </tbody>
   </table>
-</div>
+  </div>
 
 <!-- Pagination (graceful fallback only — the page size shows every site) -->
 {% if page_obj.has_other_pages %}
@@ -62,6 +75,8 @@ OH2O.followResults reads them after every swap and filters the map to them.
   {% endif %}
 </div>
 {% endif %}
+
+</div>
 
 {% else %}
 <div class="card-raised empty-state">

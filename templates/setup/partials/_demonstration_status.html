@@ -27,7 +27,7 @@ swaps itself for the next state.
     <form method="post" class="form-footer">
       {% csrf_token %}
       <input type="hidden" name="action" value="remove">
-      <button type="submit" class="btn-primary">Remove the demonstration data</button>
+      <button type="submit" class="btn-danger">Remove the demonstration data</button>
       <a href="{% url 'setup:demonstration' %}" class="btn-secondary">Cancel</a>
     </form>
   </div>
@@ -36,7 +36,7 @@ swaps itself for the next state.
   <div class="card-raised">
     <h2 class="card-header-ruled">The demonstration data is loaded</h2>
     <p class="text-secondary text-sm">Remove it before you add your own records. Removing it returns this site to its state before the load, with your users and the reference lists kept.</p>
-    {% if can_change %}<div class="form-footer"><a href="{% url 'setup:demonstration' %}?remove=1" class="btn-primary">Remove the demonstration data</a></div>{% endif %}
+    {% if can_change %}<div class="form-footer"><a href="{% url 'setup:demonstration' %}?remove=1" class="btn-danger">Remove the demonstration data</a></div>{% endif %}
   </div>
 
   {% elif state.state == 'refused' %}

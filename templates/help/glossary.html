@@ -34,9 +34,18 @@
 
   <div class="card-raised">
     <h2 class="section-header">Terms</h2>
+    {% comment %} The filter narrows the table to the terms whose name or
+         definition holds every word typed, and hides a letter row left with no
+         term under it. It is the page's one script; without it the letters
+         and each term's own address (#water-account) still find a term. {% endcomment %}
+    <div class="glossary-filter mb-md">
+      <label class="form-label" for="glossary-filter">Find a term</label>
+      <input type="search" id="glossary-filter" class="form-input" autocomplete="off" placeholder="Type a word, such as allocation">
+    </div>
     <nav class="jump-nav mb-md" aria-label="Jump to a letter">
       {% for letter in letters %}<a href="#letter-{{ letter }}">{{ letter }}</a>{% endfor %}
     </nav>
+    <p class="text-secondary text-sm" id="glossary-none" hidden>No term matches those words.</p>
 
     <div class="table-scroll">
       <table class="data-table help-cases-table help-cases-table--glossary">
@@ -51,7 +60,7 @@
           {% for entry in entries %}{% ifchanged entry.letter %}<tr class="help-letter-row">
             <th scope="rowgroup" colspan="3" id="letter-{{ entry.letter }}">{{ entry.letter }}</th>
           </tr>{% endifchanged %}
-          <tr>
+          <tr id="{{ entry.term|slugify }}">
             <td class="col-name">{{ entry.term }}</td>
             <td>{{ entry.text }}</td>
             <td class="col-where">{% if entry.pointer_url %}<a class="prose-link" href="{% url entry.pointer_url %}">{{ entry.pointer_page }}</a>{% endif %}</td>
@@ -85,4 +94,36 @@
   </div>
 
 </div>
+<script>
+  // Narrow the glossary to the terms that hold every word typed.
+  (function() {
+    var input = document.getElementById('glossary-filter');
+    var none = document.getElementById('glossary-none');
+    if (!input) return;
+    var rows = Array.prototype.slice.call(document.querySelectorAll('.help-cases-table--glossary tbody tr'));
+    input.addEventListener('input', function() {
+      var words = input.value.toLowerCase().split(/\s+/).filter(Boolean);
+      var shown = 0;
+      var letterRow = null;
+      var letterHasTerm = false;
+      function closeLetter() {
+        if (letterRow) { letterRow.hidden = words.length > 0 && !letterHasTerm; }
+      }
+      rows.forEach(function(row) {
+        if (row.classList.contains('help-letter-row')) {
+          closeLetter();
+          letterRow = row;
+          letterHasTerm = false;
+          return;
+        }
+        var text = row.textContent.toLowerCase();
+        var match = words.every(function(word) { return text.indexOf(word) !== -1; });
+        row.hidden = !match;
+        if (match) { shown += 1; letterHasTerm = true; }
+      });
+      closeLetter();
+      none.hidden = shown > 0;
+    });
+  })();
+</script>
 {% endblock %}

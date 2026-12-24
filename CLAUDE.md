@@ -108,16 +108,21 @@ docker compose exec db psql -U openh2o -d openh2o
 
 ## Design system
 
-OpenH2O is dark mode only, with a written design system and named components: follow them, and never invent a new look by eye. `static/css/tokens.css` holds the design tokens and is the authority; the list below mirrors it. [`DESIGN.md`](DESIGN.md) gives the reasons, and [`WRITING.md`](WRITING.md) holds the rules for words on screen.
+OpenH2O has a dark theme, a light theme and a written design system. Follow it, and never invent a new look by eye. `static/css/tokens.css` is the authority, [DESIGN.md](DESIGN.md) gives the reasons, and [WRITING.md](WRITING.md) has the rules for the words on screen. The main tokens and rules, with colors given as dark / light:
 
-- Surface ladder: base (#090E14), nav (#0B121B), tile (#111A24), card (#141E2A), inset (#0E1620), elevated (#1A2633), hover (#22303F)
-- Accent: Water Teal (#46B3C4): logo, links, active states, everyday emphasis. Gold (#E0A446): primary calls to action and the single figure a page produces. Pacific Blue (#1B7FAF / bright #3DB4E0) is parcels and links out to water data.
-- Text: primary (#E7EEF2), secondary (#8FA3AE), tertiary (#7E93A4)
-- Status: supply green (#55B678), deficit burnt-orange (#D1742E), warning amber (#fbbf24), error red (#f87171)
-- OKLCH tonal ramps for data visualization (furnace-orange, reservoir-blue, forest-teal)
-- Typography: Public Sans sitewide (one typeface; numeric columns use `tabular-nums`)
+- Ground and field: `--color-base` #10161D / #F6F4EF is the ground a page sits on; `--color-field` #0A0F14 / #FFFFFF is a field to type in.
+- Text: `--color-text-primary` #E6EBEE / #161C21, `--color-text-secondary` #B3BEC6 / #39424A, `--color-text-tertiary` #8494A0 / #576169.
+- Accent: `--color-accent` #46B3C4 / #0B6F66, for the logo, the bar beside the current page's link and links in running prose.
+- Gold: `--color-gold` #D9A650 / #8A610F, only for the Demo chip.
+- Primary button: the `--color-primary-*` tokens, never the accent or gold.
+- Status: `--color-supply` #62BF87 / #2F7A2B, `--color-deficit` #E38B48 / #AE4A0A, `--color-error` #EE8C8C / #B3261E.
+- Charts: the three OKLCH ramps, which keep one value in both themes.
+- Type: Inter, served from `static/fonts/`, with tabular figures for numbers.
+- Elevation: no shadows and no glow.
+- Frame: sidebar 240 px, top bar 54 px, page measure 1,600 px; body and table text 16 px (`--fs-sm`, `--fs-tbl`).
+- Older components: one gold link on the Monitoring page still breaks the gold rule. `DESIGN.md` names it as a thing not to copy.
 
-Never hardcode a color. Use a token, `var(--color-...)`, in CSS and in templates. Two checks catch only part of this rule. `scripts/check_colour_literals.py` fails CI when one of the six color values it lists appears in a new file or grows past its count in a listed one. `tests/test_template_hygiene.py` fails when a template outside the map templates hard-codes `#E4A317`. Any other hard-coded color passes both, so a passing run does not prove a change clean. The one exception is `--color-entity-*` in `tokens.css`, the map layer palette described under "Map symbols" in `DESIGN.md`.
+Never hardcode a color. Use a token, `var(--color-...)`, in CSS and in templates. Two checks catch only part of this rule. `scripts/check_colour_literals.py` fails CI when one of the six color values it lists appears in a new file or grows past its count in a listed one. `tests/test_template_hygiene.py` fails when a template outside the map templates hard-codes `#E4A317`. Any other hard-coded color passes both, so a passing run does not prove a change clean. The one exception is the map's two palettes: the `--color-entity-*` tokens in `tokens.css`, under `:root` and under `[data-map-base="light"]`, and `OH2O.colors` and `OH2O.colorsOnLight` in `static/js/map-core.js`, which hold the same values. `DESIGN.md` describes them under "Map symbols". The base map styles in the same file hold their own colors too. A few older literals remain, among them two key defaults in `static/js/map-engine.js` and the outage page, `error-pages/503.html`, which does not load a stylesheet.
 
 The Tailwind standalone binary compiles the CSS during the Docker build; there is no Node.js.
 
@@ -126,9 +131,9 @@ The Tailwind standalone binary compiles the CSS during the Docker build; there i
 1. Read `DESIGN.md`.
 2. Find the existing component before writing CSS, and reuse it: one idea, one look. `.card-raised`, `.card-inset`, `.budget-panel` and `.step-card` are defined in `static/css/app.css` and listed in `DESIGN.md`.
 3. Set prose plain and left-aligned at a measure of 65 to 75ch, as `.about-purpose` and the Help page bodies do.
-4. Lift a passage with a plain `.card-raised`, as the Help pages and the demonstration banner do. Do not add a colored stripe down its left edge or build an accent box for one page.
-5. Keep gold (`--color-gold`) for primary calls to action and the single figure a page produces, and use it sparingly. Teal (`--color-accent`) carries everyday emphasis.
-6. Write section headers, eyebrows, labels and data-table column headers in sentence case, and let CSS set the column headers in capitals. See "Casing convention" in `WRITING.md` for the exceptions.
+4. Use the existing `.card-raised` panel to set a passage apart: a hairline above it, no frame and no fill. Do not add a colored stripe down its left edge, and do not build an accent box for one page.
+5. Keep gold (`--color-gold`) for the Demo chip. Print a page's lead figure in the text color or its status color, never gold. The accent (`--color-accent`) marks the brand, the bar beside the current page's link and links in running prose. Check every change in both themes with the switch in the top bar.
+6. Write section headers, eyebrows, labels and data-table column headers in sentence case. CSS does not set them in capitals, so they show as written. "Casing convention" in `WRITING.md` gives the exceptions.
 7. Run the site and reach it as its users do. "Running the site to check a change" below says how.
 8. Take a screenshot, compare it with the page around the change, and judge the whole page.
 
@@ -238,4 +243,5 @@ A schema-resident module switched off breaks nothing at import time, so `manage.
 - `AUTH_USER_MODEL` is `core.User`, set from the first migration. Never change it after migrations have run.
 - PostGIS: every geographic model uses spatial fields.
 - One organization per site. Serving several organizations from one site is outside the design.
+- Label demonstration data as demonstration on every row it appears in, as well as site-wide: published-source rows and invented rows sit side by side, and a screenshot of one must not read as a real record. Build on `SiteConfig.demonstration_mode` and the Demo chip, the one demonstration marker, and name the source of a real value ("EPA Envirofacts", "DDW SDWIS4").
 - The license is AGPL-3.0-or-later. Whoever changes OpenH2O and runs it for others offers its users the source. See `LICENSE` and `NOTICE`.

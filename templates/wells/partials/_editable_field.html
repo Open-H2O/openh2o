@@ -46,7 +46,7 @@ second wrapping div breaking the grid's direct-child selectors).
       hx-swap="innerHTML"
       class="edit-btn"
       title="Edit {{ ef.label }}">
-      &#9998;
+      {% include "partials/icons/pencil.html" %}
     </button>{% endif %}
   </div>
   {% if ef.name == "well_type" %}

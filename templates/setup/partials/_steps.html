@@ -1,0 +1,12 @@
+{% comment %}
+  The wizard's three steps, on all three of its pages. Include with
+  current=1, 2 or 3. A finished step keeps its name in plain text beside a
+  green check and links back to its page; the current step is in the accent;
+  a step still to come is quiet.
+{% endcomment %}<nav class="wizard-steps" aria-label="Setup Wizard steps">
+  {% if current > 1 %}<a class="wizard-step wizard-step--done" href="{% url 'setup:wizard' %}"><span class="step-badge step-badge-done" aria-hidden="true">&#10003;</span><span>Boundary</span></a>{% else %}<span class="wizard-step wizard-step--current" aria-current="step"><span class="step-badge step-badge-active">1</span><span>Boundary</span></span>{% endif %}
+  <span class="text-tertiary" aria-hidden="true">&rsaquo;</span>
+  {% if current > 2 %}<a class="wizard-step wizard-step--done" href="{% url 'setup:confirm' %}"><span class="step-badge step-badge-done" aria-hidden="true">&#10003;</span><span>Confirm</span></a>{% elif current == 2 %}<span class="wizard-step wizard-step--current" aria-current="step"><span class="step-badge step-badge-active">2</span><span>Confirm</span></span>{% else %}<span class="wizard-step"><span class="step-badge">2</span><span>Confirm</span></span>{% endif %}
+  <span class="text-tertiary" aria-hidden="true">&rsaquo;</span>
+  {% if current == 3 %}<span class="wizard-step wizard-step--current" aria-current="step"><span class="step-badge step-badge-active">3</span><span>Populate</span></span>{% else %}<span class="wizard-step"><span class="step-badge">3</span><span>Populate</span></span>{% endif %}
+</nav>

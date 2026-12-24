@@ -258,13 +258,13 @@ def test_s6_construction_is_the_right_columns_last_card():
 
 
 @override_settings(ACCESS_CONTROL_ENFORCED=False)
-def test_s16b_the_several_polygons_line_is_at_body_size():
+def test_s16b_the_several_polygons_line_shares_the_upload_notes_size():
     resp = _client(username="w150-admin", admin=True).get(reverse("setup:wizard") + "?start=own")
     assert resp.status_code == 200
     html = _squash(resp.content.decode())
     sentence = "When the file holds several polygons, OpenH2O combines them into one boundary."
     assert sentence in html
     opening = html[: html.index(sentence)].rsplit("<p", 1)[1]
-    # RED before: the line was `class="form-help"`, the small tertiary help size.
-    assert "form-help" not in opening
-    assert 'class="text-base text-secondary' in opening
+    # The upload card's notes share one size, the help size (2026-12-23).
+    assert 'class="form-help"' in opening
+    assert "text-base" not in opening

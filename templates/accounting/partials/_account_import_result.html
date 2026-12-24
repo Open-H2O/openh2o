@@ -3,8 +3,8 @@ Outcome of Import accounts, and every refusal the page shows: one error sentence
 accounts made and use areas assigned (and the rows the preview listed as left out).
 {% endcomment %}
 {% if error %}
-<div class="card-raised" style="border-left: 3px solid var(--color-error); padding: var(--space-md);">
-  <p class="text-base" style="margin: 0; color: var(--color-error);">{{ error }}</p>
+<div class="alert-error">
+  <p>{{ error }}</p>
 </div>
 {% else %}
 <div class="card-raised">

@@ -160,6 +160,55 @@ def _facility_coverage_context(queryset: QuerySet[SystemFacility]) -> dict:
     }
 
 
+def facility_summary(queryset: QuerySet[SystemFacility]) -> dict:
+    """The figures beside the Facilities map, for every facility the filters select.
+
+    ``queryset`` is the filtered list annotated with ``sampling_point_count``
+    (all pages). Counts only: facilities by status and by type, how many are on
+    the map, the sampling points they hold and, where the wells module is on,
+    how many well facilities name their metered well.
+    """
+    status_words, type_words = dict(ACTIVITY_STATUS_CHOICES), dict(FACILITY_TYPE_CHOICES)
+    statuses, types = {}, {}
+    count = located = with_points = points = wells = wells_linked = 0
+    for status, kind, has_location, n_points, well_id in queryset.values_list(
+        "activity_status", "facility_type", "location", "sampling_point_count", "well_id"
+    ):
+        count += 1
+        word = status_words.get(status, status)
+        statuses[word] = statuses.get(word, 0) + 1
+        name = type_words.get(kind, "No type")
+        types[name] = types.get(name, 0) + 1
+        located += has_location is not None
+        with_points += bool(n_points)
+        points += n_points or 0
+        if kind == "WL":
+            wells += 1
+            wells_linked += well_id is not None
+    return {
+        "count": count,
+        "statuses": sorted(statuses.items()),
+        "types": sorted(types.items(), key=lambda kv: (-kv[1], kv[0])),
+        "located": located,
+        "with_points": with_points,
+        "points": points,
+        "wells": wells,
+        "wells_linked": wells_linked,
+    }
+
+
+def _facility_summary_label(q, filter_words, count):
+    """The panel's heading: "All facilities", or what the filters selected."""
+    if not q and not filter_words:
+        return "All facilities"
+    label = f"{count} facilit{'y' if count == 1 else 'ies'}"
+    if q:
+        label += f" matching “{q}”"
+    if filter_words:
+        label += f" {filter_words}"
+    return label
+
+
 @login_required
 def facilities(request):
     """The facility inventory: every physical part of the water system.
@@ -207,6 +256,8 @@ def facilities(request):
             "activity_status": activity_status,
             **_facility_coverage_context(queryset),
             "filter_words": filter_words,
+            "summary": facility_summary(queryset),
+            "summary_label": _facility_summary_label(q, filter_words, paginator.count),
             "hx_request": bool(request.headers.get("HX-Request")),
         },
     )

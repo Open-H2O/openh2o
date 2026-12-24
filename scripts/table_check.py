@@ -4,17 +4,19 @@
 
 Signs in to a running OpenH2O site, visits every page it can reach by GET (one
 page per URL shape, and every instance up to --per-shape of the shapes whose
-tables carry a column rule, because the gaps depend on each record's figures),
+tables carry a wider gap (`.col-sep`), because the gaps depend on each record's
+figures),
 and evaluates scripts/table_balance.js on each at 1,024, 1,440 and 1,730 px.
 It exits 1 and names each failing table when, on any table:
 
-- the nearest figures on the two sides of a column rule stand more than 4 px
-  apart in their distance from it;
+- the nearest figures on the two sides of a wider gap stand more than 4 px
+  apart in their distance from the gap's edge, or the two add up to less than
+  the group gap;
 - a header sits more than 2 px off its figures along their shared edge;
 - a bracket label sits off the figures it spans, or off its own underline;
 - a pinned two-row header leaves a gap between its rows, a pinned header cell
   keeps a collapsed border of its own (the rows beneath show through the strip
-  it leaves), or the header's piece of a rule is off the rule below it.
+  it leaves).
 
 Each of these came back after a fix judged on one screenshot at one width;
 nothing measured them, so this does. It is GET only: it never submits a form or
@@ -93,8 +95,8 @@ def faults(table):
     out = []
     for r in table["rules"]:
         if not r["pass"]:
-            out.append(f"rule between {r['headers'][0] or 'col ' + str(r['between'][0])} and "
-                       f"{r['headers'][1] or 'col ' + str(r['between'][1])}: {r['left']} px left, {r['right']} px right")
+            out.append(f"gap between {r['headers'][0] or 'col ' + str(r['between'][0])} and "
+                       f"{r['headers'][1] or 'col ' + str(r['between'][1])}: {r['left']} px left, {r['right']} px right (gap {r['gap']} px)")
     for h in table["headers"]:
         if not h["pass"]:
             out.append(f"header {h['header']!r} {h['offset']} px off its figures ({h['header_align']} over {h['figures']})")
@@ -109,6 +111,18 @@ def faults(table):
         if not h["pass"]:
             out.append(f"header rule over {h['header']!r} {h['offset']} px off the rule below")
     return out
+
+
+def sign_in(page, base, login, password, tool="table_check"):
+    """Sign in through the login form; exit with a plain message if it does not leave the form."""
+    page.goto(base + "/accounts/login/", wait_until="networkidle")
+    page.fill("input[name=login]", login)
+    page.fill("input[name=password]", password)
+    page.click("button[type=submit]")
+    try:
+        page.wait_for_url(lambda u: "/accounts/login" not in u, timeout=20000)
+    except Exception:
+        sys.exit(f"{tool}: the sign-in did not leave the login page; check the account")
 
 
 def main():
@@ -133,14 +147,7 @@ def main():
         ctx = browser.new_context(ignore_https_errors=True, viewport={"width": 1440, "height": 1000})
         try:
             page = ctx.new_page()
-            page.goto(base + "/accounts/login/", wait_until="networkidle")
-            page.fill("input[name=login]", args.login)
-            page.fill("input[name=password]", password)
-            page.click("button[type=submit]")
-            try:
-                page.wait_for_url(lambda u: "/accounts/login" not in u, timeout=20000)
-            except Exception:
-                sys.exit("table_check: the sign-in did not leave the login page; check the account")
+            sign_in(page, base, args.login, password, "table_check")
 
             queue, seen = deque(args.start), set(args.start)
             visits, has_rule = {}, {}

@@ -131,13 +131,12 @@ Variables:
           // Basins in the recharge purple and single-point sites as the recharge
           // mark (a purple diamond), as every map draws them. A fill or line
           // layer ignores point features, so the $type filter keeps the two
-          // geometries apart. The fill and outline are stronger than the Map
-          // page's (fill 0.35, outline 2.5 px): a small basin (33 to 263 e-6
-          // deg^2) reads as two faint smudges at the fitted zoom otherwise.
+          // geometries apart. The fill and outline are the shared ones
+          // (OH2O.areas.recharge), as on every map: this card once drew them
+          // stronger (fill 0.35, outline 2.5 px) so a small basin read at the
+          // fitted zoom, and a basin now looks the same here as on the Map page.
           OH2O.addAreaLayers(map, '{{ map_id }}', SRC, 'recharge', {
-            filter: ['!=', '$type', 'Point'],
-            fillPaint: { 'fill-opacity': 0.35 },
-            linePaint: { 'line-width': 2.5 }
+            filter: ['!=', '$type', 'Point']
           });
           OH2O.addMarkLayer(map, '{{ map_id }}-dots', SRC, 'recharge', { filter: ['==', '$type', 'Point'] });
 
@@ -166,7 +165,7 @@ Variables:
             data: data,
             pksEl: 'results-map-pks',
             resultsEl: 'results',
-            padding: { top: 64, bottom: 64, left: 40, right: 40 },
+            padding: { top: 40, bottom: 40, left: 40, right: 40 },
             maxZoom: 13,
             singleZoom: 11
           });

@@ -12,11 +12,11 @@ On submit: PATCH back with field name and new value, which returns _field_value.
   <input type="hidden" name="field" value="{{ field }}">
 
   {% if error %}
-    <span class="text-xs" style="color: var(--furnace-400); width: 100%; flex-basis: 100%;">{{ error }}</span>
+    <span class="text-xs text-error" style="width: 100%; flex-basis: 100%;">{{ error }}</span>
   {% endif %}
 
   {% if field_meta.type == "select" %}
-    <select name="value" class="form-select" style="flex: 1; border-color: var(--color-accent);">
+    <select name="value" class="form-select field-editing">
       {% for choice_val, choice_label in field_meta.choices %}
         <option value="{{ choice_val }}" {% if choice_val == value|stringformat:"s" %}selected{% endif %}>{{ choice_label }}</option>
       {% endfor %}
@@ -24,19 +24,19 @@ On submit: PATCH back with field name and new value, which returns _field_value.
     {% if field == "irrigation_method" %}
     <div class="form-group" style="flex-basis: 100%; margin-bottom: var(--space-md);">
       <label class="field-label" for="id_irrigation_start_month">Starting month (any day in it)</label>
-      <input type="date" name="start_month" class="form-input" id="id_irrigation_start_month" value="{{ start_month_value|default_if_none:'' }}"{% if start_month_required %} required{% endif %} style="border-color: var(--color-accent);">
+      <input type="date" name="start_month" class="form-input field-editing" id="id_irrigation_start_month" value="{{ start_month_value|default_if_none:'' }}"{% if start_month_required %} required{% endif %}>
       <span class="text-xs text-tertiary">{% if start_month_required %}Choose the first full month on the new method. Months before it keep the earlier method.{% else %}Leave this blank to use the method for every month on record.{% endif %}</span>
     </div>
     {% endif %}
   {% elif field_meta.type == "textarea" %}
-    <textarea name="value" rows="3" class="form-textarea" style="flex: 1; border-color: var(--color-accent); min-height: 0;">{{ value }}</textarea>
+    <textarea name="value" rows="3" class="form-textarea field-editing">{{ value }}</textarea>
   {% elif field_meta.type == "number" %}
     <input type="number" name="value" value="{{ value }}"
       step="{{ field_meta.step|default:'1' }}"
-      class="form-input" style="flex: 1; border-color: var(--color-accent);">
+      class="form-input field-editing">
   {% else %}
     <input type="text" name="value" value="{{ value }}"
-      class="form-input" style="flex: 1; border-color: var(--color-accent);">
+      class="form-input field-editing">
   {% endif %}
 
   {% if needs_reason %}{% with reason_id="reason-"|add:field %}{% include "partials/_reason_box.html" %}{% endwith %}{% endif %}

@@ -116,11 +116,12 @@ GUIDES: tuple = (
 )
 
 #: Other documents written for a person to read: the instructions an AI coding agent loads first,
-#: the guide to how the code fits together, the license notices, the notes on the sample
+#: the design system's rules for the look of the pages, the guide to how the code fits together, the license notices, the notes on the sample
 #: Merced data, the guide to the scripts and the notes beside two test folders. Read as the guides are.
 DOCUMENTS: tuple = (
     "ARCHITECTURE.md",
     "CLAUDE.md",
+    "DESIGN.md",
     "WRITING.md",
     "THIRD-PARTY-NOTICES.md",
     "data/merced/README.md",
@@ -160,8 +161,6 @@ NOT_READ: tuple = (
      "changed."),
     (r"^NOTICE$", "the copyright and license notice the AGPL asks for, in its legal form; "
      "THIRD-PARTY-NOTICES.md, the notices a person reads, is read."),
-    (r"^DESIGN\.md$", "the design system's rules for the look of the pages: its words wait for "
-     "the visual overhaul, which rewrites them with the look (decided 2026-12-06)."),
     (r"^config/settings/", "Django's settings: their only sentences are comments for whoever "
      "edits them, and the start-up errors they raise are read in the commands that cause them."),
     (r"^manage\.py$", "Django's own command launcher: one comment and no words of its own."),
@@ -171,6 +170,10 @@ NOT_READ: tuple = (
      "here parses yet; their printed lines wait for a PowerShell reader."),
     (r"^scripts/table_balance\.js$", "a script table_check.py runs inside a page to measure "
      "its tables; it returns numbers and prints no words."),
+    (r"^scripts/contrast\.js$", "a script contrast_check.py runs inside a page to measure "
+     "the contrast of its text; it returns numbers and prints no words."),
+    (r"^static/fonts/OFL\.txt$", "the SIL Open Font License that comes with Inter, word for word, "
+     "whose text may not be changed; THIRD-PARTY-NOTICES.md, which a person reads, is read."),
     (r"^scripts/(?:regress\.py|regress-gate\.sh|smoke\.sh)$", "verbatim copies of the testing "
      "program's files, whose headers say to change them there; their words are fixed in that "
      "program and copied back."),
@@ -180,7 +183,7 @@ NOT_READ: tuple = (
 #: data (a station's name, a parcel's owner), not to OpenH2O's writing.
 DATA_KINDS: tuple = (
     ".csv", ".geojson", ".gitkeep", ".gz", ".jpg", ".json", ".kml", ".lock", ".png", ".svg",
-    ".tab", ".tsv", ".xml", ".zip")
+    ".tab", ".tsv", ".woff2", ".xml", ".zip")
 
 #: Between two words of one run of text. A lone dash standing for "no value"
 #: is a glyph, not a sentence, and is not counted.

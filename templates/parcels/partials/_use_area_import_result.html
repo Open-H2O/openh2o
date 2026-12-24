@@ -4,8 +4,8 @@ the other importers' result blocks: one error sentence (a file the page cannot
 use, or a token that has expired), or the count of what was saved.
 {% endcomment %}
 {% if error %}
-<div class="card-raised" style="border-left: 3px solid var(--color-error); padding: var(--space-md);">
-  <p class="text-base" style="margin: 0; color: var(--color-error);">{{ error }}</p>
+<div class="alert-error">
+  <p>{{ error }}</p>
 </div>
 {% else %}
 <div class="card-raised">

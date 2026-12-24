@@ -42,6 +42,8 @@
     <p class="text-sm text-secondary pt-md" style="text-align: center;">
         No account yet? <a href="{% url 'account_signup' %}" class="link-accent">Create one</a>
     </p>
+    {% else %}
+    <p class="text-sm text-secondary pt-md" style="text-align: center;">No account? Ask an administrator for one.</p>
     {% endif %}
     {% if google_sign_in_available %}
     <div class="border-separator pt-sm">

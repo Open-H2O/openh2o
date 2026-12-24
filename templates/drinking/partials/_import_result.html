@@ -11,8 +11,8 @@
   Caller supplies either `error`, or `counts` + `skipped` + `total`.
 {% endcomment %}
 {% if error %}
-<div class="card-raised" style="border-left: 3px solid var(--color-error); padding: var(--space-md);">
-  <p class="text-base" style="margin: 0; color: var(--color-error);">{{ error }}</p>
+<div class="alert-error">
+  <p>{{ error }}</p>
 </div>
 {% else %}
 <div class="card-raised">
@@ -24,13 +24,13 @@
     water system, and the table of rows not imported are settled sentences.
   {% endcomment %}
   <div class="row-start" style="gap: var(--space-sm); margin-top: var(--space-md); flex-wrap: wrap;">
-    <span class="badge badge-green">{{ counts.results }} result{{ counts.results|pluralize }}</span>
-    <span class="badge badge-green">{{ counts.events }} sample event{{ counts.events|pluralize }}</span>
-    {% if counts.analytes %}<span class="badge badge-blue">{{ counts.analytes }} new analyte{{ counts.analytes|pluralize }}</span>{% endif %}
-    {% if on_file %}<span class="badge badge-orange">{{ on_file }} already on file</span>{% endif %}
-    {% if counts.repeats %}<span class="badge badge-orange">{{ counts.repeats }} repeated in this file</span>{% endif %}
-    {% if counts.skipped %}<span class="badge badge-orange">{{ counts.skipped }} with errors</span>{% endif %}
-    <span class="badge badge-grey">{{ total }} row{{ total|pluralize }} read</span>
+    <span class="badge badge-count badge-green">{{ counts.results }} result{{ counts.results|pluralize }}</span>
+    <span class="badge badge-count badge-green">{{ counts.events }} sample event{{ counts.events|pluralize }}</span>
+    {% if counts.analytes %}<span class="badge badge-count badge-blue">{{ counts.analytes }} new analyte{{ counts.analytes|pluralize }}</span>{% endif %}
+    {% if on_file %}<span class="badge badge-count badge-orange">{{ on_file }} already on file</span>{% endif %}
+    {% if counts.repeats %}<span class="badge badge-count badge-orange">{{ counts.repeats }} repeated in this file</span>{% endif %}
+    {% if counts.skipped %}<span class="badge badge-count badge-orange">{{ counts.skipped }} with errors</span>{% endif %}
+    <span class="badge badge-count badge-grey">{{ total }} row{{ total|pluralize }} read</span>
   </div>
 
   <p class="text-base text-secondary mt-md">{% if counts.results %}OpenH2O imported {{ counts.results }} sample result{{ counts.results|pluralize }} and added {{ counts.events }} sample event{{ counts.events|pluralize }}.{% else %}OpenH2O did not import any sample results.{% endif %}</p>

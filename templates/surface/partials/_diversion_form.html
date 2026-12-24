@@ -15,55 +15,55 @@
     <h2 class="section-header-flush">Add diversion record</h2>
   </div>
   {% if form.non_field_errors %}
-  <div class="text-xs form-span-2" style="color: var(--furnace-400);">{{ form.non_field_errors|join:", " }}</div>
+  <div class="text-xs form-span-2" style="color: var(--color-error);">{{ form.non_field_errors|join:", " }}</div>
   {% endif %}
   <div class="form-group">
     <label class="field-label" for="id_month">Month (any day in it)</label>
     {{ form.month }}
-    {% if form.month.errors %}<span class="text-xs" style="color: var(--furnace-400);">{{ form.month.errors|join:", " }}</span>{% endif %}
+    {% if form.month.errors %}<span class="text-xs" style="color: var(--color-error);">{{ form.month.errors|join:", " }}</span>{% endif %}
   </div>
   <div class="form-group">
     <label class="field-label" for="id_volume_acre_feet">Diverted (AF)</label>
     {{ form.volume_acre_feet }}
-    {% if form.volume_acre_feet.errors %}<span class="text-xs" style="color: var(--furnace-400);">{{ form.volume_acre_feet.errors|join:", " }}</span>{% endif %}
+    {% if form.volume_acre_feet.errors %}<span class="text-xs" style="color: var(--color-error);">{{ form.volume_acre_feet.errors|join:", " }}</span>{% endif %}
   </div>
   <div class="form-group">
     <label class="field-label" for="id_returned_af">Returned to stream (AF)</label>
     {{ form.returned_af }}
-    {% if form.returned_af.errors %}<span class="text-xs" style="color: var(--furnace-400);">{{ form.returned_af.errors|join:", " }}</span>{% endif %}
+    {% if form.returned_af.errors %}<span class="text-xs" style="color: var(--color-error);">{{ form.returned_af.errors|join:", " }}</span>{% endif %}
     <span class="text-xs text-tertiary">Leave this blank if no water went back to the stream. For a hydropower plant, enter the full amount diverted.</span>
   </div>
   <div class="form-group">
     <label class="field-label" for="id_max_flow_rate_cfs">Max flow rate (CFS)</label>
     {{ form.max_flow_rate_cfs }}
-    {% if form.max_flow_rate_cfs.errors %}<span class="text-xs" style="color: var(--furnace-400);">{{ form.max_flow_rate_cfs.errors|join:", " }}</span>{% endif %}
+    {% if form.max_flow_rate_cfs.errors %}<span class="text-xs" style="color: var(--color-error);">{{ form.max_flow_rate_cfs.errors|join:", " }}</span>{% endif %}
   </div>
   <div class="form-group">
     <label class="field-label" for="id_diversion_type">Diversion type</label>
     {{ form.diversion_type }}
-    {% if form.diversion_type.errors %}<span class="text-xs" style="color: var(--furnace-400);">{{ form.diversion_type.errors|join:", " }}</span>{% endif %}
+    {% if form.diversion_type.errors %}<span class="text-xs" style="color: var(--color-error);">{{ form.diversion_type.errors|join:", " }}</span>{% endif %}
   </div>
   <div class="form-group">
     <label class="field-label" for="id_data_state">Data status</label>
     {{ form.data_state }}
-    {% if form.data_state.errors %}<span class="text-xs" style="color: var(--furnace-400);">{{ form.data_state.errors|join:", " }}</span>{% endif %}
+    {% if form.data_state.errors %}<span class="text-xs" style="color: var(--color-error);">{{ form.data_state.errors|join:", " }}</span>{% endif %}
     <span class="text-xs text-tertiary">The data status does not change any figure OpenH2O calculates.</span>
   </div>
   <div class="form-group">
     <label class="field-label" for="id_method">How known</label>
     {{ form.method }}
-    {% if form.method.errors %}<span class="text-xs" style="color: var(--furnace-400);">{{ form.method.errors|join:", " }}</span>{% endif %}
+    {% if form.method.errors %}<span class="text-xs" style="color: var(--color-error);">{{ form.method.errors|join:", " }}</span>{% endif %}
     <span class="text-xs text-tertiary">Leave blank if not stated.</span>
   </div>
   <div class="form-group">
     <label class="field-label" for="id_device">Device</label>
     {{ form.device }}
-    {% if form.device.errors %}<span class="text-xs" style="color: var(--furnace-400);">{{ form.device.errors|join:", " }}</span>{% endif %}
+    {% if form.device.errors %}<span class="text-xs" style="color: var(--color-error);">{{ form.device.errors|join:", " }}</span>{% endif %}
   </div>
   <div class="form-group form-span-2">
     <label class="field-label" for="id_notes">Notes</label>
     {{ form.notes }}
-    {% if form.notes.errors %}<span class="text-xs" style="color: var(--furnace-400);">{{ form.notes.errors|join:", " }}</span>{% endif %}
+    {% if form.notes.errors %}<span class="text-xs" style="color: var(--color-error);">{{ form.notes.errors|join:", " }}</span>{% endif %}
   </div>
   <div class="row-end form-span-2">
     <button type="submit" class="btn-primary btn-sm">Add record</button>

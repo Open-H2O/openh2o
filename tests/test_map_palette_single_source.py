@@ -35,19 +35,31 @@ def _kebab_to_camel(name):
     return head + "".join(part.capitalize() for part in rest)
 
 
+_LIGHT_BLOCK = re.compile(r'\[data-map-base="light"\]\s*\{([^{}]*)\}')
+
+
 def _tokens():
     """``{camelCaseName: value}`` for every ``--color-entity-*`` in tokens.css.
 
     Comments are stripped as BLOCKS before matching. The block carries prose
     naming other colours (``#55B678``) and a line-prefix filter would read those
     quotations as live declarations -- the same trap
-    ``test_template_hygiene.py`` documents for the old gold.
+    ``test_template_hygiene.py`` documents for the old gold. The values under
+    ``[data-map-base="light"]`` are the second palette (``_light_tokens``) and
+    are left out here.
     """
-    source = _strip_css_comments(TOKENS_CSS.read_text())
+    source = _LIGHT_BLOCK.sub("", _strip_css_comments(TOKENS_CSS.read_text()))
     return {
         _kebab_to_camel(name): value
         for name, value in _TOKEN_DECL.findall(source)
     }
+
+
+def _light_tokens():
+    """The same names under ``[data-map-base="light"]``: the palette for the light map."""
+    found = _LIGHT_BLOCK.findall(_strip_css_comments(TOKENS_CSS.read_text()))
+    assert len(found) == 1, "tokens.css needs exactly one [data-map-base=\"light\"] block"
+    return {_kebab_to_camel(name): value for name, value in _TOKEN_DECL.findall(found[0])}
 
 
 def _js_palette():
@@ -124,6 +136,54 @@ class TestTheMapPaletteHasOneSourceOfTruth:
             f"only {len(js)} OH2O.colors keys parsed out of "
             f"{MAP_CORE_JS.relative_to(ROOT)}; the reader is broken, not the palette"
         )
+
+
+def _js_light_palette():
+    """``{key: value}`` for the ``OH2O.colorsOnLight`` object literal in map-core.js."""
+    source = MAP_CORE_JS.read_text()
+    start = source.index("OH2O.colorsOnLight")
+    end = source.index("};", start)
+    body = re.sub(r"//[^\n]*", "", source[start:end])
+    return dict(_JS_PAIR.findall(body))
+
+
+class TestTheLightPaletteHasOneSourceOfTruth:
+    """The palette for the light map is declared twice, and the two copies agree.
+
+    The map's lines, labels and marks take darker shades on the light base map, so
+    ``OH2O.colorsOnLight`` (what MapLibre paints with) and the tokens under
+    ``[data-map-base="light"]`` (what a key reads) are a second palette. A key that
+    reads one value over a mark painted in another is the defect this prevents.
+    """
+
+    def test_both_palettes_hold_the_same_names(self):
+        dark, light = set(_js_palette()), set(_js_light_palette())
+        assert dark == light, (
+            f"only in OH2O.colors: {sorted(dark - light) or 'none'}; "
+            f"only in OH2O.colorsOnLight: {sorted(light - dark) or 'none'}"
+        )
+
+    def test_both_token_blocks_hold_the_same_names(self):
+        dark, light = set(_tokens()), set(_light_tokens())
+        assert dark == light, (
+            f"only under :root: {sorted(dark - light) or 'none'}; "
+            f"only under [data-map-base=light]: {sorted(light - dark) or 'none'}"
+        )
+
+    def test_both_files_agree_on_every_light_value(self):
+        tokens, js = _light_tokens(), _js_light_palette()
+        mismatched = [
+            (key, tokens[key], js[key])
+            for key in sorted(set(tokens) & set(js))
+            if tokens[key].lower() != js[key].lower()
+        ]
+        assert not mismatched, "\n".join(
+            f"  {key}: tokens.css says {token}, map-core.js says {value}"
+            for key, token, value in mismatched
+        )
+
+    def test_the_light_palette_is_not_empty(self):
+        assert len(_light_tokens()) >= 11 and len(_js_light_palette()) >= 11
 
 
 class TestNoFourthCopyOfTheGoldLiteral:

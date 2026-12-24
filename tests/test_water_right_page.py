@@ -99,7 +99,8 @@ class TestWaterRightLeadPanel:
         right = WaterRightFactory(face_value_acre_feet=None)
         html = _right_page(right)
         assert "No face value is on record for this right." in html
-        assert html.count('class="budget-seg budget-seg--result"') == 1
+        # No face value and no records in the year: no figure, so no panel at all.
+        assert html.count('class="budget-seg budget-seg--result"') == 0
         panel_start = html.index('page-grid-account-balance')
         panel = html[panel_start:panel_start + 3000]
         assert "budget-op" not in panel

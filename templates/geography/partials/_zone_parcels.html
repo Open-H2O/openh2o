@@ -34,8 +34,7 @@
           hx-post="{% url 'geography:zone_parcel_remove' zone.pk pz.pk %}"
           hx-target="#zone-parcels"
           hx-confirm="Remove use area {{ pz.parcel.parcel_number }} from this zone?"
-          class="btn-secondary btn-sm"
-          style="font-size: 0.75rem; padding: 1px 8px; color: var(--color-error); border-color: rgba(239,68,68,0.3);">
+          class="btn-danger btn-sm">
           Remove
         </button>
       </td>
@@ -62,6 +61,6 @@
   </tfoot>
 </table>
 {% else %}
-<p class="text-tertiary" style="font-size: 0.875rem;">No use area is assigned to this zone.</p>
+<p class="text-tertiary text-base">No use area is assigned to this zone.</p>
 {% endif %}{% endif %}
 {% comment %}"Remove use area": the zone page's twin of the Account page's row.{% endcomment %}

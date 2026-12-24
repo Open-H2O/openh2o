@@ -6,10 +6,6 @@
 {% endcomment %}
 {% if page_obj.object_list %}
 <div class="card-raised" style="padding: 0;">
-  <div class="ledger-card-head">
-    <div class="text-secondary text-base">{{ total_count }} report{{ total_count|pluralize }}{% if q %} matching &ldquo;{{ q }}&rdquo;{% endif %}{% if status %} with status {{ status_display }}{% endif %}{% if gears_available and calwatrs_available %}: {{ gears_count }} GEARS, {{ calwatrs_count }} CalWATRS{% elif gears_available %}: {{ gears_count }} GEARS{% elif calwatrs_available %}: {{ calwatrs_count }} CalWATRS{% endif %}</div>
-    <div class="text-secondary text-base">Generated says when the file was written; a draft with no file has not been generated yet.</div>
-  </div>
   <div class="table-scroll">
   <table class="data-table">
     <thead>
@@ -32,9 +28,9 @@
         </td>
         <td>
           {% if 'gears' in sub.report_template.report_type %}
-          <span class="badge badge-pill badge-gold">GEARS</span>
+          <span class="badge badge-label badge-pill">GEARS</span>
           {% else %}
-          <span class="badge badge-pill badge-blue">CalWATRS</span>
+          <span class="badge badge-label badge-pill">CalWATRS</span>
           {% endif %}
         </td>
         <td class="text-secondary text-sm">{{ sub.reporting_period.name }}</td>

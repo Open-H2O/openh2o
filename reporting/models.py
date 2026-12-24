@@ -181,7 +181,12 @@ class ReportSubmission(models.Model):
         ordering = ["-created_at"]
 
     def __str__(self):
-        return f"{self.report_template.report_type} - {self.reporting_period}"
+        return f"{self.report_template.name} - {self.reporting_period}"
+
+    def get_absolute_url(self):
+        from django.urls import reverse
+
+        return reverse("reporting:report_detail", args=[self.pk])
 
     def record_method(self):
         """Set the methodology behind the water year's calculated months, as they stand now.

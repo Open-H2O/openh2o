@@ -225,7 +225,7 @@ The design can be copied into another system: one list of kinds, a mapping of ea
 | Change history | django-pghistory |
 | Scheduled work | cron |
 
-There is no Node.js build step. Tailwind CSS is compiled by its standalone binary while the image builds, so building the site needs only Docker and a network connection. Visitors' browsers load htmx and MapLibre GL JS from unpkg, Chart.js from jsDelivr, the Public Sans font from Google Fonts, and map tiles from OpenFreeMap and ArcGIS Online.
+There is no Node.js build step. Tailwind CSS is compiled by its standalone binary while the image builds, so building the site needs only Docker and a network connection. Visitors' browsers load htmx and MapLibre GL JS from unpkg, Chart.js from jsDelivr, and map tiles from OpenFreeMap and ArcGIS Online.
 
 OpenH2O is designed for a small server with 2 to 4 GB of memory, so it runs without Celery or Redis. The calculation and the scheduled syncs run as their own `manage.py` processes. The site starts the calculation when a record changes or someone presses the button. Cron also runs it nightly and runs the syncs, as set in `crontab.txt`.
 

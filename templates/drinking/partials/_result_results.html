@@ -1,10 +1,4 @@
-{% load humanize %}{% load placeholders %}{% load record_marks %}<div class="result-count-bar">
-  <span class="text-secondary text-sm">
-    <span class="count-pill">{{ current_count|intcomma }}</span>
-    sample result{{ current_count|pluralize }} found
-  </span>
-</div>
-
+{% load humanize %}{% load placeholders %}{% load record_marks %}
 {% if page_obj.object_list %}
 <div class="card-raised table-scroll">
   {% comment %}

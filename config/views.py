@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-import os
+from datetime import timedelta
 
-from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q
 from django.http import Http404
@@ -79,6 +78,87 @@ def _public_counts() -> dict:
     return context
 
 
+#: How many rows each of Home's lists shows before its link to the full page.
+HOME_REPORTS = 5
+HOME_VISITS = 6
+HOME_CHANGES = 8
+
+
+def _home_water_years():
+    """The two latest water years, each with whether it is finalized and the
+    last month the calculation has run for (None before the first run)."""
+    from django.db.models import Max
+
+    from accounting.models import CalculationRun
+
+    years = list(ReportingPeriod.objects.order_by("-start_date")[:2])
+    if not years:
+        return years
+    # One query for both years: the last month run inside each year's dates.
+    last = CalculationRun.objects.aggregate(**{
+        f"y{year.pk}": Max(
+            "period_start",
+            filter=Q(period_start__gte=year.start_date, period_start__lte=year.end_date),
+        )
+        for year in years
+    })
+    for year in years:
+        year.calculated_through = last[f"y{year.pk}"]
+    return years
+
+
+def _home_reports():
+    """Reports not yet marked filed, newest first, and how many there are."""
+    from reporting.models import ReportSubmission
+
+    unfiled = ReportSubmission.objects.exclude(status="filed").select_related(
+        "report_template", "reporting_period"
+    )
+    shown = list(unfiled.order_by("-generated_at", "-pk")[:HOME_REPORTS])
+    # Counted only when the list is full: a shorter list is all of them.
+    return shown, unfiled.count() if len(shown) == HOME_REPORTS else len(shown)
+
+
+def _home_sampling(today):
+    """Sampling visits whose next due date has passed, falls this month or next
+    month, counted as Schedule counts them, with the first few still to come."""
+    from drinking.models import SamplingSchedule
+    from drinking.views.schedule import schedule_visits
+
+    this_month = today.replace(day=1)
+    next_month = (this_month + timedelta(days=32)).replace(day=1)
+    after_next = (next_month + timedelta(days=32)).replace(day=1)
+    rows = list(
+        SamplingSchedule.objects.filter(next_due__lt=after_next)
+        .select_related("analyte", "sampling_point")
+    )
+    for row in rows:
+        # As Schedule decides it: a date given as a month passes after its last day.
+        row.date_passed = row.next_due < (this_month if row.next_due_is_month else today)
+    visits = schedule_visits(rows)
+    passed = [v for v in visits if v["date_passed"]]
+    coming = [v for v in visits if not v["date_passed"]]
+    return {
+        "passed": len(passed),
+        "this_month": this_month,
+        "this_month_count": sum(1 for v in coming if v["next_due"] < next_month),
+        "next_month": next_month,
+        "next_month_count": sum(1 for v in coming if v["next_due"] >= next_month),
+        "coming": coming[:HOME_VISITS],
+    }
+
+
+def _home_changes():
+    """The latest changes made by a signed-in person (not by a command)."""
+    from core import changes
+
+    return list(
+        changes.latest_changes(
+            changes.build_filters(person=changes.PEOPLE_FILTER), limit=HOME_CHANGES
+        )
+    )
+
+
 def _add_signed_in_context(context: dict) -> None:
     """Add what only the signed-in home page shows (hero data and counters) to ``context``."""
     # Status-hero data — every value is real, never decorative.
@@ -104,6 +184,18 @@ def _add_signed_in_context(context: dict) -> None:
     # `parcel_count`, built above; "Water balance" reads this.
     if is_enabled("accounting"):
         context["has_water_year"] = ReportingPeriod.objects.exists()
+        context["water_years"] = _home_water_years()
+    else:
+        context["water_years"] = []
+    context["unfiled_reports"], context["unfiled_report_count"] = (
+        _home_reports() if is_enabled("reporting") else ([], 0)
+    )
+    sampling = _home_sampling(timezone.localdate()) if is_enabled("drinking") else None
+    context["sampling"] = sampling
+    context["sampling_any"] = bool(sampling) and bool(
+        sampling["passed"] + sampling["this_month_count"] + sampling["next_month_count"]
+    )
+    context["recent_changes"] = _home_changes()
     # The counters only the signed-in page shows. Monitoring stations reuse
     # `station_count`, built above for the public landing, rather than count
     # the same table twice. `surface` and `drinking` are truly removable, so
@@ -149,6 +241,10 @@ SETTINGS_SENTENCES = {
     "accounting:methodology_settings": (
         "Methodology Settings sets the steps of the monthly calculation, "
         "their order, which are on, and each step's settings."
+    ),
+    "reporting:reporting_settings": (
+        "Reporting Settings holds the GEARS correspondence ID that the report "
+        "pages print beside the filing steps."
     ),
     "core:users_list": (
         "Users lists every account, active or deactivated, with its role and "
@@ -372,9 +468,8 @@ def global_search(request):
 
 
 def about(request):
-    """Public About page with policy timeline and platform purpose."""
-    logo_path = os.path.join(settings.BASE_DIR, "static", "img", "logo.png")
-    return render(request, "about.html", {"logo_exists": os.path.isfile(logo_path)})
+    """Public About page: what OpenH2O is, who it is for, where it comes from and who made it."""
+    return render(request, "about.html")
 
 
 def demonstration_data(request):
@@ -429,6 +524,7 @@ def demonstration_data(request):
 #: entry, not setup.
 GETTING_STARTED_STEPS = (
     ("pwsid", "drinking"),
+    ("wizard", "setup"),
     ("zones", None),
     ("use_areas", "parcels"),
     ("wells", "wells"),
@@ -733,13 +829,16 @@ def glossary(request):
         "GEARS": "Groundwater Extraction Annual Reporting System, the State Water Board's system for annual reports of groundwater extraction. OpenH2O does not submit reports to the state.",
         "GSA": "Groundwater Sustainability Agency.",
         "GSP": "Groundwater Sustainability Plan.",
-        "Ledger entry": "One row on the Use Ledger, with its date, use area, water type, amount in acre-feet and description. Negative amounts are deliveries, pumping and estimates of use, and positive amounts are credits. The Delivered and pumped total counts a calculated entry at its estimated groundwater extraction.",
+        "Ledger entry": "One row on the Use Ledger, with its date, use area, water type, source type, amount in acre-feet and description. Meter reading, Surface diversion and Calculated entries are never positive: they are pumping, deliveries and estimates of use. Allocation and Recharge entries are always positive. A Manual entry, CSV import or Adjustment entry can be either. The Delivered and pumped total counts a calculated entry at its estimated groundwater extraction.",
+        "Source type": "How a ledger entry came onto the Use Ledger: Meter reading, Manual entry, CSV import, Surface diversion, Recharge, Allocation, Adjustment or Calculated. The source type and the water type decide whether an entry counts against a groundwater allocation. See Help > Allocations & ceilings.",
         "Managed aquifer recharge (MAR)": "OpenH2O keeps managed aquifer recharge as one record for each recharge site, with its capacity in acre-feet, its zone, its location and outline on the map, the points of diversion that feed it and its recharge events. Each recharge event has its dates, a volume in acre-feet and a water type.",
         "MCL": "Maximum Contaminant Level. OpenH2O stores the MCL that a lab file lists for each result, exactly as reported and in the result's units, and shows it on the result's page and the sampling point's page.",
         "Calculation plan": "The calculation steps on Methodology Settings and the choices that go with them: the order of the steps, which steps are switched on, the effective precipitation method and the lowest remainder. See Help > Settings explained.",
         "Monitoring station": "OpenH2O's record of one station from an outside source or entered by hand, such as a stream gauge, a weather station or a groundwater level well. The record holds the station's name, its ID at the data source or the organization's own ID, its location and the parameters it reports.",
         "OpenET": "A service that estimates evapotranspiration from satellite data. It is the source of OpenH2O's crop ET.",
         "OpenET field": "A piece of land with its own outline and number in OpenET's data. OpenET sends crop ET and gridMET rainfall for each OpenET field. OpenH2O counts both on the acres of each OpenET field that lie inside a use area. See Help > Methods behind the numbers.",
+        "Correct": "Replacing a wrong record with a corrected one, chosen as Correct this record in the record's three-dot menu, with a reason and any photo or PDF. The old record stays on its page, struck through, with a line naming its replacement. OpenH2O recalculates any month whose figures the correction changes.",
+        "Administrator / Operator / Viewer": "The three roles a sign-in account can have, shown on the Users page. A viewer reads every page and changes nothing. An operator adds and changes records. An administrator can also do what access control keeps for administrators, such as finalizing a water year and managing users. A host administrator is an administrator whose account only another host administrator can change; the first one is made on the server. See Help > Settings explained.",
         "Void": "Taking a wrong record out of every figure OpenH2O calculates and adds up, without deleting it: the record stays on its page, struck through, with one line saying when it was voided, by whom and why.",
         "Use area": "The piece of land OpenH2O keeps water records by and calculates each month for. Each parcel brought in by the Setup Wizard or an import becomes one use area, holding its parcel number (APN), owner, acres and outline. OpenH2O calculates each month for every use area except a voided one, once OpenET has sent the crop ET for that month.",
         "PS Code": "Primary Station Code, the identifier of one sampling point. For a California water system, it is the PWSID, the state's facility ID and the point number, joined by underscores. For a system in another state, it is the code the lab results file uses. OpenH2O files each imported lab result under its sampling point's PS Code and rejects a row whose PS Code is not on file.",

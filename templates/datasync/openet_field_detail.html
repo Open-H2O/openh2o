@@ -97,6 +97,7 @@
         cooperativeGestures: true, container: 'openet-field-map',
         style: OH2O.basemapStyle('aerial'), bounds: b, fitBoundsOptions: { padding: 40, maxZoom: 16 }
     });
+    OH2O.mountBasemapToggle(map, 'aerial');
     map.on('load', function () {
         map.addSource('field', { type: 'geojson', data: fc });
         map.addLayer({ id: 'field-line', type: 'line', source: 'field',

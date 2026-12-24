@@ -257,47 +257,26 @@ class TestTheMapRendersNoVerdict:
 
 class TestTheCoverageSentenceIsComputed:
     def test_it_counts_what_is_actually_located(self, client_in, mapped_system):
-        """Add a location; the page must say a different number.
+        """Add a location; the summary must say a different number.
 
         A test asserting the demonstration's own "21 of 61" would pass forever
         and prove nothing.
         """
-        # Counted in points since 150.1-02: the sentence no longer counts facilities.
-        html = _squash(
-            client_in.get(reverse("drinking:sampling_points")).content.decode()
-        )
-        assert "3 of the 4 sampling points" in html, (
-            "the page does not state the coverage it actually has"
-        )
-        assert "The other 1 belongs to a facility with no location recorded." in html
+        summary = client_in.get(reverse("drinking:sampling_points")).context["summary"]
+        assert (summary["located"], summary["count"]) == (3, 4)
 
         mapped_system["unlocated"].location = _point(0.02)
         mapped_system["unlocated"].save(update_fields=["location"])
 
-        html = _squash(
-            client_in.get(reverse("drinking:sampling_points")).content.decode()
-        )
-        assert "4 of the 4 sampling points" in html, "the coverage sentence is a hardcoded literal"
-        assert "The other" not in html
+        summary = client_in.get(reverse("drinking:sampling_points")).context["summary"]
+        assert (summary["located"], summary["count"]) == (4, 4)
 
-    def test_it_counts_the_points_the_map_can_show(self, client_in, mapped_system):
-        """Three of the four sampling points hang off a located facility."""
-        html = _squash(
-            client_in.get(reverse("drinking:sampling_points")).content.decode()
-        )
-        assert "3 of the 4" in html
-
-    def test_it_says_why_the_rest_are_missing(self, client_in, mapped_system):
-        """Their facilities have no location, and where one is entered.
-
-        No GAMA since 150.1-02: only the demonstration seed's coordinates came from it, and
-        on any other site a facility's location is entered at /admin/.
-        """
+    def test_it_names_no_admin_path_and_no_publisher(self, client_in, mapped_system):
+        """No GAMA (only the demonstration seed's coordinates came from it), and no /admin/ path."""
         html = _squash(
             client_in.get(reverse("drinking:sampling_points")).content.decode()
         ).lower()
-        assert "no location recorded" in html
-        assert "/admin/ under drinking water &gt; system facilities" in html
+        assert "/admin/" not in html.split("</aside>", 1)[1]
         assert "gama" not in html
 
     def test_no_hardcoded_demonstration_numbers(self, client_in, mapped_system):
@@ -342,8 +321,7 @@ class TestTheEmptyStateIsASentence:
         # 150.1-02: no GAMA (only the demo seed's coordinates came from it), and where
         # a location is entered.
         assert "no facility on this site has a location recorded" in html
-        assert "epa does not publish facility coordinates" in html
-        assert "/admin/ under drinking water &gt; system facilities" in html
+        assert "/admin/" not in html.split("</aside>", 1)[1]
         assert "gama" not in html
 
     def test_the_endpoint_is_still_valid_and_empty(self, client_in, unmapped_system):

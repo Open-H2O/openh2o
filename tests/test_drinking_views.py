@@ -396,12 +396,9 @@ class TestTheOverviewIsAFrontDoor:
     def test_all_splits_null_says_where_they_come_from(
         self, client_in, sampled_system
     ):
-        """A sentence naming the missing source is information. A column of
-        em-dashes is not."""
+        """No split on record: no empty breakdown, and no note sending the reader to the admin."""
         html = client_in.get(reverse("drinking:overview")).content.decode()
-        # 150.1-02: no import fills the
-        # splits, so the note names who enters them instead of a missing import.
-        assert "An administrator enters the counts by category" in html
+        assert "/admin/" not in html.split("</aside>", 1)[1]
         assert "annual electronic report" not in html
         assert "Population by category" not in html
         assert "Connections by use type" not in html
@@ -416,9 +413,7 @@ class TestTheOverviewIsAFrontDoor:
         html = client_in.get(reverse("drinking:overview")).content.decode()
         assert "Population by category" in html
         assert "88,000" in html
-        # Connections are still unsplit, so the note still shows. 150.1-02:
-        # one sentence for both.
-        assert "An administrator enters the counts by category" in html
+        assert "Connections by use type" not in html
 
     def test_the_three_tiles_link_to_the_three_lists(
         self, client_in, sampled_system

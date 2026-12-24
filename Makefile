@@ -15,7 +15,7 @@ export APP_VERSION = $(VERSION)
         createsuperuser collectstatic seed seed-water-types \
         seed-data-sources seed-report-templates seed-water-right-types \
         seed-well-types demo remove-demo \
-        check test test-release table-check figures-moved test-droppable golden-update dev-up dev-css guard-fresh fresh snapshot-demo reset-demo calc-rebuild verify-clean install-cron show-cron sync guard-prod guard-demo-host deploy rebuild-golden \
+        check test test-release table-check contrast-check figures-moved test-droppable golden-update dev-up dev-css guard-fresh fresh snapshot-demo reset-demo calc-rebuild verify-clean install-cron show-cron sync guard-prod guard-demo-host deploy rebuild-golden \
         verify-candidate promote-golden ci-gate release upgrade guard-demo-target
 
 help: ## Show this help message
@@ -276,6 +276,10 @@ test: ## Run the tests in T (a path or node id; all of tests/ when T is not give
 table-check: ## Measure the data tables on a sample of a running site's pages at 1,024, 1,440 and 1,730 px and fail on one off balance (BASE=https://... LOGIN=email; the password from TABLE_CHECK_PASSWORD); runs on the host with playwright, see scripts/table_check.py
 	@test -n "$(BASE)" -a -n "$(LOGIN)" || { echo "make table-check needs BASE=<site> LOGIN=<email>, and TABLE_CHECK_PASSWORD in the environment"; exit 2; }
 	python3 scripts/table_check.py --base $(BASE) --login $(LOGIN)
+
+contrast-check: ## Measure the contrast of every text on every page of a running site, in both themes, and fail on any too faint to read (BASE=https://... LOGIN=email THEME=light|dark|both; the password from CONTRAST_CHECK_PASSWORD); runs on the host with playwright, see scripts/contrast_check.py
+	@test -n "$(BASE)" -a -n "$(LOGIN)" || { echo "make contrast-check needs BASE=<site> LOGIN=<email>, and CONTRAST_CHECK_PASSWORD in the environment"; exit 2; }
+	python3 scripts/contrast_check.py --base $(BASE) --login $(LOGIN) --theme $(or $(THEME),both) $(ARGS)
 
 test-release: ## Run only the tests marked release (many minutes each; deploy-checks.yml runs them before a release)
 	@$(MAKE) --no-print-directory test MARK=release

@@ -113,6 +113,29 @@ def _mark_period_groups(
         )
 
 
+def _allocation_figures(queryset: QuerySet[AllocationPlan]) -> dict[int, dict]:
+    """Each plan's use against it, by plan pk: carry-over, available, used, remaining.
+
+    The same row the zone page and the Zones list print (geography.views
+    ._zone_budget_row): groundwater is spent by pumping and adds the zone's
+    carry-over; any other water is spent by delivery and has none. One
+    YearReading per water year and zone, shared by the plans that need it.
+    """
+    from accounting.year_reading import YearReading
+    from accounting.services import zone_parcel_ids
+    from geography.views import _zone_budget_row
+
+    readings, figures = {}, {}
+    for alloc in queryset:
+        key = (alloc.reporting_period_id, alloc.zone_id)
+        if key not in readings:
+            readings[key] = YearReading(
+                alloc.reporting_period, zone_parcel_ids(alloc.zone, alloc.reporting_period)
+            )
+        figures[alloc.pk] = _zone_budget_row(alloc, alloc.zone, [], reading=readings[key])
+    return figures
+
+
 def _allocations_facts_line(period_id: str, page_obj: Page) -> str:
     """The card head's facts line."""
     # The card head's facts line (rule 5's label, said once): why "All periods"
@@ -164,11 +187,25 @@ def allocations_list(request):
     allocation_subtotals, subtotals_by_period = _allocation_subtotals(queryset)
     period_counts = _period_plan_counts(queryset)
 
+    # Used and Remaining for every plan the filter selects. Used adds within one
+    # water year and one water type, as the allocations do; Remaining is never
+    # totalled, because one zone's water left over does not cover another
+    # zone's use.
+    figures = _allocation_figures(queryset)
+    for row in allocation_subtotals:
+        row["used"] = sum(
+            f["used"] for pk, f in figures.items()
+            if (f["period"].pk, f["water_type"].name) == (row["reporting_period_id"], row["water_type__name"])
+        )
+    show_carryover = any(f["carryover"] for f in figures.values())
+
     paginator = Paginator(queryset, 25)
     page_number = request.GET.get("page", 1)
     page_obj = paginator.get_page(page_number)
 
     _mark_period_groups(page_obj, period_counts, subtotals_by_period)
+    for alloc in page_obj:
+        alloc.figures = figures.get(alloc.pk)
 
     periods = ReportingPeriod.objects.order_by("-start_date")
 
@@ -189,6 +226,7 @@ def allocations_list(request):
         "period_name": period_name,
         "facts_line": facts_line,
         "periods": periods,
+        "show_carryover": show_carryover,
     }
 
     if request.headers.get("HX-Request"):

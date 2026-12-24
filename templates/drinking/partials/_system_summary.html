@@ -1,0 +1,41 @@
+{% load humanize %}{% comment %}
+The figures beside a water system's record on Water systems
+(drinking.views.overview.overview): what this site holds for the system.
+Facilities by status and by type; sampling points and how many have a
+result; sample results, the analytes they measure and the span of sample
+dates. Each count's label links to its own list, the three lists the
+section's sidebar names. The panel states what the records hold and lists no
+gaps. The earliest date on the operator's schedule closes it, stated and never
+judged.
+{% endcomment %}
+<div class="card-raised use-area-summary" id="system-summary-{{ system.pk }}">
+  <div class="use-area-summary-head">
+    <h2 class="section-header-flush">Records on this site</h2>
+  </div>
+  <div class="use-area-summary-groups">
+    <div class="budget-breakdown-group">
+      <div class="budget-breakdown-title">Facilities</div>
+      <div class="budget-breakdown-row"><span><a href="{% url 'drinking:facilities' %}" class="data-table-link">Facilities</a></span><b>{{ system.facility_count|intcomma }}</b></div>
+      {% if system.facility_statuses %}
+      <div class="use-area-summary-sublabel">By status</div>
+      {% for word, n in system.facility_statuses %}<div class="budget-breakdown-row use-area-summary-part"><span>{{ word }}</span><b>{{ n|intcomma }}</b></div>{% endfor %}
+      <div class="use-area-summary-sublabel">By type</div>
+      {% for word, n in system.facility_types %}<div class="budget-breakdown-row use-area-summary-part"><span>{{ word }}</span><b>{{ n|intcomma }}</b></div>{% endfor %}
+      {% endif %}
+    </div>
+    <div class="budget-breakdown-group">
+      <div class="budget-breakdown-title">Sampling</div>
+      <div class="budget-breakdown-row"><span><a href="{% url 'drinking:sampling_points' %}" class="data-table-link">Sampling points</a></span><b>{{ system.sampling_point_count|intcomma }}</b></div>
+      {% if system.sampling_point_count %}<div class="budget-breakdown-row use-area-summary-part"><span>With results</span><b>{{ system.points_with_results|intcomma }} of {{ system.sampling_point_count|intcomma }}</b></div>{% endif %}
+      <div class="budget-breakdown-row"><span><a href="{% url 'drinking:results' %}" class="data-table-link">Sample results</a></span><b>{{ system.result_count|intcomma }}</b></div>
+      {% if system.result_count %}
+      <div class="budget-breakdown-row use-area-summary-part"><span>Analytes</span><b>{{ system.analyte_count|intcomma }}</b></div>
+      <div class="budget-breakdown-row"><span>First sample</span><b>{{ system.first_sample|date:"M j, Y" }}</b></div>
+      <div class="budget-breakdown-row"><span>Latest sample</span><b>{{ system.last_sample|date:"M j, Y" }}</b></div>
+      {% endif %}
+    </div>
+  </div>
+  {% if system.next_due_row %}
+  <p class="text-secondary text-base mt-md" style="margin-bottom: 0;">{% if system.next_due_row.next_due_is_month %}Next due: {{ system.next_due_row.label }} in {{ system.next_due_row.next_due|date:"F Y" }}.{% if system.next_due_passed %} That month has passed.{% endif %}{% else %}Next due: {{ system.next_due_row.label }} on {{ system.next_due_row.next_due|date:"F j, Y" }}.{% if system.next_due_passed %} That date has passed.{% endif %}{% endif %} <a href="{% url 'drinking:schedule' %}" class="text-accent">Schedule &rarr;</a></p>
+  {% endif %}
+</div>

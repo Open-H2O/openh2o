@@ -65,7 +65,7 @@
             <div class="budget-seg-value">{{ water_use.totals.et|floatformat:2|intcomma }}<span class="budget-seg-unit">AF</span></div>
             <p class="statement-lead-note">{{ parcel.area_acres|floatformat:2|intcomma }} acres</p>
             {% if openet_acres is not None %}
-            <p class="statement-lead-note">{{ openet_acres|floatformat:2|intcomma }} acres in OpenET fields{% include "partials/_explainer_popout.html" with title="OpenET fields" text="OpenET sends crop ET and gridMET rainfall for each OpenET field. OpenH2O counts both on the acres of each OpenET field that lie inside this use area. OpenH2O does not count crop ET or rainfall on acres outside the OpenET fields." link=methods_help_url link_label="Methods behind the numbers" %}</p>
+            <p class="statement-lead-note">{{ openet_acres|floatformat:2|intcomma }} acres in OpenET fields{% include "partials/_explainer_popout.html" with title="OpenET fields" text="OpenET sends crop ET and gridMET rainfall for each OpenET field. OpenH2O counts both on the acres of each OpenET field that lie inside this use area. OpenH2O does not count crop ET or rainfall on acres outside the OpenET fields." link=methods_help_url|add:"#crop-et" link_label="Methods behind the numbers" %}</p>
             {% endif %}
           </div>
           {% if 'surface' in enabled_modules %}
@@ -127,9 +127,9 @@
             <tr>
               <td><a href="{% url 'accounting:ledger_list' %}?q={{ parcel.parcel_number|urlencode }}&amp;start_date={{ m.month|date:'Y-m-d' }}&amp;end_date={{ m.last|date:'Y-m-d' }}{% as_of_more %}" class="data-table-link">{{ m.month|date:"M Y" }}</a></td>
               {% if m.fallow %}<td class="td-fallow">Fallow</td>{% elif m.waiting %}<td class="td-num{% if balance_period.is_finalized %} td-wrap{% endif %}">{% if as_of_value %}{% if balance_period.is_finalized %}No crop ET when finalized{% else %}Waiting for OpenET{% endif %}{% else %}<a href="{% url 'accounting:calculation_run_detail' parcel.pk m.month|date:'Y-m' %}" class="data-table-link">{% if balance_period.is_finalized %}No crop ET when finalized{% else %}Waiting for OpenET{% endif %}</a>{% endif %}</td>{% else %}<td class="td-num">{% if m.et %}{{ m.et|floatformat:2|intcomma }}{% endif %}</td>{% endif %}
-              {% if 'surface' in enabled_modules %}<td class="td-num">{% if m.surface %}{{ m.surface|floatformat:2|intcomma }}{% endif %}</td>{% endif %}
+              {% if 'surface' in enabled_modules %}<td class="td-num text-supply">{% if m.surface %}{{ m.surface|floatformat:2|intcomma }}{% endif %}</td>{% endif %}
               {% if 'wells' in enabled_modules and related_wells %}<td class="td-num">{% if m.groundwater %}{{ m.groundwater|floatformat:2|intcomma }}{% endif %}</td>{% endif %}
-              <td class="td-num">{% if m.precip %}{{ m.precip|floatformat:2|intcomma }}{% endif %}</td>
+              <td class="td-num text-supply">{% if m.precip %}{{ m.precip|floatformat:2|intcomma }}{% endif %}</td>
             </tr>
             {% endfor %}
           </tbody>
@@ -137,9 +137,9 @@
             <tr>
               <td class="tfoot-total">{{ balance_period.name }}</td>
               <td class="td-num td-total">{{ water_use.totals.et|floatformat:2|intcomma }}</td>
-              {% if 'surface' in enabled_modules %}<td class="td-num td-total">{{ water_use.totals.surface|floatformat:2|intcomma }}</td>{% endif %}
+              {% if 'surface' in enabled_modules %}<td class="td-num td-total text-supply">{{ water_use.totals.surface|floatformat:2|intcomma }}</td>{% endif %}
               {% if 'wells' in enabled_modules and related_wells %}<td class="td-num td-total">{{ water_use.totals.groundwater|floatformat:2|intcomma }}</td>{% endif %}
-              <td class="td-num td-total">{{ water_use.totals.precip|floatformat:2|intcomma }}</td>
+              <td class="td-num td-total text-supply">{{ water_use.totals.precip|floatformat:2|intcomma }}</td>
             </tr>
           </tfoot>
         </table>
@@ -168,14 +168,14 @@
           <div class="text-tertiary text-xs mb-sm">Estimated groundwater extraction, month by month:</div>
           <div class="row-start" style="flex-wrap: wrap; gap: var(--space-xs);">
             {% for period in receipt_periods %}
-            {% if as_of_value %}<span class="badge badge-blue">{{ period }}</span>{% else %}<a href="{% url 'accounting:calculation_run_detail' parcel.pk period %}" class="badge badge-blue">{{ period }}</a>{% endif %}
+            {% if as_of_value %}<span class="badge badge-label">{{ period }}</span>{% else %}<a href="{% url 'accounting:calculation_run_detail' parcel.pk period %}" class="badge badge-blue">{{ period }}</a>{% endif %}
             {% endfor %}
           </div>
         </div>
         {% endif %}
         <div class="statement-foot">
           <p>Acre-feet. {% if water_use_lines.efficiency %}{{ water_use_lines.efficiency }} {% endif %}Choose a month to open its ledger entries. An empty cell is a month with nothing on record.{% if consumptive_balance.waiting %}{% if balance_period.is_finalized %} A month with no crop ET when the year was finalized is left out of the balance. Its meter readings still count against the groundwater allocation.{% else %} A month waiting for OpenET is left out of the balance until its crop ET arrives. Its meter readings still count against the groundwater allocation.{% endif %}{% endif %}</p>
-          <a href="{{ methods_help_url }}" class="text-tertiary back-link text-xs" style="white-space: nowrap;">Methods behind the numbers &rarr;</a>
+          <a href="{{ methods_help_url }}#figures" class="text-tertiary back-link text-xs" style="white-space: nowrap;">Methods behind the numbers &rarr;</a>
         </div>
         {% else %}
         <div class="alert-warning">
@@ -187,7 +187,7 @@
       </div>
 
       <div class="card-raised">
-        <div class="row-between mb-md" style="padding-bottom: var(--space-sm); border-bottom: 1px solid var(--color-border);">
+        <div class="section-head">
           <h2 class="section-header-flush">Recent ledger entries</h2>
           <div class="row-start">
             <a href="{% url 'accounting:ledger_list' %}?q={{ parcel.parcel_number }}{% as_of_more %}"
@@ -232,7 +232,7 @@
           the card has one numeric column and rule 4 states a single-unit
           table's unit once.
         {% endcomment %}
-        <p class="text-secondary text-base" style="margin: 0 0 var(--space-md);">{% if balance_period %}{{ balance_period.name }} &middot; {% endif %}Acre-feet. Negative amounts are deliveries, pumping and estimates of use; positive amounts are credits.</p>
+        <p class="text-tertiary text-xs" style="margin: 0 0 var(--space-xs);">{% if balance_period %}{{ balance_period.name }} &middot; {% endif %}Acre-feet. Negative amounts are deliveries, pumping and estimates of use; positive amounts are credits.</p>
         {% if recent_ledger %}
         <table class="data-table text-sm">
           <thead>
@@ -275,11 +275,11 @@
         geometry.
       {% endcomment %}
       <div id="detail-map-card" class="card-raised" hx-preserve="true" style="padding: 0; overflow: hidden; display: none;">
-        <div id="detail-map" class="map-embed" style="height: 380px; position: relative; overflow: hidden; background: var(--color-base);"></div>
+        <div id="detail-map" class="map-embed map-embed--detail"></div>
       </div>
 
       {# Parcel Info card #}
-      <div class="card-raised">
+      <div class="card-raised record-details">
         <h2 class="section-header">
           Use area {% include "partials/_demo_marker.html" %}
         </h2>
@@ -304,7 +304,7 @@
             {% endif %}
           </div>
           <div id="field-{{ ef.name }}" class="field-row">
-            <span class="field-value" style="flex: 1;">
+            <span class="field-value">
               {% if ef.name == "status" %}
                 {% include "parcels/partials/_status_badge.html" with status=ef.value %}
               {% elif ef.type == "number" %}
@@ -321,7 +321,7 @@
               hx-swap="innerHTML"
               class="edit-btn"
               title="Edit {{ ef.label }}">
-              &#9998;
+              {% include "partials/icons/pencil.html" %}
             </button>{% endif %}
           </div>
           {% if ef.name == "irrigation_method" %}<div id="field-irrigation_method-more">{% include "parcels/partials/_irrigation_more.html" %}</div>{% endif %}
@@ -417,7 +417,8 @@
     }
 
     function frame() {
-      return { padding: 32, maxZoom: 16, duration: 0 };
+      // More room at the top, so the outline stands clear of the Map and Aerial buttons.
+      return { padding: { top: 64, right: 32, bottom: 32, left: 32 }, maxZoom: 16, duration: 0 };
     }
 
     // Flatten every vertex to frame the parcel.

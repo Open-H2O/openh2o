@@ -529,7 +529,8 @@ class DeliverySettingsForm(forms.Form):
         label="Which month does your water year start in?",
         help_text="Enter a month number from 1 to 12. The default is October (10). "
         "A year that starts in January is named by its calendar "
-        "year. Set this before you enter the first allocation.",
+        "year. Every water year must start in this month, so set it before you "
+        "create the first water year.",
         widget=forms.NumberInput(
             attrs={"class": "form-input", "style": "width: 6rem;", "step": "1", "min": "1", "max": "12"}
         ),

@@ -4,8 +4,8 @@ overview page.
 
 The Bucket-3 overview map (see DESIGN.md "Kinds of page") — the zone
 analogue of datasync's _freshness_map. It draws each zone's outline as the
-Map page does (OH2O.addAreaLayers: a management area the sand dashed line,
-any other zone the teal dotted line, a clear fill to click) from
+Map page does (OH2O.addAreaLayers: a management area the butter line over a dark casing,
+any other zone the thin teal line, a clear fill to click) from
 geography:zone_overview_geojson and, on click, opens a popup
 with the zone name and a link to that zone's full detail page. Modeled on
 _freshness_map.html so the two overview maps stay consistent.
@@ -80,8 +80,8 @@ Variables:
         map.addSource(SRC, { type: 'geojson', data: data });
         map.addSource(LABELS_SRC, { type: 'geojson', data: labelData });
 
-        // Lines only, as the Map page draws zones: a management area is the sand
-        // dashed line, any other zone the teal dotted line. The fill is clear and
+        // Lines only, as the Map page draws zones: a management area is the butter
+        // line over a dark casing, any other zone the thin teal line. The fill is clear and
         // is there to be clicked.
         OH2O.addAreaLayers(map, '{{ map_id }}', SRC, 'zone');
 
@@ -98,12 +98,12 @@ Variables:
         // list's pks and frame them: now, and after every htmx swap of
         // #results.
         OH2O.followResults(map, {
-          layers: ['{{ map_id }}-fill', '{{ map_id }}-outline', '{{ map_id }}-outline-other', '{{ map_id }}-label'],
+          layers: ['{{ map_id }}-fill', '{{ map_id }}-outline-casing', '{{ map_id }}-outline', '{{ map_id }}-outline-other', '{{ map_id }}-label'],
           source: SRC,
           data: data,
           pksEl: 'results-map-pks',
           resultsEl: 'results',
-          padding: { top: 64, bottom: 64, left: 40, right: 40 },
+          padding: { top: 40, bottom: 40, left: 40, right: 40 },
           maxZoom: 13,
           singleZoom: 11
         });

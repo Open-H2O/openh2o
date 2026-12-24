@@ -246,7 +246,7 @@ def test_the_breakdown_says_of_which():
     pill = r'<span class="kind-cell">(<span class="kind-pill kind-pill--\w+">[^<]+</span>)?</span>'
     assert re.search(r"<span>Surface</span>" + pill + r"<b>0\.00</b>", html)
     assert re.search(r"<span>Groundwater</span>" + pill + r"<b>37\.50</b>", html)
-    assert re.search(r"<span>Effective<br>precipitation</span>" + pill + r"<b>0\.00</b>", html)
+    assert re.search(r"<span>Effective precipitation</span>" + pill + r"<b>0\.00</b>", html)
 
 
 def test_the_panel_names_its_population():

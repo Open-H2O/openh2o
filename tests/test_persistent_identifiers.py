@@ -396,8 +396,8 @@ def test_no_passage_calls_the_address_permanent():
         "the setting's help": str(DeliverySettingsForm.base_fields["identifier_host"].help_text),
     }
     explained = (root / "templates/help/settings_explained.html").read_text()
-    row = re.search(r'<td class="col-name">Record addresses</td>(.*?)</tr>', explained, re.S)
-    passages["the Settings explained row"] = row.group(1)
+    row = re.search(r'id="record-addresses">(.*?)</table>', explained, re.S)
+    passages["the Settings explained block"] = row.group(1)
     standards = (root / "docs/DATA-STANDARDS.md").read_text()
     passages["the data standards paragraph"] = next(
         p for p in standards.split("\n\n") if "`/id/<kind>/<number>/`" in p

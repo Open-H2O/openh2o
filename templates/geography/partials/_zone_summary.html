@@ -1,0 +1,36 @@
+{% load humanize %}{% comment %}
+The figures beside the Zones map, for every zone the list's filter selects
+(geography.views.zone_summary). On an htmx swap the results partial renders
+this again out of band (oob), so the figures follow the search and the type
+filter as the map does. Inventory, then one group per kind of water allocated
+this water year (never added across kinds). The panel lists no gaps in the
+records. A zone's water
+left over does not cover another zone's use, so remaining is counted by zone,
+never totalled.
+{% endcomment %}
+<div class="card-raised use-area-summary" id="zone-summary"{% if oob %} hx-swap-oob="true"{% endif %}>
+  <div class="use-area-summary-head">
+    <h2 class="section-header-flush">{{ summary_label }}</h2>
+    {% if summary.period %}<span class="text-tertiary text-xs">{{ summary.period.name }} · figures in acre-feet (AF)</span>{% endif %}
+  </div>
+  <div class="use-area-summary-groups">
+    <div class="budget-breakdown-group">
+      <div class="budget-breakdown-title">Inventory</div>
+      <div class="budget-breakdown-row"><span>Zones</span><b>{{ summary.count|intcomma }}</b></div>
+      {% for word, n in summary.types %}<div class="budget-breakdown-row use-area-summary-part"><span>{{ word }}</span><b>{{ n|intcomma }}</b></div>{% endfor %}
+      {% if summary.parcels_on %}
+      <div class="budget-breakdown-row"><span>Use areas</span><b>{{ summary.use_areas|intcomma }}</b></div>
+      <div class="budget-breakdown-row"><span>Acres</span><b>{{ summary.acres|floatformat:2|intcomma }}</b></div>
+      {% endif %}
+    </div>
+    {% for k in summary.kinds %}
+    <div class="budget-breakdown-group">
+      <div class="budget-breakdown-title">{{ k.name }}</div>
+      <div class="budget-breakdown-row"><span>Available</span><b>{{ k.available|floatformat:2|intcomma }}</b></div>
+      <div class="budget-breakdown-row"><span>{% if k.is_groundwater %}Pumped{% else %}Delivered{% endif %}</span><b>{{ k.used|floatformat:2|intcomma }}</b></div>
+      <div class="budget-breakdown-row"><span>Remaining below zero</span><b{% if k.short %} class="text-deficit"{% endif %}>{{ k.short|intcomma }} zone{{ k.short|pluralize }}, {{ k.short_af|floatformat:2|intcomma }} AF</b></div>
+      <div class="budget-breakdown-row"><span>Remaining at or above zero</span><b>{{ k.left|intcomma }} zone{{ k.left|pluralize }}</b></div>
+    </div>
+    {% endfor %}
+  </div>
+</div>

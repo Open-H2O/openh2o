@@ -32,21 +32,7 @@
 {% block content %}
 <div class="page-stack page-wide">
 
-  {% comment %} The overview map card: the head (the count line, in this
-       page's own words, and the three freshness keys on one row,
-       partials/_stations_map_card_head.html) above the map. Every LOCATED
-       station draws (stations_freshness_geojson, active or not) and the map
-       follows the list — the same four filters (q, source, active,
-       reporting) the list itself honours. The in-map legend box is gone: the
-       head is the key now, one place instead of two. {% endcomment %}
-  <div class="card-raised" style="padding: 0; overflow: hidden;">
-    {% include "datasync/partials/_stations_map_card_head.html" with head_id="stations-overview-map-head" line=line hand_key=hand_key %}
-    {% if located_count %}
-    <div id="stations-overview-map" style="height: 380px; width: 100%;"></div>
-    {% endif %}
-  </div>
-
-  {% comment %} Toolbar: search + filters. With <=50 stations the whole list is on one
+  {% comment %} Toolbar: search + filters, first: they drive the map, the summary beside it and the list below. With <=50 stations the whole list is on one
        page, so search is a live filter rather than a way to escape pagination. {% endcomment %}
   <div class="card-raised toolbar-row">
     <div style="flex: 1; min-width: 200px;">
@@ -87,22 +73,7 @@
          entirely.
          The words differ on purpose, so the two cannot be mistaken for each other.
          {% endcomment %}
-    <div>
-      <label class="form-label" for="filter-active">Syncing</label>
-      <select
-        id="filter-active" name="active"
-        hx-get="{% url 'datasync:station_list' %}"
-        hx-target="#results"
-        hx-trigger="change"
-        hx-include="[name='q'],[name='source'],[name='reporting']"
-        class="form-select"
-        title="Whether OpenH2O's scheduled syncs include this station."
-      >
-        <option value="1" {% if active == "1" or not active %}selected{% endif %}>Syncing</option>
-        <option value="0" {% if active == "0" %}selected{% endif %}>Not syncing</option>
-        <option value="all" {% if active == "all" %}selected{% endif %}>All</option>
-      </select>
-    </div>
+    {% url 'datasync:station_list' as list_url %}{% include "partials/_segmented_filter.html" with id="filter-active" name="active" legend="Syncing" url=list_url include="[name='q'],[name='source'],[name='reporting']" current=active|default:'1' all_label="" choices=active_choices title="Whether OpenH2O's scheduled syncs include this station." %}
     {% comment %} And this one is about freshness, in the same three words the map
          legend and the row dots already use. {% endcomment %}
     <div>
@@ -122,6 +93,24 @@
         <option value="dead" {% if reporting == "dead" %}selected{% endif %}>Dormant</option>
       </select>
     </div>
+  </div>
+
+  {% comment %} The map and the summary of what the filters select, side by side (.overview-split). {% endcomment %}
+  <div class="overview-split">
+  {% comment %} The overview map card: the head (the count line, in this
+       page's own words, and the three freshness keys on one row,
+       partials/_stations_map_card_head.html) above the map. Every LOCATED
+       station draws (stations_freshness_geojson, active or not) and the map
+       follows the list — the same four filters (q, source, active,
+       reporting) the list itself honours. The in-map legend box is gone: the
+       head is the key now, one place instead of two. {% endcomment %}
+  <div class="card-raised" data-map-base="dark" style="padding: 0; overflow: hidden;">
+    {% include "datasync/partials/_stations_map_card_head.html" with head_id="stations-overview-map-head" line=line hand_key=hand_key %}
+    {% if located_count %}
+    <div id="stations-overview-map" style="width: 100%;"></div>
+    {% endif %}
+  </div>
+  {% include "datasync/partials/_stations_summary.html" %}
   </div>
 
   <!-- Results (HTMX target) -->

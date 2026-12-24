@@ -14,6 +14,7 @@ from datetime import date
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 from django.conf import settings
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Q
@@ -23,9 +24,10 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from accounting.models import ReportingPeriod
+from core.access import admin_required
 from core.models import SiteConfig
 from parcels.models import ParcelLedger
-from reporting.forms import ReportGenerateForm
+from reporting.forms import ReportGenerateForm, ReportingSettingsForm
 from reporting.generators import (
     SHARED_SUPPLY_DIVERGENCE_THRESHOLD,
     build_shared_supply_comparison,
@@ -207,7 +209,19 @@ def report_generate(request):
             errors = [w for w in warnings if w["level"] == "error"]
 
             if errors and not request.POST.get("force"):
-                context = {"form": form, "warnings": warnings, "has_errors": True}
+                # Errors first, then warnings, then notes: the report page's order.
+                context = {
+                    "form": form,
+                    "warnings": sorted(
+                        warnings,
+                        key=lambda w: {"error": 0, "warning": 1}.get(w.get("level"), 2),
+                    ),
+                    "has_errors": True,
+                    "error_count": len(errors),
+                    "chosen_template": template,
+                    "chosen_period": period,
+                    "report_type_filter": report_type_filter,
+                }
                 return render(request, "reporting/report_generate.html", context)
 
             media_dir = os.path.join(settings.MEDIA_ROOT, "reports")
@@ -254,23 +268,112 @@ def report_generate(request):
     })
 
 
+#: The columns a generated file is read by, per family: the volume, the place
+#: each line is for, and (CalWATRS) the water right.
+_FILE_COLUMNS = {
+    "gears": {"volume": "Extraction Volume (AF)", "place": "Well Registration ID", "right": None},
+    "calwatrs": {"volume": "Volume (AF)", "place": "POD Name", "right": "Water Right ID"},
+}
+
+
+def report_file_figures(submission):
+    """What the report's own file holds, read from the file itself.
+
+    ``None`` when there is no file or it cannot be read. Otherwise a dict:
+    ``lines`` (lines below the header), ``total`` (acre-feet, the volume
+    column summed), ``places`` (distinct wells or points of diversion),
+    ``rights`` (CalWATRS: distinct water rights), ``months`` (distinct months)
+    and ``by_month`` (``[(first day of the month, acre-feet)]`` in order).
+    A line before the header (the demonstration's notice) is skipped.
+    """
+    import csv
+
+    if not submission.generated_file:
+        return None
+    family = "gears" if submission.report_template.report_type.startswith("gears") else "calwatrs"
+    columns = _FILE_COLUMNS[family]
+    path = os.path.join(settings.MEDIA_ROOT, submission.generated_file)
+    try:
+        with open(path, encoding="utf-8", newline="") as handle:
+            rows = list(csv.reader(handle))
+    except OSError:
+        return None
+    header_at = next(
+        (i for i, row in enumerate(rows) if columns["volume"] in row and "Month" in row), None
+    )
+    if header_at is None:
+        return None
+    header = rows[header_at]
+    volume_at, month_at = header.index(columns["volume"]), header.index("Month")
+    place_at = header.index(columns["place"]) if columns["place"] in header else None
+    right_at = header.index(columns["right"]) if columns["right"] in header else None
+    total = Decimal("0")
+    by_month, places, rights, lines = {}, set(), set(), 0
+    for row in rows[header_at + 1:]:
+        if len(row) < len(header):
+            continue
+        lines += 1
+        try:
+            volume = Decimal(row[volume_at] or "0")
+        except InvalidOperation:
+            volume = Decimal("0")
+        total += volume
+        by_month[row[month_at]] = by_month.get(row[month_at], Decimal("0")) + volume
+        if place_at is not None:
+            places.add(row[place_at])
+        if right_at is not None:
+            rights.add(row[right_at])
+    months = []
+    for key in sorted(by_month):
+        try:
+            year, month = (int(part) for part in key.split("-")[:2])
+            months.append((date(year, month, 1), by_month[key]))
+        except ValueError:
+            continue
+    return {
+        "family": family,
+        "lines": lines,
+        "total": total,
+        "places": len(places),
+        "rights": len(rights) if right_at is not None else None,
+        "months": len(months),
+        "by_month": months,
+    }
+
+
 def _report_detail_context(submission):
     """Per-submission detail context, shared by the standalone report_detail
     page and its in-pane HTMX render, so both render identically and never drift
     (Bucket 3, DESIGN.md "Kinds of page")."""
     report_type = submission.report_template.report_type
+    profile = ReportingProfile.objects.first()
+    has_correspondence_id = bool(profile and profile.gears_correspondence_id)
     return {
         "submission": submission,
         "report_type": report_type,
         "is_gears": report_type.startswith("gears"),
         "is_calwatrs": report_type.startswith("calwatrs"),
         # Single-tenant: one agency profile carries the GEARS Correspondence ID.
-        "profile": ReportingProfile.objects.first(),
+        "profile": profile,
         # The metadata card's File field shows the file itself, not its
         # storage path (submission.generated_file carries the "reports/" prefix).
         "generated_filename": (
             os.path.basename(submission.generated_file)
             if submission.generated_file else ""
+        ),
+        "figures": report_file_figures(submission),
+        # What to settle before filing, errors first; a note (level "info")
+        # after them. The message restating the file's size and total is left
+        # out: the page prints those figures from the file itself. The checks are
+        # stored when the report is made, so the missing correspondence ID check is
+        # dropped once Reporting Settings has the ID.
+        "checks": sorted(
+            (
+                w for w in (submission.validation_warnings or [])
+                if not w.get("figures")
+                and not (has_correspondence_id and w.get("settings"))
+            ),
+            key=lambda w: {"error": 0, "warning": 1}.get(w.get("level"), 2),
         ),
     }
 
@@ -705,3 +808,33 @@ def report_prefill(request, pk):
     if request.headers.get("HX-Request"):
         return render(request, "reporting/partials/_openet_prefill.html", context)
     return render(request, "reporting/report_prefill.html", context)
+
+
+@login_required
+@admin_required
+def reporting_settings(request):
+    """The Reporting Settings page: the GEARS correspondence ID, kept on the site's one
+    ReportingProfile.
+
+    A site with no profile yet gets one on the first save, named after the site's
+    agency, so the page never needs the administration site. A site that makes no
+    GEARS file (no wells) has no use for the ID, so the page is not there.
+    """
+    if not report_family_is_available("gears"):
+        raise Http404
+    profile = ReportingProfile.objects.first()
+    if profile is None:
+        config = SiteConfig.objects.first()
+        profile = ReportingProfile(
+            legal_entity_name=(config.agency_name if config else "") or "OpenH2O"
+        )
+
+    if request.method == "POST":
+        form = ReportingSettingsForm(request.POST, instance=profile)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Reporting settings saved.")
+            return redirect("reporting:reporting_settings")
+    else:
+        form = ReportingSettingsForm(instance=profile)
+    return render(request, "reporting/reporting_settings.html", {"form": form})

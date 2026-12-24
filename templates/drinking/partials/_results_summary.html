@@ -1,0 +1,37 @@
+{% load humanize %}{% comment %}
+The figures over the Sample results list, for every result the filters select
+(drinking.views.results.results_summary). The filters are a plain GET form, so
+the page reloads with them and this panel with it. Counts and dates only, over
+the results that count: results, the events and points they came from, the
+analytes, the span of sample dates, the laboratories and methods. No figure
+compares a result with a limit: OpenH2O shows results as reported and does
+not determine compliance. Full width: a result has no place of its own to map
+beyond its sampling point, which the Sampling points page maps.
+{% endcomment %}
+<div class="card-raised use-area-summary" id="results-summary">
+  <div class="use-area-summary-head">
+    <h2 class="section-header-flush">{% if filtered %}Selected sample results{% else %}All sample results{% endif %}</h2>
+  </div>
+  <div class="use-area-summary-groups">
+    <div class="budget-breakdown-group">
+      <div class="budget-breakdown-title">Results</div>
+      <div class="budget-breakdown-row"><span>Sample results</span><b>{{ summary.results|intcomma }}</b></div>
+      <div class="budget-breakdown-row"><span>Analytes</span><b>{{ summary.analytes|intcomma }}</b></div>
+    </div>
+    <div class="budget-breakdown-group">
+      <div class="budget-breakdown-title">Sampling</div>
+      <div class="budget-breakdown-row"><span>Sampling events</span><b>{{ summary.events|intcomma }}</b></div>
+      <div class="budget-breakdown-row"><span>Sampling points</span><b>{{ summary.points|intcomma }}</b></div>
+    </div>
+    <div class="budget-breakdown-group">
+      <div class="budget-breakdown-title">Dates</div>
+      <div class="budget-breakdown-row"><span>First sample</span><b>{% if summary.first %}{{ summary.first|date:"M j, Y" }}{% else %}None{% endif %}</b></div>
+      <div class="budget-breakdown-row"><span>Latest sample</span><b>{% if summary.latest %}{{ summary.latest|date:"M j, Y" }}{% else %}None{% endif %}</b></div>
+    </div>
+    <div class="budget-breakdown-group">
+      <div class="budget-breakdown-title">Laboratories</div>
+      <div class="budget-breakdown-row"><span>Laboratories</span><b>{{ summary.labs|intcomma }}</b></div>
+      <div class="budget-breakdown-row"><span>Methods</span><b>{{ summary.methods|intcomma }}</b></div>
+    </div>
+  </div>
+</div>

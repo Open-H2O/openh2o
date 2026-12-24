@@ -1,11 +1,14 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """The water system overview: identity card, published aggregates and links to the lists."""
 from django.contrib.auth.decorators import login_required
-from django.db.models import Count
+from django.db.models import Count, Max, Min
 from django.shortcuts import render
 from django.utils import timezone
 from drinking.models import (
+    ACTIVITY_STATUS_CHOICES,
+    FACILITY_TYPE_CHOICES,
     SampleResult,
+    SystemFacility,
     SamplingPoint,
     SamplingSchedule,
     WaterSystem,
@@ -76,8 +79,48 @@ def overview(request):
     ):
         next_due.setdefault(row.system_id, row)
 
+    # The summary panel's breakdowns, one query each for every system, keyed by
+    # system id: facilities by status and by type, points with a result, and the
+    # span of sample dates and the analytes measured.
+    status_words, type_words = dict(ACTIVITY_STATUS_CHOICES), dict(FACILITY_TYPE_CHOICES)
+    by_status, by_type = {}, {}
+    for row in SystemFacility.objects.values("system", "activity_status", "facility_type"):
+        word = status_words.get(row["activity_status"], row["activity_status"])
+        by_status.setdefault(row["system"], {}).setdefault(word, 0)
+        by_status[row["system"]][word] += 1
+        kind = type_words.get(row["facility_type"], "No type")
+        by_type.setdefault(row["system"], {}).setdefault(kind, 0)
+        by_type[row["system"]][kind] += 1
+    points_with_results = {
+        row["facility__system"]: row["n"]
+        for row in SamplingPoint.objects.filter(
+            events__results__isnull=False,
+            events__results__voided_at__isnull=True,
+            events__results__replaced_by__isnull=True,
+        )
+        .values("facility__system")
+        .annotate(n=Count("id", distinct=True))
+    }
+    spans = {
+        row["event__sampling_point__facility__system"]: row
+        for row in SampleResult.objects.current()
+        .values("event__sampling_point__facility__system")
+        .annotate(
+            first=Min("event__sample_date"),
+            last=Max("event__sample_date"),
+            analytes=Count("analyte", distinct=True),
+        )
+    }
+
     today = timezone.localdate()
     for system in systems:
+        system.facility_statuses = sorted(by_status.get(system.pk, {}).items())
+        system.facility_types = sorted(by_type.get(system.pk, {}).items(), key=lambda kv: (-kv[1], kv[0]))
+        system.points_with_results = points_with_results.get(system.pk, 0)
+        span = spans.get(system.pk, {})
+        system.first_sample = span.get("first")
+        system.last_sample = span.get("last")
+        system.analyte_count = span.get("analytes", 0)
         system.next_due_row = next_due.get(system.pk)
         # Worded the way the schedule page words it: the operator's date,
         # passed, and never a verdict on it.

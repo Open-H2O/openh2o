@@ -13,29 +13,29 @@
   {% csrf_token %}
   <h3 class="text-sm font-semibold text-secondary m-0 form-span-2">Add a water level</h3>
   {% if level_form.non_field_errors %}
-  <div class="text-xs form-span-2" style="color: var(--furnace-400);">{{ level_form.non_field_errors|join:", " }}</div>
+  <div class="text-xs form-span-2" style="color: var(--color-error);">{{ level_form.non_field_errors|join:", " }}</div>
   {% endif %}
   <div class="form-group">
     <label class="field-label" for="{{ level_form.level_date.id_for_label }}">Date</label>
     {{ level_form.level_date }}
-    {% if level_form.level_date.errors %}<span class="text-xs" style="color: var(--furnace-400);">{{ level_form.level_date.errors|join:", " }}</span>{% endif %}
+    {% if level_form.level_date.errors %}<span class="text-xs" style="color: var(--color-error);">{{ level_form.level_date.errors|join:", " }}</span>{% endif %}
   </div>
   <div class="form-group">
     <label class="field-label" for="{{ level_form.method.id_for_label }}">Method</label>
     {{ level_form.method }}
-    {% if level_form.method.errors %}<span class="text-xs" style="color: var(--furnace-400);">{{ level_form.method.errors|join:", " }}</span>{% endif %}
+    {% if level_form.method.errors %}<span class="text-xs" style="color: var(--color-error);">{{ level_form.method.errors|join:", " }}</span>{% endif %}
   </div>
   <div class="form-group">
     <label class="field-label" for="{{ level_form.depth_ft.id_for_label }}">Depth to water (ft below land surface)</label>
     {{ level_form.depth_ft }}
-    {% if level_form.depth_ft.errors %}<span class="text-xs" style="color: var(--furnace-400);">{{ level_form.depth_ft.errors|join:", " }}</span>{% endif %}
+    {% if level_form.depth_ft.errors %}<span class="text-xs" style="color: var(--color-error);">{{ level_form.depth_ft.errors|join:", " }}</span>{% endif %}
   </div>
   <div class="form-group" style="align-self: end;">
     <label class="ledger-check"><input type="checkbox" name="no_measurement" value="1" id="id_no_measurement"{% if level_form.no_measurement.value %} checked{% endif %}> No measurement</label>
     <div id="level-reason-cell">
       <label class="field-label" for="{{ level_form.reason.id_for_label }}" style="margin-top: var(--space-sm);">Reason</label>
       {{ level_form.reason }}
-      {% if level_form.reason.errors %}<span class="text-xs" style="color: var(--furnace-400);">{{ level_form.reason.errors|join:", " }}</span>{% endif %}
+      {% if level_form.reason.errors %}<span class="text-xs" style="color: var(--color-error);">{{ level_form.reason.errors|join:", " }}</span>{% endif %}
     </div>
   </div>
   <div class="form-group form-span-2">

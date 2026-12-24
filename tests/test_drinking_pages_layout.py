@@ -4,9 +4,10 @@
 Every assertion is about where an element sits, never about what a sentence
 says. No test here requires a domain description to be present.
 
-* The facilities list: the filter card is gone, the three controls and the
-  coverage note sit in the map card's left column, + Add facility is in the
-  page actions, and the note still follows an htmx swap (out of band).
+* The facilities list: the three controls come first, in one row; the map
+  card (head, map, coverage note) sits beside the summary of what they
+  select; + Add facility is in the page actions; the note and the summary
+  follow an htmx swap (out of band).
 * A facility's page: the card head carries the Edit button, and a 3 : 2 split
   holds the record's fields at the left and an inset at the right.
 * The add-a-system review: one head line for "Not saved yet" and the Preview
@@ -133,29 +134,34 @@ class TestFacilitiesList:
         # And nowhere else on the page.
         assert html.count("+ Add facility") == 1
 
-    def test_the_controls_and_the_note_sit_in_the_map_cards_left_column(
+    def test_the_controls_come_first_and_the_map_sits_beside_the_summary(
         self, client_in, mapped_system
     ):
         html = _page(client_in)
-        # The filter card is gone.
-        assert '<div class="card-raised toolbar-row">' not in html
-        card = html.split('id="facilities-map-head"', 1)[1]
-        split = card.split('class="facility-map-split"', 1)[1].split("</section>", 1)[0]
-        aside, map_host = split.split('id="drinking-facilities-map"', 1)
+        toolbar, rest = html.split('<div class="card-raised toolbar-row">', 1)[1].split(
+            'class="overview-split"', 1
+        )
         for control in CONTROLS:
-            assert control in aside, control
-        assert 'id="facilities-map-note"' in aside
-        # The note follows the controls, and the map comes after both.
-        assert aside.index('id="filter-activity-status"') < aside.index(
-            'id="facilities-map-note"'
-        )
-        assert 'id="facilities-map-note"' not in map_host
+            assert control in toolbar, control
+        order = [
+            rest.index('id="facilities-map-head"'),
+            rest.index('id="drinking-facilities-map"'),
+            rest.index('id="facilities-map-note"'),
+            rest.index('id="facilities-summary"'),
+        ]
+        assert order == sorted(order), order
 
-    def test_the_map_is_400_px_tall(self, client_in, mapped_system):
-        html = _page(client_in)
-        assert re.search(
-            r'id="drinking-facilities-map" style="height: 400px; width: 100%;"', html
+    def test_the_summary_counts_what_the_filters_select(self, client_in, mapped_system):
+        summary = client_in.get(reverse("drinking:facilities")).context["summary"]
+        assert summary["count"] == 3
+        assert summary["types"] == [("Well", 2), ("Distribution System", 1)]
+        assert summary["located"] == 2
+        narrowed = client_in.get(
+            reverse("drinking:facilities"), {"q": "Well 08"}, headers={"hx-request": "true"}
         )
+        # not wording: the panel's id and its out-of-band flag.
+        assert 'id="facilities-summary" hx-swap-oob="true"' in narrowed.content.decode()
+        assert narrowed.context["summary"]["count"] == 1
 
     def test_the_controls_keep_their_ids_and_their_include_lists(
         self, client_in, mapped_system
@@ -186,20 +192,15 @@ class TestFacilitiesList:
         unfiltered = _element(_htmx(client_in), "facilities-map-note")
         assert "The map follows the list" not in unfiltered
 
-    def test_no_located_facility_has_no_map_column(self, client_in, unmapped_system):
+    def test_no_located_facility_has_no_map_host(self, client_in, unmapped_system):
         html = _page(client_in)
-        assert "facility-map-split" not in html
         assert 'id="drinking-facilities-map"' not in html
-        card = html.split('id="facilities-map-head"', 1)[1]
-        row = card.split('class="toolbar-row facility-map-toolbar"', 1)[1]
+        toolbar = html.split('<div class="card-raised toolbar-row">', 1)[1].split(
+            'id="facilities-map-head"', 1
+        )[0]
         for control in CONTROLS:
-            assert control in row, control
-        # The no-location sentence follows the row, inside the same card.
-        assert row.index('id="filter-activity-status"') < row.index(
-            'id="facilities-map-note"'
-        )
+            assert control in toolbar, control
         note = _element(html, "facilities-map-note")
-        assert "facility-map-note--wide" in note
         assert "no facility on this site has a location recorded" in " ".join(
             note.lower().split()
         )

@@ -121,7 +121,7 @@ FIELD_WORD_KEPT: dict = {
     # "OpenET field" in the glossary's entry for it and in the Methods page's crop ET and
     # precipitation rows (153.2-03). Measured 2026-11-14.
     "config/views.py": 3,
-    "templates/help/methods.html": 8,  # 8 including "the field's rainfall", approved 2026-11-18
+    "templates/help/methods.html": 6,  # 6 including "the field's rainfall", approved 2026-11-18
     # The note under a drinking-water facility's "Added by hand" box in the administration site:
     # "which fields its Edit page on the site offers" and "Every field here is editable", the
     # form fields of those two pages, not a use area. 2026-12-04. A third: the note under a water
@@ -440,12 +440,13 @@ def test_delivery_settings_headings_are_the_names_settings_explained_uses(admini
     assert help_page.status_code == 200
     source = help_page.content.decode()
     start = re.search(r'<h2 class="section-header">\s*Delivery Settings\s*</h2>', source)
-    assert start, "Settings explained has no Delivery Settings table"
+    assert start, "Settings explained has no Delivery Settings section"
     table = source[start.end():]
     following = re.search(r'<h2\b', table)
     table = table[:following.start()] if following else table
-    names = [_text(n) for n in re.findall(r'<td class="col-name">(.*?)</td>', table, re.S)]
-    assert names, "the Delivery Settings table on Settings explained has no names"
+    names = [_text(n) for n in re.findall(
+        r'<h3 class="[^"]*\bsetting-name\b[^"]*">(.*?)</h3>', table, re.S)]
+    assert names, "the Delivery Settings section on Settings explained names no settings"
 
     missing = [h for h in headings if h not in names]
     assert not missing, (

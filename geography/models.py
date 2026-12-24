@@ -75,8 +75,13 @@ class Boundary(models.Model):
 
 @track_changes()
 class Zone(models.Model):
+    # Management area stays first: an import with no type chosen takes the first choice
+    # (geography/zone_import.py valid_zone_type). A surface water service area is the land
+    # whose use areas share a surface-water allocation: a district's, a ditch company's or
+    # a water right's service area.
     ZONE_TYPE_CHOICES = [
         ("management_area", "Management area"),
+        ("service_area", "Surface water service area"),
         ("subbasin", "Subbasin"),
         ("custom", "Other area"),
     ]

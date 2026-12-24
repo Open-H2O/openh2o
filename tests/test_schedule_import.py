@@ -193,7 +193,7 @@ def snapshot():
             row.sampling_point.ps_code if row.sampling_point_id else None,
             row.analyte.name if row.analyte_id else None,
             row.group_label, row.frequency, row.last_done, row.next_due,
-            row.next_due_is_month, row.notes,
+            row.next_due_is_month, row.notes, row.sample_group,
         )
         for row in SamplingSchedule.objects.select_related("sampling_point", "analyte")
     ), key=repr)
@@ -360,11 +360,20 @@ def test_an_unreadable_next_sample_due_is_row_49(system, analytes, tmp_path, val
 # -- notes and what is not stored ----------------------------------------------
 
 
-def test_the_notes_of_a_new_row_run_months_then_group_then_the_notes_column(system, analytes, tmp_path):
+# not wording: invented cell values copied from the file into the stored notes, compared as data
+def test_the_notes_of_a_new_row_run_months_then_the_notes_column(system, analytes, tmp_path):
     run_rows(tmp_path, [line(**{
         "FREQ MONTHS": "45", "GROUP": "Invented Group Q", "NOTES": "Invented note text.",
     })])
-    assert only_row().notes == "Every 45 months\nGroup: Invented Group Q\nInvented note text."
+    assert only_row().notes == "Every 45 months\nInvented note text."
+
+
+# not wording: an invented cell value copied from the file into the stored group, compared as data
+def test_the_group_column_is_saved_as_the_rows_group(system, analytes, tmp_path):
+    run_rows(tmp_path, [line(**{"GROUP": "Invented Group Q"})])
+    row = only_row()
+    assert row.sample_group == "Invented Group Q"
+    assert "Invented Group Q" not in row.notes
 
 
 def test_each_line_of_the_notes_is_there_only_when_present(system, analytes, tmp_path):
@@ -373,7 +382,7 @@ def test_each_line_of_the_notes_is_there_only_when_present(system, analytes, tmp
         line(PSCODE=PS_2, **{"NOTES": "Only a note."}),
     ])
     by_point = {r.sampling_point.ps_code: r.notes for r in SamplingSchedule.objects.select_related("sampling_point")}
-    assert by_point[PS_1] == "Group: Invented Group Q"
+    assert by_point[PS_1] == ""
     assert by_point[PS_2] == "Only a note."
 
 

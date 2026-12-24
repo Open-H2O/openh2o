@@ -66,7 +66,7 @@
               <span class="badge badge-pill badge-green">Finalized</span>
               <div class="text-tertiary text-sm finalized-when">{{ period.finalized_at|date:"M d, Y" }} <span class="nowrap-item">{{ period.finalized_at|date:"H:i" }}</span>{% if period.finalized_by %} by <span class="finalized-by">{{ period.finalized_by }}</span>{% endif %}</div>
             {% else %}
-              <span class="badge badge-pill badge-amber">Open</span>
+              <span class="badge badge-pill badge-grey">Open</span>
             {% endif %}
           </div>
         </div>

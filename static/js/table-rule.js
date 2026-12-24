@@ -1,9 +1,10 @@
-// table-rule.js: a table that carries a column rule (`.col-sep`) reads as one
-// even grid at every width. app.css states the model ("Columns around a column
-// rule"): a column is as wide as its content, the width left over becomes the
-// gaps between columns, every gap is the same from one column's text to the
-// next, and the rule stands in the middle of its gap. Three things CSS cannot
-// know are measured here:
+// table-rule.js: a table that carries a wider gap (`.col-sep`, where the kind of
+// number changes) reads as one even grid at every width. app.css states the
+// model ("Columns around a gap"): a column is as wide as its content, the width
+// left over becomes the gaps between columns, every gap is the same from one
+// column's text to the next, and across `.col-sep` the space on each side adds
+// up to the group gap (`--grp-gap`: 28 px, 16 px below 1,600 px). No line is
+// drawn there. Three things CSS cannot know are measured here:
 //   - the width the table has to spare once every column has its content;
 //   - how far a header overhangs its own figures (a right-aligned header wider
 //     than its figures pushes them away from the column to their left), and
@@ -15,13 +16,13 @@
 // those figures and the label is centred on it.
 // It runs for every such table on load, when the box that holds the table
 // changes width, when the fonts arrive and after every HTMX swap. Without this
-// script every cell keeps the stylesheet's 6px padding: the two sides of a
-// rule differ by the header's overhang and the text columns take the spare
-// width. `scripts/table_balance.js` measures what a reader sees.
+// script every cell keeps the stylesheet's padding: the two sides of the gap
+// differ by the header's overhang and the text columns take the spare width.
+// `scripts/table_balance.js` measures what a reader sees.
 (function () {
     'use strict';
-    var BASE = 6;    // the grouped table's own cell padding, px
-    var CLEAR = 12;  // the least space between the rule and a figure
+    var BASE = 6;    // the grouped table's own cell padding, px (--cell-x)
+    var CLEAR = 14;  // the least space between the gap's middle and a figure: half of --grp-gap
 
     function px(n) { return n.toFixed(2) + 'px'; }
     function list(nodes) { return Array.prototype.slice.call(nodes); }
@@ -47,6 +48,9 @@
         // Boxes come back in viewport pixels and padding is set in the page's
         // own, which `.app-content { zoom }` makes larger.
         var zoom = table.currentCSSZoom || 1;
+        var style = getComputedStyle(table);
+        BASE = parseFloat(style.getPropertyValue('--cell-x')) || 6;
+        CLEAR = (parseFloat(style.getPropertyValue('--grp-gap')) || 28) / 2;
         var n = row.cells.length;
         var rule = first.cellIndex;  // the column right of the rule
         var leaves = list(table.querySelectorAll('th, td')).filter(function (c) { return c.colSpan === 1; });
@@ -99,8 +103,9 @@
             for (var b = 0; b < n - 1; b++) {
                 var oL = v[b].inR, oR = v[b + 1].inL, l, r;
                 if (b + 1 === rule) {
-                    // The rule in the middle of its gap, the header right
-                    // of it never closer to it than the cell padding.
+                    // The middle of the gap: each side is at least half the
+                    // group gap, the header right of it never closer than
+                    // the cell padding.
                     var D = Math.max(G / 2, CLEAR, BASE + oL, BASE + oR);
                     l = D - oL; r = D - oR;
                 } else {
@@ -133,7 +138,7 @@
         table.style.width = '';
 
         // 3. Settle the rule on what is drawn (a text column that wraps, a
-        //    border, a rounding): the left side follows the right.
+        //    border, a rounding): the two sides meet in the middle.
         if (rule > 0) {
             for (var i = 0; i < 2; i++) {
                 var x = first.getBoundingClientRect().left;
@@ -142,9 +147,14 @@
                 cols[rule - 1].body.forEach(function (c) { var k = ink(c); if (k) { left = Math.min(left, x - half - k.r); } });
                 cols[rule].body.forEach(function (c) { var k = ink(c); if (k) { right = Math.min(right, k.l - x - half); } });
                 if (!isFinite(left) || !isFinite(right) || Math.abs(right - left) < 0.25) { break; }
-                var now = parseFloat(getComputedStyle(row.cells[rule - 1]).paddingRight);
-                var want = px(Math.max(0, now + (right - left) / zoom));
-                cols[rule - 1].cells.forEach(function (c) { c.style.paddingRight = want; });
+                // Half the difference goes to one side and comes off the
+                // other, so the table keeps its width inside its holder.
+                var move = (right - left) / zoom / 2;
+                var nowL = parseFloat(getComputedStyle(row.cells[rule - 1]).paddingRight);
+                var nowR = parseFloat(getComputedStyle(first).paddingLeft);
+                move = Math.max(-nowL, Math.min(nowR, move));
+                cols[rule - 1].cells.forEach(function (c) { c.style.paddingRight = px(nowL + move); });
+                cols[rule].cells.forEach(function (c) { c.style.paddingLeft = px(nowR - move); });
             }
         }
 

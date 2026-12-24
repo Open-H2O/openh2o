@@ -33,32 +33,14 @@
     {% include "partials/_crumb_root.html" %}
     <span class="breadcrumb-current">Recharge Sites</span>
   </nav>
-  <p class="page-description">Select a site in the list, or select View recharge site in its pop-up on the map, to open its page.</p>
+  <p class="page-description">Search or filter the list; a row opens the recharge site's page.</p>
 </div>
 {% endblock %}
 
 {% block content %}
 <div class="page-stack page-wide">
 
-  {% comment %} The overview map card: the head (the count line and the
-       key on one row, partials/_map_card_head.html) above the map. Basins draw
-       as polygons, single-point sites as markers. Clicking a feature opens its
-       detail page; the list below is the type-to-find path to the same, and
-       the map follows it (OH2O.followResults). With nothing located the card
-       is its head alone: no map host, no map built. The head is OUTSIDE
-       #results, and the results partial rewrites it out of band, so this is
-       the page's only count line. {% endcomment %}
-  {% comment %} No records at all, no map card: its head would only say nothing has a location. {% endcomment %}{% if all_count %}
-  <div class="card-raised" style="padding: 0; overflow: hidden;">
-    {% include "partials/_map_card_head.html" with head_id="recharge-overview-map-head" title="Recharge sites" noun="recharge site" noun_plural="recharge sites" key_label="Recharge site" swatch="mark" swatch_token="recharge" %}
-    {% if located_count %}
-    <div id="recharge-overview-map" style="height: 380px; width: 100%;"></div>
-    {% endif %}
-  </div>
-  {% endif %}
-
-  {% comment %} Toolbar: search + type filter. Recharge sites are bounded and few, so the
-       whole list is on one page and search is a live filter, not paging. {% endcomment %}
+  {% comment %} Toolbar: search + type filter, one row, first: it drives the map, the summary beside it and the list below. Recharge sites are bounded and few, so the whole list is on one page and search is a live filter, not paging. {% endcomment %}
   <div class="card-raised toolbar-row">
     <div style="flex: 1; min-width: 200px;">
       <label class="form-label" for="filter-search">Search</label>
@@ -85,12 +67,33 @@
         hx-include="[name='q']"
         class="form-select"
       >
-        <option value="" {% if not site_type %}selected{% endif %}>All Types</option>
+        <option value="" {% if not site_type %}selected{% endif %}>All types</option>
         {% for val, label in site_type_choices %}
           <option value="{{ val }}" {% if site_type == val %}selected{% endif %}>{{ label }}</option>
         {% endfor %}
       </select>
     </div>
+  </div>
+
+  {% comment %} The map and the summary of what the filter selects, side by side (.overview-split). {% endcomment %}
+  <div class="overview-split">
+  {% comment %} The overview map card: the head (the count line and the
+       key on one row, partials/_map_card_head.html) above the map. Basins draw
+       as polygons, single-point sites as markers. Clicking a feature opens its
+       detail page; the list below is the type-to-find path to the same, and
+       the map follows it (OH2O.followResults). With nothing located the card
+       is its head alone: no map host, no map built. The head is OUTSIDE
+       #results, and the results partial rewrites it out of band, so this is
+       the page's only count line. {% endcomment %}
+  {% comment %} No records at all, no map card: its head would only say nothing has a location. {% endcomment %}{% if all_count %}
+  <div class="card-raised" style="padding: 0; overflow: hidden;">
+    {% include "partials/_map_card_head.html" with head_id="recharge-overview-map-head" title="Recharge sites" noun="recharge site" noun_plural="recharge sites" key_label="Recharge site" swatch="mark" swatch_token="recharge" %}
+    {% if located_count %}
+    <div id="recharge-overview-map" style="width: 100%;"></div>
+    {% endif %}
+  </div>
+  {% endif %}
+  {% if all_count %}{% include "recharge/partials/_recharge_summary.html" %}{% endif %}
   </div>
 
   <!-- Results (HTMX target) -->

@@ -4,7 +4,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Count, Q, Sum
+from django.db.models import Count, Max, Q, Sum
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_POST
@@ -19,7 +19,7 @@ from accounting.engine_run import (
 )
 from accounting.locks import finalized_message
 from accounting.forms import PeriodFinalizeForm, ReportingPeriodForm
-from accounting.models import AllocationPlan, CalculationRequest, ReportingPeriod
+from accounting.models import AllocationPlan, CalculationRequest, CalculationRun, ReportingPeriod
 from accounting.statements import (
     cached_comparison,
     card_context,
@@ -34,24 +34,70 @@ from parcels.models import ParcelLedger
 # ---------------------------------------------------------------------------
 
 
+def _period_row_figures(period: ReportingPeriod) -> dict:
+    """Where one water year stands, for its row on the Water years list.
+
+    How many of its months have a calculation and when the last was made (the
+    calculation runs, one per use area and month), the latest calculation
+    request when it is waiting, running or stopped, the current ledger
+    entries, and its allocations against their use by water type (the
+    Allocations list's own subtotals, so the two pages agree).
+    """
+    from accounting.views.allocations import _allocation_figures, _allocation_subtotals
+
+    runs = CalculationRun.objects.filter(
+        period_start__gte=period.start_date, period_start__lte=period.end_date
+    )
+    months_total = (
+        (period.end_date.year - period.start_date.year) * 12
+        + period.end_date.month - period.start_date.month + 1
+    )
+    latest = (
+        CalculationRequest.objects.filter(reporting_period=period)
+        .order_by("-requested_at", "-pk").first()
+    )
+    plans = AllocationPlan.objects.filter(reporting_period=period).select_related(
+        "zone", "water_type", "reporting_period"
+    )
+    subtotals, _by_period = _allocation_subtotals(plans)
+    figures = _allocation_figures(plans)
+    for row in subtotals:
+        row["used"] = sum(
+            f["used"] for f in figures.values() if f["water_type"].name == row["water_type__name"]
+        )
+        row["is_groundwater"] = any(
+            f.get("is_groundwater") for f in figures.values()
+            if f["water_type"].name == row["water_type__name"]
+        )
+    return {
+        "months_done": runs.values("period").distinct().count(),
+        "months_total": months_total,
+        "last_calculated": runs.aggregate(last=Max("created_at"))["last"],
+        "request": latest if latest and latest.status in ("queued", "running", "failed") else None,
+        "ledger_count": ParcelLedger.objects.current().filter(reporting_period=period).count(),
+        "kinds": subtotals,
+    }
+
+
 @login_required
 def periods_list(request):
-    """Paginated list of reporting periods with HTMX search."""
-    q = request.GET.get("q", "").strip()
+    """The water years, newest first, each with where it stands.
 
+    A site has a handful of water years, so there is no search: each row says
+    whether the year is open, how much of it is calculated and when, how many
+    ledger entries it holds, and its allocations against their use.
+    """
     queryset = ReportingPeriod.objects.order_by("-start_date")
-
-    if q:
-        queryset = queryset.filter(Q(name__icontains=q))
 
     paginator = Paginator(queryset, 25)
     page_number = request.GET.get("page", 1)
     page_obj = paginator.get_page(page_number)
+    for period in page_obj:
+        period.row = _period_row_figures(period)
 
     context = {
         "page_obj": page_obj,
         "total_count": paginator.count,
-        "q": q,
     }
 
     if request.headers.get("HX-Request"):

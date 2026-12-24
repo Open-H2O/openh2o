@@ -56,68 +56,72 @@
         <tbody>
           {% if 'drinking' in enabled_modules %}<tr>
             <td class="col-step"><span class="step-num">{{ steps.pwsid }}</span>Add your water system</td>
-            <td class="col-where">Drinking water &gt; Water Systems, then Add a water system{% if user_can_write %}<br><a href="{% url 'drinking:onboard' %}" class="text-sm text-accent">Go to Add a water system &rarr;</a>{% endif %}</td>
+            <td class="col-where">{% if user_can_write %}<a href="{% url 'drinking:onboard' %}" class="prose-link">Drinking water &gt; Water Systems &gt; Add a water system</a>{% else %}Drinking water &gt; Water Systems &gt; Add a water system{% endif %}</td>
             <td>Enter your public water system&rsquo;s Public Water System ID (PWSID) if you run one. OpenH2O finds the system and its facilities in EPA&rsquo;s Envirofacts database and shows you EPA&rsquo;s record. OpenH2O saves the record when you confirm it.</td>
           </tr>{% endif %}
           {% if 'setup' in enabled_modules %}<tr>
-            <td class="col-step"><span class="step-num"></span>Run the Setup Wizard</td>
-            <td class="col-where">Settings &gt; Setup Wizard{% if user_can_write %}<br><a href="{% url 'setup:wizard' %}" class="text-sm text-accent">Run the Setup Wizard &rarr;</a>{% endif %}</td>
-            <td>The Setup Wizard uses a boundary: the outline of the land your records cover. The wizard uses the boundary to bring in the groundwater subbasins{% if 'parcels' in enabled_modules %}, parcels{% endif %}{% if 'datasync' in enabled_modules %}, streams and monitoring stations{% else %} and streams{% endif %} inside it and nearby. You choose which of these to bring in before it starts. The subbasins{% if 'parcels' in enabled_modules %} and parcels{% endif %} come from the California Department of Water Resources, so the wizard finds none outside California. Run the wizard before Step{{ wizard_cited_count|pluralize }} {{ wizard_cited_steps }}, because it does part of {% if wizard_cited_count > 1 %}each of those steps{% else %}that step{% endif %}.</td>
+            <td class="col-step"><span class="step-num">{{ steps.wizard }}</span>Run the Setup Wizard</td>
+            <td class="col-where">{% if user_can_write %}<a href="{% url 'setup:wizard' %}" class="prose-link">Settings &gt; Setup Wizard</a>{% else %}Settings &gt; Setup Wizard{% endif %}</td>
+            <td>The Setup Wizard uses a boundary: the outline of the land your records cover. The wizard uses the boundary to bring in the groundwater subbasins{% if 'parcels' in enabled_modules %}, parcels{% endif %}{% if 'datasync' in enabled_modules %}, streams and monitoring stations{% else %} and streams{% endif %} inside it and nearby. You choose which of these to bring in before it starts. The subbasins{% if 'parcels' in enabled_modules %} and parcels{% endif %} come from the California Department of Water Resources, so the wizard finds none outside California. The wizard does part of Step{{ wizard_cited_count|pluralize }} {{ wizard_cited_steps }}.</td>
           </tr>{% endif %}
           <tr>
             <td class="col-step"><span class="step-num">{{ steps.zones }}</span>Create zones</td>
-            <td class="col-where">{% if 'accounting' in enabled_modules %}Water accounting &gt; {% endif %}Zones<br><a href="{% url 'geography:zone_list' %}" class="text-sm text-accent">Go to Zones &rarr;</a></td>
+            <td class="col-where"><a href="{% url 'geography:zone_list' %}" class="prose-link">{% if 'accounting' in enabled_modules %}Water accounting &gt; {% endif %}Zones</a></td>
             <td>{% if 'setup' in enabled_modules %}The Setup Wizard creates a zone for each groundwater subbasin that overlaps your boundary. Use Import zones on the Zones page to make your other zones from a map file.{% else %}Use Import zones on the Zones page to make your zones from a map file.{% endif %}{% if 'parcels' in enabled_modules %} Use Assign use areas to zones after Step {{ steps.use_areas }} to put each use area in its zone.{% endif %}{% if 'accounting' in enabled_modules %} Each allocation ceiling in Step {{ steps.ceilings }} applies to one zone.{% endif %}</td>
           </tr>
           {% if 'parcels' in enabled_modules %}<tr>
             <td class="col-step"><span class="step-num">{{ steps.use_areas }}</span>Import your use areas</td>
-            <td class="col-where">Water accounting &gt; Use Areas<br><a href="{% url 'parcels:list' %}" class="text-sm text-accent">Go to Use Areas &rarr;</a></td>
+            <td class="col-where"><a href="{% url 'parcels:list' %}" class="prose-link">Water accounting &gt; Use Areas</a></td>
             <td>OpenH2O keeps its records by use area. Each parcel is one use area. {% if 'setup' in enabled_modules %}The Setup Wizard downloads the parcels that overlap your boundary from the California Department of Water Resources&rsquo; parcel map and saves each as a use area. The map covers California only. You can give the wizard a list of Assessor Parcel Numbers (APNs). The wizard then saves only the parcels on that list. Use Import use areas on the Use Areas page to load your own parcel file instead.{% else %}Use Import use areas on the Use Areas page to load your parcel file.{% endif %}</td>
           </tr>{% endif %}
           {% if 'wells' in enabled_modules %}<tr>
             <td class="col-step"><span class="step-num">{{ steps.wells }}</span>Import your wells</td>
-            <td class="col-where">Sources and monitoring &gt; Wells<br><a href="{% url 'wells:list' %}" class="text-sm text-accent">Go to Wells &rarr;</a></td>
+            <td class="col-where"><a href="{% url 'wells:list' %}" class="prose-link">Sources and monitoring &gt; Wells</a></td>
             <td>{% if 'infrastructure' in enabled_modules %}Add wells one at a time with Add well. Import wells adds many at once from a CSV file, a zipped shapefile, a GeoJSON file or a KML file.{% else %}Run the import_wells command on the server with a CSV file or a shapefile to load your wells.{% endif %} Each well needs a name and a location.</td>
           </tr>{% endif %}
           {% if 'surface' in enabled_modules %}<tr>
             <td class="col-step"><span class="step-num">{{ steps.surface }}</span>{% if 'recharge' in enabled_modules %}Add surface diversions and recharge sites{% else %}Add surface diversions{% endif %}</td>
-            <td class="col-where">Sources and monitoring &gt; Water Rights<br><a href="{% url 'surface:water_rights_list' %}" class="text-sm text-accent">Go to Water Rights &rarr;</a><br>Sources and monitoring &gt; Surface Diversions<br><a href="{% url 'surface:pod_list' %}" class="text-sm text-accent">Go to Surface Diversions &rarr;</a>{% if 'recharge' in enabled_modules %}<br>Sources and monitoring &gt; Recharge Sites<br><a href="{% url 'recharge:list' %}" class="text-sm text-accent">Go to Recharge Sites &rarr;</a>{% endif %}</td>
+            <td class="col-where"><a href="{% url 'surface:water_rights_list' %}" class="prose-link">Sources and monitoring &gt; Water Rights</a><br><a href="{% url 'surface:pod_list' %}" class="prose-link">Sources and monitoring &gt; Surface Diversions</a>{% if 'recharge' in enabled_modules %}<br><a href="{% url 'recharge:list' %}" class="prose-link">Sources and monitoring &gt; Recharge Sites</a>{% endif %}</td>
             <td>Add each water right on Water Rights by hand or import the State Water Board&rsquo;s water rights list as a CSV file. {% if 'infrastructure' in enabled_modules %}Add each point of diversion on Surface Diversions and link it to its water right.{% endif %}{% if 'recharge' in enabled_modules %} {% if 'infrastructure' in enabled_modules %}Add each recharge site on Recharge Sites and choose its zone. Then record each recharge event on the site&rsquo;s page.{% else %}On Recharge Sites, record each recharge event on the site&rsquo;s page.{% endif %}{% endif %}</td>
           </tr>{% endif %}
           {% if 'datasync' in enabled_modules %}<tr>
             <td class="col-step"><span class="step-num">{{ steps.stations }}</span>Connect monitoring stations</td>
-            <td class="col-where">Sources and monitoring &gt; Monitoring Stations<br><a href="{% url 'datasync:station_list' %}" class="text-sm text-accent">Go to Monitoring Stations &rarr;</a></td>
+            <td class="col-where"><a href="{% url 'datasync:station_list' %}" class="prose-link">Sources and monitoring &gt; Monitoring Stations</a></td>
             <td>{% if 'setup' in enabled_modules %}The Setup Wizard adds the stations it finds near your boundary and leaves syncing off for each one. {% endif %}Switch syncing on for each station you want to follow, or add a station with Add station. OpenH2O then collects new readings from those stations on your server&rsquo;s schedule, or at once with Update readings now on the station&rsquo;s page. You enter each reading on the station&rsquo;s page for a station added as Entered by hand.</td>
           </tr>{% endif %}
           {% if 'accounting' in enabled_modules %}<tr>
             <td class="col-step"><span class="step-num">{{ steps.accounts }}</span>Set up water accounts</td>
-            <td class="col-where">Water accounting &gt; Accounts<br><a href="{% url 'accounting:accounts_list' %}" class="text-sm text-accent">Go to Accounts &rarr;</a></td>
+            <td class="col-where"><a href="{% url 'accounting:accounts_list' %}" class="prose-link">Water accounting &gt; Accounts</a></td>
             <td>Create a water account for each farm unit{% if 'surface' in enabled_modules %}, place of use or water right{% else %} or place of use{% endif %} you track. Use Import accounts on the Accounts page to import the accounts from a spreadsheet. Use + Add account to add one account. Assign its use areas on the account&rsquo;s page after you create it.</td>
           </tr>
           <tr>
             <td class="col-step"><span class="step-num">{{ steps.water_year }}</span>Create a water year</td>
-            <td class="col-where">Water accounting &gt; Water Years<br><a href="{% url 'accounting:periods_list' %}" class="text-sm text-accent">Go to Water Years &rarr;</a></td>
-            <td>Create each water year with its start and end dates. A water year starts on the first day of a month and ends on the last day of a month. Set your water year&rsquo;s start month on Delivery Settings before you set the first allocation ceiling. The default is October.</td>
+            <td class="col-where"><a href="{% url 'accounting:periods_list' %}" class="prose-link">Water accounting &gt; Water Years</a></td>
+            <td>Create each water year with + Add water year. A water year starts on the first day of a month and ends on the last day of a month. OpenH2O refuses a water year that does not start in the month set on Delivery Settings. That month is October unless you change it.</td>
           </tr>
           <tr>
             <td class="col-step"><span class="step-num">{{ steps.ceilings }}</span>Set allocation ceilings</td>
-            <td class="col-where">Water accounting &gt; Allocations<br><a href="{% url 'accounting:allocations_list' %}" class="text-sm text-accent">Go to Allocations &rarr;</a></td>
+            <td class="col-where"><a href="{% url 'accounting:allocations_list' %}" class="prose-link">Water accounting &gt; Allocations</a></td>
             <td>Set an allocation ceiling in acre-feet for each zone, water type and water year.</td>
           </tr>
           <tr>
             <td class="col-step"><span class="step-num">{{ steps.ledger }}</span>Record water use</td>
-            <td class="col-where">Water accounting &gt; Use Ledger<br><a href="{% url 'accounting:ledger_list' %}" class="text-sm text-accent">Go to Use Ledger &rarr;</a></td>
-            <td>Record meter readings, deliveries and adjustments one at a time with Add ledger entry, or many at once with Upload CSV. OpenH2O files each entry under the water year that includes its date.{% if show_budgets and 'wells' in enabled_modules %} <a class="prose-link" href="{% url 'budgets_allocations' %}">Allocations &amp; ceilings</a> says which of these entries count against the allocation.{% else %} OpenH2O counts an entry as groundwater only in three cases: its water type is groundwater, it is a Meter Reading with no water type, or its source type is Calculated.{% endif %}{% if 'wells' in enabled_modules %} A use area can have a well and no meter reading. OpenH2O enters that use area&rsquo;s <a class="prose-link" href="{% url 'glossary' %}">ETAW</a> met by groundwater on the Use Ledger.{% endif %}</td>
+            <td class="col-where"><a href="{% url 'accounting:ledger_list' %}" class="prose-link">Water accounting &gt; Use Ledger</a></td>
+            <td>Record meter readings, deliveries and adjustments one at a time with Add ledger entry, or many at once with Upload CSV. OpenH2O files each entry under the water year that includes its date.{% if show_budgets and 'wells' in enabled_modules %} <a class="prose-link" href="{% url 'budgets_allocations' %}">Allocations &amp; ceilings</a> says which of these entries count against the allocation.{% else %} OpenH2O counts an entry as groundwater only in three cases: its water type is groundwater, it is a Meter reading with no water type, or its source type is Calculated.{% endif %}{% if 'wells' in enabled_modules %} A use area can have a well and no meter reading. OpenH2O enters that use area&rsquo;s <a class="prose-link" href="{% url 'glossary' %}">ETAW</a> met by groundwater on the Use Ledger.{% endif %}</td>
           </tr>{% endif %}
         </tbody>
       </table>
     </div>
     <div class="help-table-notes mt-md">
-      {% if 'setup' in enabled_modules %}<p class="text-secondary text-sm">To give the Setup Wizard a boundary, upload it as a zipped shapefile, a KML file or a GeoJSON file, or type the north, south, east and west edges of a rectangle around the land. Or choose Start without one, and come back to the boundary later.</p>{% endif %}
-      {% if 'parcels' in enabled_modules %}{% if 'setup' in enabled_modules %}<p class="text-secondary text-sm">The Setup Wizard&rsquo;s result counts each parcel it leaves out for lack of a parcel number or a readable outline.</p>{% endif %}
-      <p class="text-secondary text-sm">A use area file can be a zipped shapefile, a KML file or a GeoJSON file. The preview counts the new use areas and those it leaves out: already on file, outside your boundary, or without a parcel number or an outline OpenH2O can read.</p>{% endif %}
-      {% if 'recharge' in enabled_modules %}<p class="text-secondary text-sm">You may set a recharge site&rsquo;s zone after events are logged at the site. OpenH2O then adds the events already logged there to that zone&rsquo;s basin recharge pool. It leaves out the events in a finalized water year.</p>{% endif %}
-      {% if 'accounting' in enabled_modules %}<p class="text-secondary text-sm">OpenH2O calculates each month&rsquo;s figures for a water year when you press Run the calculation on that water year&rsquo;s page. It also calculates them every night once your server&rsquo;s scheduled jobs are installed.</p>{% endif %}
+      <h3 class="section-header-sm help-subsection">More on some steps</h3>
+      {% if 'drinking' in enabled_modules %}<p class="text-secondary text-sm"><strong>Add your water system.</strong> After you confirm it, use Add sampling points on Water Systems. Then load its records with Import lab results on Sample Results, Import the state&rsquo;s schedule on Schedule and Import on Production.</p>{% endif %}
+      {% if 'setup' in enabled_modules %}<p class="text-secondary text-sm"><strong>Run the Setup Wizard.</strong> Give the wizard a boundary as a zipped shapefile, a KML file or a GeoJSON file, or type the north, south, east and west edges of a rectangle around the land. Or choose Start without one.{% if 'parcels' in enabled_modules %} Its result counts each parcel it leaves out for lack of a parcel number or a readable outline.{% endif %}</p>{% endif %}
+      {% if 'parcels' in enabled_modules %}<p class="text-secondary text-sm"><strong>Import your use areas.</strong> A use area file can be a zipped shapefile, a KML file or a GeoJSON file. The preview counts the new use areas and those it leaves out: already on file, outside your boundary, or without a parcel number or an outline OpenH2O can read.</p>{% endif %}
+      {% if 'surface' in enabled_modules %}<p class="text-secondary text-sm"><strong>Add surface diversions.</strong> {% if 'infrastructure' in enabled_modules %}Import points of diversion on Surface Diversions adds many at once. {% endif %}Import diversion records there loads monthly volumes from California&rsquo;s Water Use Reported export or your own book of deliveries.</p>{% endif %}
+      {% if 'recharge' in enabled_modules %}<p class="text-secondary text-sm"><strong>Add recharge sites.</strong> Set your water year&rsquo;s start month on Delivery Settings before you log the first recharge event, because the month cannot change once an event is on file. A site&rsquo;s zone may be set after events are logged there. OpenH2O then adds them to the zone&rsquo;s basin recharge pool, except those in a finalized water year.</p>{% endif %}
+      {% if 'datasync' in enabled_modules %}<p class="text-secondary text-sm"><strong>Connect monitoring stations.</strong> CIMIS and NOAA stations need a key, which whoever runs the server sets in its settings. Until then the Monitoring dashboard shows each of the two as Needs API key.</p>{% endif %}
+      {% if 'accounting' in enabled_modules %}<p class="text-secondary text-sm"><strong>Record water use.</strong> OpenH2O calculates each month&rsquo;s figures for a water year when you press Run the calculation on that water year&rsquo;s page, and every night once your server&rsquo;s scheduled jobs are installed. The calculation needs a calculation plan: an administrator presses Load the default calculation plan on Methodology Settings once.</p>
+      <p class="text-secondary text-sm">It also needs OpenET&rsquo;s crop ET for your use areas. The server&rsquo;s scheduled jobs fetch it each month once whoever runs the server sets its OpenET key. With no crop ET on file, the calculation skips every use area.</p>{% endif %}
     </div>
   </div>
 

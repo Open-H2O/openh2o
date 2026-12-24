@@ -1,116 +1,153 @@
 /*
- * OpenH2O Design Tokens — "Deep Water"
- * Direction A of the 2026-07-05 UI overhaul.
+ * OpenH2O design tokens: design E, "quiet, built for working all day", in a
+ * dark theme and a light theme.
  *
- * OpenH2O joins the Vadose Deep Water master colorway: blue-navy surfaces,
- * water-teal accent (the family's free/public-benefit line color), with
- * California Gold reserved for primary actions. The material rules:
- *   - depth = dual-source raised shadow + a 1px top-edge light catch
- *   - interaction = light moves (surface brightens, soft bloom); geometry never
- *   - deficits are burnt orange, never alarm red (red = hard errors only)
+ * The theme is the data-theme attribute on <html>, set before the page paints
+ * by the first script in templates/partials/_head.html: the reader's pick on
+ * the Light | Dark switch when one is stored in this browser, otherwise the
+ * computer's own light or dark setting. Without JavaScript the page is dark.
+ * `:root` holds the dark values and every token; `html[data-theme="light"]`
+ * sets the light value of every colour (tests/test_theme_tokens.py holds that,
+ * and holds every text colour at 4.5:1 or better on each ground).
+ *
+ * The material rules:
+ *   - one ground and no cards: hierarchy comes from rules, type and space;
+ *     nothing has a shadow and nothing glows
+ *   - a hairline above every table row; hover and keyboard focus change colour
+ *   - supplies green, uses neutral ink, a deficit burnt orange, red only for a
+ *     hard error; gold marks the Demo label
+ *
+ * The older names below (base, nav, tile, card, inset, elevated, hover) are
+ * kept so every page reads its colours from the same names it always has; in
+ * design E the first four are all the ground.
  */
 
-:root {
-    /* -- Surface colors: the Deep Water elevation ladder ------------------ */
-    /* Values match vadosehq.com brand/tokens.css exactly (bg/panel/panel-hi/
-       tile), with inset and hover steps derived for app use. */
-    --color-base: #090E14;      /* page ground */
-    --color-nav: #0B121B;       /* sidebar ground, one step below base */
-    --color-tile: #111A24;      /* low-lift tiles, nav active */
-    --color-card: #141E2A;      /* panels and cards */
-    --color-inset: #0E1620;     /* recessed: fields, wells for content */
-    --color-elevated: #1A2633;  /* raised chips, hover-lit surfaces */
-    --color-hover: #22303F;     /* topmost interactive lift */
+/*
+ * Inter, served from this site (static/fonts/, SIL Open Font License 1.1; see
+ * THIRD-PARTY-NOTICES.md). Two files for one family, with ranges that do not overlap:
+ * the latin file for the characters it holds, the full file for every other code point,
+ * so a page that holds only latin characters fetches only the small file and the full
+ * one is fetched when a page holds a character outside it (an arrow, a check mark, a
+ * triangle). scripts/font_coverage.py --range and --range-rest print both ranges from
+ * the latin file itself; regenerate them if that file changes.
+ */
+@font-face {
+    font-family: "Inter";
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url("../fonts/Inter-latin-variable.woff2") format("woff2");
+    unicode-range: U+0000, U+0020-007E, U+00A0-00AC, U+00AE-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+2002, U+2009, U+200B, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212, U+FEFF;
+}
+@font-face {
+    font-family: "Inter";
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url("../fonts/InterVariable.woff2") format("woff2");
+    unicode-range: U+0001-001F, U+007F-009F, U+00AD, U+0100-0130, U+0132-0151, U+0154-02BA, U+02BD-02C5, U+02C7-02D9, U+02DB, U+02DD-02FF, U+0302, U+0305-0307, U+030A-0322, U+0324-2001, U+2003-2008, U+200A, U+200C-2012, U+2015-2017, U+201B, U+201F-2021, U+2023-2025, U+2027-2031, U+2034-2038, U+203B-2043, U+2045-20AB, U+20AD-2121, U+2123-2190, U+2192, U+2194-2211, U+2213-FEFE, U+FF00-10FFFF;
+}
 
-    /* -- Accent system ----------------------------------------------------- */
-    /* Teal leads (nav, links, focus, section kickers, table headers);
-       gold acts (primary CTAs only). */
+:root {
+    color-scheme: dark;
+
+    /* -- Grounds ---------------------------------------------------------- */
+    --color-base: #10161D;      /* the page ground */
+    --color-nav: #10161D;       /* the sidebar: the same ground, a hairline apart */
+    --color-tile: #10161D;
+    --color-card: #10161D;      /* design E has no cards: a panel is the ground */
+    --color-inset: #0A0F14;     /* a field to type in: darker than the ground */
+    --color-field: #0A0F14;
+    --color-elevated: #18212B;  /* an opaque surface: chips, menus, pop-outs */
+    --color-float: #18212B;     /* anything that floats over the page */
+    --color-hover: rgba(255, 255, 255, 0.06);
+    --color-row-hover: rgba(255, 255, 255, 0.06);
+    --color-row-focus: rgba(98, 196, 211, 0.16);
+    /* A status chip's fill and outline: its own text colour at these strengths. */
+    --chip-tint: 18%;
+    --chip-line: 35%;
+
+    /* -- Accent ------------------------------------------------------------ */
     --color-accent: #46B3C4;
-    --color-accent-hover: #5FC2D2;
+    --color-accent-hover: #62C4D3;
     --color-accent-muted: rgba(70, 179, 196, 0.10);
     --color-accent-soft: rgba(70, 179, 196, 0.18);
-    --color-ink-on-accent: #06141C; /* text on a teal fill (7.6:1) */
+    --color-ink-on-accent: #06141C;
+    --color-link: #62C4D3;
+    --color-focus: #7FD6E3;
 
-    --color-gold: #E0A446;          /* California Gold, Deep Water tuning */
-    --color-gold-hover: #EAB25E;
-    --color-gold-muted: rgba(224, 164, 70, 0.10);
-    --color-ink-on-gold: #201607;   /* text on a gold fill */
+    /* Gold marks the Demo label and an estimated reading, nothing else. */
+    --color-gold: #D9A650;
+    --color-gold-hover: #E3B76A;
+    --color-gold-muted: rgba(217, 166, 80, 0.12);
+    --color-ink-on-gold: #201607;
 
-    --color-blue: #1B7FAF;        /* Pacific Blue — parcels, links to water data */
-    --color-blue-bright: #3DB4E0; /* Pacific Bright — outlines, hover */
+    --color-blue: #1B7FAF;
+    --color-blue-bright: #3DB4E0;
 
-    /* -- Text colors ------------------------------------------------------- */
-    --color-text-primary: #E7EEF2;
-    --color-text-secondary: #8FA3AE;
-    /* Dimmest ink that still clears WCAG AA 4.5:1 on the worst surface
-       (--color-elevated); verify in-browser after any surface change. */
-    --color-text-tertiary: #7E93A4;
+    /* -- The primary button: ink on paper, light on navy -------------------- */
+    --color-primary-bg: #EDF1F3;
+    --color-primary-hover: #FFFFFF;
+    --color-primary-ink: #10161D;
 
-    /* -- Water-balance + status semantics ---------------------------------- */
-    /* Family rule (documented in the native app's Theme.swift): a deficit is
-       burnt orange, NOT alarm red. Red is reserved for hard errors. */
-    --color-supply: #55B678;
-    --color-deficit: #D1742E;
-    --color-error: #f87171;
-    --color-warning: #fbbf24;
-    /* A station's freshness: Up to date, Slightly behind, Dormant. Every dot, key and map colour reads these. */
+    /* -- Text --------------------------------------------------------------- */
+    --color-text-primary: #E6EBEE;
+    --color-text-secondary: #B3BEC6;
+    --color-text-tertiary: #8494A0;
+
+    /* -- Water-balance and status meaning ----------------------------------- */
+    --color-supply: #62BF87;
+    --color-supply-cell: #9DC9AE;
+    --color-deficit: #E38B48;
+    --color-error: #EE8C8C;
+    --color-warning: #D9A650;
+    --color-error-soft: rgba(238, 140, 140, 0.12);
+    --color-error-line: rgba(238, 140, 140, 0.35);
+    --color-warning-soft: rgba(217, 166, 80, 0.12);
+    --color-warning-line: rgba(217, 166, 80, 0.35);
     --color-fresh: var(--color-supply);
     --color-stale: var(--color-warning);
     --color-dormant: var(--color-text-secondary);
-    --color-muted: #94A3B8;    /* a state with nothing to say: the grey badge's tint */
+    --color-muted: #94A3B8;
 
-    /* -- Borders & edges ---------------------------------------------------- */
-    /* 0.11, raised from 0.07 when the corners were squared. The rounded corner
-       had been doing part of the work of telling a card from the page behind it;
-       at a 2px radius that job falls on this hairline and on the card/base
-       surface step. Still a hairline, and still below --color-border-hover, so
-       the hover step continues to move light rather than geometry. */
-    --color-border: rgba(255, 255, 255, 0.11);        /* hairline */
-    --color-border-hover: rgba(255, 255, 255, 0.13);
-    /* Interactive controls keep a >=3:1 perceivable boundary (a11y F6). */
-    --color-border-interactive: rgba(125, 165, 205, 0.6);
-    --edge: rgba(255, 255, 255, 0.10);  /* the top-edge light catch */
-    --ring: rgba(255, 255, 255, 0.16);  /* hairline ring on elevated squares */
+    /* -- Rules and edges ---------------------------------------------------- */
+    --color-border: rgba(255, 255, 255, 0.13);        /* a section's rule */
+    --color-border-hover: rgba(255, 255, 255, 0.22);  /* a table head's rule */
+    --color-row-rule: rgba(255, 255, 255, 0.07);      /* under every row */
+    --color-rule-strong: rgba(255, 255, 255, 0.34);   /* above a total */
+    /* A control's outline keeps a 3:1 boundary against the ground (WCAG 1.4.11). */
+    --color-border-interactive: rgba(255, 255, 255, 0.34);
+    --edge: transparent;
+    --ring: rgba(255, 255, 255, 0.13);
 
-    /* -- Depth primitives (Deep Water dual-source recipes) ------------------ */
-    --sh-d: rgba(0, 0, 0, 0.6);
-    --sh-l: rgba(255, 255, 255, 0.028);
-    --shadow-raised: -3px -3px 8px var(--sh-l), 5px 6px 16px var(--sh-d);
-    --shadow-raised-sm: -2px -2px 5px var(--sh-l), 2px 3px 7px var(--sh-d);
-    --shadow-raised-lg: -4px -4px 11px var(--sh-l), 7px 9px 22px var(--sh-d);
-    --shadow-raised-hov: -5px -5px 14px var(--sh-l), 10px 14px 30px var(--sh-d);
-    --shadow-inset-sm: inset 2px 2px 7px var(--sh-d), inset -2px -2px 5px var(--sh-l);
-    /* Legacy aliases: app.css still references the pop/inset names. */
-    --shadow-pop-sm: var(--shadow-raised), inset 0 1px 0 var(--edge);
-    --shadow-pop-lg: var(--shadow-raised-lg), inset 0 1px 0 var(--edge);
-    --shadow-inset: var(--shadow-inset-sm);
-
-    /* -- Ambient page light -------------------------------------------------- */
-    /* One static teal radial wash at the top of the page; no motion, no grain. */
-    --ambient: radial-gradient(110% 78% at 50% -14%,
-        rgba(70, 179, 196, 0.07), transparent 62%);
+    /* -- No shadows, no glow ------------------------------------------------ */
+    --sh-d: transparent;
+    --sh-l: transparent;
+    --shadow-raised: none;
+    --shadow-raised-sm: none;
+    --shadow-raised-lg: none;
+    --shadow-raised-hov: none;
+    --shadow-inset-sm: none;
+    --shadow-pop-sm: none;
+    --shadow-pop-lg: none;
+    --shadow-inset: none;
+    --ambient: none;
 
     /* -- OKLCH data viz ramps ----------------------------------------------
        Three ramps, 8 stops each, 100-800 — the arrangement DESIGN.md describes
-       under "Data Visualization". All 24 are defined; 5 are consumed today:
-
-           furnace-400  furnace-500  reservoir-400  forest-400  forest-500
-
-       Measured 2026-08-26 from the repository root. Any name appearing more
-       than once has a consumer beyond its own definition here:
+       under "Data Visualization". All 24 are defined and nothing reads one
+       today: status colors come from the tokens above, which have a value for
+       each theme. To see which stops a page reads, from the repository root
+       (a name appearing more than once has a reader beyond its own line here):
 
            git grep -oh -E -- '--(furnace|reservoir|forest)-[0-9]{3}' \
              -- '*.css' '*.js' '*.html' '*.py' \
              | sort | uniq -c | awk '$1 > 1 {print $2}'
 
-       5 consumed, 19 reserved. `.text-furnace` in app.css is
-       the only one that reaches a stop through a class; every other consumer is an
-       inline style="color: var(--ramp-step)" in a template. No code builds a
-       ramp name dynamically — checked, because a grep-based unused-token claim
-       is worthless if it does. (`rampLo`/`rampHi` in map-core.js are circle-
-       radius zoom interpolation and have nothing to do with these.)
+       No code builds a ramp name dynamically. (`rampLo`/`rampHi` in map-core.js
+       are circle-radius zoom interpolation and have nothing to do with these.)
 
-       THE OTHER 19 ARE NOT DEAD CODE AND ARE NOT TO BE DELETED. A tonal ramp is
+       THEY ARE NOT DEAD CODE AND ARE NOT TO BE DELETED. A tonal ramp is
        a documented range; a design system publishes the whole scale and reaches
        for a stop when a chart needs one. Deleting the unused stops would leave
        this file contradicting DESIGN.md's "8 stops each", which is the exact
@@ -149,7 +186,7 @@
     --forest-800: oklch(0.95 0.04 145);
 
     /* -- Typography ------------------------------------------------------ */
-    --font-display: 'Public Sans', sans-serif;
+    --font-display: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     /* Single typeface sitewide: data fields (IDs, coords, codes) use the
        display font with tabular figures rather than a separate monospace,
        so numbers never render in two different styles. */
@@ -163,6 +200,48 @@
     --space-xl: 32px;
     --space-2xl: 48px;
     --space-3xl: 64px;
+
+    /* -- The frame (design E) --------------------------------------------
+       The sidebar, the top bar, the page's side margin and the type. Design E
+       drew the type at 12 to 21 px; the sizes here are set from the federal
+       floor, 16 px for body and table text, and every other size follows it:
+       prose (help, descriptions, notes under a field) 16 px, a column header
+       and a secondary note 14 px, a section title 18 px, the page title 24.5 px,
+       a figure 34 px. Heights and spacing carry the same step (about 1.14), so
+       a row and a control still fit their text. The gutter is 32 px, and
+       app.css takes it to 28 px below a 1,600 px window.
+       The three type sizes are the frame's own: a section title and a note,
+       a control's text, and the page title. */
+    --side-w: 240px;
+    --top-h: 54px;
+    --gutter: 32px;
+    --fs-xs: 14px;
+    --fs-sm: 16px;
+    --fs-h1: 24.5px;
+    --fs-h2: 18px;
+    --fs-tbl: 16px;
+    --fs-th: 14px;
+    --fs-fig: 34px;
+    --row-h: 34px;
+    --ctl-h: 34px;
+    --ctl-h-sm: 28px;
+    --ctl-h-bar: 36px;
+    --grp-gap: 32px;
+    --cell-x: 9px;
+
+    /* A select's arrow is a background image, and an image cannot read a token,
+       so its stroke is written out once per theme (--color-text-tertiary of
+       each theme) and nowhere else. */
+    --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238494A0' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+
+    /* Icon shapes, used as masks so the colour always comes from a token. */
+    --icon-info: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1Zm0 1.5a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11ZM7.25 4.5h1.5V6h-1.5Zm0 2.5h1.5v4.5h-1.5Z'/%3E%3C/svg%3E");
+    --icon-success: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1Zm0 1.5a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11ZM4.2 8.3l1.05-1.05L6.9 8.9l3.95-3.95L11.9 6l-5 5Z'/%3E%3C/svg%3E");
+    --icon-warning: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M8 1.2 15.4 14.2H.6ZM8 4.2 3.2 12.7h9.6ZM7.3 6.9h1.4v3H7.3Zm0 3.8h1.4v1.3H7.3Z'/%3E%3C/svg%3E");
+    --icon-error: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1Zm0 1.5a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11ZM7.25 4.5h1.5V9h-1.5Zm0 5.5h1.5v1.5h-1.5Z'/%3E%3C/svg%3E");
+    --icon-chevron-right: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M6 3 11 8 6 13 4.95 11.95 8.9 8 4.95 4.05Z'/%3E%3C/svg%3E");
+    --icon-chevron-down: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 6 8 11 13 6 11.95 4.95 8 8.9 4.05 4.95Z'/%3E%3C/svg%3E");
+    --icon-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.2 8.4 4.6 7l2.2 2.2L11.4 4.6l1.4 1.4-6 6Z'/%3E%3C/svg%3E");
 
     /* -- Motion ------------------------------------------------------------ */
     /* One easing + two durations applied everywhere. Honoured only when the
@@ -183,7 +262,8 @@
        the two equal. */
     /* Hydrography strokes: GIS hydrology house style, not the app palette. */
     --color-entity-river: #4FA3E0;     /* Rivers and streams: the one water blue */
-    --color-entity-canal: #6F9FC4;     /* Canals and ditches: thinner and greyer than a river */
+    --color-entity-canal: #4FA3E0;     /* Canals and ditches: the river blue, told apart by the USGS dash */
+    --color-entity-water-label: #6AB4E8; /* A river or canal name, in blue italic */
     /* OpenET's field outlines (a dashed line), the primary text colour. */
     --color-entity-openet: #E7EEF2;
     /* The palette by role, on every map: the Map page, the overview maps above
@@ -194,16 +274,20 @@
        symbols" explains it. */
     --color-entity-frame: #E7EEF2;            /* The boundary line */
     --color-entity-frame-casing: #0B121B;     /* Dark casing under lines and marks, label halos */
-    --color-entity-management-area: #D8C7A6;  /* Management areas: a sand dashed line */
-    --color-entity-service-area: #46B3C4;     /* Other zones: a dotted teal line */
+    --color-entity-management-area: #F2CF5B;  /* Management areas: a solid butter line over a dark casing */
+    --color-entity-service-area: #5FD3A0;     /* Surface water service areas: a solid mint line */
+    --color-entity-other-zone: #AEBBC4;       /* Subbasins and other areas: a solid grey line */
     --color-entity-use-area: #1B7FAF;         /* Use area fill */
     --color-entity-use-area-line: #3DB4E0;    /* Use area outline */
     --color-entity-well: #E0A446;             /* Wells: gold circles (gold is a well, nothing else) */
     --color-entity-pod: #46B3C4;              /* Points of diversion: teal squares */
     --color-entity-drinking: #A9DCFF;         /* Drinking-water facilities: a light-blue ring */
     --color-entity-recharge: #9B87F5;         /* Recharge sites: purple, a diamond for a point */
-    --color-entity-station: #C3CDD6;          /* Monitoring stations: grey triangles, never red */
-    --color-entity-selection: #F4F7F9;        /* A picked source's use areas; the light ring on every mark */
+    --color-entity-station: #C3CDD6;          /* Surface-water stations: grey triangles, never red */
+    --color-entity-station-groundwater: #D08A5E; /* Groundwater-level stations: an earth brown, downward triangles */
+    --color-entity-station-weather: #9BD27E;  /* Weather stations: a leaf green cross */
+    --color-entity-selection: #F4F7F9;        /* A picked source's use areas and the measuring line */
+    --color-entity-mark-ring: #F4F7F9;        /* The light ring on every filled mark */
     /* Crop ET, least to most: pale straw to deep blue, darker is more water used. */
     --color-entity-crop-et-1: #F3E6B3;
     --color-entity-crop-et-2: #B9DCA0;
@@ -213,22 +297,141 @@
     --color-entity-no-figure: #8FA3AE;        /* A field with no crop ET figure: neutral grey */
 
     /* -- Border radius --------------------------------------------------- */
-    /* Squared, chosen after comparing three scales
-       rendered on four real pages. The four non-pill
-       tokens are DELIBERATELY the same value: the scale is flat, not a ladder.
-       They keep separate names so a future pass can differentiate an input from
-       a modal by editing one line here, instead of re-pointing 100+ call sites.
-       Anything wanting a corner reads one of these — never a literal, which is
-       what `tests/test_radius_drift.py` holds.
+    /* Design E: a control (button, field, chip, focus ring, swatch) has a 4 px
+       corner; a panel, a popup frame and the largest surfaces are square. The
+       names stay separate so one line here can move one kind of corner. Anything
+       wanting a corner reads one of these, never a literal, which is what
+       `tests/test_radius_drift.py` holds.
 
-       ⛔ Two things this scale does NOT touch, both on purpose:
-         - `border-radius: 50%` — circles. Avatars, status dots, pips, the map's
-           swatch dot. Squaring those is the blind-sweep failure that squaring everything invites.
-         - --radius-pill — status chips and switches stay pills. A squared pill
-           reads as a different kind of control. */
-    --radius-sm: 2px;
-    --radius-md: 2px;
-    --radius-lg: 2px;
-    --radius-xl: 2px;
+       Two things this scale does NOT touch, both on purpose:
+         - `border-radius: 50%`: circles (status dots, pips, the map's swatch dot).
+         - the pill token: status chips and switches stay pills. */
+    --radius-sm: 4px;
+    --radius-md: 4px;
+    --radius-lg: 0;
+    --radius-xl: 0;
     --radius-pill: 100px;
+}
+html[data-theme="light"] {
+    color-scheme: light;
+
+    --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23576169' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+
+    --color-base: #F6F4EF;
+    --color-nav: #F6F4EF;
+    --color-tile: #F6F4EF;
+    --color-card: #F6F4EF;
+    --color-inset: #FFFFFF;
+    --color-field: #FFFFFF;
+    --color-elevated: #FFFFFF;
+    --color-float: #FFFFFF;
+    --color-hover: rgba(22, 28, 33, 0.06);
+    --color-row-hover: rgba(22, 28, 33, 0.06);
+    --color-row-focus: rgba(11, 111, 102, 0.14);
+    --chip-tint: 5%;
+    --chip-line: 30%;
+
+    --color-accent: #0B6F66;
+    --color-accent-hover: #095A53;
+    --color-accent-muted: rgba(11, 111, 102, 0.08);
+    --color-accent-soft: rgba(11, 111, 102, 0.14);
+    --color-ink-on-accent: #FFFFFF;
+    --color-link: #0B6F66;
+    --color-focus: #0B6F66;
+
+    --color-gold: #8A610F;
+    --color-gold-hover: #6F4E0C;
+    --color-gold-muted: rgba(138, 97, 15, 0.10);
+    --color-ink-on-gold: #FFFFFF;
+
+    --color-blue: #124E74;
+    --color-blue-bright: #165F8C;
+
+    --color-primary-bg: #161C21;
+    --color-primary-hover: #39424A;
+    --color-primary-ink: #F6F4EF;
+
+    --color-text-primary: #161C21;
+    --color-text-secondary: #39424A;
+    --color-text-tertiary: #576169;
+
+    --color-supply: #2F7A2B;
+    --color-supply-cell: #437A40;
+    --color-deficit: #AE4A0A;
+    --color-error: #B3261E;
+    --color-warning: #8A610F;
+    --color-error-soft: rgba(179, 38, 30, 0.07);
+    --color-error-line: rgba(179, 38, 30, 0.35);
+    --color-warning-soft: rgba(138, 97, 15, 0.08);
+    --color-warning-line: rgba(138, 97, 15, 0.35);
+    --color-fresh: var(--color-supply);
+    --color-stale: var(--color-warning);
+    --color-dormant: var(--color-text-secondary);
+    --color-muted: #576169;
+
+    --color-border: #D9D4C9;
+    --color-border-hover: #BDB7AA;
+    --color-row-rule: #E5E1D7;
+    --color-rule-strong: #6F767B;
+    /* E draws field outlines in #BDB7AA; that is 1.8:1 on the paper, so a
+       control's outline takes a darker step to keep its 3:1 boundary. */
+    --color-border-interactive: #8F897D;
+    --edge: transparent;
+    --ring: #D9D4C9;
+}
+
+/* -- The map palette on the light base map ---------------------------------
+   The palette follows the background, not the theme: the light map (the Map
+   button in the light theme) takes these darker shades, and the aerial photo
+   and the dark map keep the :root values above in either theme. map-core.js sets
+   data-map-base="light" on a map's container and its card while the light map
+   shows, so every key, swatch and popup mark reads the value its mark is drawn in.
+   Same names as the :root block; OH2O.colorsOnLight in map-core.js holds the same
+   values, and tests/test_map_palette_single_source.py fails when they differ.
+   Each line and mark reads 3:1 or better on the map's ground #EFECE4 and each
+   label 4.5:1 (tests/test_map_symbols.py). Two roles that share a value in the
+   :root block share one here too. */
+[data-map-base="light"] {
+    --color-entity-river: #2F7FB8;
+    --color-entity-canal: #2F7FB8;
+    --color-entity-water-label: #205F8F;
+    --color-entity-openet: #161C21;
+    --color-entity-frame: #161C21;
+    --color-entity-frame-casing: #F6F4EF;     /* The paper: casing under lines and marks, label halos */
+    --color-entity-management-area: #8A6100;
+    --color-entity-service-area: #0E7A55;
+    --color-entity-other-zone: #5B6770;
+    --color-entity-use-area: #1B7FAF;
+    --color-entity-use-area-line: #165F8C;
+    --color-entity-well: #9A6A0C;
+    --color-entity-pod: #0B6F66;
+    --color-entity-drinking: #2F86C4;
+    --color-entity-recharge: #6E57D6;
+    --color-entity-station: #5F6B75;
+    --color-entity-station-groundwater: #8F4F27;
+    --color-entity-station-weather: #3D7A2A;
+    --color-entity-selection: #161C21;
+    --color-entity-mark-ring: #FFFFFF;
+    --color-entity-crop-et-1: #F3E6B3;
+    --color-entity-crop-et-2: #B9DCA0;
+    --color-entity-crop-et-3: #6FC3B1;
+    --color-entity-crop-et-4: #2F97C1;
+    --color-entity-crop-et-5: #1B5AA6;
+    --color-entity-no-figure: #6F828C;
+    /* The station freshness marks and their keys take the light theme's three values over
+       the light map. */
+    --color-fresh: #2F7A2B;
+    --color-stale: #8A610F;
+    --color-dormant: #39424A;
+}
+
+/* A map on the aerial photo or the dark map takes the dark theme's three freshness values
+   in either theme: a mark, its key in the card head and its popup dot all read them from the
+   map's own element. The status dots in a table below the map read the root and keep the
+   page's theme. The same values as --color-fresh, --color-stale and --color-dormant under :root;
+   tests/test_map_follows_the_background.py holds them equal. */
+[data-map-base="dark"] {
+    --color-fresh: #62BF87;
+    --color-stale: #D9A650;
+    --color-dormant: #B3BEC6;
 }

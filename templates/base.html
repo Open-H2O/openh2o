@@ -1,13 +1,10 @@
-{% load static %}
+{% load static head %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{% block title %}OpenH2O{% endblock %}</title>
-    <link rel="icon" type="image/png" sizes="32x32" href="{% static 'img/favicon.png' %}?v=3">
-    <link rel="icon" type="image/png" sizes="192x192" href="{% static 'img/favicon-192.png' %}?v=3">
-    <link rel="apple-touch-icon" sizes="180x180" href="{% static 'img/apple-touch-icon.png' %}?v=3">
+    {% include "partials/_head.html" %}
+    {% capture as page_title_text %}{% block title %}OpenH2O{% endblock %}{% endcapture %}<title>{{ page_title_text }}</title>
+    {% include "partials/_share_meta.html" with share_title=page_title_text %}
 
     {% if feedback_enabled %}
     {% comment %}
@@ -56,18 +53,6 @@
     </script>
     {% endif %}
 
-    <!-- Google Fonts: Public Sans (single sitewide typeface) -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-
-    <!-- Design tokens (loaded separately for cache control) -->
-    <link rel="stylesheet" href="{% static 'css/tokens.css' %}?v=11">
-    <!-- Compiled Tailwind CSS -->
-    <link rel="stylesheet" href="{% static 'css/output.css' %}">
-    <!-- App layout and component styles -->
-    <link rel="stylesheet" href="{% static 'css/app.css' %}?v=94">
-
     <!-- MapLibre GL JS (available in map pages via block) -->
     {% block map_styles %}{% endblock %}
 
@@ -80,11 +65,20 @@
     <!-- A table wrapper scrolls only when its table overflows it; otherwise the header pins to the document -->
     <script src="{% static 'js/table-scroll.js' %}?v=1" defer></script>
 
-    <!-- A table with a column rule keeps the figures on each side of the rule the same distance from it -->
-    <script src="{% static 'js/table-rule.js' %}?v=1" defer></script>
+    <!-- A table with a wider gap (.col-sep) keeps the figures on each side of the gap the same distance from its edge -->
+    <script src="{% static 'js/table-rule.js' %}?v=2" defer></script>
 
     <!-- The "..." menu at the end of a record row: keeps aria-expanded true while it is open, places it where CSS anchoring is missing -->
     <script src="{% static 'js/row-menu.js' %}?v=1" defer></script>
+
+    <!-- A styled file picker marks the chosen file's name -->
+    <script src="{% static 'js/file-picker.js' %}?v=1" defer></script>
+
+    <!-- A sortable column header sorts on Enter or Space, without htmx's eval-based key filter -->
+    <script src="{% static 'js/sortable-header.js' %}?v=1" defer></script>
+
+    <!-- A "?" pop-out that would run past the window's right edge opens from the mark's right edge -->
+    <script src="{% static 'js/help-tooltip.js' %}?v=1" defer></script>
 
     {# Umami analytics: renders only when UMAMI_WEBSITE_ID and UMAMI_SCRIPT_URL are both set (both blank by default). #}
     {% if umami_website_id and umami_script_url %}
@@ -126,14 +120,49 @@
               page_meta: a status pill beside the title (record pages).
               page_actions: the page's buttons, on the title's line.
             {% endcomment %}
-            <div class="page-head {% block page_head_class %}{% endblock %}">
+            {% comment %} page_head: an error page puts its title inside its card and empties this block. {% endcomment %}
+            {% block page_head %}<div class="page-head {% block page_head_class %}{% endblock %}">
                 <div class="page-head-row">
                     <h1 class="page-title">{% block page_title %}OpenH2O{% endblock %}</h1>
                     <div class="page-head-meta">{% block page_meta %}{% endblock %}</div>
                     <div class="page-head-actions">{% block page_actions %}{% endblock %}</div>
                 </div>
                 {% block breadcrumbs %}{% endblock %}
-            </div>
+            </div>{% endblock %}
+            {% comment %}
+              Stacked head. When the description (or the page's actions) does not
+              fit on the title's line, the head takes the class page-head--stacked:
+              the title and the actions share the first line, the actions at its
+              end, and the description is one whole line under them. CSS cannot
+              tell the two cases apart, so this measures the head as laid out
+              without the class, then sets it. It runs here, before the first
+              paint, and again when the head's width changes or the fonts load.
+            {% endcomment %}
+            <script>
+            (function () {
+                var head = document.querySelector('.page-head');
+                if (!head) return;
+                var desc = head.querySelector('.page-description');
+                var title = head.querySelector('.page-title');
+                var acts = head.querySelector('.page-head-actions');
+                if (!desc || !title) return;
+                function fit() {
+                    head.classList.remove('page-head--stacked');
+                    var tb = title.getBoundingClientRect().bottom;
+                    var below = desc.getBoundingClientRect().top >= tb - 2;
+                    if (!below && acts && acts.offsetParent !== null && acts.getBoundingClientRect().top >= tb - 2) below = true;
+                    if (below && acts && acts.offsetParent !== null) head.classList.add('page-head--stacked');
+                }
+                fit();
+                if (window.ResizeObserver) {
+                    var w = head.clientWidth;
+                    new ResizeObserver(function () {
+                        if (head.clientWidth !== w) { w = head.clientWidth; fit(); }
+                    }).observe(head);
+                }
+                if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+            })();
+            </script>
 
             {% comment %}
               content_class: "page-full" lifts the standard content width off the
@@ -145,7 +174,7 @@
                   of any screen carries it. Emits nothing when
                   SiteConfig.demonstration_mode is off.
                 {% endcomment %}
-                {% include "partials/_demonstration_banner.html" %}
+                {% comment %} An error page shows no records, so it empties this block. {% endcomment %}{% block demonstration_banner %}{% include "partials/_demonstration_banner.html" %}{% endblock %}
                 {% include "partials/_as_of_line.html" %}
                 {% comment %}
                   Django messages (a refusal, a saved change) show here once,

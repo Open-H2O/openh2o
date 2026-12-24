@@ -176,6 +176,53 @@ def _sampling_point_map_head(
     return result_pks, result_located_count, head_line
 
 
+def sampling_points_summary(queryset: QuerySet[SamplingPoint]) -> dict:
+    """The figures beside the Sampling points map, for every point the filters select.
+
+    ``queryset`` is the filtered list with ``latest_sample_date`` and
+    ``result_count`` annotated (all pages). Counts only: points by type, the
+    facilities they sit at, how many are on the map, their results and the
+    newest sample date.
+    """
+    type_words = dict(POINT_TYPE_CHOICES)
+    types, facilities = {}, set()
+    count = located = with_results = results = 0
+    latest = None
+    for kind, facility_id, location, last, n in queryset.values_list(
+        "point_type", "facility_id", "facility__location", "latest_sample_date", "result_count"
+    ):
+        count += 1
+        name = type_words.get(kind, "No type")
+        types[name] = types.get(name, 0) + 1
+        facilities.add(facility_id)
+        located += location is not None
+        with_results += bool(n)
+        results += n or 0
+        if last and (latest is None or last > latest):
+            latest = last
+    return {
+        "count": count,
+        "types": sorted(types.items(), key=lambda kv: (-kv[1], kv[0])),
+        "facilities": len(facilities),
+        "located": located,
+        "with_results": with_results,
+        "results": results,
+        "latest": latest,
+    }
+
+
+def _sampling_points_summary_label(q, point_type, count):
+    """The panel's heading: "All sampling points", or what the filters selected."""
+    if not q and not point_type:
+        return "All sampling points"
+    label = f"{count} sampling point{'' if count == 1 else 's'}"
+    if point_type:
+        label += f", {dict(POINT_TYPE_CHOICES).get(point_type, point_type).lower()}"
+    if q:
+        label += f" matching “{q}”"
+    return label
+
+
 @login_required
 def sampling_points(request):
     """The sampling-point inventory: where samples are physically drawn.
@@ -227,6 +274,8 @@ def sampling_points(request):
             "result_pks": result_pks,
             "result_located_count": result_located_count,
             "line": head_line,
+            "summary": sampling_points_summary(queryset),
+            "summary_label": _sampling_points_summary_label(q, point_type, paginator.count),
             "hx_request": bool(request.headers.get("HX-Request")),
         },
     )

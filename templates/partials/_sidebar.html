@@ -4,9 +4,7 @@
        data-collapsed="false">
     <!-- Brand -->
     <div class="sidebar-brand">
-        <span class="sidebar-brand-icon">
-            <img src="{% static 'img/favicon-192.png' %}?v=3" alt="" height="36" style="width: auto;">
-        </span>
+        <svg class="sidebar-brand-icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><path fill="currentColor" d="M6.02 14h11.96a6 6 0 0 1-11.96 0z"/><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" d="M12 2.6s6 6.4 6 10.9a6 6 0 0 1-12 0C6 9 12 2.6 12 2.6z"/></svg>
         <span class="sidebar-brand-text">Open<span class="sidebar-brand-accent">H2O</span></span>
     </div>
 
@@ -58,9 +56,8 @@
         <!-- OVERVIEW (no label) -->
         <a href="{% url 'index' %}"
            class="sidebar-link{% if nav_lit == 'index' %} active{% endif %}">
-            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
-                <polyline points="9 22 9 12 15 12 15 22"/>
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>
             </svg>
             <span class="sidebar-link-text">Home</span>
         </a>
@@ -69,8 +66,8 @@
         <details class="sidebar-collapsible sidebar-group-drinking"{% if drinking_group_open %} open{% endif %}>
         <summary class="sidebar-section sidebar-collapsible-summary">
             <span class="sidebar-link-text sidebar-section-label">{{ section.label }}</span>
-            <svg class="sidebar-collapsible-chevron" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="6 9 12 15 18 9"/>
+            <svg class="sidebar-collapsible-chevron" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m6 9 6 6 6-6"/>
             </svg>
         </summary>{% elif section.label %}
         <div class="sidebar-section">
@@ -101,19 +98,19 @@
         <details class="sidebar-collapsible"{% if nav_lit_section == 'help' %} open{% endif %}>
         <summary class="sidebar-section sidebar-collapsible-summary">
             <span class="sidebar-link-text sidebar-section-label">Help</span>
-            <svg class="sidebar-collapsible-chevron" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="6 9 12 15 18 9"/>
+            <svg class="sidebar-collapsible-chevron" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m6 9 6 6 6-6"/>
             </svg>
         </summary>
         <a href="{% url 'getting_started' %}"
            class="sidebar-link{% if nav_lit == 'getting_started' %} active{% endif %}">
-            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
                 <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
             </svg>
             <span class="sidebar-link-text">Getting started</span>
         </a>
-        {% comment %}Three of the five Help entries point at explainer pages
+        {% comment %}Four of the seven Help entries point at explainer pages
         that are hidden when the deployment does not run the domain they explain
         (config/views.py::EXPLAINER_MODULES). The predicate is read from the same
         place the view reads it, so a link and its page cannot drift apart. Note
@@ -121,7 +118,7 @@
         accounting noun in the sidebar of every page in the
         deployment.{% endcomment %}{% explainer_available "water_balances" as show_water_balances %}{% if show_water_balances %}<a href="{% url 'water_balances' %}"
            class="sidebar-link{% if nav_lit == 'water_balances' %} active{% endif %}">
-            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M12 3v18"/>
                 <path d="M5 7h14"/>
                 <path d="M5 7l-3 6a3 3 0 0 0 6 0z"/>
@@ -132,7 +129,7 @@
         </a>{% endif %}
         {% explainer_available "methods" as show_methods %}{% if show_methods %}<a href="{% url 'methods' %}"
            class="sidebar-link{% if nav_lit == 'methods' %} active{% endif %}">
-            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="8" y1="6" x2="21" y2="6"/>
                 <line x1="8" y1="12" x2="21" y2="12"/>
                 <line x1="8" y1="18" x2="21" y2="18"/>
@@ -144,15 +141,24 @@
         </a>{% endif %}
         {% explainer_available "settings_explained" as show_settings %}{% if show_settings %}<a href="{% url 'settings_explained' %}"
            class="sidebar-link{% if nav_lit == 'settings_explained' %} active{% endif %}">
-            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="3"/>
                 <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
             </svg>
             <span class="sidebar-link-text">Settings explained</span>
         </a>{% endif %}
+        {% explainer_available "budgets_allocations" as show_budgets %}{% if show_budgets %}<a href="{% url 'budgets_allocations' %}"
+           class="sidebar-link{% if nav_lit == 'budgets_allocations' %} active{% endif %}">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="6" r="2"/>
+                <line x1="5" y1="12" x2="19" y2="12"/>
+                <circle cx="12" cy="18" r="2"/>
+            </svg>
+            <span class="sidebar-link-text">Allocations &amp; ceilings</span>
+        </a>{% endif %}
         <a href="{% url 'glossary' %}"
            class="sidebar-link{% if nav_lit == 'glossary' %} active{% endif %}">
-            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="4" y1="6" x2="20" y2="6"/>
                 <line x1="4" y1="12" x2="14" y2="12"/>
                 <line x1="4" y1="18" x2="18" y2="18"/>
@@ -161,7 +167,7 @@
         </a>
         <a href="{% url 'about' %}"
            class="sidebar-link{% if nav_lit == 'about' %} active{% endif %}">
-            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="10"/>
                 <line x1="12" y1="16" x2="12" y2="12"/>
                 <line x1="12" y1="8" x2="12.01" y2="8"/>
@@ -176,8 +182,8 @@
              and never over the content the floating pill used to cover. The panel and
              the script are in partials/_feedback_widget.html and find this by id. {% endcomment %}
         <button type="button" class="sidebar-link sidebar-feedback" id="oh2o-fb-open" aria-haspopup="dialog">
-            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 5h16v11H9l-5 4z"/>
             </svg>
             <span class="sidebar-link-text">Send feedback</span>
         </button>

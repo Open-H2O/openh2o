@@ -130,11 +130,11 @@ pressed.
 <div class="card-raised">
   <h3 class="section-header-sm">Preview</h3>
   <div class="row-start" style="gap: var(--space-sm); margin-top: var(--space-md); flex-wrap: wrap;">
-    <span class="badge badge-green">{{ created }} to import</span>
-    {% if skipped_duplicates %}<span class="badge badge-orange">{{ skipped_duplicates }} already on file</span>{% endif %}
-    {% if duplicate_rows_in_file %}<span class="badge badge-orange">{{ duplicate_rows_in_file }} repeated in this file</span>{% endif %}
-    {% if skipped_rows %}<span class="badge badge-grey">{{ skipped_rows|length }} not a month</span>{% endif %}
-    {% if error_count %}<span class="badge badge-orange">{{ error_count }} with errors</span>{% endif %}
+    <span class="badge badge-count badge-green">{{ created }} to import</span>
+    {% if skipped_duplicates %}<span class="badge badge-count badge-orange">{{ skipped_duplicates }} already on file</span>{% endif %}
+    {% if duplicate_rows_in_file %}<span class="badge badge-count badge-orange">{{ duplicate_rows_in_file }} repeated in this file</span>{% endif %}
+    {% if skipped_rows %}<span class="badge badge-count badge-grey">{{ skipped_rows|length }} not a month</span>{% endif %}
+    {% if error_count %}<span class="badge badge-count badge-orange">{{ error_count }} with errors</span>{% endif %}
   </div>
 </div>
 {% endif %}

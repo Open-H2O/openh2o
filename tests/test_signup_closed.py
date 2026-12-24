@@ -66,10 +66,8 @@ class TestTheRefusalPage:
         assert f'href="{LOGIN}"' in body, (
             "the refusal page is a dead end: it does not link back to login"
         )
-        assert f'href="{RESET}"' in body, (
-            "the refusal page does not offer the password reset, which is what "
-            "most people who land here actually need"
-        )
+        # The reset offer was taken off this page on 2026-12-23: Sign in carries it.
+        assert f'href="{RESET}"' not in body
         assert "only its" in body and "creates your account" in body, (
             "the refusal page does not name a person to ask, so it answers "
             "'no' without answering 'then what'"

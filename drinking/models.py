@@ -967,6 +967,13 @@ class SamplingSchedule(models.Model):
         help_text="What the row covers when it is not one analyte: coliform, "
         "nitrate, chlorine residual, siting plan.",
     )
+    # The state's group for the row (INORGANIC, REGULATED VOC, SECONDARY/GP):
+    # the analytes sampled together at one visit share it. The list page
+    # puts rows with the same point, group, frequency and dates in one visit.
+    sample_group = models.CharField(
+        "Group", max_length=100, blank=True,
+        help_text="The state's group for the row, such as Inorganic or Regulated VOC.",
+    )
     frequency = models.CharField(max_length=20, choices=SCHEDULE_FREQUENCY_CHOICES)
     last_done = models.DateField(null=True, blank=True)
     next_due = models.DateField(

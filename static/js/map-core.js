@@ -3,11 +3,12 @@
    inline detail-map script. Extends window.OH2O with:
      - colors            entity color palette
      - entities          per-entity symbology + zoom-dependent label specs
-     - basemapStyle()    combined dark-vector + aerial-raster MapLibre style
-     - switchBasemap()   toggle dark <-> aerial without rebuilding the map
+     - basemapStyle()    combined dark-vector + light-vector + aerial-raster MapLibre style
+     - switchBasemap()   toggle Map <-> Aerial without rebuilding the map; Map follows the theme
      - addMarkLayer/addAreaLayers/makeLabelLayer  one kind of record drawn the same on every map
      - popupHtml        one popup style for every map
-   Dark basemap is a recolored OpenFreeMap (OpenMapTiles schema) vector style,
+   The dark basemap is a recolored OpenFreeMap (OpenMapTiles schema) vector style and
+   the light one is OpenFreeMap's Positron in the light theme's paper colours, both
    keyless and unlimited, fonts+sprites served by OpenFreeMap. Aerial is Esri.
 
    STREAMING BASEMAPS (operator note): the platform does NOT self-host a custom
@@ -15,9 +16,10 @@
    external services every time a map loads:
      - Aerial (default): Esri World Imagery + reference labels from
        server.arcgisonline.com (see OH2O._AERIAL_SOURCES below).
-     - Dark: OpenFreeMap vector tiles (tiles.openfreemap.org/planet) + a Natural
-       Earth raster underlay, plus OpenFreeMap fonts/sprites (OH2O.GLYPHS /
-       OH2O.SPRITE / OH2O._DARK_SOURCES below).
+     - Map (dark and light): OpenFreeMap vector tiles (tiles.openfreemap.org/planet),
+       plus OpenFreeMap fonts/sprites (OH2O.GLYPHS / OH2O.SPRITE / OH2O._DARK_SOURCES
+       below). The two styles read the one source. _DARK_SOURCES also names a Natural
+       Earth raster that no layer draws, so it is never fetched.
    Implication: the map's backdrop depends on those third-party services staying
    reachable. If Esri or OpenFreeMap is down or blocked, basemap tiles fail to
    load (the app's own GeoJSON layers still render). No tile-server install is
@@ -28,18 +30,164 @@ var OH2O = window.OH2O = window.OH2O || {};
 
 /* ── Entity color palette ─────────────────────────────────────────────── */
 OH2O.colors = {
-    // Water is one blue: rivers by stream order, canals thinner and greyer.
-    river: '#4FA3E0', canal: '#6F9FC4',
+    // Water is one blue, as USGS draws it: rivers by stream order, canals in the same blue,
+    // told apart by their dash.
+    river: '#4FA3E0', canal: '#4FA3E0',
+    // A water name: a lighter blue than the line it names, so it reads 4.5:1 on its halo.
+    waterLabel: '#6AB4E8',
     // OpenET's field outlines: a dashed line in the primary text colour, so it reads over the
     // aerial and the dark basemap and never as one of the site's own entities.
     openet: '#E7EEF2',
     // The palette by role (tokens.css names each one). Every map reads these.
-    frame: '#E7EEF2', frameCasing: '#0B121B', managementArea: '#D8C7A6', serviceArea: '#46B3C4',
+    // Zones by type: a management area butter, a surface water service area mint, any other
+    // zone (a subbasin, an other area) a neutral grey line.
+    frame: '#E7EEF2', frameCasing: '#0B121B', managementArea: '#F2CF5B', serviceArea: '#5FD3A0',
+    otherZone: '#AEBBC4',
     useArea: '#1B7FAF', useAreaLine: '#3DB4E0',
     well: '#E0A446', pod: '#46B3C4', drinking: '#A9DCFF', recharge: '#9B87F5', station: '#C3CDD6',
-    selection: '#F4F7F9',
+    // A station by what it measures: surface water the station grey, groundwater an earth brown,
+    // weather a leaf green.
+    stationGroundwater: '#D08A5E', stationWeather: '#9BD27E',
+    selection: '#F4F7F9', markRing: '#F4F7F9',
     cropEt1: '#F3E6B3', cropEt2: '#B9DCA0', cropEt3: '#6FC3B1', cropEt4: '#2F97C1', cropEt5: '#1B5AA6',
     noFigure: '#8FA3AE'
+};
+/* The same names on the light base map. The palette follows the background, not the theme: the aerial
+   photo and the dark map take OH2O.colors in either theme, and only the light map takes these darker
+   shades (each line and mark 3:1 and each label 4.5:1 on its ground, #EFECE4). A river or a canal is
+   see-through on the other two grounds and solid here (OH2O.solidOnLight), so that what is painted
+   reads 3:1 as well and a river stays blue beside the black boundary. Two roles that share a
+   value above share one here as well, because a layer is repainted by looking its value up. The casing
+   is the paper, selection (a picked use area's outline, the measuring line) is ink, and markRing, the
+   ring inside every filled mark, stays white. tokens.css holds the same values under
+   [data-map-base="light"] for every key to read; tests/test_map_palette_single_source.py keeps them equal. */
+OH2O.colorsOnLight = {
+    river: '#2F7FB8', canal: '#2F7FB8',
+    waterLabel: '#205F8F',
+    openet: '#161C21',
+    frame: '#161C21', frameCasing: '#F6F4EF', managementArea: '#8A6100', serviceArea: '#0E7A55',
+    otherZone: '#5B6770',
+    useArea: '#1B7FAF', useAreaLine: '#165F8C',
+    well: '#9A6A0C', pod: '#0B6F66', drinking: '#2F86C4', recharge: '#6E57D6', station: '#5F6B75',
+    stationGroundwater: '#8F4F27', stationWeather: '#3D7A2A',
+    selection: '#161C21', markRing: '#FFFFFF',
+    cropEt1: '#F3E6B3', cropEt2: '#B9DCA0', cropEt3: '#6FC3B1', cropEt4: '#2F97C1', cropEt5: '#1B5AA6',
+    noFigure: '#6F828C'
+};
+
+/* ── The palette follows the background ──────────────────────────────────
+   A map draws on one of three backgrounds: the aerial photo and the dark map take
+   OH2O.colors (pale lines and labels), the light map takes OH2O.colorsOnLight. Every
+   template writes its layers in OH2O.colors; this file alone turns them into the
+   palette the map shows now.
+     - addLayer and setPaintProperty on every map (wrapped once, on MapLibre's Map
+       class) remember the paint as it was written, and paint a layer added while
+       the light map shows in the light palette.
+     - When the background changes (OH2O._applyBase, below), each remembered paint
+       is translated from the original, never from what is on screen, so a run of
+       Map, Aerial, Map, Aerial leaves nothing accumulated.
+     - A color is translated by looking its OH2O.colors value up: one value, one
+       role. markRing is left out of the lookup because only the mark images read it.
+     - Mark images are drawn again with map.updateImage.
+     - data-map-base ("light" or "dark") goes on the map's container, its parent and
+       its card, so every swatch that reads a --color-entity-* token follows. */
+OH2O.palette = function (name) { return name === 'light' ? OH2O.colorsOnLight : OH2O.colors; };
+OH2O._roleByValue = {};
+Object.keys(OH2O.colors).forEach(function (role) {
+    var v = OH2O.colors[role].toLowerCase();
+    if (role !== 'markRing' && !OH2O._roleByValue[v]) OH2O._roleByValue[v] = role;
+});
+/* A color, or any paint value or expression that holds colors, in the named palette. */
+OH2O.toPalette = function (value, pal) {
+    if (typeof value === 'string') {
+        var role = OH2O._roleByValue[value.toLowerCase()];
+        return role ? pal[role] : value;
+    }
+    if (Array.isArray(value)) return value.map(function (v) { return OH2O.toPalette(v, pal); });
+    if (value && typeof value === 'object') {
+        var out = {};
+        Object.keys(value).forEach(function (k) { out[k] = OH2O.toPalette(value[k], pal); });
+        return out;
+    }
+    return value;
+};
+/* A style string or color for a swatch in a key, with each palette color replaced by its
+   --color-entity-* token, so a key reads the value its mark is drawn in. */
+OH2O.tokenize = function (text) {
+    if (typeof text !== 'string') return text;
+    return text.replace(/#[0-9a-fA-F]{6}\b/g, function (hex) {
+        var role = OH2O._roleByValue[hex.toLowerCase()];
+        return role ? 'var(--color-entity-' + role.replace(/([A-Z])/g, '-$1').replace(/(\d+)$/, '-$1').toLowerCase() + ')' : hex;
+    });
+};
+/* A layer's paint in the named palette. Waterways lose their transparency on the light map: thinned
+   by the paper under them, neither blue would read. */
+OH2O.solidOnLight = ['river', 'canal'];
+OH2O.paintIn = function (paint, name) {
+    var out = OH2O.toPalette(OH2O._clone(paint) || {}, OH2O.palette(name)), color = (paint || {})['line-color'];
+    if (typeof color === 'string' && OH2O.solidOnLight.indexOf(OH2O._roleByValue[color.toLowerCase()]) >= 0) {
+        out['line-opacity'] = name === 'light' ? 1 : out['line-opacity'];
+    }
+    return out;
+};
+OH2O._clone = function (v) { return v === undefined ? v : JSON.parse(JSON.stringify(v)); };
+
+/* Wrap addLayer, setPaintProperty and removeLayer once. Needs MapLibre; called wherever a
+   style is built, which is before any map is. */
+OH2O._patchMapClass = function () {
+    var M = window.maplibregl && window.maplibregl.Map && window.maplibregl.Map.prototype;
+    if (!M || M.__oh2oPatched) return;
+    M.__oh2oPatched = true;
+    var add = M.addLayer, setPaint = M.setPaintProperty, remove = M.removeLayer;
+    M.__oh2oSetPaint = setPaint;
+    M.addLayer = function (def) {
+        var rest = Array.prototype.slice.call(arguments, 1);
+        if (def && def.id && def.type !== 'raster') {
+            (this.__oh2oOrig = this.__oh2oOrig || {})[def.id] = OH2O._clone(def.paint) || {};
+            if (this.__oh2oPalette === 'light') {
+                def = Object.assign({}, def, { paint: OH2O.paintIn(def.paint, 'light') });
+            }
+        }
+        return add.apply(this, [def].concat(rest));
+    };
+    M.setPaintProperty = function (id, name, value) {
+        var rest = Array.prototype.slice.call(arguments, 3);
+        if (this.__oh2oOrig && this.__oh2oOrig[id]) {
+            this.__oh2oOrig[id][name] = OH2O._clone(value);
+            if (this.__oh2oPalette === 'light') value = OH2O.toPalette(value, OH2O.colorsOnLight);
+        }
+        return setPaint.apply(this, [id, name, value].concat(rest));
+    };
+    M.removeLayer = function (id) {
+        if (this.__oh2oOrig) delete this.__oh2oOrig[id];
+        return remove.apply(this, arguments);
+    };
+};
+OH2O._patchMapClass();
+
+/* Run fn(paletteName) after a map's background, or the theme under it, changes. */
+OH2O.onBase = function (map, fn) { (map.__oh2oFns = map.__oh2oFns || []).push(fn); };
+
+/* Paint every remembered layer and mark in the named palette ('dark' or 'light'). */
+OH2O._repaint = function (map, name) {
+    var pal = OH2O.palette(name), orig = map.__oh2oOrig || {};
+    var raw = window.maplibregl.Map.prototype.__oh2oSetPaint;
+    map.__oh2oPalette = name;
+    Object.keys(orig).forEach(function (id) {
+        if (!map.getLayer(id)) { delete orig[id]; return; }
+        var paint = OH2O.paintIn(orig[id], name);
+        Object.keys(paint).forEach(function (prop) { raw.call(map, id, prop, paint[prop]); });
+    });
+    var images = map.__oh2oImages || {};
+    Object.keys(images).forEach(function (image) {
+        if (map.hasImage(image)) map.updateImage(image, OH2O._markPixels(images[image], pal).data);
+    });
+};
+OH2O._setBaseAttr = function (map, name) {
+    var host = map.getContainer();
+    [host, host.parentElement, host.closest('.card-raised')].forEach(function (el) {
+        if (el) el.setAttribute('data-map-base', name);
+    });
 };
 
 /* ── Marks: one shape per kind of record ──────────────────────────────────
@@ -48,37 +196,74 @@ OH2O.colors = {
    a well is a gold circle (as USGS draws a well), a point of diversion a teal
    square, a monitoring station a grey triangle, a recharge site a purple diamond,
    a drinking-water facility a light-blue ring (it shares a place with its well,
-   so the ring sits around the well's circle). Every filled mark carries a light
+   so the ring sits around the well's circle). A station takes the shape of what it
+   measures (datasync/measures.py): the triangle for surface water, the downward
+   triangle hydrogeologists draw for a water level for groundwater in an earth brown, and
+   a cross for weather in a leaf green. A map that colours its stations by how recent their
+   data is keeps each station's shape (OH2O.STATION_MARKS). Every filled mark carries a light
    ring over a dark casing. Drawn once onto a canvas at twice the size and
    registered as the map image `mark-<kind>`. */
 OH2O.marks = {
     well:     { shape: 'circle',   color: OH2O.colors.well,     size: 13 },
     pod:      { shape: 'square',   color: OH2O.colors.pod,      size: 13 },
     station:  { shape: 'triangle', color: OH2O.colors.station,  size: 14 },
+    stationGroundwater: { shape: 'triangleDown', color: OH2O.colors.stationGroundwater, size: 14 },
+    stationWeather: { shape: 'cross', color: OH2O.colors.stationWeather, size: 14 },
     recharge: { shape: 'diamond',  color: OH2O.colors.recharge, size: 15 },
     drinking: { shape: 'ring',     color: OH2O.colors.drinking, size: 21 }
 };
-/* Draw one mark onto a canvas and register it as the map image `name`. */
-OH2O.drawMark = function (map, name, m) {
-    if (map.hasImage(name)) return;
+/* A mark's pixels, drawn in a palette: the casing, the ring and the kind's own color. */
+OH2O._markPixels = function (m, pal) {
     var R = 2, s = m.size * R, pad = 3 * R, W = s + pad * 2;
     var c = document.createElement('canvas'); c.width = W; c.height = W;
     var g = c.getContext('2d'), cx = W / 2, r = s / 2;
+    var color = OH2O.toPalette(m.color, pal);
     g.beginPath();
     if (m.shape === 'circle' || m.shape === 'ring') g.arc(cx, cx, r, 0, Math.PI * 2);
     else if (m.shape === 'square') g.rect(cx - r * 0.86, cx - r * 0.86, r * 1.72, r * 1.72);
     else if (m.shape === 'diamond') { g.moveTo(cx, cx - r); g.lineTo(cx + r, cx); g.lineTo(cx, cx + r); g.lineTo(cx - r, cx); g.closePath(); }
     else if (m.shape === 'triangle') { g.moveTo(cx, cx - r); g.lineTo(cx + r * 0.95, cx + r * 0.75); g.lineTo(cx - r * 0.95, cx + r * 0.75); g.closePath(); }
+    else if (m.shape === 'triangleDown') { g.moveTo(cx, cx + r); g.lineTo(cx + r * 0.95, cx - r * 0.75); g.lineTo(cx - r * 0.95, cx - r * 0.75); g.closePath(); }
+    else if (m.shape === 'cross') {
+        var w = r * 0.4;
+        [[-w, -r], [w, -r], [w, -w], [r, -w], [r, w], [w, w], [w, r], [-w, r], [-w, w], [-r, w], [-r, -w], [-w, -w]]
+            .forEach(function (pt, i) { g[i ? 'lineTo' : 'moveTo'](cx + pt[0], cx + pt[1]); });
+        g.closePath();
+    }
     g.lineJoin = 'round';
     if (m.shape === 'ring') {
-        g.lineWidth = 6 * R; g.strokeStyle = OH2O.colors.frameCasing; g.stroke();
-        g.lineWidth = 3 * R; g.strokeStyle = m.color; g.stroke();
+        g.lineWidth = 6 * R; g.strokeStyle = pal.frameCasing; g.stroke();
+        g.lineWidth = 3 * R; g.strokeStyle = color; g.stroke();
     } else {
-        g.lineWidth = 4.5 * R; g.strokeStyle = OH2O.colors.frameCasing; g.stroke();
-        g.lineWidth = 2 * R; g.strokeStyle = OH2O.colors.selection; g.stroke();
-        g.fillStyle = m.color; g.fill();
+        g.lineWidth = 4.5 * R; g.strokeStyle = pal.frameCasing; g.stroke();
+        g.lineWidth = 2 * R; g.strokeStyle = pal.markRing; g.stroke();
+        g.fillStyle = color; g.fill();
     }
-    map.addImage(name, g.getImageData(0, 0, W, W), { pixelRatio: R });
+    return { data: g.getImageData(0, 0, W, W), pixelRatio: R };
+};
+/* Draw one mark onto a canvas and register it as the map image `name`, in the palette the
+   map shows now. The spec is kept so the image is drawn again when the background changes. */
+OH2O.drawMark = function (map, name, m) {
+    if (map.hasImage(name)) return;
+    var px = OH2O._markPixels(m, OH2O.palette(map.__oh2oPalette));
+    map.addImage(name, px.data, { pixelRatio: px.pixelRatio });
+    (map.__oh2oImages = map.__oh2oImages || {})[name] = m;
+};
+/* Give a registered image a new color (the freshness marks follow the theme). */
+OH2O.recolorMark = function (map, name, color) {
+    var spec = map.__oh2oImages && map.__oh2oImages[name];
+    if (!spec) return;
+    spec.color = color;
+    if (map.hasImage(name)) map.updateImage(name, OH2O._markPixels(spec, OH2O.palette(map.__oh2oPalette)).data);
+};
+/* The station marks by what a station measures (the `measures` property, datasync/measures.py). */
+OH2O.STATION_MARKS = { groundwater: 'stationGroundwater', weather: 'stationWeather' };
+/* Give every shape of station mark drawn for one colour value a new colour (a map that colours
+   stations by freshness draws each shape in each freshness colour). */
+OH2O.recolorStationMarks = function (map, value, color) {
+    ['station', 'stationGroundwater', 'stationWeather'].forEach(function (k) {
+        OH2O.recolorMark(map, 'mark-' + k + '-' + value, color);
+    });
 };
 OH2O.registerMarks = function (map) {
     Object.keys(OH2O.marks).forEach(function (k) { OH2O.drawMark(map, 'mark-' + k, OH2O.marks[k]); });
@@ -106,14 +291,26 @@ OH2O.addMarkLayer = function (map, id, source, kind, opts) {
     OH2O.registerMarks(map);
     var layout = OH2O.markLayout(kind);
     if (opts.colorBy) {
-        var by = opts.colorBy, image = ['match', ['get', by.prop]];
-        Object.keys(by.values).forEach(function (v) {
-            OH2O.drawMark(map, 'mark-' + kind + '-' + v, Object.assign({}, OH2O.marks[kind], { color: by.values[v] }));
-            image.push(v, 'mark-' + kind + '-' + v);
-        });
-        OH2O.drawMark(map, 'mark-' + kind + '-other', Object.assign({}, OH2O.marks[kind], { color: by.other }));
-        image.push('mark-' + kind + '-other');
-        layout['icon-image'] = image;
+        var by = opts.colorBy;
+        var byColor = function (k) {
+            var image = ['match', ['get', by.prop]];
+            Object.keys(by.values).forEach(function (v) {
+                OH2O.drawMark(map, 'mark-' + k + '-' + v, Object.assign({}, OH2O.marks[k], { color: by.values[v] }));
+                image.push(v, 'mark-' + k + '-' + v);
+            });
+            OH2O.drawMark(map, 'mark-' + k + '-other', Object.assign({}, OH2O.marks[k], { color: by.other }));
+            image.push('mark-' + k + '-other');
+            return image;
+        };
+        // A station keeps the shape of what it measures in whatever colour the map gives it.
+        if (kind === 'station') {
+            var shaped = ['match', ['get', 'measures']];
+            Object.keys(OH2O.STATION_MARKS).forEach(function (m) { shaped.push(m, byColor(OH2O.STATION_MARKS[m])); });
+            shaped.push(byColor('station'));
+            layout['icon-image'] = shaped;
+        } else {
+            layout['icon-image'] = byColor(kind);
+        }
     }
     if (opts.size != null) layout['icon-size'] = opts.size;
     Object.assign(layout, opts.layout || {});
@@ -125,41 +322,79 @@ OH2O.addMarkLayer = function (map, id, source, kind, opts) {
 
 /* An area record's fill and outline by role, on every map: a use area is the
    use-area blue with its brighter outline, a recharge basin the recharge purple,
-   a zone a line only (a management area the sand dashed line, any other zone the
-   teal dotted line), its fill left clear so the area can still be clicked. */
+   a zone a solid line only (a management area butter over a dark casing, any other zone a
+   thin teal line; a dash breaks up over an outline traced from parcel corners, and without
+   the casing a pale line disappears into straw and tan ground), its fill left clear so the area can still be clicked. A use
+   area's fill is stronger when the map is zoomed far out: 0.5 at zoom 9, easing to
+   0.35 from zoom 12, and its outline is thin when far out, so dense fields do not clog,
+   and 2 px from zoom 14, when a field fills the map. No map passes its own opacity or
+   width: every map takes these. */
 OH2O.areas = {
-    parcel:   { fill: 'useArea', fillOpacity: 0.35, line: 'useAreaLine', width: 2 },
+    parcel:   { fill: 'useArea', fillOpacity: ['interpolate', ['linear'], ['zoom'], 9, 0.5, 12, 0.35], line: 'useAreaLine', width: ['interpolate', ['linear'], ['zoom'], 9, 0.8, 14, 2] },
     recharge: { fill: 'recharge', fillOpacity: 0.3, line: 'recharge', width: 2 },
-    zone:     { fill: 'managementArea', fillOpacity: 0, line: 'managementArea', width: 2, dash: [4, 3],
-                other: { line: 'serviceArea', width: 1.5, dash: [1, 2] } }
+    zone:     { fill: 'managementArea', fillOpacity: 0, line: 'managementArea', width: 1.25, casing: 1.25,
+                service: { line: 'serviceArea', width: 1.25 },
+                other: { line: 'otherZone', width: 1.25 } }
 };
-/* Adds `<prefix>-fill` and `<prefix>-outline` (a zone also `<prefix>-outline-other`)
-   and returns their ids. opts: filter (fill and outline alike), fillPaint and
-   linePaint (merged over the role's paint), beforeId. */
-OH2O.addAreaLayers = function (map, prefix, source, key, opts) {
+/* A line's dark casing, for an area whose spec names one (the width it adds on each side). */
+OH2O.areaCasingPaint = function (key) {
+    var a = OH2O.areas[key] || OH2O.areas.parcel;
+    return { 'line-color': OH2O.colors.frameCasing, 'line-width': a.width + 2 * a.casing, 'line-opacity': 0.45 };
+};
+/* Round joins, so an outline traced from parcel corners has no spikes at its turns. */
+OH2O.AREA_LINE_LAYOUT = { 'line-join': 'round', 'line-cap': 'round' };
+/* One part of a kind of area's paint, from OH2O.areas: 'fill', 'outline' or, for a zone, 'service' (a
+   surface water service area) or 'other' (a subbasin, an other area or a zone with no type). The Map
+   page's own layer definitions, which carry the Layers panel's rows and filters, take their paint from
+   here so a map never states a width or an opacity. */
+OH2O.areaPaint = function (key, part) {
+    var a = OH2O.areas[key] || OH2O.areas.parcel, C = OH2O.colors;
+    if (part === 'fill') return { 'fill-color': C[a.fill], 'fill-opacity': a.fillOpacity };
+    var spec = (part === 'other' || part === 'service') ? a[part] : a;
+    var p = { 'line-color': C[spec.line], 'line-width': spec.width, 'line-opacity': 0.9 };
+    if (spec.dash) p['line-dasharray'] = spec.dash;
+    return p;
+};
+/* The layer definitions for one kind of area: `<prefix>-fill` and `<prefix>-outline` (a zone also
+   `<prefix>-outline-service` and `<prefix>-outline-other`, and a casing under a management area's and a
+   service area's line). opts: filter (fill and outline alike), panel: { fill, outline, service, other },
+   extra keys merged into each definition, for a map whose layers carry the Layers panel's row. */
+OH2O.areaDefs = function (prefix, source, key, opts) {
     opts = opts || {};
-    var a = OH2O.areas[key] || OH2O.areas.parcel, C = OH2O.colors, ids = [];
-    function add(def, extraFilter) {
+    var a = OH2O.areas[key] || OH2O.areas.parcel, panel = opts.panel || {}, defs = [];
+    function add(def, extraFilter, extra) {
         var f = opts.filter && extraFilter ? ['all', opts.filter, extraFilter] : (extraFilter || opts.filter);
         if (f) def.filter = f;
-        map.addLayer(def, opts.beforeId);
-        ids.push(def.id);
+        defs.push(Object.assign(def, extra || {}));
     }
-    function line(spec) {
-        var p = { 'line-color': C[spec.line], 'line-width': spec.width, 'line-opacity': 0.9 };
-        if (spec.dash) p['line-dasharray'] = spec.dash;
-        return Object.assign(p, opts.linePaint || {});
-    }
-    add({ id: prefix + '-fill', type: 'fill', source: source,
-          paint: Object.assign({ 'fill-color': C[a.fill], 'fill-opacity': a.fillOpacity }, opts.fillPaint || {}) });
+    add({ id: prefix + '-fill', type: 'fill', source: source, paint: OH2O.areaPaint(key, 'fill') }, null, panel.fill);
     if (a.other) {
         var isMA = ['==', ['get', 'zone_type'], 'management_area'];
-        add({ id: prefix + '-outline', type: 'line', source: source, paint: line(a) }, isMA);
-        add({ id: prefix + '-outline-other', type: 'line', source: source, paint: line(a.other) }, ['!', isMA]);
+        var isService = ['==', ['get', 'zone_type'], 'service_area'];
+        var line = function (id, paint) {
+            return { id: id, type: 'line', source: source, paint: paint, layout: Object.assign({}, OH2O.AREA_LINE_LAYOUT) };
+        };
+        var hidden = function (p) { return p && { group: p.group, panelHidden: true, section: p.section }; };
+        if (a.casing) add(line(prefix + '-outline-casing', OH2O.areaCasingPaint(key)), isMA, hidden(panel.outline));
+        add(line(prefix + '-outline', OH2O.areaPaint(key, 'outline')), isMA, panel.outline);
+        if (a.service) {
+            if (a.casing) add(line(prefix + '-outline-service-casing', OH2O.areaCasingPaint(key)), isService, hidden(panel.service));
+            add(line(prefix + '-outline-service', OH2O.areaPaint(key, 'service')), isService, panel.service);
+        }
+        add(line(prefix + '-outline-other', OH2O.areaPaint(key, 'other')),
+            ['!', ['in', ['get', 'zone_type'], ['literal', ['management_area', 'service_area']]]], panel.other);
     } else {
-        add({ id: prefix + '-outline', type: 'line', source: source, paint: line(a) });
+        add({ id: prefix + '-outline', type: 'line', source: source, paint: OH2O.areaPaint(key, 'outline') }, null, panel.outline);
     }
-    return ids;
+    return defs;
+};
+/* Adds the layers OH2O.areaDefs describes and returns their ids. opts: as areaDefs, and beforeId. */
+OH2O.addAreaLayers = function (map, prefix, source, key, opts) {
+    opts = opts || {};
+    return OH2O.areaDefs(prefix, source, key, opts).map(function (def) {
+        map.addLayer(def, opts.beforeId);
+        return def.id;
+    });
 };
 
 /* ── One popup for every map ──────────────────────────────────────────────
@@ -199,6 +434,19 @@ OH2O.cropET = {
 };
 
 OH2O.FONT = ['Noto Sans Regular'];
+/* Water names are italic, as USGS letters every water feature. */
+OH2O.FONT_WATER = ['Noto Sans Italic'];
+
+/* ── A canal: the stream blue, dashed ─────────────────────────────────────
+   USGS draws a canal or ditch in the stream blue and tells it from a stream by its dash. Its
+   US Topo pattern adds three dots after each dash; the dots are left off here, so a canal is
+   a plain dash: 6 line widths of line, 3 of gap. The key in the Layers panel draws the same. */
+OH2O.CANAL_DASH = [6, 3];
+OH2O.canalSwatchStyle = function (color) {
+    var c = color, t = 'transparent';
+    return 'display:inline-block;width:20px;height:2px;flex:none;background:linear-gradient(90deg,' +
+        c + ' 0 6px,' + t + ' 6px 9px,' + c + ' 9px 15px,' + t + ' 15px 18px,' + c + ' 18px 20px)';
+};
 OH2O.GLYPHS = 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf';
 OH2O.SPRITE = 'https://tiles.openfreemap.org/sprites/ofm_f384/ofm';
 
@@ -570,8 +818,15 @@ OH2O.followResults = function (map, opts) {
 
 /* ── Dark vector basemap (recolored OpenFreeMap) ─────────────────────────── */
 OH2O._DARK_SOURCES = {"ne2_shaded": {"maxzoom": 6, "tileSize": 256, "tiles": ["https://tiles.openfreemap.org/natural_earth/ne2sr/{z}/{x}/{y}.png"], "type": "raster"}, "openmaptiles": {"type": "vector", "url": "https://tiles.openfreemap.org/planet"}};
-OH2O._DARK_LAYERS  = [{"id": "background", "type": "background", "paint": {"background-color": "#040608"}}, {"id": "water", "type": "fill", "source": "openmaptiles", "source-layer": "water", "filter": ["all", ["match", ["geometry-type"], ["MultiPolygon", "Polygon"], true, false], ["!=", ["get", "brunnel"], "tunnel"]], "paint": {"fill-antialias": false, "fill-color": "#0e2a3e"}}, {"id": "landcover_ice_shelf", "type": "fill", "source": "openmaptiles", "source-layer": "landcover", "maxzoom": 8, "filter": ["all", ["match", ["geometry-type"], ["MultiPolygon", "Polygon"], true, false], ["==", ["get", "subclass"], "ice_shelf"]], "paint": {"fill-color": "rgb(12,12,12)", "fill-opacity": 0.7}}, {"id": "landcover_glacier", "type": "fill", "source": "openmaptiles", "source-layer": "landcover", "maxzoom": 8, "filter": ["all", ["match", ["geometry-type"], ["MultiPolygon", "Polygon"], true, false], ["==", ["get", "subclass"], "glacier"]], "paint": {"fill-color": "hsl(0,1%,2%)", "fill-opacity": ["interpolate", ["linear"], ["zoom"], 0, 1, 8, 0.5]}}, {"id": "landuse_residential", "type": "fill", "source": "openmaptiles", "source-layer": "landuse", "maxzoom": 9, "filter": ["all", ["match", ["geometry-type"], ["MultiPolygon", "Polygon"], true, false], ["==", ["get", "class"], "residential"]], "paint": {"fill-color": "#080b10", "fill-opacity": 0.4}}, {"id": "landcover_wood", "type": "fill", "source": "openmaptiles", "source-layer": "landcover", "minzoom": 10, "filter": ["all", ["match", ["geometry-type"], ["MultiPolygon", "Polygon"], true, false], ["==", ["get", "class"], "wood"]], "paint": {"fill-color": "#0a130e", "fill-opacity": ["interpolate", ["exponential", 0.3], ["zoom"], 8, 0, 10, 0.8, 13, 0.4], "fill-pattern": "wood-pattern", "fill-translate": [0, 0]}}, {"id": "landuse_park", "type": "fill", "source": "openmaptiles", "source-layer": "landuse", "filter": ["all", ["match", ["geometry-type"], ["MultiPolygon", "Polygon"], true, false], ["==", ["get", "class"], "park"]], "paint": {"fill-color": "#0b150e"}}, {"id": "waterway", "type": "line", "source": "openmaptiles", "source-layer": "waterway", "filter": ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false], "paint": {"line-color": "#2f6f99"}}, {"id": "water_name", "type": "symbol", "source": "openmaptiles", "source-layer": "water_name", "filter": ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false], "layout": {"symbol-placement": "line", "symbol-spacing": 500, "text-field": ["case", ["has", "name:nonlatin"], ["concat", ["get", "name:latin"], "\n", ["get", "name:nonlatin"]], ["coalesce", ["get", "name_en"], ["get", "name"]]], "text-font": ["Noto Sans Regular"], "text-rotation-alignment": "map", "text-size": 12}, "paint": {"text-color": "#7fb0d0", "text-halo-color": "#040608", "text-halo-width": 1.2}}, {"id": "building", "type": "fill", "source": "openmaptiles", "source-layer": "building", "minzoom": 12, "filter": ["match", ["geometry-type"], ["MultiPolygon", "Polygon"], true, false], "paint": {"fill-antialias": true, "fill-color": "#0b0e14", "fill-outline-color": "rgb(27 ,27 ,29)"}}, {"id": "aeroway-taxiway", "type": "line", "source": "openmaptiles", "source-layer": "aeroway", "minzoom": 12, "filter": ["match", ["get", "class"], ["taxiway"], true, false], "layout": {"line-cap": "round", "line-join": "round"}, "paint": {"line-color": "#181818", "line-opacity": 1, "line-width": ["interpolate", ["exponential", 1.55], ["zoom"], 13, 1.8, 20, 20]}}, {"id": "aeroway-runway-casing", "type": "line", "source": "openmaptiles", "source-layer": "aeroway", "minzoom": 11, "filter": ["match", ["get", "class"], ["runway"], true, false], "layout": {"line-cap": "round", "line-join": "round"}, "paint": {"line-color": "rgba(60,60,60,0.8)", "line-opacity": 1, "line-width": ["interpolate", ["exponential", 1.5], ["zoom"], 11, 5, 17, 55]}}, {"id": "aeroway-area", "type": "fill", "source": "openmaptiles", "source-layer": "aeroway", "minzoom": 4, "filter": ["all", ["match", ["geometry-type"], ["MultiPolygon", "Polygon"], true, false], ["match", ["get", "class"], ["runway", "taxiway"], true, false]], "paint": {"fill-color": "#000", "fill-opacity": 1}}, {"id": "aeroway-runway", "type": "line", "source": "openmaptiles", "source-layer": "aeroway", "minzoom": 11, "filter": ["all", ["match", ["get", "class"], ["runway"], true, false], ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false]], "layout": {"line-cap": "round", "line-join": "round"}, "paint": {"line-color": "#000", "line-opacity": 1, "line-width": ["interpolate", ["exponential", 1.5], ["zoom"], 11, 4, 17, 50]}}, {"id": "road_area_pier", "type": "fill", "source": "openmaptiles", "source-layer": "transportation", "filter": ["all", ["match", ["geometry-type"], ["MultiPolygon", "Polygon"], true, false], ["==", ["get", "class"], "pier"]], "paint": {"fill-antialias": true, "fill-color": "rgb(12,12,12)"}}, {"id": "road_pier", "type": "line", "source": "openmaptiles", "source-layer": "transportation", "filter": ["all", ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false], ["match", ["get", "class"], ["pier"], true, false]], "layout": {"line-cap": "round", "line-join": "round"}, "paint": {"line-color": "rgb(12,12,12)", "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 15, 1, 17, 4]}}, {"id": "highway_path", "type": "line", "source": "openmaptiles", "source-layer": "transportation", "filter": ["all", ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false], ["==", ["get", "class"], "path"]], "layout": {"line-cap": "round", "line-join": "round"}, "paint": {"line-color": "#161b22", "line-dasharray": [1.5, 1.5], "line-opacity": 0.9, "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 13, 1, 20, 10]}}, {"id": "highway_minor", "type": "line", "source": "openmaptiles", "source-layer": "transportation", "minzoom": 8, "filter": ["all", ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false], ["match", ["get", "class"], ["minor", "service", "track"], true, false]], "layout": {"line-cap": "round", "line-join": "round"}, "paint": {"line-color": "#1c222b", "line-opacity": 0.9, "line-width": ["interpolate", ["exponential", 1.55], ["zoom"], 13, 1.8, 20, 20]}}, {"id": "highway_major_casing", "type": "line", "source": "openmaptiles", "source-layer": "transportation", "minzoom": 11, "filter": ["all", ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false], ["match", ["get", "class"], ["primary", "secondary", "tertiary", "trunk"], true, false]], "layout": {"line-cap": "butt", "line-join": "miter"}, "paint": {"line-color": "#11151b", "line-dasharray": [12, 0], "line-width": ["interpolate", ["exponential", 1.3], ["zoom"], 10, 3, 20, 23]}}, {"id": "highway_major_inner", "type": "line", "source": "openmaptiles", "source-layer": "transportation", "minzoom": 11, "filter": ["all", ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false], ["match", ["get", "class"], ["primary", "secondary", "tertiary", "trunk"], true, false]], "layout": {"line-cap": "round", "line-join": "round"}, "paint": {"line-color": "#2a323d", "line-width": ["interpolate", ["exponential", 1.3], ["zoom"], 10, 2, 20, 20]}}, {"id": "highway_major_subtle", "type": "line", "source": "openmaptiles", "source-layer": "transportation", "minzoom": 6, "maxzoom": 11, "filter": ["all", ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false], ["match", ["get", "class"], ["primary", "secondary", "tertiary", "trunk"], true, false]], "layout": {"line-cap": "round", "line-join": "round"}, "paint": {"line-color": "#222a33", "line-width": ["interpolate", ["linear"], ["zoom"], 6, 0, 8, 2]}}, {"id": "highway_motorway_casing", "type": "line", "source": "openmaptiles", "source-layer": "transportation", "minzoom": 6, "filter": ["all", ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false], ["==", ["get", "class"], "motorway"]], "layout": {"line-cap": "butt", "line-join": "miter"}, "paint": {"line-color": "#11151b", "line-dasharray": [2, 0], "line-opacity": 1, "line-width": ["interpolate", ["exponential", 1.4], ["zoom"], 5.8, 0, 6, 3, 20, 40]}}, {"id": "highway_motorway_inner", "type": "line", "source": "openmaptiles", "source-layer": "transportation", "minzoom": 6, "filter": ["all", ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false], ["==", ["get", "class"], "motorway"]], "layout": {"line-cap": "round", "line-join": "round"}, "paint": {"line-color": "#33414e", "line-width": ["interpolate", ["exponential", 1.4], ["zoom"], 4, 2, 6, 1.3, 20, 30]}}, {"id": "road_oneway", "type": "symbol", "source": "openmaptiles", "source-layer": "transportation", "minzoom": 15, "filter": ["==", ["get", "oneway"], 1], "layout": {"icon-image": "oneway", "icon-padding": 2, "icon-rotate": 0, "icon-rotation-alignment": "map", "icon-size": ["interpolate", ["linear"], ["zoom"], 15, 0.5, 19, 1], "symbol-placement": "line", "symbol-spacing": 200}, "paint": {"icon-opacity": 0.5}}, {"id": "road_oneway_opposite", "type": "symbol", "source": "openmaptiles", "source-layer": "transportation", "minzoom": 15, "filter": ["==", ["get", "oneway"], -1], "layout": {"icon-image": "oneway", "icon-padding": 2, "icon-rotate": 180, "icon-rotation-alignment": "map", "icon-size": ["interpolate", ["linear"], ["zoom"], 15, 0.5, 19, 1], "symbol-placement": "line", "symbol-spacing": 200}, "paint": {"icon-opacity": 0.5}}, {"id": "highway_motorway_subtle", "type": "line", "source": "openmaptiles", "source-layer": "transportation", "maxzoom": 6, "filter": ["all", ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false], ["==", ["get", "class"], "motorway"]], "layout": {"line-cap": "round", "line-join": "round"}, "paint": {"line-color": "#2a3743", "line-width": ["interpolate", ["exponential", 1.4], ["zoom"], 4, 2, 6, 1.3]}}, {"id": "railway_transit", "type": "line", "source": "openmaptiles", "source-layer": "transportation", "minzoom": 16, "filter": ["all", ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false], ["all", ["==", ["get", "class"], "transit"], ["match", ["get", "brunnel"], ["tunnel"], false, true]]], "layout": {"line-join": "round"}, "paint": {"line-color": "#1b212a", "line-width": 3}}, {"id": "railway_transit_dashline", "type": "line", "source": "openmaptiles", "source-layer": "transportation", "minzoom": 16, "filter": ["all", ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false], ["all", ["==", ["get", "class"], "transit"], ["match", ["get", "brunnel"], ["tunnel"], false, true]]], "layout": {"line-join": "round"}, "paint": {"line-color": "rgb(12,12,12)", "line-dasharray": [3, 3], "line-width": 2}}, {"id": "railway_minor", "type": "line", "source": "openmaptiles", "source-layer": "transportation", "minzoom": 16, "filter": ["all", ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false], ["all", ["==", ["get", "class"], "rail"], ["has", "service"]]], "layout": {"line-join": "round"}, "paint": {"line-color": "#1b212a", "line-width": 3}}, {"id": "railway_minor_dashline", "type": "line", "source": "openmaptiles", "source-layer": "transportation", "minzoom": 16, "filter": ["all", ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false], ["all", ["==", ["get", "class"], "rail"], ["has", "service"]]], "layout": {"line-join": "round"}, "paint": {"line-color": "rgb(12,12,12)", "line-dasharray": [3, 3], "line-width": 2}}, {"id": "railway", "type": "line", "source": "openmaptiles", "source-layer": "transportation", "minzoom": 13, "filter": ["all", ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false], ["==", ["get", "class"], "rail"], ["!", ["has", "service"]]], "layout": {"line-join": "round"}, "paint": {"line-color": "#222831", "line-width": ["interpolate", ["exponential", 1.3], ["zoom"], 16, 3, 20, 7]}}, {"id": "railway_dashline", "type": "line", "source": "openmaptiles", "source-layer": "transportation", "minzoom": 13, "filter": ["all", ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false], ["==", ["get", "class"], "rail"], ["!", ["has", "service"]]], "layout": {"line-join": "round"}, "paint": {"line-color": "rgb(12,12,12)", "line-dasharray": [3, 3], "line-width": ["interpolate", ["exponential", 1.3], ["zoom"], 16, 2, 20, 6]}}, {"id": "highway_name_other", "type": "symbol", "source": "openmaptiles", "source-layer": "transportation_name", "filter": ["all", ["!=", ["get", "class"], "motorway"], ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false]], "layout": {"symbol-placement": "line", "symbol-spacing": 350, "text-field": ["case", ["has", "name:nonlatin"], ["concat", ["get", "name:latin"], " ", ["get", "name:nonlatin"]], ["coalesce", ["get", "name_en"], ["get", "name"]]], "text-font": ["Noto Sans Regular"], "text-max-angle": 30, "text-pitch-alignment": "viewport", "text-rotation-alignment": "map", "text-size": 10, "text-transform": "uppercase"}, "paint": {"text-color": "#6b7f94", "text-halo-blur": 0, "text-halo-color": "#040608", "text-halo-width": 1.0, "text-translate": [0, 0]}}, {"id": "highway_name_motorway", "type": "symbol", "source": "openmaptiles", "source-layer": "transportation_name", "filter": ["all", ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false], ["==", ["get", "class"], "motorway"]], "layout": {"symbol-placement": "line", "symbol-spacing": 350, "text-field": ["to-string", ["get", "ref"]], "text-font": ["Noto Sans Regular"], "text-pitch-alignment": "viewport", "text-rotation-alignment": "viewport", "text-size": 10}, "paint": {"text-color": "#7d91a6", "text-translate": [0, 2], "text-halo-color": "#040608", "text-halo-width": 1.0}}, {"id": "boundary_state", "type": "line", "source": "openmaptiles", "source-layer": "boundary", "filter": ["==", ["get", "admin_level"], 4], "layout": {"line-cap": "round", "line-join": "round"}, "paint": {"line-blur": 0.4, "line-color": "#3a4654", "line-dasharray": [2, 2], "line-opacity": 1, "line-width": ["interpolate", ["exponential", 1.3], ["zoom"], 3, 1, 22, 15]}}, {"id": "boundary_country_z0-4", "type": "line", "source": "openmaptiles", "source-layer": "boundary", "maxzoom": 5, "filter": ["all", ["==", ["get", "admin_level"], 2], ["!", ["has", "claimed_by"]]], "layout": {"line-cap": "round", "line-join": "round"}, "paint": {"line-blur": ["interpolate", ["linear"], ["zoom"], 0, 0.4, 22, 4], "line-color": "#4a586a", "line-opacity": 1, "line-width": ["interpolate", ["exponential", 1.1], ["zoom"], 3, 1, 22, 20]}}, {"id": "boundary_country_z5-", "type": "line", "source": "openmaptiles", "source-layer": "boundary", "minzoom": 5, "filter": ["==", ["get", "admin_level"], 2], "layout": {"line-cap": "round", "line-join": "round"}, "paint": {"line-blur": ["interpolate", ["linear"], ["zoom"], 0, 0.4, 22, 4], "line-color": "#4a586a", "line-opacity": 1, "line-width": ["interpolate", ["exponential", 1.1], ["zoom"], 3, 1, 22, 20]}}, {"id": "place_other", "type": "symbol", "source": "openmaptiles", "source-layer": "place", "maxzoom": 14, "filter": ["all", ["match", ["geometry-type"], ["MultiPoint", "Point"], true, false], ["match", ["get", "class"], ["hamlet", "isolated_dwelling", "neighbourhood"], true, false]], "layout": {"text-anchor": "center", "text-field": ["case", ["has", "name:nonlatin"], ["concat", ["get", "name:latin"], "\n", ["get", "name:nonlatin"]], ["coalesce", ["get", "name_en"], ["get", "name"]]], "text-font": ["Noto Sans Regular"], "text-justify": "center", "text-offset": [0.5, 0], "text-size": 10, "text-transform": "uppercase"}, "paint": {"text-color": "#8899aa", "text-halo-blur": 0.5, "text-halo-color": "#040608", "text-halo-width": 1.3}}, {"id": "place_suburb", "type": "symbol", "source": "openmaptiles", "source-layer": "place", "maxzoom": 15, "filter": ["all", ["match", ["geometry-type"], ["MultiPoint", "Point"], true, false], ["==", ["get", "class"], "suburb"]], "layout": {"text-anchor": "center", "text-field": ["case", ["has", "name:nonlatin"], ["concat", ["get", "name:latin"], "\n", ["get", "name:nonlatin"]], ["coalesce", ["get", "name_en"], ["get", "name"]]], "text-font": ["Noto Sans Regular"], "text-justify": "center", "text-offset": [0.5, 0], "text-size": 10, "text-transform": "uppercase"}, "paint": {"text-color": "#8899aa", "text-halo-blur": 0.5, "text-halo-color": "#040608", "text-halo-width": 1.3}}, {"id": "place_village", "type": "symbol", "source": "openmaptiles", "source-layer": "place", "maxzoom": 14, "filter": ["all", ["match", ["geometry-type"], ["MultiPoint", "Point"], true, false], ["==", ["get", "class"], "village"]], "layout": {"icon-size": 0.4, "text-anchor": "left", "text-field": ["case", ["has", "name:nonlatin"], ["concat", ["get", "name:latin"], "\n", ["get", "name:nonlatin"]], ["coalesce", ["get", "name_en"], ["get", "name"]]], "text-font": ["Noto Sans Regular"], "text-justify": "left", "text-offset": [0.5, 0.2], "text-size": 10, "text-transform": "uppercase"}, "paint": {"icon-opacity": 0.7, "text-color": "#8899aa", "text-halo-blur": 0.5, "text-halo-color": "#040608", "text-halo-width": 1.3}}, {"id": "place_town", "type": "symbol", "source": "openmaptiles", "source-layer": "place", "maxzoom": 15, "filter": ["all", ["match", ["geometry-type"], ["MultiPoint", "Point"], true, false], ["==", ["get", "class"], "town"]], "layout": {"icon-image": ["step", ["zoom"], "circle-11", 9, ""], "icon-size": 0.4, "text-anchor": ["step", ["zoom"], "left", 8, "center"], "text-field": ["case", ["has", "name:nonlatin"], ["concat", ["get", "name:latin"], "\n", ["get", "name:nonlatin"]], ["coalesce", ["get", "name_en"], ["get", "name"]]], "text-font": ["Noto Sans Regular"], "text-justify": "left", "text-offset": [0.5, 0.2], "text-size": 10, "text-transform": "uppercase"}, "paint": {"icon-opacity": 0.7, "text-color": "#8899aa", "text-halo-blur": 0.5, "text-halo-color": "#040608", "text-halo-width": 1.3}}, {"id": "place_city", "type": "symbol", "source": "openmaptiles", "source-layer": "place", "maxzoom": 14, "filter": ["all", ["match", ["geometry-type"], ["MultiPoint", "Point"], true, false], ["==", ["get", "class"], "city"], [">", ["get", "rank"], 3]], "layout": {"icon-image": ["step", ["zoom"], "circle-11", 9, ""], "icon-size": 0.4, "text-anchor": ["step", ["zoom"], "left", 8, "center"], "text-field": ["case", ["has", "name:nonlatin"], ["concat", ["get", "name:latin"], "\n", ["get", "name:nonlatin"]], ["coalesce", ["get", "name_en"], ["get", "name"]]], "text-font": ["Noto Sans Regular"], "text-justify": "left", "text-offset": [0.5, 0.2], "text-size": 10, "text-transform": "uppercase"}, "paint": {"icon-opacity": 0.7, "text-color": "#8899aa", "text-halo-blur": 0.5, "text-halo-color": "#040608", "text-halo-width": 1.3}}, {"id": "place_city_large", "type": "symbol", "source": "openmaptiles", "source-layer": "place", "maxzoom": 12, "filter": ["all", ["match", ["geometry-type"], ["MultiPoint", "Point"], true, false], ["<=", ["get", "rank"], 3], ["==", ["get", "class"], "city"]], "layout": {"icon-image": ["step", ["zoom"], "circle-11", 9, ""], "icon-size": 0.4, "text-anchor": ["step", ["zoom"], "left", 8, "center"], "text-field": ["case", ["has", "name:nonlatin"], ["concat", ["get", "name:latin"], "\n", ["get", "name:nonlatin"]], ["coalesce", ["get", "name_en"], ["get", "name"]]], "text-font": ["Noto Sans Regular"], "text-justify": "left", "text-offset": [0.5, 0.2], "text-size": 14, "text-transform": "uppercase"}, "paint": {"icon-opacity": 0.7, "text-color": "#aab6c4", "text-halo-blur": 0.5, "text-halo-color": "#040608", "text-halo-width": 1.3}}, {"id": "place_state", "type": "symbol", "source": "openmaptiles", "source-layer": "place", "maxzoom": 12, "filter": ["all", ["match", ["geometry-type"], ["MultiPoint", "Point"], true, false], ["==", ["get", "class"], "state"]], "layout": {"text-field": ["case", ["has", "name:nonlatin"], ["concat", ["get", "name:latin"], "\n", ["get", "name:nonlatin"]], ["coalesce", ["get", "name_en"], ["get", "name"]]], "text-font": ["Noto Sans Regular"], "text-size": 10, "text-transform": "uppercase"}, "paint": {"text-color": "#aab6c4", "text-halo-blur": 0.5, "text-halo-color": "#040608", "text-halo-width": 1.3}}, {"id": "place_country_other", "type": "symbol", "source": "openmaptiles", "source-layer": "place", "maxzoom": 8, "filter": ["all", ["match", ["geometry-type"], ["MultiPoint", "Point"], true, false], ["==", ["get", "class"], "country"], ["!", ["has", "iso_a2"]]], "layout": {"text-field": ["case", ["has", "name:nonlatin"], ["concat", ["get", "name:latin"], "\n", ["get", "name:nonlatin"]], ["coalesce", ["get", "name_en"], ["get", "name"]]], "text-font": ["Noto Sans Regular"], "text-size": ["interpolate", ["linear"], ["zoom"], 0, 9, 1, 11], "text-transform": "uppercase"}, "paint": {"text-color": "#8899aa", "text-halo-color": "#040608", "text-halo-width": 1.3, "text-halo-blur": 0.5}}, {"id": "place_country_minor", "type": "symbol", "source": "openmaptiles", "source-layer": "place", "maxzoom": 8, "filter": ["all", ["match", ["geometry-type"], ["MultiPoint", "Point"], true, false], ["==", ["get", "class"], "country"], [">=", ["get", "rank"], 2], ["has", "iso_a2"]], "layout": {"text-field": ["case", ["has", "name:nonlatin"], ["concat", ["get", "name:latin"], "\n", ["get", "name:nonlatin"]], ["coalesce", ["get", "name_en"], ["get", "name"]]], "text-font": ["Noto Sans Regular"], "text-size": ["interpolate", ["linear"], ["zoom"], 0, 10, 6, 12], "text-transform": "uppercase"}, "paint": {"text-color": "#aab6c4", "text-halo-color": "#040608", "text-halo-width": 1.3, "text-halo-blur": 0.5}}, {"id": "place_country_major", "type": "symbol", "source": "openmaptiles", "source-layer": "place", "maxzoom": 6, "filter": ["all", ["match", ["geometry-type"], ["MultiPoint", "Point"], true, false], ["<=", ["get", "rank"], 1], ["==", ["get", "class"], "country"], ["has", "iso_a2"]], "layout": {"text-anchor": "center", "text-field": ["case", ["has", "name:nonlatin"], ["concat", ["get", "name:latin"], "\n", ["get", "name:nonlatin"]], ["coalesce", ["get", "name_en"], ["get", "name"]]], "text-font": ["Noto Sans Regular"], "text-size": ["interpolate", ["exponential", 1.4], ["zoom"], 0, 10, 3, 12, 4, 14], "text-transform": "uppercase"}, "paint": {"text-color": "#aab6c4", "text-halo-color": "#040608", "text-halo-width": 1.3, "text-halo-blur": 0.5}}];
+OH2O._DARK_LAYERS  = [{"id": "background", "type": "background", "paint": {"background-color": "#0A0F14"}}, {"id": "water", "type": "fill", "source": "openmaptiles", "source-layer": "water", "filter": ["all", ["match", ["geometry-type"], ["MultiPolygon", "Polygon"], true, false], ["!=", ["get", "brunnel"], "tunnel"]], "paint": {"fill-antialias": false, "fill-color": "#0e2a3e"}}, {"id": "landcover_ice_shelf", "type": "fill", "source": "openmaptiles", "source-layer": "landcover", "maxzoom": 8, "filter": ["all", ["match", ["geometry-type"], ["MultiPolygon", "Polygon"], true, false], ["==", ["get", "subclass"], "ice_shelf"]], "paint": {"fill-color": "rgb(12,12,12)", "fill-opacity": 0.7}}, {"id": "landcover_glacier", "type": "fill", "source": "openmaptiles", "source-layer": "landcover", "maxzoom": 8, "filter": ["all", ["match", ["geometry-type"], ["MultiPolygon", "Polygon"], true, false], ["==", ["get", "subclass"], "glacier"]], "paint": {"fill-color": "hsl(0,1%,2%)", "fill-opacity": ["interpolate", ["linear"], ["zoom"], 0, 1, 8, 0.5]}}, {"id": "landuse_residential", "type": "fill", "source": "openmaptiles", "source-layer": "landuse", "maxzoom": 9, "filter": ["all", ["match", ["geometry-type"], ["MultiPolygon", "Polygon"], true, false], ["==", ["get", "class"], "residential"]], "paint": {"fill-color": "#080b10", "fill-opacity": 0.4}}, {"id": "landcover_wood", "type": "fill", "source": "openmaptiles", "source-layer": "landcover", "minzoom": 10, "filter": ["all", ["match", ["geometry-type"], ["MultiPolygon", "Polygon"], true, false], ["==", ["get", "class"], "wood"]], "paint": {"fill-color": "#0a130e", "fill-opacity": ["interpolate", ["exponential", 0.3], ["zoom"], 8, 0, 10, 0.8, 13, 0.4], "fill-pattern": "wood-pattern", "fill-translate": [0, 0]}}, {"id": "landuse_park", "type": "fill", "source": "openmaptiles", "source-layer": "landuse", "filter": ["all", ["match", ["geometry-type"], ["MultiPolygon", "Polygon"], true, false], ["==", ["get", "class"], "park"]], "paint": {"fill-color": "#0b150e"}}, {"id": "waterway", "type": "line", "source": "openmaptiles", "source-layer": "waterway", "filter": ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false], "paint": {"line-color": "#2f6f99"}}, {"id": "water_name", "type": "symbol", "source": "openmaptiles", "source-layer": "water_name", "filter": ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false], "layout": {"symbol-placement": "line", "symbol-spacing": 500, "text-field": ["case", ["has", "name:nonlatin"], ["concat", ["get", "name:latin"], "\n", ["get", "name:nonlatin"]], ["coalesce", ["get", "name_en"], ["get", "name"]]], "text-font": ["Noto Sans Regular"], "text-rotation-alignment": "map", "text-size": 12}, "paint": {"text-color": "#7fb0d0", "text-halo-color": "#040608", "text-halo-width": 1.2}}, {"id": "building", "type": "fill", "source": "openmaptiles", "source-layer": "building", "minzoom": 12, "filter": ["match", ["geometry-type"], ["MultiPolygon", "Polygon"], true, false], "paint": {"fill-antialias": true, "fill-color": "#0b0e14", "fill-outline-color": "rgb(27 ,27 ,29)"}}, {"id": "aeroway-taxiway", "type": "line", "source": "openmaptiles", "source-layer": "aeroway", "minzoom": 12, "filter": ["match", ["get", "class"], ["taxiway"], true, false], "layout": {"line-cap": "round", "line-join": "round"}, "paint": {"line-color": "#181818", "line-opacity": 1, "line-width": ["interpolate", ["exponential", 1.55], ["zoom"], 13, 1.8, 20, 20]}}, {"id": "aeroway-runway-casing", "type": "line", "source": "openmaptiles", "source-layer": "aeroway", "minzoom": 11, "filter": ["match", ["get", "class"], ["runway"], true, false], "layout": {"line-cap": "round", "line-join": "round"}, "paint": {"line-color": "rgba(60,60,60,0.8)", "line-opacity": 1, "line-width": ["interpolate", ["exponential", 1.5], ["zoom"], 11, 5, 17, 55]}}, {"id": "aeroway-area", "type": "fill", "source": "openmaptiles", "source-layer": "aeroway", "minzoom": 4, "filter": ["all", ["match", ["geometry-type"], ["MultiPolygon", "Polygon"], true, false], ["match", ["get", "class"], ["runway", "taxiway"], true, false]], "paint": {"fill-color": "#000", "fill-opacity": 1}}, {"id": "aeroway-runway", "type": "line", "source": "openmaptiles", "source-layer": "aeroway", "minzoom": 11, "filter": ["all", ["match", ["get", "class"], ["runway"], true, false], ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false]], "layout": {"line-cap": "round", "line-join": "round"}, "paint": {"line-color": "#000", "line-opacity": 1, "line-width": ["interpolate", ["exponential", 1.5], ["zoom"], 11, 4, 17, 50]}}, {"id": "road_area_pier", "type": "fill", "source": "openmaptiles", "source-layer": "transportation", "filter": ["all", ["match", ["geometry-type"], ["MultiPolygon", "Polygon"], true, false], ["==", ["get", "class"], "pier"]], "paint": {"fill-antialias": true, "fill-color": "rgb(12,12,12)"}}, {"id": "road_pier", "type": "line", "source": "openmaptiles", "source-layer": "transportation", "filter": ["all", ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false], ["match", ["get", "class"], ["pier"], true, false]], "layout": {"line-cap": "round", "line-join": "round"}, "paint": {"line-color": "rgb(12,12,12)", "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 15, 1, 17, 4]}}, {"id": "highway_path", "type": "line", "source": "openmaptiles", "source-layer": "transportation", "filter": ["all", ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false], ["==", ["get", "class"], "path"]], "layout": {"line-cap": "round", "line-join": "round"}, "paint": {"line-color": "#161b22", "line-dasharray": [1.5, 1.5], "line-opacity": 0.9, "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 13, 1, 20, 10]}}, {"id": "highway_minor", "type": "line", "source": "openmaptiles", "source-layer": "transportation", "minzoom": 8, "filter": ["all", ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false], ["match", ["get", "class"], ["minor", "service", "track"], true, false]], "layout": {"line-cap": "round", "line-join": "round"}, "paint": {"line-color": "#1c222b", "line-opacity": 0.9, "line-width": ["interpolate", ["exponential", 1.55], ["zoom"], 13, 1.8, 20, 20]}}, {"id": "highway_major_casing", "type": "line", "source": "openmaptiles", "source-layer": "transportation", "minzoom": 11, "filter": ["all", ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false], ["match", ["get", "class"], ["primary", "secondary", "tertiary", "trunk"], true, false]], "layout": {"line-cap": "butt", "line-join": "miter"}, "paint": {"line-color": "#11151b", "line-dasharray": [12, 0], "line-width": ["interpolate", ["exponential", 1.3], ["zoom"], 10, 3, 20, 23]}}, {"id": "highway_major_inner", "type": "line", "source": "openmaptiles", "source-layer": "transportation", "minzoom": 11, "filter": ["all", ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false], ["match", ["get", "class"], ["primary", "secondary", "tertiary", "trunk"], true, false]], "layout": {"line-cap": "round", "line-join": "round"}, "paint": {"line-color": "#2a323d", "line-width": ["interpolate", ["exponential", 1.3], ["zoom"], 10, 2, 20, 20]}}, {"id": "highway_major_subtle", "type": "line", "source": "openmaptiles", "source-layer": "transportation", "minzoom": 6, "maxzoom": 11, "filter": ["all", ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false], ["match", ["get", "class"], ["primary", "secondary", "tertiary", "trunk"], true, false]], "layout": {"line-cap": "round", "line-join": "round"}, "paint": {"line-color": "#222a33", "line-width": ["interpolate", ["linear"], ["zoom"], 6, 0, 8, 2]}}, {"id": "highway_motorway_casing", "type": "line", "source": "openmaptiles", "source-layer": "transportation", "minzoom": 6, "filter": ["all", ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false], ["==", ["get", "class"], "motorway"]], "layout": {"line-cap": "butt", "line-join": "miter"}, "paint": {"line-color": "#11151b", "line-dasharray": [2, 0], "line-opacity": 1, "line-width": ["interpolate", ["exponential", 1.4], ["zoom"], 5.8, 0, 6, 3, 20, 40]}}, {"id": "highway_motorway_inner", "type": "line", "source": "openmaptiles", "source-layer": "transportation", "minzoom": 6, "filter": ["all", ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false], ["==", ["get", "class"], "motorway"]], "layout": {"line-cap": "round", "line-join": "round"}, "paint": {"line-color": "#33414e", "line-width": ["interpolate", ["exponential", 1.4], ["zoom"], 4, 2, 6, 1.3, 20, 30]}}, {"id": "road_oneway", "type": "symbol", "source": "openmaptiles", "source-layer": "transportation", "minzoom": 15, "filter": ["==", ["get", "oneway"], 1], "layout": {"icon-image": "oneway", "icon-padding": 2, "icon-rotate": 0, "icon-rotation-alignment": "map", "icon-size": ["interpolate", ["linear"], ["zoom"], 15, 0.5, 19, 1], "symbol-placement": "line", "symbol-spacing": 200}, "paint": {"icon-opacity": 0.5}}, {"id": "road_oneway_opposite", "type": "symbol", "source": "openmaptiles", "source-layer": "transportation", "minzoom": 15, "filter": ["==", ["get", "oneway"], -1], "layout": {"icon-image": "oneway", "icon-padding": 2, "icon-rotate": 180, "icon-rotation-alignment": "map", "icon-size": ["interpolate", ["linear"], ["zoom"], 15, 0.5, 19, 1], "symbol-placement": "line", "symbol-spacing": 200}, "paint": {"icon-opacity": 0.5}}, {"id": "highway_motorway_subtle", "type": "line", "source": "openmaptiles", "source-layer": "transportation", "maxzoom": 6, "filter": ["all", ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false], ["==", ["get", "class"], "motorway"]], "layout": {"line-cap": "round", "line-join": "round"}, "paint": {"line-color": "#2a3743", "line-width": ["interpolate", ["exponential", 1.4], ["zoom"], 4, 2, 6, 1.3]}}, {"id": "railway_transit", "type": "line", "source": "openmaptiles", "source-layer": "transportation", "minzoom": 16, "filter": ["all", ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false], ["all", ["==", ["get", "class"], "transit"], ["match", ["get", "brunnel"], ["tunnel"], false, true]]], "layout": {"line-join": "round"}, "paint": {"line-color": "#1b212a", "line-width": 3}}, {"id": "railway_transit_dashline", "type": "line", "source": "openmaptiles", "source-layer": "transportation", "minzoom": 16, "filter": ["all", ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false], ["all", ["==", ["get", "class"], "transit"], ["match", ["get", "brunnel"], ["tunnel"], false, true]]], "layout": {"line-join": "round"}, "paint": {"line-color": "rgb(12,12,12)", "line-dasharray": [3, 3], "line-width": 2}}, {"id": "railway_minor", "type": "line", "source": "openmaptiles", "source-layer": "transportation", "minzoom": 16, "filter": ["all", ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false], ["all", ["==", ["get", "class"], "rail"], ["has", "service"]]], "layout": {"line-join": "round"}, "paint": {"line-color": "#1b212a", "line-width": 3}}, {"id": "railway_minor_dashline", "type": "line", "source": "openmaptiles", "source-layer": "transportation", "minzoom": 16, "filter": ["all", ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false], ["all", ["==", ["get", "class"], "rail"], ["has", "service"]]], "layout": {"line-join": "round"}, "paint": {"line-color": "rgb(12,12,12)", "line-dasharray": [3, 3], "line-width": 2}}, {"id": "railway", "type": "line", "source": "openmaptiles", "source-layer": "transportation", "minzoom": 13, "filter": ["all", ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false], ["==", ["get", "class"], "rail"], ["!", ["has", "service"]]], "layout": {"line-join": "round"}, "paint": {"line-color": "#222831", "line-width": ["interpolate", ["exponential", 1.3], ["zoom"], 16, 3, 20, 7]}}, {"id": "railway_dashline", "type": "line", "source": "openmaptiles", "source-layer": "transportation", "minzoom": 13, "filter": ["all", ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false], ["==", ["get", "class"], "rail"], ["!", ["has", "service"]]], "layout": {"line-join": "round"}, "paint": {"line-color": "rgb(12,12,12)", "line-dasharray": [3, 3], "line-width": ["interpolate", ["exponential", 1.3], ["zoom"], 16, 2, 20, 6]}}, {"id": "highway_name_other", "type": "symbol", "source": "openmaptiles", "source-layer": "transportation_name", "filter": ["all", ["!=", ["get", "class"], "motorway"], ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false]], "layout": {"symbol-placement": "line", "symbol-spacing": 350, "text-field": ["case", ["has", "name:nonlatin"], ["concat", ["get", "name:latin"], " ", ["get", "name:nonlatin"]], ["coalesce", ["get", "name_en"], ["get", "name"]]], "text-font": ["Noto Sans Regular"], "text-max-angle": 30, "text-pitch-alignment": "viewport", "text-rotation-alignment": "map", "text-size": 10, "text-transform": "uppercase"}, "paint": {"text-color": "#6b7f94", "text-halo-blur": 0, "text-halo-color": "#040608", "text-halo-width": 1.0, "text-translate": [0, 0]}}, {"id": "highway_name_motorway", "type": "symbol", "source": "openmaptiles", "source-layer": "transportation_name", "filter": ["all", ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false], ["==", ["get", "class"], "motorway"]], "layout": {"symbol-placement": "line", "symbol-spacing": 350, "text-field": ["to-string", ["get", "ref"]], "text-font": ["Noto Sans Regular"], "text-pitch-alignment": "viewport", "text-rotation-alignment": "viewport", "text-size": 10}, "paint": {"text-color": "#7d91a6", "text-translate": [0, 2], "text-halo-color": "#040608", "text-halo-width": 1.0}}, {"id": "boundary_state", "type": "line", "source": "openmaptiles", "source-layer": "boundary", "filter": ["==", ["get", "admin_level"], 4], "layout": {"line-cap": "round", "line-join": "round"}, "paint": {"line-blur": 0.4, "line-color": "#3a4654", "line-dasharray": [2, 2], "line-opacity": 1, "line-width": ["interpolate", ["exponential", 1.3], ["zoom"], 3, 1, 22, 15]}}, {"id": "boundary_country_z0-4", "type": "line", "source": "openmaptiles", "source-layer": "boundary", "maxzoom": 5, "filter": ["all", ["==", ["get", "admin_level"], 2], ["!", ["has", "claimed_by"]]], "layout": {"line-cap": "round", "line-join": "round"}, "paint": {"line-blur": ["interpolate", ["linear"], ["zoom"], 0, 0.4, 22, 4], "line-color": "#4a586a", "line-opacity": 1, "line-width": ["interpolate", ["exponential", 1.1], ["zoom"], 3, 1, 22, 20]}}, {"id": "boundary_country_z5-", "type": "line", "source": "openmaptiles", "source-layer": "boundary", "minzoom": 5, "filter": ["==", ["get", "admin_level"], 2], "layout": {"line-cap": "round", "line-join": "round"}, "paint": {"line-blur": ["interpolate", ["linear"], ["zoom"], 0, 0.4, 22, 4], "line-color": "#4a586a", "line-opacity": 1, "line-width": ["interpolate", ["exponential", 1.1], ["zoom"], 3, 1, 22, 20]}}, {"id": "place_other", "type": "symbol", "source": "openmaptiles", "source-layer": "place", "maxzoom": 14, "filter": ["all", ["match", ["geometry-type"], ["MultiPoint", "Point"], true, false], ["match", ["get", "class"], ["hamlet", "isolated_dwelling", "neighbourhood"], true, false]], "layout": {"text-anchor": "center", "text-field": ["case", ["has", "name:nonlatin"], ["concat", ["get", "name:latin"], "\n", ["get", "name:nonlatin"]], ["coalesce", ["get", "name_en"], ["get", "name"]]], "text-font": ["Noto Sans Regular"], "text-justify": "center", "text-offset": [0.5, 0], "text-size": 10, "text-transform": "uppercase"}, "paint": {"text-color": "#8899aa", "text-halo-blur": 0.5, "text-halo-color": "#040608", "text-halo-width": 1.3}}, {"id": "place_suburb", "type": "symbol", "source": "openmaptiles", "source-layer": "place", "maxzoom": 15, "filter": ["all", ["match", ["geometry-type"], ["MultiPoint", "Point"], true, false], ["==", ["get", "class"], "suburb"]], "layout": {"text-anchor": "center", "text-field": ["case", ["has", "name:nonlatin"], ["concat", ["get", "name:latin"], "\n", ["get", "name:nonlatin"]], ["coalesce", ["get", "name_en"], ["get", "name"]]], "text-font": ["Noto Sans Regular"], "text-justify": "center", "text-offset": [0.5, 0], "text-size": 10, "text-transform": "uppercase"}, "paint": {"text-color": "#8899aa", "text-halo-blur": 0.5, "text-halo-color": "#040608", "text-halo-width": 1.3}}, {"id": "place_village", "type": "symbol", "source": "openmaptiles", "source-layer": "place", "maxzoom": 14, "filter": ["all", ["match", ["geometry-type"], ["MultiPoint", "Point"], true, false], ["==", ["get", "class"], "village"]], "layout": {"icon-size": 0.4, "text-anchor": "left", "text-field": ["case", ["has", "name:nonlatin"], ["concat", ["get", "name:latin"], "\n", ["get", "name:nonlatin"]], ["coalesce", ["get", "name_en"], ["get", "name"]]], "text-font": ["Noto Sans Regular"], "text-justify": "left", "text-offset": [0.5, 0.2], "text-size": 10, "text-transform": "uppercase"}, "paint": {"icon-opacity": 0.7, "text-color": "#8899aa", "text-halo-blur": 0.5, "text-halo-color": "#040608", "text-halo-width": 1.3}}, {"id": "place_town", "type": "symbol", "source": "openmaptiles", "source-layer": "place", "maxzoom": 15, "filter": ["all", ["match", ["geometry-type"], ["MultiPoint", "Point"], true, false], ["==", ["get", "class"], "town"]], "layout": {"icon-image": ["step", ["zoom"], "circle-11", 9, ""], "icon-size": 0.4, "text-anchor": ["step", ["zoom"], "left", 8, "center"], "text-field": ["case", ["has", "name:nonlatin"], ["concat", ["get", "name:latin"], "\n", ["get", "name:nonlatin"]], ["coalesce", ["get", "name_en"], ["get", "name"]]], "text-font": ["Noto Sans Regular"], "text-justify": "left", "text-offset": [0.5, 0.2], "text-size": 10, "text-transform": "uppercase"}, "paint": {"icon-opacity": 0.7, "text-color": "#8899aa", "text-halo-blur": 0.5, "text-halo-color": "#040608", "text-halo-width": 1.3}}, {"id": "place_city", "type": "symbol", "source": "openmaptiles", "source-layer": "place", "maxzoom": 14, "filter": ["all", ["match", ["geometry-type"], ["MultiPoint", "Point"], true, false], ["==", ["get", "class"], "city"], [">", ["get", "rank"], 3]], "layout": {"icon-image": ["step", ["zoom"], "circle-11", 9, ""], "icon-size": 0.4, "text-anchor": ["step", ["zoom"], "left", 8, "center"], "text-field": ["case", ["has", "name:nonlatin"], ["concat", ["get", "name:latin"], "\n", ["get", "name:nonlatin"]], ["coalesce", ["get", "name_en"], ["get", "name"]]], "text-font": ["Noto Sans Regular"], "text-justify": "left", "text-offset": [0.5, 0.2], "text-size": 10, "text-transform": "uppercase"}, "paint": {"icon-opacity": 0.7, "text-color": "#8899aa", "text-halo-blur": 0.5, "text-halo-color": "#040608", "text-halo-width": 1.3}}, {"id": "place_city_large", "type": "symbol", "source": "openmaptiles", "source-layer": "place", "maxzoom": 12, "filter": ["all", ["match", ["geometry-type"], ["MultiPoint", "Point"], true, false], ["<=", ["get", "rank"], 3], ["==", ["get", "class"], "city"]], "layout": {"icon-image": ["step", ["zoom"], "circle-11", 9, ""], "icon-size": 0.4, "text-anchor": ["step", ["zoom"], "left", 8, "center"], "text-field": ["case", ["has", "name:nonlatin"], ["concat", ["get", "name:latin"], "\n", ["get", "name:nonlatin"]], ["coalesce", ["get", "name_en"], ["get", "name"]]], "text-font": ["Noto Sans Regular"], "text-justify": "left", "text-offset": [0.5, 0.2], "text-size": 14, "text-transform": "uppercase"}, "paint": {"icon-opacity": 0.7, "text-color": "#aab6c4", "text-halo-blur": 0.5, "text-halo-color": "#040608", "text-halo-width": 1.3}}, {"id": "place_state", "type": "symbol", "source": "openmaptiles", "source-layer": "place", "maxzoom": 12, "filter": ["all", ["match", ["geometry-type"], ["MultiPoint", "Point"], true, false], ["==", ["get", "class"], "state"]], "layout": {"text-field": ["case", ["has", "name:nonlatin"], ["concat", ["get", "name:latin"], "\n", ["get", "name:nonlatin"]], ["coalesce", ["get", "name_en"], ["get", "name"]]], "text-font": ["Noto Sans Regular"], "text-size": 10, "text-transform": "uppercase"}, "paint": {"text-color": "#aab6c4", "text-halo-blur": 0.5, "text-halo-color": "#040608", "text-halo-width": 1.3}}, {"id": "place_country_other", "type": "symbol", "source": "openmaptiles", "source-layer": "place", "maxzoom": 8, "filter": ["all", ["match", ["geometry-type"], ["MultiPoint", "Point"], true, false], ["==", ["get", "class"], "country"], ["!", ["has", "iso_a2"]]], "layout": {"text-field": ["case", ["has", "name:nonlatin"], ["concat", ["get", "name:latin"], "\n", ["get", "name:nonlatin"]], ["coalesce", ["get", "name_en"], ["get", "name"]]], "text-font": ["Noto Sans Regular"], "text-size": ["interpolate", ["linear"], ["zoom"], 0, 9, 1, 11], "text-transform": "uppercase"}, "paint": {"text-color": "#8899aa", "text-halo-color": "#040608", "text-halo-width": 1.3, "text-halo-blur": 0.5}}, {"id": "place_country_minor", "type": "symbol", "source": "openmaptiles", "source-layer": "place", "maxzoom": 8, "filter": ["all", ["match", ["geometry-type"], ["MultiPoint", "Point"], true, false], ["==", ["get", "class"], "country"], [">=", ["get", "rank"], 2], ["has", "iso_a2"]], "layout": {"text-field": ["case", ["has", "name:nonlatin"], ["concat", ["get", "name:latin"], "\n", ["get", "name:nonlatin"]], ["coalesce", ["get", "name_en"], ["get", "name"]]], "text-font": ["Noto Sans Regular"], "text-size": ["interpolate", ["linear"], ["zoom"], 0, 10, 6, 12], "text-transform": "uppercase"}, "paint": {"text-color": "#aab6c4", "text-halo-color": "#040608", "text-halo-width": 1.3, "text-halo-blur": 0.5}}, {"id": "place_country_major", "type": "symbol", "source": "openmaptiles", "source-layer": "place", "maxzoom": 6, "filter": ["all", ["match", ["geometry-type"], ["MultiPoint", "Point"], true, false], ["<=", ["get", "rank"], 1], ["==", ["get", "class"], "country"], ["has", "iso_a2"]], "layout": {"text-anchor": "center", "text-field": ["case", ["has", "name:nonlatin"], ["concat", ["get", "name:latin"], "\n", ["get", "name:nonlatin"]], ["coalesce", ["get", "name_en"], ["get", "name"]]], "text-font": ["Noto Sans Regular"], "text-size": ["interpolate", ["exponential", 1.4], ["zoom"], 0, 10, 3, 12, 4, 14], "text-transform": "uppercase"}, "paint": {"text-color": "#aab6c4", "text-halo-color": "#040608", "text-halo-width": 1.3, "text-halo-blur": 0.5}}];
 OH2O._DARK_LAYER_IDS = ["water", "landcover_ice_shelf", "landcover_glacier", "landuse_residential", "landcover_wood", "landuse_park", "waterway", "water_name", "building", "aeroway-taxiway", "aeroway-runway-casing", "aeroway-area", "aeroway-runway", "road_area_pier", "road_pier", "highway_path", "highway_minor", "highway_major_casing", "highway_major_inner", "highway_major_subtle", "highway_motorway_casing", "highway_motorway_inner", "road_oneway", "road_oneway_opposite", "highway_motorway_subtle", "railway_transit", "railway_transit_dashline", "railway_minor", "railway_minor_dashline", "railway", "railway_dashline", "highway_name_other", "highway_name_motorway", "boundary_state", "boundary_country_z0-4", "boundary_country_z5-", "place_other", "place_suburb", "place_village", "place_town", "place_city", "place_city_large", "place_state", "place_country_other", "place_country_minor", "place_country_major"];
+
+/* Light vector basemap: OpenFreeMap's Positron layers (three road-shield layers left out) in the
+   paper colours of the light theme. Every id starts with light- because Positron and the dark style
+   share ids such as water. Both read the one openmaptiles source, so the second style costs no tiles
+   until it shows. */
+OH2O._LIGHT_LAYERS = [{"id": "light-background", "type": "background", "paint": {"background-color": "#EFECE4"}, "layout": {"visibility": "none"}}, {"id": "light-park", "type": "fill", "source": "openmaptiles", "source-layer": "park", "filter": ["match", ["geometry-type"], ["MultiPolygon", "Polygon"], true, false], "paint": {"fill-color": "#E3E6D8"}, "layout": {"visibility": "none"}}, {"id": "light-water", "type": "fill", "source": "openmaptiles", "source-layer": "water", "filter": ["all", ["match", ["geometry-type"], ["MultiPolygon", "Polygon"], true, false], ["!=", ["get", "brunnel"], "tunnel"]], "paint": {"fill-antialias": true, "fill-color": "#C3D7E0"}, "layout": {"visibility": "none"}}, {"id": "light-landcover_ice_shelf", "type": "fill", "source": "openmaptiles", "source-layer": "landcover", "maxzoom": 8, "filter": ["all", ["match", ["geometry-type"], ["MultiPolygon", "Polygon"], true, false], ["==", ["get", "subclass"], "ice_shelf"]], "paint": {"fill-color": "hsl(0,0%,98%)", "fill-opacity": 0.7}, "layout": {"visibility": "none"}}, {"id": "light-landcover_glacier", "type": "fill", "source": "openmaptiles", "source-layer": "landcover", "maxzoom": 8, "filter": ["all", ["match", ["geometry-type"], ["MultiPolygon", "Polygon"], true, false], ["==", ["get", "subclass"], "glacier"]], "paint": {"fill-color": "hsl(0,0%,98%)", "fill-opacity": ["interpolate", ["linear"], ["zoom"], 0, 1, 8, 0.5]}, "layout": {"visibility": "none"}}, {"id": "light-landuse_residential", "type": "fill", "source": "openmaptiles", "source-layer": "landuse", "maxzoom": 16, "filter": ["all", ["match", ["geometry-type"], ["MultiPolygon", "Polygon"], true, false], ["==", ["get", "class"], "residential"]], "paint": {"fill-color": "#E8E3D8", "fill-opacity": ["interpolate", ["exponential", 0.6], ["zoom"], 8, 0.8, 9, 0.6]}, "layout": {"visibility": "none"}}, {"id": "light-landcover_wood", "type": "fill", "source": "openmaptiles", "source-layer": "landcover", "minzoom": 10, "filter": ["all", ["match", ["geometry-type"], ["MultiPolygon", "Polygon"], true, false], ["==", ["get", "class"], "wood"]], "paint": {"fill-color": "#DFE3D2", "fill-opacity": ["interpolate", ["linear"], ["zoom"], 8, 0, 12, 1]}, "layout": {"visibility": "none"}}, {"id": "light-waterway", "type": "line", "source": "openmaptiles", "source-layer": "waterway", "filter": ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false], "paint": {"line-color": "#A9C6D3"}, "layout": {"visibility": "none"}}, {"id": "light-building", "type": "fill", "source": "openmaptiles", "source-layer": "building", "minzoom": 12, "paint": {"fill-antialias": true, "fill-color": "#E2DDD0", "fill-outline-color": "#D3CDBE"}, "layout": {"visibility": "none"}}, {"id": "light-tunnel_motorway_casing", "type": "line", "source": "openmaptiles", "source-layer": "transportation", "minzoom": 6, "filter": ["all", ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false], ["all", ["==", ["get", "brunnel"], "tunnel"], ["==", ["get", "class"], "motorway"]]], "layout": {"line-cap": "butt", "line-join": "miter", "visibility": "none"}, "paint": {"line-color": "#D3CDBE", "line-opacity": 1, "line-width": ["interpolate", ["exponential", 1.4], ["zoom"], 5.8, 0, 6, 3, 20, 40]}}, {"id": "light-tunnel_motorway_inner", "type": "line", "source": "openmaptiles", "source-layer": "transportation", "minzoom": 6, "filter": ["all", ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false], ["all", ["==", ["get", "brunnel"], "tunnel"], ["==", ["get", "class"], "motorway"]]], "layout": {"line-cap": "round", "line-join": "round", "visibility": "none"}, "paint": {"line-color": "rgb(234,234,234)", "line-width": ["interpolate", ["exponential", 1.4], ["zoom"], 4, 2, 6, 1.3, 20, 30]}}, {"id": "light-aeroway-taxiway", "type": "line", "source": "openmaptiles", "source-layer": "aeroway", "minzoom": 12, "filter": ["match", ["get", "class"], ["taxiway"], true, false], "layout": {"line-cap": "round", "line-join": "round", "visibility": "none"}, "paint": {"line-color": "hsl(0,0%,88%)", "line-opacity": 1, "line-width": ["interpolate", ["exponential", 1.55], ["zoom"], 13, 1.8, 20, 20]}}, {"id": "light-aeroway-runway-casing", "type": "line", "source": "openmaptiles", "source-layer": "aeroway", "minzoom": 11, "filter": ["match", ["get", "class"], ["runway"], true, false], "layout": {"line-cap": "round", "line-join": "round", "visibility": "none"}, "paint": {"line-color": "#D3CDBE", "line-opacity": 1, "line-width": ["interpolate", ["exponential", 1.5], ["zoom"], 11, 6, 17, 55]}}, {"id": "light-aeroway-area", "type": "fill", "source": "openmaptiles", "source-layer": "aeroway", "minzoom": 4, "filter": ["all", ["match", ["geometry-type"], ["MultiPolygon", "Polygon"], true, false], ["match", ["get", "class"], ["runway", "taxiway"], true, false]], "paint": {"fill-color": "rgba(255, 255, 255, 1)", "fill-opacity": ["interpolate", ["linear"], ["zoom"], 13, 0, 14, 1]}, "layout": {"visibility": "none"}}, {"id": "light-aeroway-runway", "type": "line", "source": "openmaptiles", "source-layer": "aeroway", "minzoom": 11, "filter": ["all", ["match", ["get", "class"], ["runway"], true, false], ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false]], "layout": {"line-cap": "round", "line-join": "round", "visibility": "none"}, "paint": {"line-color": "rgba(255, 255, 255, 1)", "line-opacity": 1, "line-width": ["interpolate", ["exponential", 1.5], ["zoom"], 11, 4, 17, 50]}}, {"id": "light-road_area_pier", "type": "fill", "source": "openmaptiles", "source-layer": "transportation", "filter": ["all", ["match", ["geometry-type"], ["MultiPolygon", "Polygon"], true, false], ["==", ["get", "class"], "pier"]], "paint": {"fill-antialias": true, "fill-color": "rgb(242,243,240)"}, "layout": {"visibility": "none"}}, {"id": "light-road_pier", "type": "line", "source": "openmaptiles", "source-layer": "transportation", "filter": ["all", ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false], ["match", ["get", "class"], ["pier"], true, false]], "layout": {"line-cap": "round", "line-join": "round", "visibility": "none"}, "paint": {"line-color": "rgb(242,243,240)", "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 15, 1, 17, 4]}}, {"id": "light-highway_path", "type": "line", "source": "openmaptiles", "source-layer": "transportation", "filter": ["all", ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false], ["==", ["get", "class"], "path"]], "layout": {"line-cap": "round", "line-join": "round", "visibility": "none"}, "paint": {"line-color": "#DDD7CA", "line-opacity": 0.9, "line-width": ["interpolate", ["exponential", 1.2], ["zoom"], 13, 1, 20, 10]}}, {"id": "light-highway_minor", "type": "line", "source": "openmaptiles", "source-layer": "transportation", "minzoom": 8, "filter": ["all", ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false], ["match", ["get", "class"], ["minor", "service", "track"], true, false]], "layout": {"line-cap": "round", "line-join": "round", "visibility": "none"}, "paint": {"line-color": "#DDD7CA", "line-opacity": 0.9, "line-width": ["interpolate", ["exponential", 1.55], ["zoom"], 13, 1.8, 20, 20]}}, {"id": "light-highway_major_casing", "type": "line", "source": "openmaptiles", "source-layer": "transportation", "minzoom": 11, "filter": ["all", ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false], ["match", ["get", "class"], ["primary", "secondary", "tertiary", "trunk"], true, false]], "layout": {"line-cap": "butt", "line-join": "miter", "visibility": "none"}, "paint": {"line-color": "#D3CDBE", "line-dasharray": [12, 0], "line-width": ["interpolate", ["exponential", 1.3], ["zoom"], 10, 3, 20, 23]}}, {"id": "light-highway_major_inner", "type": "line", "source": "openmaptiles", "source-layer": "transportation", "minzoom": 11, "filter": ["all", ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false], ["match", ["get", "class"], ["primary", "secondary", "tertiary", "trunk"], true, false]], "layout": {"line-cap": "round", "line-join": "round", "visibility": "none"}, "paint": {"line-color": "#fff", "line-width": ["interpolate", ["exponential", 1.3], ["zoom"], 10, 2, 20, 20]}}, {"id": "light-highway_major_subtle", "type": "line", "source": "openmaptiles", "source-layer": "transportation", "maxzoom": 11, "filter": ["all", ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false], ["match", ["get", "class"], ["primary", "secondary", "tertiary", "trunk"], true, false]], "layout": {"line-cap": "round", "line-join": "round", "visibility": "none"}, "paint": {"line-color": "#DDD7CA", "line-width": 2}}, {"id": "light-highway_motorway_casing", "type": "line", "source": "openmaptiles", "source-layer": "transportation", "minzoom": 6, "filter": ["all", ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false], ["all", ["match", ["get", "brunnel"], ["bridge", "tunnel"], false, true], ["==", ["get", "class"], "motorway"]]], "layout": {"line-cap": "butt", "line-join": "miter", "visibility": "none"}, "paint": {"line-color": "#D3CDBE", "line-dasharray": [2, 0], "line-opacity": 1, "line-width": ["interpolate", ["exponential", 1.4], ["zoom"], 5.8, 0, 6, 3, 20, 40]}}, {"id": "light-highway_motorway_inner", "type": "line", "source": "openmaptiles", "source-layer": "transportation", "minzoom": 6, "filter": ["all", ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false], ["all", ["match", ["get", "brunnel"], ["bridge", "tunnel"], false, true], ["==", ["get", "class"], "motorway"]]], "layout": {"line-cap": "round", "line-join": "round", "visibility": "none"}, "paint": {"line-color": ["interpolate", ["linear"], ["zoom"], 5.8, "hsla(0,0%,85%,0.53)", 6, "#fff"], "line-width": ["interpolate", ["exponential", 1.4], ["zoom"], 4, 2, 6, 1.3, 20, 30]}}, {"id": "light-highway_motorway_subtle", "type": "line", "source": "openmaptiles", "source-layer": "transportation", "maxzoom": 6, "filter": ["all", ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false], ["==", ["get", "class"], "motorway"]], "layout": {"line-cap": "round", "line-join": "round", "visibility": "none"}, "paint": {"line-color": "#DDD7CA", "line-width": ["interpolate", ["exponential", 1.4], ["zoom"], 4, 2, 6, 1.3]}}, {"id": "light-railway_transit", "type": "line", "source": "openmaptiles", "source-layer": "transportation", "minzoom": 16, "filter": ["all", ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false], ["all", ["==", ["get", "class"], "transit"], ["match", ["get", "brunnel"], ["tunnel"], false, true]]], "layout": {"line-join": "round", "visibility": "none"}, "paint": {"line-color": "#dddddd", "line-width": 3}}, {"id": "light-railway_transit_dashline", "type": "line", "source": "openmaptiles", "source-layer": "transportation", "minzoom": 16, "filter": ["all", ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false], ["all", ["==", ["get", "class"], "transit"], ["match", ["get", "brunnel"], ["tunnel"], false, true]]], "layout": {"line-join": "round", "visibility": "none"}, "paint": {"line-color": "#fafafa", "line-dasharray": [3, 3], "line-width": 2}}, {"id": "light-railway_service", "type": "line", "source": "openmaptiles", "source-layer": "transportation", "minzoom": 16, "filter": ["all", ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false], ["all", ["==", ["get", "class"], "rail"], ["has", "service"]]], "layout": {"line-join": "round", "visibility": "none"}, "paint": {"line-color": "#dddddd", "line-width": 3}}, {"id": "light-railway_service_dashline", "type": "line", "source": "openmaptiles", "source-layer": "transportation", "minzoom": 16, "filter": ["all", ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false], ["==", ["get", "class"], "rail"], ["has", "service"]], "layout": {"line-join": "round", "visibility": "none"}, "paint": {"line-color": "#fafafa", "line-dasharray": [3, 3], "line-width": 2}}, {"id": "light-railway", "type": "line", "source": "openmaptiles", "source-layer": "transportation", "minzoom": 13, "filter": ["all", ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false], ["all", ["!", ["has", "service"]], ["==", ["get", "class"], "rail"]]], "layout": {"line-join": "round", "visibility": "none"}, "paint": {"line-color": "#dddddd", "line-width": ["interpolate", ["exponential", 1.3], ["zoom"], 16, 3, 20, 7]}}, {"id": "light-railway_dashline", "type": "line", "source": "openmaptiles", "source-layer": "transportation", "minzoom": 13, "filter": ["all", ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false], ["all", ["!", ["has", "service"]], ["==", ["get", "class"], "rail"]]], "layout": {"line-join": "round", "visibility": "none"}, "paint": {"line-color": "#fafafa", "line-dasharray": [3, 3], "line-width": ["interpolate", ["exponential", 1.3], ["zoom"], 16, 2, 20, 6]}}, {"id": "light-highway_motorway_bridge_casing", "type": "line", "source": "openmaptiles", "source-layer": "transportation", "minzoom": 6, "filter": ["all", ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false], ["all", ["==", ["get", "brunnel"], "bridge"], ["==", ["get", "class"], "motorway"]]], "layout": {"line-cap": "butt", "line-join": "miter", "visibility": "none"}, "paint": {"line-color": "#D3CDBE", "line-dasharray": [2, 0], "line-opacity": 1, "line-width": ["interpolate", ["exponential", 1.4], ["zoom"], 5.8, 0, 6, 5, 20, 45]}}, {"id": "light-highway_motorway_bridge_inner", "type": "line", "source": "openmaptiles", "source-layer": "transportation", "minzoom": 6, "filter": ["all", ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false], ["all", ["==", ["get", "brunnel"], "bridge"], ["==", ["get", "class"], "motorway"]]], "layout": {"line-cap": "round", "line-join": "round", "visibility": "none"}, "paint": {"line-color": ["interpolate", ["linear"], ["zoom"], 5.8, "hsla(0,0%,85%,0.53)", 6, "#fff"], "line-width": ["interpolate", ["exponential", 1.4], ["zoom"], 4, 2, 6, 1.3, 20, 30]}}, {"id": "light-boundary_3", "type": "line", "source": "openmaptiles", "source-layer": "boundary", "minzoom": 8, "filter": ["all", ["==", ["typeof", ["get", "admin_level"]], "number"], [">=", ["get", "admin_level"], 3], ["<=", ["get", "admin_level"], 6], ["!=", ["get", "maritime"], 1], ["!=", ["get", "disputed"], 1], ["!", ["has", "claimed_by"]]], "paint": {"line-color": "#A79F8F", "line-dasharray": [1, 1], "line-width": ["interpolate", ["linear", 1], ["zoom"], 7, 1, 11, 2]}, "layout": {"visibility": "none"}}, {"id": "light-boundary_2", "type": "line", "source": "openmaptiles", "source-layer": "boundary", "filter": ["all", ["==", ["get", "admin_level"], 2], ["!=", ["get", "maritime"], 1], ["!=", ["get", "disputed"], 1], ["!", ["has", "claimed_by"]]], "layout": {"line-cap": "round", "line-join": "round", "visibility": "none"}, "paint": {"line-color": "#A79F8F", "line-opacity": ["interpolate", ["linear"], ["zoom"], 0, 0.4, 4, 1], "line-width": ["interpolate", ["linear"], ["zoom"], 3, 1, 5, 1.2, 12, 3]}}, {"id": "light-boundary_disputed", "type": "line", "source": "openmaptiles", "source-layer": "boundary", "filter": ["all", ["!=", ["get", "maritime"], 1], ["==", ["get", "disputed"], 1]], "paint": {"line-color": "hsl(0,0%,70%)", "line-dasharray": [1, 2], "line-width": ["interpolate", ["linear"], ["zoom"], 3, 1, 5, 1.2, 12, 3]}, "layout": {"visibility": "none"}}, {"id": "light-waterway_line_label", "type": "symbol", "source": "openmaptiles", "source-layer": "waterway", "minzoom": 10, "filter": ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false], "layout": {"symbol-placement": "line", "symbol-spacing": 350, "text-field": ["case", ["has", "name:nonlatin"], ["concat", ["get", "name:latin"], " ", ["get", "name:nonlatin"]], ["coalesce", ["get", "name_en"], ["get", "name"]]], "text-font": ["Noto Sans Italic"], "text-letter-spacing": 0.2, "text-max-width": 5, "text-size": 14, "visibility": "none"}, "paint": {"text-color": "#4F7F96", "text-halo-color": "#F6F4EF", "text-halo-width": 1.5}}, {"id": "light-water_name_point_label", "type": "symbol", "source": "openmaptiles", "source-layer": "water_name", "filter": ["match", ["geometry-type"], ["MultiPoint", "Point"], true, false], "layout": {"text-field": ["case", ["has", "name:nonlatin"], ["concat", ["get", "name:latin"], "\n", ["get", "name:nonlatin"]], ["coalesce", ["get", "name_en"], ["get", "name"]]], "text-font": ["Noto Sans Italic"], "text-letter-spacing": 0.2, "text-max-width": 5, "text-size": ["interpolate", ["linear"], ["zoom"], 0, 10, 8, 14], "visibility": "none"}, "paint": {"text-color": "#4F7F96", "text-halo-color": "#F6F4EF", "text-halo-width": 1.5}}, {"id": "light-water_name_line_label", "type": "symbol", "source": "openmaptiles", "source-layer": "water_name", "filter": ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false], "layout": {"symbol-placement": "line", "symbol-spacing": 350, "text-field": ["case", ["has", "name:nonlatin"], ["concat", ["get", "name:latin"], " ", ["get", "name:nonlatin"]], ["coalesce", ["get", "name_en"], ["get", "name"]]], "text-font": ["Noto Sans Italic"], "text-letter-spacing": 0.2, "text-max-width": 5, "text-size": 14, "visibility": "none"}, "paint": {"text-color": "#4F7F96", "text-halo-color": "#F6F4EF", "text-halo-width": 1.5}}, {"id": "light-highway-name-path", "type": "symbol", "source": "openmaptiles", "source-layer": "transportation_name", "minzoom": 15.5, "filter": ["==", ["get", "class"], "path"], "layout": {"symbol-placement": "line", "text-field": ["case", ["has", "name:nonlatin"], ["concat", ["get", "name:latin"], " ", ["get", "name:nonlatin"]], ["coalesce", ["get", "name_en"], ["get", "name"]]], "text-font": ["Noto Sans Regular"], "text-rotation-alignment": "map", "text-size": ["interpolate", ["linear"], ["zoom"], 13, 12, 14, 13], "visibility": "none"}, "paint": {"text-color": "#576169", "text-halo-color": "#F6F4EF", "text-halo-width": 0.5}}, {"id": "light-highway-name-minor", "type": "symbol", "source": "openmaptiles", "source-layer": "transportation_name", "minzoom": 15, "filter": ["all", ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false], ["match", ["get", "class"], ["minor", "service", "track"], true, false]], "layout": {"symbol-placement": "line", "text-field": ["case", ["has", "name:nonlatin"], ["concat", ["get", "name:latin"], " ", ["get", "name:nonlatin"]], ["coalesce", ["get", "name_en"], ["get", "name"]]], "text-font": ["Noto Sans Regular"], "text-rotation-alignment": "map", "text-size": ["interpolate", ["linear"], ["zoom"], 13, 12, 14, 13], "visibility": "none"}, "paint": {"text-color": "#576169", "text-halo-blur": 0.5, "text-halo-width": 1, "text-halo-color": "#F6F4EF"}}, {"id": "light-highway-name-major", "type": "symbol", "source": "openmaptiles", "source-layer": "transportation_name", "minzoom": 12.2, "filter": ["match", ["get", "class"], ["primary", "secondary", "tertiary", "trunk"], true, false], "layout": {"symbol-placement": "line", "text-field": ["case", ["has", "name:nonlatin"], ["concat", ["get", "name:latin"], " ", ["get", "name:nonlatin"]], ["coalesce", ["get", "name_en"], ["get", "name"]]], "text-font": ["Noto Sans Regular"], "text-rotation-alignment": "map", "text-size": ["interpolate", ["linear"], ["zoom"], 13, 12, 14, 13], "visibility": "none"}, "paint": {"text-color": "#576169", "text-halo-blur": 0.5, "text-halo-width": 1, "text-halo-color": "#F6F4EF"}}, {"id": "light-airport", "type": "symbol", "source": "openmaptiles", "source-layer": "aerodrome_label", "minzoom": 11, "filter": ["all", ["has", "iata"]], "layout": {"icon-image": "airport_11", "icon-size": 1, "text-anchor": "top", "text-field": ["case", ["has", "name:nonlatin"], ["concat", ["get", "name:latin"], "\n", ["get", "name:nonlatin"]], ["coalesce", ["get", "name_en"], ["get", "name"]]], "text-font": ["Noto Sans Regular"], "text-max-width": 9, "text-offset": [0, 0.6], "text-optional": true, "text-padding": 2, "text-size": 12, "visibility": "none"}, "paint": {"text-color": "#576169", "text-halo-blur": 0.5, "text-halo-color": "#F6F4EF", "text-halo-width": 1}}, {"id": "light-label_other", "type": "symbol", "source": "openmaptiles", "source-layer": "place", "minzoom": 8, "filter": ["match", ["get", "class"], ["city", "continent", "country", "state", "town", "village"], false, true], "layout": {"text-field": ["case", ["has", "name:nonlatin"], ["concat", ["get", "name:latin"], "\n", ["get", "name:nonlatin"]], ["coalesce", ["get", "name_en"], ["get", "name"]]], "text-font": ["Noto Sans Italic"], "text-letter-spacing": 0.1, "text-max-width": 9, "text-size": ["interpolate", ["linear"], ["zoom"], 8, 9, 12, 10], "text-transform": "uppercase", "visibility": "none"}, "paint": {"text-color": "#576169", "text-halo-blur": 1, "text-halo-color": "#F6F4EF", "text-halo-width": 1}}, {"id": "light-label_village", "type": "symbol", "source": "openmaptiles", "source-layer": "place", "minzoom": 9, "filter": ["==", ["get", "class"], "village"], "layout": {"icon-allow-overlap": true, "icon-image": ["step", ["zoom"], "circle_11_black", 10, ""], "icon-optional": false, "icon-size": 0.2, "text-anchor": "bottom", "text-field": ["case", ["has", "name:nonlatin"], ["concat", ["get", "name:latin"], "\n", ["get", "name:nonlatin"]], ["coalesce", ["get", "name_en"], ["get", "name"]]], "text-font": ["Noto Sans Regular"], "text-max-width": 8, "text-size": ["interpolate", ["exponential", 1.2], ["zoom"], 7, 10, 11, 12], "visibility": "none"}, "paint": {"text-color": "#576169", "text-halo-blur": 1, "text-halo-color": "#F6F4EF", "text-halo-width": 1}}, {"id": "light-label_town", "type": "symbol", "source": "openmaptiles", "source-layer": "place", "minzoom": 6, "filter": ["==", ["get", "class"], "town"], "layout": {"icon-allow-overlap": true, "icon-image": ["step", ["zoom"], "circle_11_black", 10, ""], "icon-optional": false, "icon-size": 0.2, "text-anchor": "bottom", "text-field": ["case", ["has", "name:nonlatin"], ["concat", ["get", "name:latin"], "\n", ["get", "name:nonlatin"]], ["coalesce", ["get", "name_en"], ["get", "name"]]], "text-font": ["Noto Sans Regular"], "text-max-width": 8, "text-size": ["interpolate", ["exponential", 1.2], ["zoom"], 7, 12, 11, 14], "visibility": "none"}, "paint": {"text-color": "#576169", "text-halo-blur": 1, "text-halo-color": "#F6F4EF", "text-halo-width": 1}}, {"id": "light-label_state", "type": "symbol", "source": "openmaptiles", "source-layer": "place", "minzoom": 5, "maxzoom": 8, "filter": ["==", ["get", "class"], "state"], "layout": {"text-field": ["case", ["has", "name:nonlatin"], ["concat", ["get", "name:latin"], "\n", ["get", "name:nonlatin"]], ["coalesce", ["get", "name_en"], ["get", "name"]]], "text-font": ["Noto Sans Italic"], "text-letter-spacing": 0.2, "text-max-width": 9, "text-size": ["interpolate", ["linear"], ["zoom"], 5, 10, 8, 14], "text-transform": "uppercase", "visibility": "none"}, "paint": {"text-color": "#576169", "text-halo-blur": 1, "text-halo-color": "#F6F4EF", "text-halo-width": 1}}, {"id": "light-label_city", "type": "symbol", "source": "openmaptiles", "source-layer": "place", "minzoom": 3, "filter": ["all", ["==", ["get", "class"], "city"], ["!=", ["get", "capital"], 2]], "layout": {"icon-allow-overlap": true, "icon-image": ["step", ["zoom"], "circle_11_black", 9, ""], "icon-optional": false, "icon-size": 0.4, "text-anchor": "bottom", "text-field": ["case", ["has", "name:nonlatin"], ["concat", ["get", "name:latin"], "\n", ["get", "name:nonlatin"]], ["coalesce", ["get", "name_en"], ["get", "name"]]], "text-font": ["Noto Sans Regular"], "text-max-width": 8, "text-offset": [0, -0.1], "text-size": ["interpolate", ["exponential", 1.2], ["zoom"], 4, 11, 7, 13, 11, 18], "visibility": "none"}, "paint": {"text-color": "#576169", "text-halo-blur": 1, "text-halo-color": "#F6F4EF", "text-halo-width": 1}}, {"id": "light-label_city_capital", "type": "symbol", "source": "openmaptiles", "source-layer": "place", "minzoom": 3, "filter": ["all", ["==", ["get", "class"], "city"], ["==", ["get", "capital"], 2]], "layout": {"icon-allow-overlap": true, "icon-image": ["step", ["zoom"], "circle_11_black", 9, ""], "icon-optional": false, "icon-size": 0.5, "text-anchor": "bottom", "text-field": ["case", ["has", "name:nonlatin"], ["concat", ["get", "name:latin"], "\n", ["get", "name:nonlatin"]], ["coalesce", ["get", "name_en"], ["get", "name"]]], "text-font": ["Noto Sans Bold"], "text-max-width": 8, "text-offset": [0, -0.2], "text-size": ["interpolate", ["exponential", 1.2], ["zoom"], 4, 12, 7, 14, 11, 20], "visibility": "none"}, "paint": {"text-color": "#576169", "text-halo-blur": 1, "text-halo-color": "#F6F4EF", "text-halo-width": 1}}, {"id": "light-label_country_3", "type": "symbol", "source": "openmaptiles", "source-layer": "place", "minzoom": 2, "maxzoom": 9, "filter": ["all", ["==", ["get", "class"], "country"], [">=", ["get", "rank"], 3]], "layout": {"text-field": ["case", ["has", "name:nonlatin"], ["concat", ["get", "name:latin"], "\n", ["get", "name:nonlatin"]], ["coalesce", ["get", "name_en"], ["get", "name"]]], "text-font": ["Noto Sans Bold"], "text-max-width": 6.25, "text-size": ["interpolate", ["linear"], ["zoom"], 3, 9, 7, 17], "visibility": "none"}, "paint": {"text-color": "#576169", "text-halo-blur": 1, "text-halo-color": "#F6F4EF", "text-halo-width": 1}}, {"id": "light-label_country_2", "type": "symbol", "source": "openmaptiles", "source-layer": "place", "maxzoom": 9, "filter": ["all", ["==", ["get", "class"], "country"], ["==", ["get", "rank"], 2]], "layout": {"text-field": ["case", ["has", "name:nonlatin"], ["concat", ["get", "name:latin"], "\n", ["get", "name:nonlatin"]], ["coalesce", ["get", "name_en"], ["get", "name"]]], "text-font": ["Noto Sans Bold"], "text-max-width": 6.25, "text-size": ["interpolate", ["linear"], ["zoom"], 2, 9, 5, 17], "visibility": "none"}, "paint": {"text-color": "#576169", "text-halo-blur": 1, "text-halo-color": "#F6F4EF", "text-halo-width": 1}}, {"id": "light-label_country_1", "type": "symbol", "source": "openmaptiles", "source-layer": "place", "maxzoom": 9, "filter": ["all", ["==", ["get", "class"], "country"], ["==", ["get", "rank"], 1]], "layout": {"text-field": ["case", ["has", "name:nonlatin"], ["concat", ["get", "name:latin"], "\n", ["get", "name:nonlatin"]], ["coalesce", ["get", "name_en"], ["get", "name"]]], "text-font": ["Noto Sans Bold"], "text-max-width": 6.25, "text-size": ["interpolate", ["linear"], ["zoom"], 1, 9, 4, 17], "visibility": "none"}, "paint": {"text-color": "#576169", "text-halo-blur": 1, "text-halo-color": "#F6F4EF", "text-halo-width": 1}}];
+OH2O._LIGHT_LAYER_IDS = ["light-background", "light-park", "light-water", "light-landcover_ice_shelf", "light-landcover_glacier", "light-landuse_residential", "light-landcover_wood", "light-waterway", "light-building", "light-tunnel_motorway_casing", "light-tunnel_motorway_inner", "light-aeroway-taxiway", "light-aeroway-runway-casing", "light-aeroway-area", "light-aeroway-runway", "light-road_area_pier", "light-road_pier", "light-highway_path", "light-highway_minor", "light-highway_major_casing", "light-highway_major_inner", "light-highway_major_subtle", "light-highway_motorway_casing", "light-highway_motorway_inner", "light-highway_motorway_subtle", "light-railway_transit", "light-railway_transit_dashline", "light-railway_service", "light-railway_service_dashline", "light-railway", "light-railway_dashline", "light-highway_motorway_bridge_casing", "light-highway_motorway_bridge_inner", "light-boundary_3", "light-boundary_2", "light-boundary_disputed", "light-waterway_line_label", "light-water_name_point_label", "light-water_name_line_label", "light-highway-name-path", "light-highway-name-minor", "light-highway-name-major", "light-airport", "light-label_other", "light-label_village", "light-label_town", "light-label_state", "light-label_city", "light-label_city_capital", "light-label_country_3", "light-label_country_2", "light-label_country_1"];
 
 OH2O._AERIAL_SOURCES = {
     'esri-aerial': {
@@ -587,11 +842,29 @@ OH2O._AERIAL_SOURCES = {
     }
 };
 
-/* Build a complete MapLibre style with BOTH basemaps baked in; the inactive one
-   is just hidden, so switching is a visibility flip (no restyle, no reload). */
+/* ── Which base map shows ─────────────────────────────────────────────────
+   Two buttons on every map: Map and Aerial. Aerial is the Esri photo. Map is a
+   vector base that follows the page's theme: the light one (Positron in the
+   light theme's paper colours) when <html data-theme> is light, the dark one
+   otherwise. Both vector styles are baked into every map's style and only the
+   visible one draws, so a switch, or a change of theme while a map is open, is a
+   visibility flip: no reload, no camera move. A map opens on Aerial. */
+OH2O.theme = function () {
+    return document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+};
+/* The ground each vector style draws on. The dark one is the dark theme's field colour. */
+OH2O._GROUND = { dark: '#0A0F14', light: '#EFECE4' };
+/* The aerial photo is the ground, toned back so the water and the records drawn over it read:
+   less colour and a lower top brightness. Crop ET tones it back further while it shows. */
+OH2O.AERIAL_TONE = { saturation: -0.3, brightnessMax: 0.85 };
+OH2O._maps = [];
+
+/* Build a complete MapLibre style with BOTH vector basemaps and the aerial baked in;
+   the inactive ones are just hidden. mode is 'aerial' (the default) or 'map'. */
 OH2O.basemapStyle = function (mode) {
-    mode = mode || 'aerial';
-    var darkVisible = (mode === 'dark');
+    OH2O._patchMapClass();
+    mode = mode === 'map' || mode === 'dark' ? 'map' : 'aerial';
+    var mapShows = mode === 'map', theme = OH2O.theme();
     var sources = {};
     Object.keys(OH2O._DARK_SOURCES).forEach(function (k) { sources[k] = OH2O._DARK_SOURCES[k]; });
     Object.keys(OH2O._AERIAL_SOURCES).forEach(function (k) { sources[k] = OH2O._AERIAL_SOURCES[k]; });
@@ -599,19 +872,25 @@ OH2O.basemapStyle = function (mode) {
     var layers = [];
     OH2O._DARK_LAYERS.forEach(function (L) {
         var c = JSON.parse(JSON.stringify(L));
-        if (c.id !== 'background') {
-            c.layout = c.layout || {};
-            c.layout.visibility = darkVisible ? 'visible' : 'none';
-        } else {
+        c.layout = c.layout || {};
+        c.layout.visibility = c.id === 'background' || (mapShows && theme === 'dark') ? 'visible' : 'none';
+        if (c.id === 'background') {
             c.paint = c.paint || {};
-            c.paint['background-color'] = '#040608';
+            c.paint['background-color'] = OH2O._GROUND.dark;
         }
         layers.push(c);
     });
+    OH2O._LIGHT_LAYERS.forEach(function (L) {
+        var c = JSON.parse(JSON.stringify(L));
+        c.layout = c.layout || {};
+        c.layout.visibility = mapShows && theme === 'light' ? 'visible' : 'none';
+        layers.push(c);
+    });
     layers.push({ id: 'aerial-tiles', type: 'raster', source: 'esri-aerial',
-        layout: { visibility: darkVisible ? 'none' : 'visible' } });
+        layout: { visibility: mapShows ? 'none' : 'visible' },
+        paint: { 'raster-saturation': OH2O.AERIAL_TONE.saturation, 'raster-brightness-max': OH2O.AERIAL_TONE.brightnessMax } });
     layers.push({ id: 'aerial-labels', type: 'raster', source: 'esri-labels',
-        layout: { visibility: darkVisible ? 'none' : 'visible' }, paint: { 'raster-opacity': 0.7 } });
+        layout: { visibility: mapShows ? 'none' : 'visible' }, paint: { 'raster-opacity': 0.7 } });
 
     return {
         version: 8, name: 'OpenH2O',
@@ -620,25 +899,50 @@ OH2O.basemapStyle = function (mode) {
     };
 };
 
-/* Flip basemap by toggling layer visibility. Returns the new mode. */
+/* Put a map's base layers in line with its mode and the page's theme. */
+OH2O._applyBase = function (map) {
+    // A map's style loads a moment after the map is made: apply when it has.
+    if (!map.getLayer('aerial-tiles')) { map.once('load', function () { OH2O._applyBase(map); }); return; }
+    var mapShows = map.__oh2oMode === 'map', theme = OH2O.theme();
+    function show(id, on) {
+        if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
+    }
+    OH2O._DARK_LAYER_IDS.forEach(function (id) { show(id, mapShows && theme === 'dark'); });
+    OH2O._LIGHT_LAYER_IDS.forEach(function (id) { show(id, mapShows && theme === 'light'); });
+    show('aerial-tiles', !mapShows);
+    show('aerial-labels', !mapShows);
+    map.__oh2oTheme = theme;
+    // The palette follows the background: the light one only over the light map.
+    var palette = mapShows && theme === 'light' ? 'light' : 'dark';
+    if (map.__oh2oPalette !== palette) OH2O._repaint(map, palette);
+    OH2O._setBaseAttr(map, palette);
+    (map.__oh2oFns || []).forEach(function (fn) { fn(palette); });
+};
+
+/* Flip basemap by toggling layer visibility. mode is 'aerial' or 'map'; returns it. */
 OH2O.switchBasemap = function (map, mode) {
-    var darkVisible = (mode === 'dark');
-    OH2O._DARK_LAYER_IDS.forEach(function (id) {
-        if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', darkVisible ? 'visible' : 'none');
-    });
-    ['aerial-tiles', 'aerial-labels'].forEach(function (id) {
-        if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', darkVisible ? 'none' : 'visible');
-    });
+    OH2O._patchMapClass();
+    mode = mode === 'map' || mode === 'dark' ? 'map' : 'aerial';
+    map.__oh2oMode = mode;
+    if (OH2O._maps.indexOf(map) < 0) OH2O._maps.push(map);
+    OH2O._applyBase(map);
     return mode;
 };
 
-/* Inject a compact Dark/Aerial basemap toggle into a map's own container.
+/* One watcher on the html element: a change of theme re-applies every open map's base. */
+new MutationObserver(function () {
+    OH2O._maps.forEach(function (map) {
+        if (map.__oh2oTheme !== OH2O.theme()) OH2O._applyBase(map);
+    });
+}).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+/* Inject a compact Map/Aerial basemap toggle into a map's own container.
    Used by detail mini-maps so every map shares one toggle implementation. */
-var _ICON_DARK = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/></svg>';
+var _ICON_MAP = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/></svg>';
 var _ICON_AERIAL = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>';
 
 OH2O.mountBasemapToggle = function (map, mode) {
-    mode = mode || 'aerial';
+    mode = mode === 'map' || mode === 'dark' ? 'map' : 'aerial';
     var host = map.getContainer();
     if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
     var bar = document.createElement('div');
@@ -646,26 +950,27 @@ OH2O.mountBasemapToggle = function (map, mode) {
     bar.style.cssText = 'position:absolute;top:10px;left:10px;z-index:5;display:flex;gap:8px;';
     var group = document.createElement('div');
     group.className = 'tb-group';
-    var bDark = document.createElement('button');
-    bDark.className = 'tb-btn' + (mode === 'dark' ? ' active' : '');
-    bDark.type = 'button'; bDark.innerHTML = _ICON_DARK + ' Dark';
+    var bMap = document.createElement('button');
+    bMap.className = 'tb-btn' + (mode === 'map' ? ' active' : '');
+    bMap.type = 'button'; bMap.innerHTML = _ICON_MAP + ' Map';
     var bAerial = document.createElement('button');
     bAerial.className = 'tb-btn' + (mode === 'aerial' ? ' active' : '');
     bAerial.type = 'button'; bAerial.innerHTML = _ICON_AERIAL + ' Aerial';
-    group.appendChild(bDark); group.appendChild(bAerial);
+    group.appendChild(bMap); group.appendChild(bAerial);
     bar.appendChild(group); host.appendChild(bar);
-    bDark.addEventListener('click', function () {
-        OH2O.switchBasemap(map, 'dark'); bDark.classList.add('active'); bAerial.classList.remove('active');
+    OH2O.switchBasemap(map, mode);
+    bMap.addEventListener('click', function () {
+        OH2O.switchBasemap(map, 'map'); bMap.classList.add('active'); bAerial.classList.remove('active');
     });
     bAerial.addEventListener('click', function () {
-        OH2O.switchBasemap(map, 'aerial'); bAerial.classList.add('active'); bDark.classList.remove('active');
+        OH2O.switchBasemap(map, 'aerial'); bAerial.classList.add('active'); bMap.classList.remove('active');
     });
     return bar;
 };
 
 /* ── OpenET's fields on a detail map, off until a person ticks the box ──
    The outlines show only when asked for, and OpenET is named on the map
-   whenever they show. Adds a second group to the map's Dark/Aerial bar holding one
+   whenever they show. Adds a second group to the map's Map/Aerial bar holding one
    checkbox ("OpenET fields", with a dashed swatch), a dashed line layer, and a credit
    chip at the map's bottom-left. The box is unticked on every call: nothing is
    remembered between pages or panes. Called again on the same map (a pane swapped in
@@ -689,7 +994,7 @@ OH2O.mountOpenETFieldsToggle = function (map, fc) {
         box.checked = false;
         var swatch = document.createElement('span');
         swatch.className = 'layer-swatch-dashed';
-        swatch.style.borderTopColor = OH2O.colors.openet;
+        swatch.style.borderTopColor = OH2O.tokenize(OH2O.colors.openet);
         var name = document.createElement('span');
         name.textContent = 'OpenET fields';
         label.appendChild(box); label.appendChild(swatch); label.appendChild(name);
@@ -840,7 +1145,7 @@ OH2O.DETAIL_POINT_RADIUS = 9;
 OH2O._addDetailLayers = function (map, src, key, isPoint, popup, opts) {
     opts = opts || {};
     if (isPoint) {
-        var mark = OH2O.marks[key] ? key : 'well';
+        var mark = OH2O.marks[opts.mark] ? opts.mark : (OH2O.marks[key] ? key : 'well');
         OH2O.addMarkLayer(map, src + '-point', src, mark,
             { size: (2 * OH2O.DETAIL_POINT_RADIUS) / OH2O.marks[mark].size });
         OH2O.addDetailLabel(map, src, key, { id: src + '-label', offset: [0, 1.3] });
@@ -928,7 +1233,7 @@ OH2O.detailPaneMap = function (opts) {
             OH2O.mountBasemapToggle(map, 'aerial');
             map.addSource(src, { type: 'geojson', data: geojson });
             OH2O._addDetailLayers(map, src, key, isPoint, opts.popup,
-                { labelAt: opts.labelAt, geojson: geojson });
+                { labelAt: opts.labelAt, geojson: geojson, mark: opts.mark });
             // Per-screen substrate (e.g. POD flowlines), added once beneath the
             // feature's own layers. Guarded so a screen's substrate fetch can't
             // abort the map build.
@@ -975,7 +1280,7 @@ Object.assign(OH2O.cropET, {
     },
     swatchStyle: function () {
         return 'display:inline-block;width:14px;height:14px;border-radius:2px;flex:none;' +
-            'background:linear-gradient(90deg,' + OH2O.cropET.RAMP.join(',') + ')';
+            'background:linear-gradient(90deg,' + OH2O.cropET.RAMP.join(',') + ')';  // read through OH2O.tokenize by the key
     }
 });
 
@@ -1009,7 +1314,7 @@ OH2O.mountCropETLayer = function (map, cfg) {
     var noFigure = document.createElement('div');
     noFigure.className = 'legend-row legend-no-figure';
     var grey = document.createElement('span');
-    grey.className = 'swatch-fill'; grey.style.background = C.NO_FIGURE; grey.style.opacity = '0.55';
+    grey.className = 'swatch-fill'; grey.style.background = OH2O.tokenize(C.NO_FIGURE); grey.style.opacity = '0.55';
     noFigure.appendChild(grey); noFigure.appendChild(document.createTextNode(W.noFigure));
     var credit = document.createElement('p');
     credit.className = 'legend-note';
@@ -1035,11 +1340,22 @@ OH2O.mountCropETLayer = function (map, cfg) {
         rows.appendChild(bar); rows.appendChild(ticks);
     }
 
-    var loaded = false, depths = {};
+    var loaded = false, depths = {}, breaks = C.BREAKS.month;
     function fmt(n) { return (Math.round(n * 100) / 100).toString(); }
+    // On the light map the palest class is nearly the paper's own color: its fields take the
+    // no-figure grey as a hairline outline. Elsewhere every field keeps the dark casing.
+    function outline() {
+        if (!map.getLayer('openet-area-line')) return;
+        var casing = OH2O.colors.frameCasing;
+        map.setPaintProperty('openet-area-line', 'line-color', map.__oh2oPalette === 'light'
+            ? ['case', C._has, ['step', ['feature-state', 'd'], C.NO_FIGURE, breaks[1], casing], casing]
+            : casing);
+    }
+    OH2O.onBase(map, outline);
     function draw(choice) {
-        var breaks = C.BREAKS[choice.kind] || C.BREAKS.month;
+        breaks = C.BREAKS[choice.kind] || C.BREAKS.month;
         map.setPaintProperty('openet-area-fill', 'fill-color', C.fillPaint(breaks)['fill-color']);
+        outline();
         ramp(breaks);
         fetch(cfg.depths + '?' + choice.query).then(function (r) { return r.json(); }).then(function (data) {
             depths = data.fields || {};
@@ -1069,8 +1385,8 @@ OH2O.mountCropETLayer = function (map, cfg) {
         var on = shown;
         setIf('parcels-fill', 'layout', 'visibility', (on || !(uaBox && uaBox.checked)) ? 'none' : 'visible');
         setIf('parcels-outline', 'paint', 'line-color', on ? OH2O.colors.selection : OH2O.colors.useAreaLine);
-        setIf('aerial-tiles', 'paint', 'raster-saturation', on ? -0.7 : 0);
-        setIf('aerial-tiles', 'paint', 'raster-brightness-max', on ? 0.75 : 1);
+        setIf('aerial-tiles', 'paint', 'raster-saturation', on ? -0.7 : OH2O.AERIAL_TONE.saturation);
+        setIf('aerial-tiles', 'paint', 'raster-brightness-max', on ? 0.75 : OH2O.AERIAL_TONE.brightnessMax);
         var wellsBox = document.querySelector('#controls input[data-layers*="wells-points"]');
         setIf('wells-label', 'layout', 'visibility', (on || (wellsBox && !wellsBox.checked)) ? 'none' : 'visible');
     }

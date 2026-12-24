@@ -6,25 +6,21 @@
   middleware's own constant, so the page and the tests read one sentence.
 {% endcomment %}
 
-{% block title %}Read-only account · OpenH2O{% endblock %}
-{% block page_title %}Read-only account{% endblock %}
-
-{% block breadcrumbs %}
-<div class="breadcrumb-bar">
-  <nav class="breadcrumb" aria-label="Breadcrumb">
-    <a href="{% url 'index' %}">Home</a>
-    <span class="breadcrumb-separator">/</span>
-    <span class="breadcrumb-current">Read-only account</span>
-  </nav>
-  <p class="page-description">Nothing was changed.</p>
-</div>
-{% endblock %}
+{% block title %}Viewer account · OpenH2O{% endblock %}
+{% comment %} Every error page is one framed card under one title, the card Sign in and
+the server error page draw (templates/500.html), here inside the app so the sidebar
+still leads anywhere. An error page shows no records, so it has no Demo notice, and
+it belongs to no sidebar section, so it has no breadcrumb. {% endcomment %}
+{% block page_head %}{% endblock %}
+{% block demonstration_banner %}{% endblock %}
 
 {% block content %}
-<div class="page-stack page-medium">
+<div class="auth-stack error-in-app">
   <div class="card-raised empty-state">
+    <h1 class="auth-title">Viewer account</h1>
     <p class="empty-state-text">{{ read_only_message }}</p>
-    <a href="{% url 'index' %}" class="btn-primary">Back to Home</a>
+    <p class="form-help">Nothing was changed.</p>
+    <a href="{% url 'index' %}" class="btn-primary btn-sm">Back to Home</a>
   </div>
 </div>
 {% endblock %}

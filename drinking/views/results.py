@@ -12,6 +12,29 @@ from drinking.models import Analyte, SampleResult, SamplingPoint
 from drinking.views.common import group_results_by_event
 
 
+def results_summary(queryset) -> dict:
+    """The figures over the Sample results list, for every result the filters select.
+
+    Counts and dates only, over the results that count (a voided or replaced
+    result is in no figure): results, the sampling events and points they came
+    from, the analytes measured, the span of sample dates, and the laboratories
+    and methods named. No figure compares a result with a limit: OpenH2O shows
+    results as reported and does not determine compliance.
+    """
+    from django.db.models import Count, Max, Min, Q
+
+    return queryset.current().order_by().aggregate(
+        results=Count("id"),
+        events=Count("event", distinct=True),
+        points=Count("event__sampling_point", distinct=True),
+        analytes=Count("analyte", distinct=True),
+        first=Min("event__sample_date"),
+        latest=Max("event__sample_date"),
+        labs=Count("lab_name", distinct=True, filter=~Q(lab_name="")),
+        methods=Count("method", distinct=True, filter=~Q(method="")),
+    )
+
+
 @login_required
 def results(request):
     """The sample-result log — the workhorse surface.
@@ -75,6 +98,8 @@ def results(request):
             "total_count": paginator.count,
             # Voided results stay listed, struck; they are not counted.
             "current_count": queryset.current().count(),
+            "summary": results_summary(queryset),
+            "filtered": bool(analyte_id or point_id or parsed_from or parsed_to),
             "result_groups": group_results_by_event(page_obj.object_list),
             "analyte_id": analyte_id,
             "point_id": point_id,

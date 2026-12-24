@@ -3,8 +3,8 @@ Outcome of an Import on the state's schedule: an error before any row was
 read, or what was added, changed and skipped.
 {% endcomment %}
 {% if error %}
-<div class="card-raised" style="border-left: 3px solid var(--color-error); padding: var(--space-md);">
-  <p class="text-base" style="margin: 0; color: var(--color-error);">{{ error }}</p>
+<div class="alert-error">
+  <p>{{ error }}</p>
 </div>
 {% else %}
 <div class="card-raised">

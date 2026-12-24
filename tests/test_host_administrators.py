@@ -5,6 +5,8 @@ A host administrator is ``is_staff``. Only a host administrator changes a host
 administrator's account, in the views as well as on the page. The sentences are
 rows 1 to 8 of the approved account-sentences file. Addresses are fictional.
 """
+import re
+
 import pytest
 from allauth.account.models import EmailAddress
 from django.test import Client
@@ -192,10 +194,11 @@ def test_the_fourth_option_and_row_2_show_to_host_readers_only():
     assert "Host administrators also reach the administration site at /admin/." not in admin_body
 
 
-def test_row_1_the_host_badge_shows_in_the_role_column():
+def test_row_1_the_host_role_shows_in_the_role_column():
+    # A role is a label, not a status: plain text in its cell, no badge (2026-12-23).
     _host("badged.host@example.com")
     body = _body(_client(_agency_admin()).get(reverse(USERS)))
-    assert '<span class="badge badge-pill badge-gold">Host administrator</span>' in body
+    assert re.search(r"<td>\s*Host administrator\s*</td>", body)
 
 
 def test_row_4_for_a_non_host_reader_and_no_controls_on_a_host_row():

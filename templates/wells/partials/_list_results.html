@@ -8,21 +8,27 @@ from the view). The pks below are the WHOLE filtered queryset's, before
 pagination: OH2O.followResults reads them after every swap and filters the
 map to them.
 {% endcomment %}{% if hx_request and all_count %}{% include "partials/_map_card_head.html" with head_id="wells-overview-map-head" title="Wells" noun="well" noun_plural="wells" key_label="Well" swatch="mark" swatch_token="well" oob=True %}{% endif %}
+{% if hx_request and all_count %}{% include "wells/partials/_wells_summary.html" with oob=True %}{% endif %}
 {{ result_pks|json_script:"results-map-pks" }}
 
 {% if page_obj.object_list %}
 <div class="card-raised" style="padding: 0;">
   <div class="ledger-card-head">
-    <div class="text-secondary text-base">Depth is the total depth on record. Construction, location and meters are on the well's page.</div>
+    <div class="text-secondary text-base">Depth is the total depth on record.{% if summary.period %} Metered is the acre-feet the well's current meters recorded in {{ summary.period.name }}; calculated pumping is on each use area's page.{% endif %}</div>
   </div>
+  <div class="table-scroll">
   <table class="data-table text-sm">
     <thead>
       <tr>
         <th>Well</th>
         <th>Registration</th>
+        <th>Type</th>
         <th>Owner</th>
         <th>Status</th>
         <th class="th-right">Depth (ft)</th>
+        <th>Meter</th>
+        {% if summary.parcels_on %}<th class="th-right">Use areas</th>{% endif %}
+        {% if summary.period %}<th class="th-right th-key">Metered (AF)</th>{% endif %}
       </tr>
     </thead>
     <tbody>
@@ -34,18 +40,21 @@ map to them.
             {{ well.name }}
           </a>
         </td>
-        <td class="text-secondary">{{ well.well_registration_id|blank }}</td>
-        <td class="text-secondary">{{ well.owner_name|blank }}</td>
-        <td>{% include "wells/partials/_status_badge.html" with status=well.status %}</td>
-        {% comment %} the figure says what it measures. Kept as
-             "Depth N ft" in the cell (not a bare number) even though the
-             column header also names it, so the guard at
-             tests/test_views.py:817 stays green untouched. {% endcomment %}
-        <td class="td-num">{% if well.depth_ft %}Depth {{ well.depth_ft }} ft{% else %}<span class="value-empty">Not recorded</span>{% endif %}</td>
+        {% with f=well.list_figures %}
+        <td class="text-secondary nowrap-item">{{ well.well_registration_id|blank }}</td>
+        <td class="text-secondary">{{ well.well_type.name|blank }}</td>
+        <td class="text-secondary use-area-owner">{{ well.owner_name|blank }}</td>
+        <td class="nowrap-item">{% include "wells/partials/_status_badge.html" with status=well.status %}</td>
+        <td class="td-num">{% if well.depth_ft %}{{ well.depth_ft|floatformat:2|intcomma }}{% else %}<span class="value-empty">Not recorded</span>{% endif %}</td>
+        <td class="text-secondary nowrap-item">{% for serial, unit in f.meters %}<div>{{ serial }}</div>{% empty %}<span class="value-empty">None</span>{% endfor %}</td>
+        {% if summary.parcels_on %}<td class="td-num">{{ f.use_areas|intcomma }}</td>{% endif %}
+        {% if summary.period %}<td class="td-num-bold">{% if f.metered_af is None %}<span class="value-empty">No meter</span>{% else %}{{ f.metered_af|floatformat:2|intcomma }}{% endif %}</td>{% endif %}
+        {% endwith %}
       </tr>
       {% endfor %}
     </tbody>
   </table>
+  </div>
 
   <!-- Pagination (one control, under the table, inside the card) -->
   {% if page_obj.has_other_pages %}

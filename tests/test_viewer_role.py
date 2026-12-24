@@ -283,7 +283,7 @@ WRITE_PAGES = [
     "parcels:fallow_period_add", "parcels:fallow_period_end_edit",
     "parcels:use_area_import", "parcels:use_area_import_commit",
     "parcels:use_area_import_preview", "recharge:event_create",
-    "recharge:event_edit",
+    "recharge:event_edit", "reporting:report_generate",
     "surface:device_add", "surface:device_edit", "surface:device_mark_removed",
     "surface:diversion_import", "surface:diversion_import_commit",
     "surface:diversion_import_preview", "surface:diversion_record_create",

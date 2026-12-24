@@ -116,7 +116,7 @@ EXPECTED_LIT = {
     "/drinking/schedule/<int:pk>/edit/": "Schedule",
     "/drinking/schedule/add/": "Schedule",
     "/health/": "Site Health",
-    "/help/budgets-allocations/": "Settings explained",
+    "/help/budgets-allocations/": "Allocations & ceilings",
     "/help/getting-started/": "Getting started",
     "/help/glossary/": "Glossary",
     "/help/methods/": "Methods behind the numbers",
@@ -146,6 +146,7 @@ EXPECTED_LIT = {
     "/reporting/reports/<int:pk>/prefill/": "Reports",
     "/reporting/reports/generate/": "Reports",
     "/reporting/reports/shared-supply-check/": "Reports",
+    "/reporting/settings/": "Reporting Settings",
     "/settings/": "Settings",
     "/setup/": "Setup Wizard",
     "/setup/demonstration/": "Setup Wizard",
@@ -263,12 +264,14 @@ SECTION_OF = {
     "How water balances work": "Help",
     "Methods behind the numbers": "Help",
     "Settings explained": "Help",
+    "Allocations & ceilings": "Help",
     "Glossary": "Help",
     "About": "Help",
     # The settings section is never drawn in the sidebar; its entries are the
     # Settings page's list, and a page lighting one lights the header button.
     "Methodology": "Settings",
     "Delivery Settings": "Settings",
+    "Reporting Settings": "Settings",
     "Users": "Settings",
     "Site Health": "Settings",
     "Setup Wizard": "Settings",
@@ -329,10 +332,13 @@ _WHERE_CELL = re.compile(r'<td class="col-where">(.*?)</td>', re.S)
 
 
 def _where_lines(html):
+    """Each line of each Where cell, as read. Since 2026-12-23 the menu path is
+    itself the link (Getting started's Where column), so a linked line is read
+    like a plain one."""
     lines = []
     for cell in _WHERE_CELL.findall(html):
         for part in re.split(r"<br\s*/?>", cell):
-            if "<a " not in part and _text(part):
+            if _text(part):
                 lines.append(_text(part))
     return lines
 
@@ -871,8 +877,11 @@ def test_getting_started_points_at_entries_the_sidebar_shows(walk):
     assert cells, "Getting Started has no Where cells"
     wrong = []
     for cell in cells:
-        section, _sep, names = cell.partition(" > ")
-        for name in re.split(r" and |, then ", names):
+        # "<section> > <entry> > <button on its page>": the entry is the
+        # second step; a third names a button (BUTTON_NAMES).
+        steps = cell.split(" > ")
+        section, names = steps[0], steps[1] if len(steps) > 1 else ""
+        for name in re.split(r" and |, then ", names) + steps[2:]:
             name = name.strip()
             if name in BUTTON_NAMES:
                 continue
@@ -883,7 +892,7 @@ def test_getting_started_points_at_entries_the_sidebar_shows(walk):
     assert not wrong, f"Where cells naming no entry the sidebar shows: {wrong}"
     assert any("Recharge Sites" in cell for cell in cells), cells
     assert not [c for c in cells if c.startswith(RETIRED_HEADINGS)], cells
-    assert "Drinking water > Water Systems, then Add a water system" in cells, cells
+    assert "Drinking water > Water Systems > Add a water system" in cells, cells
     assert "Settings > Setup Wizard" in cells, cells
 
 

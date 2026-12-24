@@ -22,23 +22,7 @@
 {% block content %}
 <div class="page-stack page-medium">
 
-  {% comment %}Step indicator: the wizard's step names.{% endcomment %}
-  <div class="row-start" style="gap: var(--space-lg);">
-    <div class="row-start">
-      <span class="step-badge" style="background: var(--forest-400); color: var(--color-base); border-color: var(--forest-400);">✓</span>
-      <span class="text-base text-secondary" style="text-decoration: line-through; opacity: 0.5;">Boundary</span>
-    </div>
-    <span class="text-tertiary">›</span>
-    <div class="row-start">
-      <span class="step-badge" style="background: var(--forest-400); color: var(--color-base); border-color: var(--forest-400);">✓</span>
-      <span class="text-base text-secondary" style="text-decoration: line-through; opacity: 0.5;">Confirm</span>
-    </div>
-    <span class="text-tertiary">›</span>
-    <div class="row-start">
-      <span class="step-badge step-badge-active">3</span>
-      <span class="text-base" style="font-weight: 600; color: var(--color-accent);">Populate</span>
-    </div>
-  </div>
+  {% include "setup/partials/_steps.html" with current=3 %}
 
   {% if errors %}
   <div class="alert-error">
@@ -50,7 +34,7 @@
 
   {% if picking %}
   {% comment %}Nothing runs until this form is submitted. Every box
-  starts checked; "I have my own data" (JS only, no server round trip) unchecks
+  starts checked; Uncheck all (JS only, no server round trip) unchecks
   them all so an operator who is bringing their own records in one press runs
   zero populate steps.{% endcomment %}
   <div class="card-raised">
@@ -90,14 +74,10 @@
       </div>
       {% if 'parcels' in enabled_modules %}<p class="text-secondary text-sm">The basins and parcels come from the California Department of Water Resources and cover California only. For land outside California, uncheck Groundwater basins and Parcel boundaries and load your parcel outlines with <a href="{% url 'parcels:use_area_import' %}" class="text-accent">Import use areas</a> on the Use Areas page.</p>{% endif %}
       <div class="form-footer row-between">
-        <button type="button" id="clear-all-steps" class="link-accent" style="background: none; border: none; padding: 0; cursor: pointer; font: inherit;">I have my own data</button>
+        <button type="button" id="clear-all-steps" class="btn-secondary">Uncheck all</button>
         <button type="submit" class="btn-primary">Run setup →</button>
       </div>
     </form>
-  </div>
-
-  <div class="card-raised card-inset">
-    <p class="text-tertiary text-sm m-0">&ldquo;I have my own data&rdquo; unchecks every box.</p>
   </div>
 
   <script>

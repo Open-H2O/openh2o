@@ -89,8 +89,15 @@ def _administrators():
 def users_list(request):
     """List every user with role (Administrator / Operator / Viewer) and state."""
     users = list(User.objects.all().order_by("first_name", "last_name", "email"))
+    labels = dict(ROLE_CHOICES + [HOST_ADMINISTRATOR_CHOICE])
     for user in users:
         user.role_value = role_of(user)
+        user.role_name = labels[user.role_value]
+        # A row this reader may change: not their own, and a host administrator's
+        # only for another one. The template adds user_can_write (a viewer, a past reading).
+        user.row_editable = user != request.user and not (
+            user.is_staff and not request.user.is_staff
+        )
     return render(
         request,
         "core/users_list.html",

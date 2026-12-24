@@ -51,19 +51,27 @@
           </tr>
         </thead>
         <tbody>
-          <tr>
+          <tr id="ceilings">
             <td class="col-name">Ceilings</td>
             <td>Each allocation ceiling covers one zone, one water type and one water year. An administrator or operator enters it on the {% if 'accounting' in enabled_modules %}<a class="prose-link" href="{% url 'accounting:allocations_list' %}">Allocations</a>{% else %}Allocations{% endif %} screen.</td>
           </tr>
-          <tr>
+          <tr id="an-accounts-share">
             <td class="col-name">An account&rsquo;s share</td>
             <td>OpenH2O divides a zone&rsquo;s groundwater ceiling among its accounts by acreage: each account receives a share equal to its use areas&rsquo; acres divided by all the acres in the zone.</td>
           </tr>
-          <tr>
+          <tr id="a-use-area-outside-every-water-account">
+            <td class="col-name">A use area outside every water account</td>
+            <td>A use area in the zone that is not in a water account still counts in the zone&rsquo;s acres. Its share is not given to any account, so the accounts&rsquo; allocations can add up to less than the ceiling.</td>
+          </tr>
+          <tr id="a-use-area-with-no-acres">
+            <td class="col-name">A use area with no acres on record</td>
+            <td>A use area with no acres on record, in a zone where other use areas have acres, adds nothing to its account&rsquo;s share.</td>
+          </tr>
+          <tr id="a-zone-with-no-acreage">
             <td class="col-name">A zone with no acreage on record</td>
             <td>OpenH2O divides the zone&rsquo;s ceiling equally among its use areas when no use area in the zone has acres on record.</td>
           </tr>
-          <tr>
+          <tr id="more-than-one-zone">
             <td class="col-name">More than one zone</td>
             <td>An account with use areas in several zones receives the sum of its shares from each zone.</td>
           </tr>
@@ -115,27 +123,31 @@
           </tr>
         </thead>
         <tbody>
-          {% if 'wells' in enabled_modules %}<tr>
+          {% if 'wells' in enabled_modules %}<tr id="groundwater-extraction">
             <td class="col-name">Groundwater extraction</td>
-            <td>Groundwater extraction on an account&rsquo;s use areas counts against its allocation. OpenH2O uses the meter reading for a well with a meter and its own estimate for a well without one. An entry added with Add ledger entry or Upload CSV counts against the allocation only in three cases: its water type is groundwater, it is a Meter Reading with no water type, or its source type is Calculated.</td>
+            <td>Groundwater extraction on an account&rsquo;s use areas counts against its allocation. OpenH2O uses the meter reading for a well with a meter and its own estimate for a well without one. An entry added with Add ledger entry or Upload CSV counts against the allocation only in three cases: its water type is groundwater, it is a Meter reading with no water type, or its source type is Calculated.</td>
           </tr>{% endif %}
-          <tr>
+          <tr id="surface-water-deliveries">
             <td class="col-name">Surface water deliveries</td>
             <td>OpenH2O counts surface water deliveries only against the zone&rsquo;s surface water ceiling, which it leaves undivided. OpenH2O shows the ceiling and the deliveries side by side on the zone&rsquo;s page.</td>
           </tr>
-          {% if 'wells' in enabled_modules %}<tr>
+          {% if 'wells' in enabled_modules %}<tr id="remaining-allocation">
             <td class="col-name">Remaining allocation</td>
-            <td>OpenH2O adds an account&rsquo;s allocation, any amount carried forward to it and any credit listed on its page. The account&rsquo;s remaining allocation is that sum minus the groundwater extraction on its use areas. A negative figure means the account has extracted more than that sum.</td>
-          </tr>{% endif %}
-          <tr>
-            <td class="col-name">Carry-over</td>
-            <td>OpenH2O carries each zone&rsquo;s and each account&rsquo;s remaining groundwater allocation into the next year when someone runs the rollover_allocations command for a closed water year. The amount carried may be a surplus or a debt. A zone set to let a surplus expire carries only a debt. Surface water is not carried forward.</td>
+            <td>OpenH2O adds an account&rsquo;s allocation and the credits listed on its page: amounts carried forward, managed recharge and canal seepage. The account&rsquo;s remaining allocation is that sum minus the groundwater extraction on its use areas. A negative figure means the account has extracted more than that sum.</td>
           </tr>
-          <tr>
+          <tr id="a-zones-remaining">
+            <td class="col-name">A zone&rsquo;s remaining allocation</td>
+            <td>The zone&rsquo;s page shows the zone&rsquo;s own position: its groundwater ceiling plus its carry-over, minus the groundwater extraction on every use area in the zone.</td>
+          </tr>{% endif %}
+          <tr id="carry-over">
+            <td class="col-name">Carry-over</td>
+            <td>OpenH2O carries each zone&rsquo;s and each account&rsquo;s remaining groundwater allocation into the next year when someone runs the rollover_allocations command for a closed water year. Nothing schedules it. The amount carried may be a surplus or a debt. A zone set to let a surplus expire carries only a debt. A water account&rsquo;s surplus expires only when every zone it has a groundwater plan in lets surplus expire. Surface water is not carried forward. <a class="prose-link" href="{% url 'settings_explained' %}#unused-allocation">Settings explained</a> says where the year-end choice is set.</td>
+          </tr>
+          <tr id="carry-over-with-a-month-waiting">
             <td class="col-name">Carry-over with a month waiting for OpenET</td>
             <td>OpenH2O does not write the carry-over while a month of the water year is waiting for OpenET. The --anyway option writes it anyway. The waiting month is then left out of the figures.</td>
           </tr>
-          <tr>
+          <tr id="a-zone-with-no-ceiling">
             <td class="col-name">A zone with no ceiling</td>
             <td>OpenH2O shows a dash for an account&rsquo;s allocation when none of the zones its use areas lie in has a groundwater ceiling for the water year.</td>
           </tr>

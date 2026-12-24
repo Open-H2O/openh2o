@@ -4,17 +4,17 @@ blocks: an error before any row was considered, or the count of what was saved
 and skipped, with the row errors grouped by message.
 {% endcomment %}
 {% if error %}
-<div class="card-raised" style="border-left: 3px solid var(--color-error); padding: var(--space-md);">
-  <p class="text-base" style="margin: 0; color: var(--color-error);">{{ error }}</p>
+<div class="alert-error">
+  <p>{{ error }}</p>
 </div>
 {% else %}
 <div class="card-raised">
   <h2 class="card-header-ruled">Import complete</h2>
 
   <div class="row-start" style="gap: var(--space-sm); margin-top: var(--space-md);">
-    <span class="badge badge-green">New levels {{ created }}</span>
-    {% if skipped_duplicates %}<span class="badge badge-orange">Already on file {{ skipped_duplicates }}</span>{% endif %}
-    {% if error_count %}<span class="badge badge-orange">Errors {{ error_count }}</span>{% endif %}
+    <span class="badge badge-count badge-green">New levels {{ created }}</span>
+    {% if skipped_duplicates %}<span class="badge badge-count badge-orange">Already on file {{ skipped_duplicates }}</span>{% endif %}
+    {% if error_count %}<span class="badge badge-count badge-orange">Errors {{ error_count }}</span>{% endif %}
   </div>
 
   <p class="text-base text-secondary mt-md">OpenH2O imported {{ created }} water level{{ created|pluralize }} and skipped {{ skipped_duplicates }} already on file.</p>

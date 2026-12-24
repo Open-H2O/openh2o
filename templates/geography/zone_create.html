@@ -3,6 +3,7 @@
 
 {% block title %}Add zone · OpenH2O{% endblock %}
 {% block page_title %}Add zone{% endblock %}
+{% block page_head_class %}page-head--medium{% endblock %}
 
 {% block map_styles %}
 <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
@@ -26,15 +27,15 @@
   {% csrf_token %}
 
   {% if error %}
-  <div class="card-raised" style="border-left: 3px solid var(--furnace-400); padding: var(--space-md); margin-bottom: var(--space-lg);">
-    <p class="text-base" style="margin: 0; color: var(--furnace-400);">{{ error }}</p>
+  <div class="alert-error" style="margin-bottom: var(--space-lg);">
+    <p>{{ error }}</p>
   </div>
   {% endif %}
 
   <div class="map-form-layout">
 
-    <!-- LEFT: Form fields -->
-    <div class="page-stack">
+    <!-- LEFT: Form fields, at the form measure -->
+    <div class="page-stack page-medium">
 
       <div class="card-raised">
         <h2 class="card-header-ruled">Zone details</h2>
@@ -48,7 +49,8 @@
             {{ form.zone_type }}
             <div class="form-help">Choose Management area for a zone that holds its use areas' groundwater allocations and basin recharge pool.</div>
             <div class="form-help">Choose Subbasin for a groundwater subbasin, such as a California Department of Water Resources (DWR) Bulletin 118 subbasin.</div>
-            <div class="form-help">Choose Other area for anything else, such as the land a canal or ditch serves.</div>
+            <div class="form-help">Choose Surface water service area for land whose use areas share one surface-water allocation, such as the land an irrigation district, a ditch company or a water right serves.</div>
+            <div class="form-help">Choose Other area for anything else.</div>
           </div>
           <div class="form-group">
             <label class="field-label" for="id_description">Description</label>
@@ -59,14 +61,14 @@
 
       <!-- Submit -->
       <div class="form-footer-ruled">
-        <a href="{% url 'geography:zone_list' %}" class="btn-secondary">Cancel</a>
         <button type="submit" class="btn-primary" id="submit-btn">Create zone</button>
+        <a href="{% url 'geography:zone_list' %}" class="btn-secondary">Cancel</a>
       </div>
 
     </div>
 
-    <!-- RIGHT: Map -->
-    <div class="page-stack">
+    <!-- RIGHT: Map, on the form's measure and left edge -->
+    <div class="page-stack page-medium">
       <div class="card-raised" style="padding: 0; overflow: hidden;">
         <!-- Draw toolbar -->
         <div class="draw-toolbar">
@@ -122,6 +124,12 @@
     OH2O.frameOnBoundary(map, '{% url "geography:boundaries_geojson" %}').then(function() {
       map.addSource('drawing', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
       // The outline being drawn is in the frame colour, not gold: gold is a well.
+      // While the shape is open it is filled lightly in the same colour, so a person sees what they enclose.
+      map.addLayer({
+        id: 'drawing-fill', type: 'fill', source: 'drawing',
+        filter: ['==', ['geometry-type'], 'Polygon'],
+        paint: { 'fill-color': OH2O.colors.frame, 'fill-opacity': 0.15 }
+      });
       map.addLayer({
         id: 'drawing-line', type: 'line', source: 'drawing',
         paint: { 'line-color': OH2O.colors.frame, 'line-width': 2, 'line-dasharray': [4, 2] }
@@ -133,15 +141,9 @@
       });
 
       map.addSource('finished', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-      // A finished outline is a zone: the management-area sand, as every map draws one.
-      map.addLayer({
-        id: 'finished-fill', type: 'fill', source: 'finished',
-        paint: { 'fill-color': OH2O.colors.managementArea, 'fill-opacity': 0.25 }
-      });
-      map.addLayer({
-        id: 'finished-line', type: 'line', source: 'finished',
-        paint: { 'line-color': OH2O.colors.managementArea, 'line-width': 2 }
-      });
+      // A finished outline is a zone, drawn as every map draws one: a management area's butter
+      // line over a dark casing, with a clear fill.
+      OH2O.addAreaLayers(map, 'finished', 'finished', 'zone');
 
       map.getCanvas().style.cursor = 'crosshair';
     });
@@ -178,11 +180,25 @@
     vertices.forEach(function(v) {
       features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: v }, properties: {} });
     });
-    if (vertices.length >= 2) {
+    if (vertices.length >= 3) {
+      features.push({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [vertices.concat([vertices[0]])] }, properties: {} });
+    } else if (vertices.length === 2) {
       features.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: vertices }, properties: {} });
     }
     map.getSource('drawing').setData({ type: 'FeatureCollection', features: features });
   }
+
+  // The finished shape is drawn as the zone type the form's Type field names, as every map draws
+  // that type: the butter line over a dark casing for a management area, the thin teal line for any other. With
+  // no type chosen yet it is the management area line. A change of Type redraws it.
+  var typeField = document.getElementById('id_zone_type');
+  var finishedShape = null;
+  function showFinished() {
+    if (!finishedShape) return;
+    var type = typeField && typeField.value ? typeField.value : 'management_area';
+    map.getSource('finished').setData({ type: 'Feature', geometry: finishedShape, properties: { zone_type: type } });
+  }
+  if (typeField) typeField.addEventListener('change', showFinished);
 
   function finishPolygon() {
     if (vertices.length < 3) return;
@@ -190,7 +206,8 @@
     var ring = vertices.concat([vertices[0]]);
     var geojson = { type: 'Polygon', coordinates: [ring] };
 
-    map.getSource('finished').setData({ type: 'Feature', geometry: geojson, properties: {} });
+    finishedShape = geojson;
+    showFinished();
     map.getSource('drawing').setData({ type: 'FeatureCollection', features: [] });
     document.getElementById('geometry_json').value = JSON.stringify(geojson);
     document.getElementById('draw-finish').style.display = 'none';
@@ -201,6 +218,7 @@
   function clearDrawing() {
     vertices = [];
     map.getSource('drawing').setData({ type: 'FeatureCollection', features: [] });
+    finishedShape = null;
     map.getSource('finished').setData({ type: 'FeatureCollection', features: [] });
     document.getElementById('geometry_json').value = '';
     document.getElementById('draw-finish').style.display = 'none';

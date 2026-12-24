@@ -366,20 +366,15 @@ class TestRechargeAreasCard:
         assert "-labels'" in rendered
         assert "addDetailLabel" in rendered
 
-    def test_the_fill_opacity_and_outline_width_are_the_143_07_values(
-        self, auth_client
-    ):
+    def test_a_basin_takes_the_shared_fill_and_outline(self, auth_client):
         from django.template.loader import render_to_string
 
         rendered = render_to_string(
             "recharge/partials/_recharge_overview_map.html",
             {"map_id": "recharge-overview-map"},
         )
-        assert "'fill-opacity': 0.35" in rendered, (
-            "the recharge fill is still the pre-143-07 0.22 (two faint smudges)"
-        )
-        assert "'line-width': 2.5" in rendered, (
-            "the recharge outline is still the pre-143-07 1.5px"
+        assert "fillPaint" not in rendered and "linePaint" not in rendered, (
+            "the recharge card passes its own fill or outline instead of OH2O.areas.recharge"
         )
 
 

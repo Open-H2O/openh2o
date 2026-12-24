@@ -2,7 +2,6 @@
 
 {% block title %}{{ submission.report_template.name }} - {{ submission.reporting_period.name }} · OpenH2O{% endblock %}
 {% block page_title %}{{ submission.report_template.name }} - {{ submission.reporting_period.name }}{% endblock %}
-{% block page_head_class %}page-head--medium{% endblock %}
 
 {% block page_meta %}
 {% if submission.status == "filed" %}
@@ -33,7 +32,7 @@
     <span class="breadcrumb-separator">/</span>
     <span class="breadcrumb-current">{{ submission.report_template.name }}</span>
   </nav>
-  <p class="page-description">This page holds the report's figures and warnings, and the steps to file it with the state yourself.</p>
+  <p class="page-description">The figures in this report's file, what to settle before you file it, and where the filing stands.</p>
 </div>
 {% endblock %}
 
@@ -44,9 +43,7 @@
   workspace), wrapped here with a back-link to the overview. The pane carries its
   own header, so this page only adds the breadcrumb above and the back-link here.
 {% endcomment %}
-<div class="page-stack page-medium">
-
-  <a href="{% url 'reporting:report_list' %}" class="back-link">&larr; Back to Reports</a>
+<div class="page-stack page-wide">
 
   {% include "reporting/partials/_report_detail_pane.html" with on_full_page=True %}
 

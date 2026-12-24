@@ -86,19 +86,20 @@ Variables:
           });
 
           // Filter to the list's pks and frame them: now, and after every swap
-          // of #results. The frame the whole set used to get (padding 40,
-          // maxZoom 13; a lone point at zoom 11) is the frame the filtered set
-          // gets, with 64px above and below instead of 40: a three-line label
-          // under the lowest dot (or over the highest) clipped at the band's
-          // edge at 40, and MapLibre still places a label up to 100px outside
-          // the canvas, so the room has to be in the frame.
+          // of #results, with 40px of padding on every side as the other overview
+          // maps have. This map once took 64px above and below because a
+          // three-line label under the lowest dot (or over the highest) clipped
+          // at the band's edge at 40. With the demonstration's names the labels
+          // run to two lines and fit at 40 (looked at on 2026-12-21, 1,440 wide);
+          // a third line on the lowest dot's name would still clip, since
+          // MapLibre places a label up to 100px outside the canvas.
           OH2O.followResults(map, {
             layers: ['{{ map_id }}-dots', '{{ map_id }}-label'],
             source: SRC,
             data: data,
             pksEl: 'results-map-pks',
             resultsEl: 'results',
-            padding: { top: 64, bottom: 64, left: 40, right: 40 },
+            padding: { top: 40, bottom: 40, left: 40, right: 40 },
             maxZoom: 13,
             singleZoom: 11
           });

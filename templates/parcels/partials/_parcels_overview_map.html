@@ -75,9 +75,7 @@ The Use Areas list passes neither, so its map is the one described above.
           map.addSource(SRC, { type: 'geojson', data: data });
 
           // The use-area blue with its brighter outline, as every map draws a use area.
-          OH2O.addAreaLayers(map, '{{ map_id }}', SRC, 'parcel', {
-            linePaint: { 'line-color': OH2O.colors.useAreaLine, 'line-width': 1.5 }
-          });
+          OH2O.addAreaLayers(map, '{{ map_id }}', SRC, 'parcel');
 
           // The always-on label, after the fill so it draws above it. A label
           // that would collide yields; the shape stays.
@@ -94,7 +92,7 @@ The Use Areas list passes neither, so its map is the one described above.
           // No list to follow: frame every feature the source holds, once.
           var bounds = OH2O._geojsonBounds(data);
           if (bounds) {
-            map.fitBounds(bounds, { padding: { top: 64, bottom: 64, left: 40, right: 40 }, maxZoom: 13 });
+            map.fitBounds(bounds, { padding: { top: 40, bottom: 40, left: 40, right: 40 }, maxZoom: 13 });
           }
 {% else %}
           // Filter to the list's pks and frame them: now, and after every swap
@@ -105,7 +103,7 @@ The Use Areas list passes neither, so its map is the one described above.
             data: data,
             pksEl: 'results-map-pks',
             resultsEl: 'results',
-            padding: { top: 64, bottom: 64, left: 40, right: 40 },
+            padding: { top: 40, bottom: 40, left: 40, right: 40 },
             maxZoom: 13,
             singleZoom: 11
           });

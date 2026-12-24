@@ -133,10 +133,7 @@ class TestTheMapSentenceCountsThePointsItLeavesOff:
         for n in (1, 2):
             SamplingPointFactory(ps_code=f"CA1010794_090_09{n}", facility=bare)
         total, mapped = self._counts()
-        text = _text(client_in.get(reverse("drinking:sampling_points")))
-        assert (
-            f"The map shows {mapped} of the {total} sampling points at their facilities' locations."
-            in text
-        )
-        assert f"The other {total - mapped} belong to facilities with no location recorded." in text
-        assert "/admin/ under Drinking Water &gt; System facilities" in text
+        response = client_in.get(reverse("drinking:sampling_points"))
+        summary = response.context["summary"]
+        assert (summary["located"], summary["count"]) == (mapped, total)
+        assert "/admin/" not in response.content.decode().split("</aside>", 1)[1]

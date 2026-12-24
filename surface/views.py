@@ -175,6 +175,85 @@ def _group_diversion_records(records):
 # ---------------------------------------------------------------------------
 
 
+def pods_summary(pods, period):
+    """The figures beside the Surface diversions map, for every point the filter selects.
+
+    ``pods`` is the filtered queryset (all pages); ``period`` the water year
+    the diversion figures are for, or None. Returns the panel's groups and,
+    per point pk, the row figures the table adds (use areas, last record and
+    the year's diverted acre-feet). Diverted, returned and retained are summed
+    as the point's own page sums a water year: counted records only, the
+    volume taken as its size. Net diversion (diverted less returned to
+    stream) adds across points; Diverted counts a re-diversion's water at
+    both points, so the part taken again downstream is shown on its own line.
+    """
+    rows = list(pods.values_list("pk", "status", "stream_name", "water_right_id"))
+    rediverting = set(pods.filter(rediverted_from__isnull=False).values_list("pk", flat=True))
+    ids = [pk for pk, *_ in rows]
+    served = {}
+    for pod_id, parcel_id in PointOfDiversionParcel.objects.filter(
+        point_of_diversion_id__in=ids
+    ).values_list("point_of_diversion_id", "parcel_id"):
+        served.setdefault(pod_id, set()).add(parcel_id)
+    last = {}
+    for pod_id, month in DiversionRecord.objects.current().filter(
+        point_of_diversion_id__in=ids
+    ).values_list("point_of_diversion_id", "month"):
+        if pod_id not in last or month > last[pod_id]:
+            last[pod_id] = month
+    diverted, returned, counts = {}, {}, {}
+    if period is not None:
+        for pod_id, volume, back in DiversionRecord.objects.current().filter(
+            point_of_diversion_id__in=ids, reporting_period=period
+        ).values_list("point_of_diversion_id", "volume_acre_feet", "returned_af"):
+            diverted[pod_id] = diverted.get(pod_id, Decimal("0")) + abs(volume)
+            returned[pod_id] = returned.get(pod_id, Decimal("0")) + (back or Decimal("0"))
+            counts[pod_id] = counts.get(pod_id, 0) + 1
+
+    status_words = dict(PointOfDiversion.STATUS_CHOICES)
+    statuses = {}
+    for _pk, status, _stream, _right in rows:
+        word = status_words.get(status, status)
+        statuses[word] = statuses.get(word, 0) + 1
+    total_diverted = sum(diverted.values(), Decimal("0"))
+    rediverted = sum((v for pk, v in diverted.items() if pk in rediverting), Decimal("0"))
+    total_returned = sum(returned.values(), Decimal("0"))
+    summary = {
+        "count": len(ids),
+        "statuses": sorted(statuses.items()),
+        "streams": len({stream for _pk, _s, stream, _r in rows if stream}),
+        "rights": len({right for *_x, right in rows if right}),
+        "use_areas": len(set().union(*served.values())) if served else 0,
+        "period": period,
+        "diverted": total_diverted,
+        "returned": total_returned,
+        "rediverted": rediverted,
+        "net": total_diverted - total_returned,
+        "records": sum(counts.values()),
+    }
+    per_row = {
+        pk: {
+            "use_areas": len(served.get(pk, ())),
+            "last": last.get(pk),
+            "diverted": diverted.get(pk, Decimal("0")) if period is not None else None,
+        }
+        for pk in ids
+    }
+    return summary, per_row
+
+
+def _pods_summary_label(q, status_label, count):
+    """The panel's heading: "All points of diversion", or what the filter selected."""
+    if not q and not status_label:
+        return "All points of diversion"
+    parts = [f"{count} point of diversion" if count == 1 else f"{count} points of diversion"]
+    if status_label:
+        parts.append(status_label.lower())
+    if q:
+        parts.append(f"matching \u201c{q}\u201d")
+    return " ".join(parts)
+
+
 @login_required
 def pod_list(request):
     """Surface Diversions OVERVIEW: a map of every diversion point + a list.
@@ -224,8 +303,21 @@ def pod_list(request):
     # on this model, so it equals ``all_count`` here; the shared head partial
     # still branches on it because the other overview pages' geometries are
     # optional). ``filter_words`` is the status facet as the head says it.
+    # The summary beside the map and the table's added columns describe the
+    # whole filtered set, for the current water year (?period= picks another).
+    from accounting.views.accounts import _accounts_list_period
+
+    period = _accounts_list_period(
+        ReportingPeriod.objects.order_by("-start_date"), request.GET.get("period", "").strip()
+    )
+    summary, per_row = pods_summary(queryset, period)
+    for pod in page_obj:
+        pod.list_figures = per_row.get(pod.pk, {})
+
     status_label = dict(PointOfDiversion.STATUS_CHOICES).get(status, "")
     context = {
+        "summary": summary,
+        "summary_label": _pods_summary_label(q, status_label, paginator.count),
         "page_obj": page_obj,
         "total_count": paginator.count,
         "all_count": PointOfDiversion.objects.count(),
@@ -873,6 +965,69 @@ def pod_parcel_edit_share(request, pk, pp_pk):
 # ---------------------------------------------------------------------------
 
 
+def rights_summary(rights, period):
+    """The figures above the Water rights list, for every right the filter selects.
+
+    ``rights`` is the filtered queryset (all pages); ``period`` the water year
+    the diversion figures are for, or None. Returns the panel's groups and,
+    per right pk, the row figures the table adds (its points of diversion and
+    the year's diverted acre-feet, summed as the right's own page sums them:
+    counted records only, the volume taken as its size). The list sets the
+    diverted figure beside the face value and draws no conclusion from the
+    two; the right's own page carries the year-by-year comparison.
+    """
+    rows = list(rights.values_list("pk", "status", "right_type__name"))
+    ids = [pk for pk, *_ in rows]
+    pods = {}
+    for right_id, pod_id in PointOfDiversion.objects.filter(water_right_id__in=ids).values_list(
+        "water_right_id", "pk"
+    ):
+        pods.setdefault(right_id, set()).add(pod_id)
+    diverted, counts = {}, {}
+    if period is not None:
+        for right_id, volume in DiversionRecord.objects.current().filter(
+            point_of_diversion__water_right_id__in=ids, reporting_period=period
+        ).values_list("point_of_diversion__water_right_id", "volume_acre_feet"):
+            diverted[right_id] = diverted.get(right_id, Decimal("0")) + abs(volume)
+            counts[right_id] = counts.get(right_id, 0) + 1
+    status_words = dict(WaterRight.STATUS_CHOICES)
+    statuses, types = {}, {}
+    for _pk, status, type_name in rows:
+        word = status_words.get(status, status)
+        statuses[word] = statuses.get(word, 0) + 1
+        types[type_name] = types.get(type_name, 0) + 1
+    summary = {
+        "count": len(ids),
+        "statuses": sorted(statuses.items()),
+        "types": sorted(types.items()),
+        "pods": sum(len(v) for v in pods.values()),
+        "period": period,
+        "diverted": sum(diverted.values(), Decimal("0")),
+        "records": sum(counts.values()),
+        "with_records": len(counts),
+    }
+    per_row = {
+        pk: {
+            "pods": len(pods.get(pk, ())),
+            "diverted": diverted.get(pk, Decimal("0")) if period is not None else None,
+        }
+        for pk in ids
+    }
+    return summary, per_row
+
+
+def _rights_summary_label(q, status_label, count):
+    """The panel's heading: "All water rights", or what the filter selected."""
+    if not q and not status_label:
+        return "All water rights"
+    parts = [f"{count} water right" if count == 1 else f"{count} water rights"]
+    if status_label:
+        parts.append(status_label.lower())
+    if q:
+        parts.append(f"matching \u201c{q}\u201d")
+    return " ".join(parts)
+
+
 @login_required
 def water_rights_list(request):
     """Water Rights OVERVIEW: a searchable full-width list of every right.
@@ -908,12 +1063,27 @@ def water_rights_list(request):
     page_number = request.GET.get("page", 1)
     page_obj = paginator.get_page(page_number)
 
+    # The summary above the list and the table's added columns describe the
+    # whole filtered set, for the current water year (?period= picks another).
+    from accounting.views.accounts import _accounts_list_period
+
+    period = _accounts_list_period(
+        ReportingPeriod.objects.order_by("-start_date"), request.GET.get("period", "").strip()
+    )
+    summary, per_row = rights_summary(queryset, period)
+    for right in page_obj:
+        right.list_figures = per_row.get(right.pk, {})
+
+    status_label = dict(WaterRight.STATUS_CHOICES).get(status, "")
     context = {
         "page_obj": page_obj,
         "total_count": paginator.count,
         "q": q,
         "status": status,
         "status_choices": WaterRight.STATUS_CHOICES,
+        "hx_request": bool(request.headers.get("HX-Request")),
+        "summary": summary,
+        "summary_label": _rights_summary_label(q, status_label, paginator.count),
     }
 
     return list_response(

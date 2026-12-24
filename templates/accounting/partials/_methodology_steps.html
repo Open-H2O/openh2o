@@ -3,9 +3,10 @@ Steps editor — the HTMX swap target. Every mutation view (toggle / move / conf
 returns this same partial; the root element id is the swap target so the whole
 list re-renders in place. Loaded by methodology_settings.html via {% include %}.
 {% endcomment %}
+{% load nav %}{% explainer_available "settings_explained" as show_settings_help %}
 <div id="methodology-steps">
   {% for step in steps %}
-  <div class="methodology-step{% if not step.enabled %} methodology-step--off{% endif %}">
+  <div class="methodology-step{% if not step.enabled %} methodology-step--off{% endif %}" id="step-{{ step.step_type }}">
 
     {% comment %} Header row: number badge, the step's name, status, reorder and
          enable controls. The name is the live label, printed
@@ -15,8 +16,12 @@ list re-renders in place. Loaded by methodology_settings.html via {% include %}.
       <div class="flex" style="align-items: center; gap: var(--space-sm);">
         <span class="methodology-step-num">{{ step.order }}</span>
         <span>
-          <strong style="color: var(--color-text-primary);">{{ step.label }}</strong>
+          <strong class="text-primary">{{ step.label }}</strong>
           {% if not step.enabled %}<span class="badge badge-pill badge-grey" style="margin-left: var(--space-xs);">Disabled</span>{% endif %}
+          {% comment %} Each step links to the block on Settings explained that covers its
+               options: the effective precipitation step to Method, the lowest
+               remainder step to Lowest remainder, the others to Calculation steps. {% endcomment %}
+          {% if show_settings_help %}<a class="setting-explained-link methodology-step-explained" href="{% url 'settings_explained' %}#{% if step.step_type == 'subtract_effective_precip' %}method{% elif step.step_type == 'clamp_floor' %}lowest-remainder{% else %}calculation-steps{% endif %}">Explained &rarr;</a>{% endif %}
         </span>
       </div>
       {% if user_can_write %}
@@ -54,8 +59,7 @@ list re-renders in place. Loaded by methodology_settings.html via {% include %}.
     {% if user_can_write %}
     <form hx-post="{% url 'accounting:methodology_step_config' step.id %}"
           hx-target="#methodology-steps" hx-swap="outerHTML"
-          class="form-grid{% if step.step_type != 'subtract_effective_precip' and step.step_type != 'clamp_floor' %} form-grid--row{% endif %}"
-          style="margin-top: var(--space-md); border-top: 1px solid var(--color-border); padding-top: var(--space-md);">
+          class="form-grid methodology-step-form{% if step.step_type != 'subtract_effective_precip' and step.step_type != 'clamp_floor' %} form-grid--row{% endif %}">
 
       <div class="field-group{% if step.step_type == 'subtract_effective_precip' or step.step_type == 'clamp_floor' %} form-span-2{% else %} mb-0{% endif %}">
         <label class="form-label">Step name</label>

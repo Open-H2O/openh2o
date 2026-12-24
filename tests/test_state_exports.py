@@ -108,7 +108,7 @@ class TestGearsOrphanMeteredParcel:
         messages = " ".join(
             w["message"] for w in validate_report(period, "gears_by_well")
         )
-        assert "no well link" in messages.lower()
+        assert "not linked to a well" in messages.lower()
 
 
 # ---------------------------------------------------------------------------
@@ -181,7 +181,7 @@ class TestCalwatrsPodNormalization:
         messages = " ".join(
             w["message"] for w in validate_report(period, "calwatrs_a1")
         )
-        assert "doesn't add up to 100%" in messages
+        assert "does not add up to 100%" in messages
 
 
 # ---------------------------------------------------------------------------
@@ -370,7 +370,7 @@ class TestCalwatrsReturnFlowValidatorInformational:
         # A partial return is silent — gross volume reported, no error, and not a
         # full passthrough so no info note either.
         assert all(w["level"] != "error" for w in result)
-        assert all("return the full" not in w["message"] for w in result)
+        assert all("send all they divert" not in w["message"] for w in result)
 
 
 # ---------------------------------------------------------------------------

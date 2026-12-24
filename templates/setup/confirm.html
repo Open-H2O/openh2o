@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load humanize %}
 {% load static prose %}
 
 {% block title %}Setup Wizard: Confirm · OpenH2O{% endblock %}
@@ -24,23 +25,7 @@
 {% block content %}
 <div class="page-stack page-medium">
 
-  {% comment %}Step indicator: the wizard's step names.{% endcomment %}
-  <div class="row-start" style="gap: var(--space-lg);">
-    <div class="row-start">
-      <span class="step-badge" style="background: var(--forest-400); color: var(--color-base); border-color: var(--forest-400);">✓</span>
-      <span class="text-base text-secondary" style="text-decoration: line-through; opacity: 0.5;">Boundary</span>
-    </div>
-    <span class="text-tertiary">›</span>
-    <div class="row-start">
-      <span class="step-badge step-badge-active">2</span>
-      <span class="text-base" style="font-weight: 600; color: var(--color-accent);">Confirm</span>
-    </div>
-    <span class="text-tertiary">›</span>
-    <div class="row-start">
-      <span class="step-badge">3</span>
-      <span class="text-base text-tertiary">Populate</span>
-    </div>
-  </div>
+  {% include "setup/partials/_steps.html" with current=2 %}
 
   {% comment %}Map preview{% endcomment %}
   <div class="card-raised" style="padding: 0; overflow: hidden;">
@@ -68,9 +53,9 @@
         <div class="stat-card-unit">square miles</div>
       </div>
       <div class="inset-card">
-        <div class="stat-card-label">Already inside this boundary</div>
-        <div class="stat-card-value-sm">{{ existing_basins }} basin{{ existing_basins|pluralize }} &middot; {{ existing_flowlines }} flowline{{ existing_flowlines|pluralize }}</div>
-        <div class="stat-card-unit">skipped by Populate</div>
+        <div class="stat-card-label">Already on this site</div>
+        <div class="stat-card-value-sm">{{ existing_basins|intcomma }} basin{{ existing_basins|pluralize }} &middot; {{ existing_flowlines|intcomma }} flowline{{ existing_flowlines|pluralize }}</div>
+        <div class="stat-card-unit">Populate skips these</div>
       </div>
       {% if boundary.huc %}
       <div class="inset-card">
@@ -126,7 +111,7 @@
         </tbody>
       </table>
     </div>
-    {% any_module_enabled "wells" "recharge" "parcels" as leaves_some_out %}{% if leaves_some_out %}<p class="text-secondary text-sm mb-md">Populate does not bring in {% module_nouns "wells:wells" "recharge:recharge areas" "parcels:your own use area boundaries" conjunction="or" %}.</p>{% endif %}
+    {% any_module_enabled "wells" "recharge" "parcels" as leaves_some_out %}{% if leaves_some_out %}<p class="text-secondary text-sm mb-md">Populate does not bring in {% module_nouns "wells:wells" "recharge:recharge sites" "parcels:your own use area boundaries" conjunction="or" %}.</p>{% endif %}
 
     <form method="post">
       {% csrf_token %}

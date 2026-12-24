@@ -494,7 +494,7 @@ def test_each_surface_district_zone_has_a_surface_budget_in_both_periods(seeded)
     sw = WaterType.objects.get(code="SW")
     periods = list(ReportingPeriod.objects.filter(name__in=[PRIOR_WY, OPEN_WY]))
     district_zones = Zone.objects.filter(
-        zone_type="custom", name__startswith="MER Surface Service Area")
+        zone_type="service_area", name__startswith="MER Surface Service Area")
     # One district zone per surface right whose PODs serve parcels (here 2).
     assert district_zones.count() == 2, (
         "expected a surface-district zone per served surface right")
@@ -513,7 +513,7 @@ def test_el_nido_district_open_year_surface_budget_is_reduced(seeded):
     open_wy = ReportingPeriod.objects.get(name=OPEN_WY)
     # The El Nido district's zone carries its right_id in the name.
     zone = Zone.objects.get(
-        zone_type="custom", name__startswith="MER Surface Service Area",
+        zone_type="service_area", name__startswith="MER Surface Service Area",
         name__contains=EL_NIDO_RIGHT)
     prior_budget = AllocationPlan.objects.get(zone=zone, water_type=sw, reporting_period=prior)
     open_budget = AllocationPlan.objects.get(zone=zone, water_type=sw, reporting_period=open_wy)
@@ -609,7 +609,7 @@ def test_second_seed_run_does_not_change_counts():
 
     def counts():
         merced_zone_ids = list(Zone.objects.filter(
-            zone_type="custom", name__startswith="MER Surface Service Area"
+            zone_type="service_area", name__startswith="MER Surface Service Area"
         ).values_list("id", flat=True)) + list(Zone.objects.filter(
             zone_type="management_area", basin_code="5-022.04"
         ).values_list("id", flat=True))

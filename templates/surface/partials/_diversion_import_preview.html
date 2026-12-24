@@ -83,12 +83,12 @@ pressed.
 <div class="card-raised">
   <h3 class="section-header-sm">What the import would do</h3>
   <div class="row-start" style="gap: var(--space-sm); margin-top: var(--space-md);">
-    <span class="badge badge-green">New records {{ created }}</span>
-    <span class="badge badge-grey">{{ total_af }} AF</span>
-    {% if skipped_duplicates %}<span class="badge badge-orange">Already on file {{ skipped_duplicates }}</span>{% endif %}
-    {% if unresolved_count %}<span class="badge badge-orange">Unresolved {{ unresolved_count }}</span>{% endif %}
-    {% if error_count %}<span class="badge badge-orange">Errors {{ error_count }}</span>{% endif %}
-    {% if use_rows_dropped %}<span class="badge badge-grey">USE rows ignored {{ use_rows_dropped }}</span>{% endif %}
+    <span class="badge badge-count badge-green">New records {{ created }}</span>
+    <span class="badge badge-count badge-grey">{{ total_af }} AF</span>
+    {% if skipped_duplicates %}<span class="badge badge-count badge-orange">Already on file {{ skipped_duplicates }}</span>{% endif %}
+    {% if unresolved_count %}<span class="badge badge-count badge-orange">Unresolved {{ unresolved_count }}</span>{% endif %}
+    {% if error_count %}<span class="badge badge-count badge-orange">Errors {{ error_count }}</span>{% endif %}
+    {% if use_rows_dropped %}<span class="badge badge-count badge-grey">USE rows ignored {{ use_rows_dropped }}</span>{% endif %}
   </div>
 </div>
 

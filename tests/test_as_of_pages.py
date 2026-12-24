@@ -219,6 +219,19 @@ class BoxForm:
 
 def box_form(html):
     """The form that holds the date box, with the fields a browser would send from it."""
+    # The Use Ledger's date field stands in its filter bar and belongs to the form drawn with the
+    # results by its `form` attribute: that form holds the hidden fields, the field holds the date.
+    for m in re.finditer(r"<input\b[^>]*>", scrub(html), re.I):
+        field = m.group(0)
+        if attr(field, "name") == "as_of" and attr(field, "type") == "date" and attr(field, "form"):
+            for _, f_attrs, f_inner in elements(html, lambda t, a: t == "form" and attr(a, "id") == attr(field, "form")):
+                fields = {}
+                for h in re.finditer(r"<input\b[^>]*>", f_inner, re.I):
+                    name = attr(h.group(0), "name")
+                    if name:
+                        fields[name] = attr(h.group(0), "value") or ""
+                return BoxForm(attr(f_attrs, "action") or "", (attr(f_attrs, "method") or "get").lower(), fields,
+                               attr(field, "value") or "", field)
     for tag, attrs, inner in elements(html, lambda t, a: t == "form"):
         box = [m.group(0) for m in re.finditer(r"<input\b[^>]*>", inner, re.I)
                if attr(m.group(0), "name") == "as_of" and attr(m.group(0), "type") == "date"]
@@ -818,7 +831,7 @@ def test_the_box_is_a_form_empty_by_default_in_the_head_of_the_card_that_holds_t
     for url, head_class in (
         (u_account(acct("D1-A")), "page-grid-account-head"),
         (u_parcel(d1["F1"]), "statement-head"),
-        (u_ledger(), "ledger-card-head"),
+        (u_ledger(), "ledger-bar"),
     ):
         html = page(client, url, year_)
         assert len(date_inputs(html)) == 1, url
@@ -889,7 +902,8 @@ def test_the_water_year_filters_paging_and_download_carry_the_date_on_a_reading_
     fragment = page(client, u_ledger(), params, as_of=day, hx=True)
     frag_download = [t for t in start_tags(fragment, "ledger-download")][0]
     assert parse_qs(urlsplit(attr(frag_download, "href")).query).get("as_of") == [iso]
-    assert box_form(fragment).value == iso
+    assert box_form(reading).value == iso  # the field stands in the filter bar of the page
+    assert 'id="ledger-as-of"' in fragment  # the swap redraws the form that holds the hidden fields
     sorts = start_tags(fragment, f'hx-get="{u_ledger()}"')
     assert sorts and all("as_of" in t or "#ledger-filters" in t for t in sorts)
     assert "as_of" not in attr([t for t in start_tags(page(client, u_ledger(), params, hx=True), "ledger-download")][0], "href")

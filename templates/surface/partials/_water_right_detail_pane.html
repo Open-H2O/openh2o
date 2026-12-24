@@ -215,40 +215,16 @@
             {% endif %}
           </div>
         </div>
-        {% else %}
-        <div class="budget-panel">
-          <div class="budget-panel-body">
-            <div class="budget-panel-row">
-              <div class="budget-seg">
-                <div class="budget-seg-label">Face value</div>
-                <div class="budget-seg-value">{{ water_right.face_value_acre_feet|floatformat:2|intcomma }}<span class="budget-seg-unit">AF</span></div>
-              </div>
-              <div class="budget-op">&minus;</div>
-              <div class="budget-seg">
-                <div class="budget-seg-label">Recorded</div>
-                <div class="budget-seg-value text-tertiary">&mdash;</div>
-              </div>
-              <div class="budget-op">&equals;</div>
-              <div class="budget-seg budget-seg--result">
-                <div class="budget-seg-label">Remaining</div>
-                <div class="budget-seg-value text-tertiary">&mdash;</div>
-              </div>
-            </div>
-          </div>
-        </div>
         {% endif %}
-      {% else %}
+      {% elif current_totals %}
+      {% comment %}With no records in the year there is no figure to show: the head line says so.{% endcomment %}
       <div class="budget-panel period-panel">
         <div class="budget-panel-body">
           <div class="budget-panel-row">
             <div class="budget-seg budget-seg--result">
               <div class="budget-seg-label">Recorded</div>
-              {% if current_totals %}
               <div class="budget-seg-value">{{ current_totals.diverted|floatformat:2|intcomma }}<span class="budget-seg-unit">AF</span></div>
               <div class="budget-seg-caption">diverted at {{ pod_breakdown|length }} point{{ pod_breakdown|length|pluralize }} in {{ current_period.name }}</div>
-              {% else %}
-              <div class="budget-seg-value text-tertiary">&mdash;</div>
-              {% endif %}
             </div>
           </div>
         </div>

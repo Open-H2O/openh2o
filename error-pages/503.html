@@ -1,14 +1,15 @@
 <!DOCTYPE html>
 <!--
   Served by Caddy's handle_errors when the Django upstream cannot be reached at
-  all: `lb_try_duration` has been exhausted, so this is a REAL outage, not the
-  nightly demo reset (that finishes inside the retry budget and never lands
-  here). Deliberately self-contained — no CSS, font or image request — because
-  the very thing that failed is the app that serves those.
+  all: `lb_try_duration` has been exhausted, so the app has stopped answering
+  for longer than a restart takes. Self-contained: no stylesheet, font or image
+  request, because the thing that failed is the app that serves those.
 
-  Colours are lifted from static/css/tokens.css so this reads as the same
-  product: surface #040608, card #080b10, teal #46B3C4 is OpenH2O's identity
-  accent. Gold is CTA-only and there is no action to take here, so none is used.
+  It has Sign in's look and the other error pages' shape (templates/500.html):
+  the logo above one framed card, the title, one sentence, a note. The colours
+  below are tokens.css values, dark and light, written out because no stylesheet
+  loads; the theme is the reader's pick on the Light | Dark switch, or the
+  computer's setting, as on every page. Inter is used when the computer has it.
 -->
 <html lang="en">
 <head>
@@ -17,84 +18,83 @@
 <meta name="robots" content="noindex">
 <!-- Re-check on its own so a visitor who walks away comes back to a live page. -->
 <meta http-equiv="refresh" content="20">
-<title>OpenH2O is temporarily unavailable</title>
+<script>
+(function () {
+  var v = null;
+  try { v = localStorage.getItem('oh2o-theme'); } catch (e) {}
+  if (v !== 'light' && v !== 'dark') {
+    v = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  }
+  document.documentElement.setAttribute('data-theme', v);
+})();
+</script>
+<title>OpenH2O is not answering</title>
 <style>
   :root {
-    --surface: #040608;
-    --card: #080b10;
-    --border: #1b2430;
-    --text: #e8edf4;
-    --muted: #8899aa;
-    --faint: #4d5e6f;
+    --base: #10161D;
+    --text-primary: #E6EBEE;
+    --text-tertiary: #8494A0;
     --accent: #46B3C4;
+    --border: rgba(255, 255, 255, 0.13);
+  }
+  html[data-theme="light"] {
+    --base: #F6F4EF;
+    --text-primary: #161C21;
+    --text-tertiary: #576169;
+    --accent: #0B6F66;
+    --border: #D9D4C9;
   }
   * { box-sizing: border-box; }
-  html, body { height: 100%; }
   body {
     margin: 0;
-    background: var(--surface);
-    color: var(--text);
-    font-family: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI",
-                 Roboto, Helvetica, Arial, sans-serif;
-    line-height: 1.6;
+    min-height: 100vh;
+    padding: 24px;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 1.5rem;
+    background: var(--base);
+    color: var(--text-primary);
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 16px;
   }
-  .panel {
+  .stack {
     width: 100%;
-    max-width: 34rem;
-    background: var(--card);
+    max-width: 420px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .brand svg { width: 33px; height: 33px; color: var(--accent); }
+  .brand-name { font-size: 25.5px; font-weight: 700; letter-spacing: -0.01em; }
+  .brand-name span { color: var(--accent); }
+  .card {
+    width: 100%;
     border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 2.5rem 2rem;
-    text-align: center;
+    padding: 24px;
   }
-  .mark {
-    width: 40px;
-    height: 40px;
-    margin: 0 auto 1.25rem;
-    color: var(--accent);
-  }
-  h1 {
-    margin: 0 0 0.75rem;
-    font-size: 1.375rem;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-  }
-  p { margin: 0 0 1rem; color: var(--muted); }
-  p:last-of-type { margin-bottom: 0; }
-  .note {
-    margin-top: 1.75rem;
-    padding-top: 1.25rem;
-    border-top: 1px solid var(--border);
-    font-size: 0.8125rem;
-    color: var(--faint);
-  }
-  .brand { color: var(--accent); font-weight: 600; }
-  @media (max-width: 30rem) {
-    .panel { padding: 2rem 1.25rem; }
-    h1 { font-size: 1.1875rem; }
-  }
+  h1 { margin: 0 0 16px; font-size: 16px; font-weight: 600; }
+  p { margin: 0; max-width: 75ch; }
+  .lead { line-height: 20px; }
+  .note { margin-top: 4px; font-size: 14px; line-height: 1.4; color: var(--text-tertiary); }
 </style>
 </head>
 <body>
-  <main class="panel">
-    <svg class="mark" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <path d="M12 2.5c-3.6 4.2-6.5 7.9-6.5 11.2A6.5 6.5 0 0 0 12 20.5a6.5 6.5 0 0 0 6.5-6.8c0-3.3-2.9-7-6.5-11.2z"/>
-    </svg>
-    <h1>OpenH2O is temporarily unavailable</h1>
-    <p>
-      OpenH2O has stopped answering, so this page shows in place of the one
-      you asked for.
-    </p>
-    <p>
-      This page will load the site as soon as it is back.
-    </p>
-    <p class="note">
-      <span class="brand">OpenH2O</span>: open water accounting
-    </p>
+  <main class="stack">
+    <div class="brand">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="M6.02 14h11.96a6 6 0 0 1-11.96 0z"/><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" d="M12 2.6s6 6.4 6 10.9a6 6 0 0 1-12 0C6 9 12 2.6 12 2.6z"/></svg>
+      <span class="brand-name">Open<span>H2O</span></span>
+    </div>
+    <div class="card">
+      <h1>OpenH2O is not answering</h1>
+      <p class="lead">This page shows in place of the one you asked for and loads it as soon as OpenH2O answers again.</p>
+      <p class="note">If this page stays, tell the person who runs this site.</p>
+    </div>
   </main>
 </body>
 </html>

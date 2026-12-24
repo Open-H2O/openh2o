@@ -290,3 +290,28 @@ def test_a_diversion_record_edit_shows_in_the_point_of_diversion_panel(operator)
     assert rows, "the diversion record's history is missing from its point's panel"
     values = [(c.name, c.after) for r in rows for c in r.changes if c.name == "Volume acre feet"]
     assert ("Volume acre feet", "15.00") in values
+
+
+def test_an_account_shows_one_role_line_in_the_users_page_names(operator, administrator):
+    # The four role switches read as the one role the Users page names, and the
+    # username (always the email) is left out (2026-12-23).
+    _client(administrator).post(
+        reverse("core:user_set_role", args=[operator.pk]), {"role": "administrator"}
+    )
+
+    rows = list(recent_changes({"record_type": "core.User", "object_id": operator.pk}).object_list)
+    assert [(r.action, r.who) for r in rows] == [("changed", "Lee Ortiz"), ("added", "not recorded")]
+    assert [(c.name, c.before, c.after) for c in rows[0].changes] == [
+        ("Role", "Operator", "Administrator")
+    ]
+    added = {c.name: c.after for c in rows[1].changes}
+    assert added["Role"] == "Operator"
+    assert not {"Username", "Staff status", "Superuser status", "Agency admin"} & set(added)
+    assert rows[0].record_url == reverse("core:users_list")
+
+
+def test_an_account_links_to_the_users_page_only_for_an_administrator(operator, administrator):
+    body = _client(operator).get(reverse("change_history") + "?type=core.User").content.decode()
+    assert f'href="{reverse("core:users_list")}"' not in body
+    body = _client(administrator).get(reverse("change_history") + "?type=core.User").content.decode()
+    assert f'href="{reverse("core:users_list")}" class="data-table-link"' in body

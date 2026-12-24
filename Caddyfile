@@ -88,7 +88,7 @@
     #
     #   unpkg.com          HTMX and MapLibre GL (JS + CSS) — see "No Node.js" in CLAUDE.md
     #   cdn.jsdelivr.net   Chart.js
-    #   fonts.googleapis   Public Sans stylesheet; fonts.gstatic.com serves the files
+    #   (no font host: Inter is served from /static/fonts/, so style-src and font-src stay 'self')
     #   tiles.openfreemap  basemap tiles, sprites and glyphs (map-core.js)
     #   server.arcgisonline satellite imagery and the boundaries/places overlay
     #   {$CSP_EXTRA_ORIGINS}  a site's own extra script origins, space-separated, from
@@ -113,7 +113,7 @@
     # site works either way — but leaving it blocked means anyone who opens devtools on
     # a page here is greeted by a red CSP error that has nothing to do with their bug.
     header {
-        Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net {$CSP_EXTRA_ORIGINS}; style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://tiles.openfreemap.org https://server.arcgisonline.com; connect-src 'self' https://unpkg.com https://cdn.jsdelivr.net https://tiles.openfreemap.org https://server.arcgisonline.com {$CSP_EXTRA_ORIGINS}; worker-src 'self' blob:; child-src 'self' blob:"
+        Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net {$CSP_EXTRA_ORIGINS}; style-src 'self' 'unsafe-inline' https://unpkg.com; font-src 'self' data:; img-src 'self' data: blob: https://tiles.openfreemap.org https://server.arcgisonline.com; connect-src 'self' https://unpkg.com https://cdn.jsdelivr.net https://tiles.openfreemap.org https://server.arcgisonline.com {$CSP_EXTRA_ORIGINS}; worker-src 'self' blob:; child-src 'self' blob:"
     }
 
     # Serve static files directly

@@ -6,7 +6,7 @@ LAYERS PANEL — it names every layer, shows its colour swatch, and carries a li
 feature count, and it is always on screen. The small legend box in the
 bottom-left once carried the per-zone-name colour breakdown; since the map's
 symbols were redrawn by role (``test_map_symbols.py``) management areas are a
-dashed line with their names on the map, so the box declares no section of its
+solid line with their names on the map, so the box declares no section of its
 own on the Map page.
 
 That division was settled on 2026-08-05 after the first pass at ISS-116 gave the
@@ -278,7 +278,7 @@ class TestTheExplicitLegendHoldsOnlyTheZoneBreakdown:
     def test_management_areas_are_not_a_legend_section(
         self, client_in, two_populated_modules, management_areas
     ):
-        """Management areas are a dashed line with their names on the map.
+        """Management areas are a solid line with their names on the map.
 
         Their per-zone colour breakdown was the one reason the legend box held a
         section; with no fill there is no colour to key, and the names sit on
@@ -331,12 +331,14 @@ class TestBothPopulatedModulesAreReachable:
     def test_the_zone_swatch_matches_the_line_the_map_actually_paints(
         self, client_in, two_populated_modules
     ):
-        """Management areas are a sand dashed line, and the swatch says so."""
+        """Management areas are a solid magenta line, and the swatch says so."""
         element = _labelled_ids(_rendered(client_in))["zones-outline"]
         paint, swatch = element.split("swatch:")
-        assert "'line-color': OH2O.colors.managementArea" in paint
-        assert "line-dasharray" in paint
-        assert "'line-dash'" in swatch and "OH2O.colors.managementArea" in swatch
+        assert "OH2O.areaPaint('zone', 'outline')" in paint
+        core = (Path(__file__).resolve().parent.parent / "static/js/map-core.js").read_text()
+        zone = re.search(r"OH2O\.areas = \{.*?\n\s*zone:\s*\{([^\n]*)", core, re.S).group(1)
+        assert "line: 'managementArea'" in zone and "dash" not in zone
+        assert "'line'" in swatch and "'line-dash'" not in swatch and "OH2O.colors.managementArea" in swatch
 
 
 # -- 4. The per-layer count filters --------------------------------------------
@@ -356,7 +358,9 @@ class TestSharedSourcesAreNarrowedPerLayer:
             ("flowlines-rivers", "{ prop: 'feature_type', notContains: 'Canal' }"),
             ("flowlines-canals", "{ prop: 'feature_type', contains: 'Canal' }"),
             ("zones-outline", "{ prop: 'zone_type', val: 'management_area' }"),
-            ("service-areas-outline", "{ prop: 'zone_type', notVal: 'management_area' }"),
+            ("service-areas-outline", "{ prop: 'zone_type', val: 'service_area' }"),
+            ("subbasins-outline", "{ prop: 'zone_type', val: 'subbasin' }"),
+            ("other-zones-outline", "{ prop: 'zone_type', notIn: ['management_area', 'service_area', 'subbasin'] }"),
         ],
     )
     def test_the_filter_mirrors_the_layers_own_maplibre_filter(
@@ -412,26 +416,24 @@ class TestTheDistrictSplitsIntoTwoZoneKinds:
         )
         assert "filter: ['==', ['get', 'zone_type'], 'management_area']" in element
         assert LABEL.search(element), "the management areas layer has no name"
-        assert "swatch: 'line-dash'" in element
+        assert "swatch: 'line'," in element
 
-    def test_service_areas_outline_is_filtered_to_everything_else_and_keyed(
+    def test_service_areas_outline_is_filtered_to_its_type_and_keyed(
         self, client_in
     ):
         element = _element_containing(
             _rendered(client_in), "layers", "id: 'service-areas-outline'"
         )
-        assert "filter: ['!=', ['get', 'zone_type'], 'management_area']" in element
-        assert LABEL.search(element), "the other zones layer has no name"
-        assert "swatch: 'line-dash'" in element
+        assert "filter: ['==', ['get', 'zone_type'], 'service_area']" in element
+        assert LABEL.search(element), "the service areas layer has no name"
+        assert "swatch: 'line'," in element
 
-    def test_service_area_labels_do_not_exist_below_zoom_11(self, client_in):
-        """R-094: the layer and its popups don't exist below 11 either, a
-        label with no way to reach the thing it names would just be more
-        pile."""
-        element = _element_containing(
-            _rendered(client_in), "layers", "'service-areas-label'"
-        )
-        assert "minzoom: 11" in element
+    def test_service_areas_are_named_at_every_zoom_and_other_zones_from_11(self, client_in):
+        """A surface water service area is named wherever it shows, so switching the row on
+        says what appeared; an other area keeps its names from zoom 11 (R-094)."""
+        html = _rendered(client_in)
+        assert "minzoom: 8" in _element_containing(html, "layers", "'service-areas-label'")
+        assert "minzoom: 11" in _element_containing(html, "layers", "'other-zones-label'")
 
     # not wording: the string is the label layer's MapLibre filter, not words a reader sees
     def test_the_map_names_exactly_the_management_area_zones(self, client_in):
@@ -443,13 +445,22 @@ class TestTheDistrictSplitsIntoTwoZoneKinds:
 
 
 class TestTheTwoZoneKindsAreTellableApart:
-    def test_management_areas_and_other_zones_differ_in_colour_and_dash(self, client_in):
+    def test_the_zone_types_differ_in_colour_and_none_is_dashed(self, client_in):
         html = _rendered(client_in)
         managed = _element_containing(html, "layers", "id: 'zones-outline'")
-        other = _element_containing(html, "layers", "id: 'service-areas-outline'")
-        assert "OH2O.colors.managementArea" in managed and "OH2O.colors.serviceArea" in other
-        dash = re.compile(r"'line-dasharray':\s*(\[[^\]]*\])")
-        assert dash.search(managed).group(1) != dash.search(other).group(1)
+        service = _element_containing(html, "layers", "id: 'service-areas-outline'")
+        other = _element_containing(html, "layers", "id: 'other-zones-outline'")
+        assert "OH2O.colors.managementArea" in managed
+        assert "OH2O.colors.serviceArea" in service
+        assert "OH2O.colors.otherZone" in other
+        core = (Path(__file__).resolve().parent.parent / "static/js/map-core.js").read_text()
+        zone = re.search(
+            r"OH2O\.areas = \{.*?\n\s*zone:\s*\{([^\n]*)\n\s*service:\s*\{([^\n]*)\n\s*other:\s*\{([^\n]*)",
+            core, re.S)
+        assert all("dash" not in zone.group(i) for i in (1, 2, 3))
+        colors = re.search(r"OH2O\.colors = \{(.*?)\};", core, re.S).group(1)
+        hexes = dict(re.findall(r"(\w+):\s*'(#[0-9A-Fa-f]{6})'", colors))
+        assert len({hexes["managementArea"], hexes["serviceArea"], hexes["otherZone"], hexes["pod"]}) == 4
 
 
 class TestZoneLabelsGeojsonCarriesTheFollowFilterFields:

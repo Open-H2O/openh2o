@@ -39,7 +39,7 @@
     <div style="min-width: 200px;">
       <label class="form-label" for="filter-analyte">Analyte</label>
       <select id="filter-analyte" name="analyte" class="form-select">
-        <option value="">All Analytes</option>
+        <option value="">All analytes</option>
         {% for analyte in analytes %}
           <option value="{{ analyte.pk }}" {% if analyte_id == analyte.pk|stringformat:"s" %}selected{% endif %}>{{ analyte.name }}</option>
         {% endfor %}
@@ -48,7 +48,7 @@
     <div style="min-width: 200px;">
       <label class="form-label" for="filter-point">Sampling point</label>
       <select id="filter-point" name="sampling_point" class="form-select">
-        <option value="">All Sampling Points</option>
+        <option value="">All sampling points</option>
         {% for point in sampling_points %}
           <option value="{{ point.pk }}" {% if point_id == point.pk|stringformat:"s" %}selected{% endif %}>{{ point.ps_code }}</option>
         {% endfor %}
@@ -74,6 +74,7 @@
     </div>
   </form>
 
+  {% if has_any %}{% include "drinking/partials/_results_summary.html" %}{% endif %}
   <div id="results">
     {% include "drinking/partials/_result_results.html" %}
   </div>

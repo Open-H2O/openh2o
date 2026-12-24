@@ -1,15 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // table_balance.js: measure how every data table on a loaded page sits around
-// its column rules and under its headers.
+// its wider gaps and under its headers.
 //
-// A table's vertical rule (`.col-sep`) is a border between two columns of
-// figures. It looks right when the nearest figure on its left and the nearest
-// figure on its right stand the same distance from it, and when every header
-// sits where its figures sit. Each past fix to these tables was judged on one
-// screenshot at one width and came undone at the next change, because nothing
-// measured the spacing. This measures it, on every `table.data-table` that is
-// shown, so a check can fail when it drifts.
+// A table's wider gap (`.col-sep`, no line is drawn) separates two columns of
+// figures of a different kind. It looks right when the nearest figure on its
+// left and the nearest figure on its right stand the same distance from the
+// edge of the `.col-sep` cell, when the two add up to the group gap
+// (`--grp-gap`: 28 px, 16 px below 1,600 px), and when every header sits where
+// its figures sit. Each past fix to these tables was judged on one screenshot at
+// one width and came undone at the next change, because nothing measured the
+// spacing. This measures it, on every `table.data-table` that is shown, so a
+// check can fail when it drifts.
 //
 // Usage: evaluate the whole file in the page (it is one arrow function that
 // takes an options object), for example with Playwright
@@ -20,12 +22,13 @@
 //   tolerance: {rule: px, header: px}, the limits `pass` is judged by.
 //
 // What it measures, per table:
-//   rules:   for each vertical rule between two columns, `left` is the space
+//   rules:   for each wider gap between two columns, `left` is the space
 //            from the right edge of the nearest text in the column to its left
-//            to the rule's own left edge, and `right` the space from the rule's
-//            right edge to the left edge of the nearest text in the column to
+//            to the `.col-sep` cell's left edge, and `right` the space from
+//            that edge to the left edge of the nearest text in the column to
 //            its right. "Nearest" is over every body and footer row, so it is
-//            the gap the eye sees at the closest figure. `diff` is right - left.
+//            the gap the eye sees at the closest figure. `diff` is right - left
+//            and `gap` is left + right, held to the group gap.
 //   headers: for each leaf header over a column of figures, the distance
 //            between the header's text and the figures' text along the edge
 //            their alignment shares: right edges for right-aligned columns,
@@ -37,8 +40,8 @@
 //   overflow: whether the table is wider than the box that holds it.
 //   sticky_gap: on a two-row header, the space between the pinned group row
 //            and the pinned leaf row (0 is right; held to 0.5 px).
-//   header_rules: for each header cell that carries the rule, its line's
-//            centre against the body rule's (0 is right; held to 0.5 px).
+//   header_rules: always empty: no line is drawn, so a header has no piece of
+//            one to match.
 //   sticky_borders: pinned header cells that carry a border of their own in a
 //            collapsed table (0 is right: the strip shows the rows beneath).
 // Every distance is in CSS pixels of the viewport, as getBoundingClientRect
@@ -89,7 +92,11 @@
     // A "?" is drawn as a round button, and a status dot has no text at all:
     // their edges are what the eye lines up, not a glyph inside them.
     // A switch (a filled button holding a filled knob) is seen as the button.
-    let marks = [...el.querySelectorAll(".help-icon")];
+    // A status mark is a dot and its word, so its box, dot included, is its ink.
+    let marks = [...el.querySelectorAll(".help-icon, .explainer-icon, .edit-btn")];
+    for (const e of el.querySelectorAll(".badge")) {
+      if (getComputedStyle(e, "::before").content !== "none") marks.push(e);
+    }
     for (const e of el.querySelectorAll("span, i, button")) {
       if (e.textContent.trim() || e.closest(SKIP) || !shown(e)) continue;
       const cs = getComputedStyle(e), bg = cs.backgroundColor;
@@ -215,29 +222,16 @@
       };
     };
 
-    // Vertical rules: a visible left or right border on a body cell, at an
-    // inner column edge.
+    // Wider gaps: the left edge of a body cell marked `.col-sep`, at an inner
+    // column edge. No line is drawn there (w is 0).
     const ruleAt = new Map();
+    const gapMin = parseFloat(tcs.getPropertyValue("--grp-gap")) || 28;
     for (const tr of bodyRows) {
       for (const cell of tr.cells) {
-        if (cell.colSpan > 1 || !shown(cell)) continue;
-        const cs = getComputedStyle(cell);
+        if (cell.colSpan > 1 || !shown(cell) || !cell.classList.contains("col-sep")) continue;
         const i = colOf(cell);
-        if (i < 0) continue;
-        for (const side of ["left", "right"]) {
-          const w = parseFloat(cs[`border-${side}-width`]);
-          const st = cs[`border-${side}-style`];
-          if (!(w >= 1) || st === "none" || st === "hidden") continue;
-          const between = side === "left" ? i - 1 : i;
-          if (between < 0 || between >= cols.length - 1) continue;
-          if (!ruleAt.has(between)) {
-            const r = cell.getBoundingClientRect();
-            // A collapsed border straddles the cells' shared edge, which is
-            // where getBoundingClientRect puts the cell's side.
-            const x = side === "left" ? r.left : r.right;
-            ruleAt.set(between, { x, w });
-          }
-        }
+        if (i < 1 || i >= cols.length) continue;
+        if (!ruleAt.has(i - 1)) ruleAt.set(i - 1, { x: cell.getBoundingClientRect().left, w: 0 });
       }
     }
 
@@ -251,8 +245,8 @@
       const leftHead = headerText(leafAt(between));
       const rightHead = headerText(leafAt(between + 1));
       const diff = gr - gl;
-      const ok = Math.abs(diff) <= tol.rule;
-      rules.push({ between: [between, between + 1], headers: [leftHead, rightHead], left: round(gl), right: round(gr), diff: round(diff), pass: ok });
+      const ok = Math.abs(diff) <= tol.rule && gl + gr >= gapMin - 1;
+      rules.push({ between: [between, between + 1], headers: [leftHead, rightHead], left: round(gl), right: round(gr), diff: round(diff), gap: round(gl + gr), pass: ok });
       const y1 = Math.min(left.t, right.t), y2 = y1 + 14;
       mark(left.r, y1, ruleL, y2, `${Math.round(gl)}`, !ok);
       mark(ruleR, y1, right.l, y2, `${Math.round(gr)}`, !ok);
@@ -352,28 +346,8 @@
       }
     }
 
-    // The header's piece of each rule against the body's: the same line, so
-    // the same centre (a one-pixel step at the header's foot is visible).
-    // The body rule's centre is the cells' shared edge (a collapsed border);
-    // the header's is its own border there, or its ::before drawn as one.
+    // No line is drawn at a gap, so a header has no piece of one to match.
     const headerRules = [];
-    for (const th of table.querySelectorAll(":scope > thead th.col-sep")) {
-      if (!shown(th)) continue;
-      const span = (() => { const r = th.getBoundingClientRect(); return cols.findIndex((c) => Math.abs(c.l - r.left) < 2); })();
-      const body = ruleAt.get(span - 1);
-      if (!body) continue;
-      const cs = getComputedStyle(th), before = getComputedStyle(th, "::before");
-      const z = th.currentCSSZoom || 1, left = th.getBoundingClientRect().left;
-      let centre = null;
-      const bw = parseFloat(before.borderLeftWidth) || 0;
-      if (before.content && before.content !== "none" && before.position === "absolute" && (bw > 0 || parseFloat(before.width) > 0)) {
-        centre = left + (th.clientLeft + parseFloat(before.left) + (bw || parseFloat(before.width)) / 2) * z;
-      } else if (parseFloat(cs.borderLeftWidth) > 0 && cs.borderLeftStyle !== "none") {
-        centre = left;
-      }
-      const off = centre === null ? null : round(centre - body.x);
-      headerRules.push({ header: headerText(th), offset: off, pass: off !== null && Math.abs(off) <= 0.5 });
-    }
 
     const pass = rules.every((r) => r.pass) && headers.every((h) => h.pass) && groups.every((g) => g.pass)
       && (stickyGap === null || Math.abs(stickyGap) <= 0.5) && stickyBorders === 0

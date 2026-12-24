@@ -210,7 +210,7 @@ class TestStepThreePicker:
         assert resp.status_code == 200
         body = resp.content.decode()
         assert "Choose what to populate" in body
-        assert "I have my own data" in body
+        assert "Uncheck all" in body
         # Every box defaults to checked.
         for step_name, _label, _desc in wizard_steps():
             assert f'value="{step_name}" checked' in body
@@ -222,7 +222,7 @@ class TestStepThreePicker:
         client = _admin_client()
         _seed_session(client, **{SESSION_KEY_BOUNDARY: boundary.pk})
 
-        # "I have my own data": every checkbox unchecked client-side, so the
+        # "Uncheck all": every checkbox unchecked client-side, so the
         # submitted form carries no "steps" values at all.
         resp = client.post(RUN_URL, {})
         assert resp.status_code == 302

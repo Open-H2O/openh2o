@@ -41,11 +41,12 @@ results partial's own pks, which honour all four of the list's filters
   // Plain-English freshness states + their dot colours, defined ONCE so the
   // per-station popup and the station marks can never drift apart. MapLibre
   // and a canvas take a colour value and cannot resolve a custom property, so the
-  // three values are read off the root element here, from the same tokens the
-  // row dots and the card head's key use. The page's stylesheet is loaded
-  // before this script runs, so no literal is kept as a fallback.
+  // three values are read here, from the same tokens the card head's key uses. They are
+  // read off the MAP'S OWN ELEMENT, not the root: tokens.css gives them one value over the
+  // aerial and the dark map and another over the light map, whatever the page's theme.
+  // The page's stylesheet is loaded before this script runs, so no literal is kept as a fallback.
   function freshToken(name) {
-    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    return getComputedStyle(el).getPropertyValue(name).trim();
   }
   var FRESH_META = {
     fresh: { label: 'Up to date',      color: freshToken('--color-fresh') },
@@ -77,15 +78,28 @@ results partial's own pks, which honour all four of the list's filters
         var SRC = '{{ map_id }}-source';
         map.addSource(SRC, { type: 'geojson', data: data });
 
-        // The station's own mark, the triangle every map draws, in its
-        // freshness colour: the three states the card head keys, and a station
-        // entered by hand in the plain station grey.
+        // The station's own mark, the shape every map draws for what it
+        // measures (a triangle, a downward triangle, a cross), in its freshness
+        // colour: the three states the card head keys, and a station entered by
+        // hand in the plain station grey.
         OH2O.addMarkLayer(map, '{{ map_id }}-dots', SRC, 'station', {
           colorBy: {
             prop: 'freshness',
             values: { fresh: FRESH_META.fresh.color, stale: FRESH_META.stale.color, manual: OH2O.colors.station },
             other: FRESH_META.dead.color
           }
+        });
+
+        // The three freshness colors are theme tokens, read once above: read them again when
+        // the page's theme changes, and draw the marks again, so a switch of theme in the top
+        // bar leaves no mark in the other theme's color.
+        OH2O.onBase(map, function() {
+          FRESH_META.fresh.color = freshToken('--color-fresh');
+          FRESH_META.stale.color = freshToken('--color-stale');
+          FRESH_META.dead.color = freshToken('--color-dormant');
+          OH2O.recolorStationMarks(map, 'fresh', FRESH_META.fresh.color);
+          OH2O.recolorStationMarks(map, 'stale', FRESH_META.stale.color);
+          OH2O.recolorStationMarks(map, 'other', FRESH_META.dead.color);
         });
 
         // The always-on label per station (the overview map card):

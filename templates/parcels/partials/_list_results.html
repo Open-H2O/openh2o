@@ -8,19 +8,26 @@ from the view). The pks below are the WHOLE filtered queryset's, before
 pagination: OH2O.followResults reads them after every swap and filters the
 map to them.
 {% endcomment %}{% if hx_request and all_count %}{% include "partials/_map_card_head.html" with head_id="parcels-overview-map-head" title="Use areas" noun="use area" noun_plural="use areas" key_label="Use area" swatch="fill" swatch_token="use-area" oob=True %}{% endif %}
+{% if hx_request and all_count %}{% include "parcels/partials/_use_area_summary.html" with oob=True %}{% endif %}
 {{ result_pks|json_script:"results-map-pks" }}
 
 {% if page_obj.object_list %}
 <div class="card-raised" style="padding: 0;">
   <div class="ledger-card-head">
-    <div class="text-secondary text-base">Acres are the area on record; the use area's page states its water use.</div>
+    <div class="text-secondary text-base">Acres are the area on record.{% if summary.year %} Crop ET and Balance are acre-feet for {{ summary.period.name }}; Balance is supplies minus uses.{% endif %}</div>
   </div>
+  <div class="table-scroll">
   <table class="data-table text-sm">
     <thead>
       <tr>
         <th>Use area</th>
         <th>Owner</th>
+        <th>Account</th>
+        <th>Zone</th>
+        {% if summary.surface_on or summary.wells_on %}<th>Water sources</th>{% endif %}
         <th class="th-right">Acres</th>
+        {% if summary.year %}<th class="th-right">Crop ET</th>
+        <th class="th-right th-key">Balance</th>{% endif %}
         <th>Status</th>
       </tr>
     </thead>
@@ -28,18 +35,26 @@ map to them.
       {% for parcel in page_obj %}
       <tr class="row-clickable"
           onclick="if(!event.target.closest('a')){window.location='{% url 'parcels:detail' parcel.pk %}';}">
-        <td>
+        <td class="nowrap-item">
           <a href="{% url 'parcels:detail' parcel.pk %}" class="data-table-link">
             {{ parcel.parcel_number }}
           </a>
         </td>
-        <td class="text-secondary">{{ parcel.owner_name|blank }}</td>
+        <td class="text-secondary use-area-owner">{{ parcel.owner_name|blank }}</td>
+        {% with f=parcel.list_figures %}
+        <td class="nowrap-item">{% if f.account %}{% if 'accounting' in enabled_modules %}<a href="{% url 'accounting:account_detail' f.account.0 %}" class="data-table-link">{{ f.account.1 }}</a>{% else %}{{ f.account.1 }}{% endif %}{% else %}<span class="value-empty">None</span>{% endif %}</td>
+        <td class="text-secondary use-area-zone">{{ f.zones|join:", "|blank }}</td>
+        {% if summary.surface_on or summary.wells_on %}<td class="text-secondary use-area-sources">{% for c in f.canals %}{{ c }}{% if not forloop.last %}, {% endif %}{% endfor %}{% if f.canals and f.wells %}, {% endif %}{% if f.wells %}{{ f.wells }} well{{ f.wells|pluralize }}{% endif %}{% if not f.canals and not f.wells %}<span class="value-empty">None</span>{% endif %}</td>{% endif %}
+        {% endwith %}
         <td class="td-num">{% if parcel.area_acres %}{{ parcel.area_acres }}{% else %}<span class="value-empty">Not recorded</span>{% endif %}</td>
-        <td>{% include "parcels/partials/_status_badge.html" with status=parcel.status %}</td>
+        {% if summary.year %}{% with f=parcel.list_figures %}<td class="td-num">{{ f.crop_et|floatformat:2|intcomma }}</td>
+        <td class="td-num-bold{% if f.balance < 0 %} text-deficit{% endif %}">{% if f.balance < 0 %}&minus;{{ f.balance|floatformat:2|intcomma|cut:"-" }}{% else %}{{ f.balance|floatformat:2|intcomma }}{% endif %}</td>{% endwith %}{% endif %}
+        <td class="nowrap-item">{% include "parcels/partials/_status_badge.html" with status=parcel.status %}</td>
       </tr>
       {% endfor %}
     </tbody>
   </table>
+  </div>
 
   <!-- Pagination (one control, under the table, inside the card) -->
   {% if page_obj.has_other_pages %}

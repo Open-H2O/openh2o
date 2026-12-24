@@ -1,0 +1,23 @@
+{% comment %}
+  A short filter as a row of radio buttons: the "All" choice and the list's own
+  choices, five or fewer in all (a longer list stays a select). Each choice
+  sends the list's own request, so the results and the map follow as they did
+  with the select; the arrow keys move the choice. Parameters:
+    id         the fieldset's id (filter-status, filter-active, ...)
+    name       the query name the select had (status, zone_type, ...)
+    legend     the words over the group, for the screen and for a screen reader
+    url        the list's own address
+    include    the other fields the request carries (an hx-include value)
+    current    the value in use ("" is the All choice)
+    title      a note shown on hover, where the filter needs one
+    all_label  the words of the All choice, whose value is "" (leave out where
+               the choices already hold their own All)
+    choices    the (value, words) pairs
+{% endcomment %}
+<fieldset class="segmented-filter" id="{{ id }}"{% if title %} title="{{ title }}"{% endif %}>
+  <legend class="form-label">{{ legend }}</legend>
+  <div class="segmented-options">
+    {% if all_label %}<label class="segmented-option"><input type="radio" name="{{ name }}" value="" {% if not current %}checked{% endif %} hx-get="{{ url }}" hx-target="#results" hx-trigger="change" hx-include="{{ include }}"><span>{{ all_label }}</span></label>{% endif %}
+    {% for val, label in choices %}<label class="segmented-option"><input type="radio" name="{{ name }}" value="{{ val }}" {% if current == val %}checked{% endif %} hx-get="{{ url }}" hx-target="#results" hx-trigger="change" hx-include="{{ include }}"><span>{{ label }}</span></label>{% endfor %}
+  </div>
+</fieldset>

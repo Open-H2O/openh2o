@@ -531,9 +531,10 @@ class TestNavResolution:
         # on Water Systems now. Five of the 25 are the Settings page's rows.
         # The sidebar also renders `index` and six static help/about pages,
         # and the fixed Settings entry lights the header button; none of
-        # those is module-owned.
-        assert len(entries) == 25
-        assert len([e for e in entries if e.section == mod.SECTION_SETTINGS]) == 5
+        # those is module-owned. Reporting Settings, added 2026-12-23, makes 26
+        # and six Settings rows.
+        assert len(entries) == 26
+        assert len([e for e in entries if e.section == mod.SECTION_SETTINGS]) == 6
 
     def test_the_infrastructure_and_add_a_water_system_entries_are_gone(self):
         url_names = {e.url_name for s in mod.enabled_modules() for e in s.nav}
@@ -618,11 +619,12 @@ class TestNavResolution:
     def test_settings_entries_for_lists_the_settings_page_rows_in_order(self):
         entries = mod.settings_entries_for(mod.enabled_modules())
         assert [e.label for e in entries] == [
-            "Methodology Settings", "Delivery Settings", "Users", "Site Health", "Setup Wizard",
+            "Methodology Settings", "Delivery Settings", "Reporting Settings", "Users",
+            "Site Health", "Setup Wizard",
         ]
-        assert [e.order for e in entries] == [10, 20, 30, 40, 50]
+        assert [e.order for e in entries] == [10, 20, 25, 30, 40, 50]
         by_label = {e.label: e for e in entries}
-        for label in ("Methodology Settings", "Delivery Settings", "Users"):
+        for label in ("Methodology Settings", "Delivery Settings", "Reporting Settings", "Users"):
             assert by_label[label].visibility == mod.VISIBILITY_AGENCY_ADMIN, label
         assert by_label["Site Health"].visibility == mod.VISIBILITY_ALWAYS
         assert by_label["Setup Wizard"].visibility == mod.VISIBILITY_SETUP_GATE

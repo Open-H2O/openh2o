@@ -1,0 +1,54 @@
+{% load humanize %}{% comment %}
+The figures beside the Use Areas map, for every use area the list's filter
+selects (parcels.views.use_area_summary). On an htmx swap the results partial
+renders this again out of band (oob), so the figures follow the search and
+the status filter as the map does. Three groups: inventory, water sources and
+water balance; the panel lists no gaps in the records. A zero is printed: it is a
+finding too. The balance counts (below, at and above zero) go by the two
+decimals the table prints.
+{% endcomment %}
+<div class="card-raised use-area-summary" id="use-area-summary"{% if oob %} hx-swap-oob="true"{% endif %}>
+  <div class="use-area-summary-head">
+    <h2 class="section-header-flush">{{ summary_label }}</h2>
+    {% if summary.period %}<span class="text-tertiary text-xs">{{ summary.period.name }} · figures in acre-feet (AF)</span>{% endif %}
+  </div>
+  <div class="use-area-summary-groups">
+    <div class="budget-breakdown-group">
+      <div class="budget-breakdown-title">Inventory</div>
+      <div class="budget-breakdown-row"><span>Use areas</span><b>{{ summary.count|intcomma }}</b></div>
+      <div class="budget-breakdown-row"><span>Acres</span><b>{{ summary.acres|floatformat:2|intcomma }}</b></div>
+      {% for word, n in summary.statuses %}<div class="budget-breakdown-row"><span>{{ word }}</span><b>{{ n|intcomma }}</b></div>{% endfor %}
+      {% for name, n in summary.zones %}<div class="budget-breakdown-row"><span>{{ name }}</span><b>{{ n|intcomma }}</b></div>{% endfor %}
+      <div class="budget-breakdown-row"><span>Irrigation method set</span><b>{{ summary.method_set|intcomma }} of {{ summary.count|intcomma }}</b></div>
+    </div>
+    {% if summary.surface_on or summary.wells_on %}
+    <div class="budget-breakdown-group">
+      <div class="budget-breakdown-title">Water sources</div>
+      {% if summary.surface_on and summary.wells_on %}
+      <div class="budget-breakdown-row"><span>Canal only</span><b>{{ summary.canal_only|intcomma }}</b></div>
+      <div class="budget-breakdown-row"><span>Well only</span><b>{{ summary.well_only|intcomma }}</b></div>
+      <div class="budget-breakdown-row"><span>Canal and well</span><b>{{ summary.canal_and_well|intcomma }}</b></div>
+      {% elif summary.surface_on %}
+      <div class="budget-breakdown-row"><span>On a canal</span><b>{{ summary.canal_only|intcomma }}</b></div>
+      {% else %}
+      <div class="budget-breakdown-row"><span>With a well</span><b>{{ summary.well_only|intcomma }}</b></div>
+      {% endif %}
+      <div class="budget-breakdown-row"><span>Neither</span><b>{{ summary.neither|intcomma }}</b></div>
+    </div>
+    {% endif %}
+    {% if summary.year %}
+    <div class="budget-breakdown-group">
+      <div class="budget-breakdown-title">Water balance</div>
+      <div class="budget-breakdown-row"><span>Crop ET</span><b>{{ summary.year.crop_et|floatformat:2|intcomma }}</b></div>
+      <div class="budget-breakdown-row use-area-summary-part"><span>Months waiting for OpenET</span><b>{{ summary.year.waiting_months|intcomma }}</b></div>
+      <div class="budget-breakdown-row"><span>Supplies</span><b>{{ summary.year.supplies|floatformat:2|intcomma }}</b></div>
+      <div class="budget-breakdown-row use-area-summary-part"><span>Surface</span><b>{{ summary.year.surface|floatformat:2|intcomma }}</b></div>
+      <div class="budget-breakdown-row use-area-summary-part"><span>Groundwater</span><b>{{ summary.year.groundwater|floatformat:2|intcomma }}</b></div>
+      <div class="budget-breakdown-row use-area-summary-part"><span>Effective precipitation</span><b>{{ summary.year.precip|floatformat:2|intcomma }}</b></div>
+      <div class="budget-breakdown-row"><span>Balance below zero</span><b{% if summary.year.short %} class="text-deficit"{% endif %}>{{ summary.year.short|intcomma }} use area{{ summary.year.short|pluralize }}, {{ summary.year.short_af|floatformat:2|intcomma }} AF</b></div>
+      <div class="budget-breakdown-row"><span>Balance at zero</span><b>{{ summary.year.balanced|intcomma }}</b></div>
+      <div class="budget-breakdown-row"><span>Balance above zero</span><b>{{ summary.year.surplus|intcomma }}</b></div>
+    </div>
+    {% endif %}
+  </div>
+</div>

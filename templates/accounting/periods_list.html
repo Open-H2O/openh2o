@@ -20,24 +20,6 @@
 {% block content %}
 <div class="page-stack">
 
-  <!-- Toolbar -->
-  <div class="card-raised toolbar-row">
-    <!-- Search -->
-    <div style="flex: 1; min-width: 200px;">
-      <label class="form-label" for="filter-search">Search</label>
-      <input
-        type="text"
-        id="filter-search" name="q"
-        value="{{ q }}"
-        placeholder="Water year name..."
-        hx-get="{% url 'accounting:periods_list' %}"
-        hx-target="#results"
-        hx-trigger="keyup changed delay:300ms"
-        class="form-input search-input-icon"
-      >
-    </div>
-  </div>
-
   <!-- Results -->
   <div id="results">
     {% include "accounting/partials/_periods_list_results.html" %}

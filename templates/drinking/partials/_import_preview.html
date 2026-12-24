@@ -22,12 +22,12 @@
   <h2 class="card-header-ruled">Preview</h2>
 
   <div class="row-start" style="gap: var(--space-sm); margin-top: var(--space-md); flex-wrap: wrap;">
-    <span class="badge badge-grey">{{ row_count }} row{{ row_count|pluralize }} read</span>
-    <span class="badge badge-green">{{ committable }} to import</span>
-    {% if duplicate_count %}<span class="badge badge-orange">{{ duplicate_count }} already on file</span>{% endif %}
-    {% if repeat_count %}<span class="badge badge-orange">{{ repeat_count }} repeated in this file</span>{% endif %}
-    {% if error_count %}<span class="badge badge-orange">{{ error_count }} with errors</span>{% endif %}
-    {% if new_analytes %}<span class="badge badge-blue">{{ new_analytes|length }} new analyte{{ new_analytes|length|pluralize }}</span>{% endif %}
+    <span class="badge badge-count badge-grey">{{ row_count }} row{{ row_count|pluralize }} read</span>
+    <span class="badge badge-count badge-green">{{ committable }} to import</span>
+    {% if duplicate_count %}<span class="badge badge-count badge-orange">{{ duplicate_count }} already on file</span>{% endif %}
+    {% if repeat_count %}<span class="badge badge-count badge-orange">{{ repeat_count }} repeated in this file</span>{% endif %}
+    {% if error_count %}<span class="badge badge-count badge-orange">{{ error_count }} with errors</span>{% endif %}
+    {% if new_analytes %}<span class="badge badge-count badge-blue">{{ new_analytes|length }} new analyte{{ new_analytes|length|pluralize }}</span>{% endif %}
   </div>
 
   {% comment %}

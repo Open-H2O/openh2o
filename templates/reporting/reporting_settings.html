@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block title %}Reporting settings · OpenH2O{% endblock %}
+{% block page_head_class %}page-head--medium{% endblock %}
+{% block page_title %}Reporting settings{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumb-bar">
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    {% include "partials/_crumb_root.html" %}
+    <span class="breadcrumb-current">Reporting Settings</span>
+  </nav>
+  <p class="page-description">The GEARS correspondence ID the report pages print beside the filing steps. OpenH2O does not submit reports to the state.</p>
+</div>
+{% endblock %}
+
+{# This page places its own messages below. #}
+{% block messages %}{% endblock %}
+
+{% block content %}
+<div class="page-stack page-medium">
+
+  {% include "partials/_messages.html" %}
+
+  {% if user_can_write %}
+  <form method="post" class="page-stack">
+    {% csrf_token %}
+    <div class="card-raised">
+      <h2 class="section-header">GEARS</h2>
+      <div class="field-group mt-sm mb-0">
+        <label class="form-label" for="{{ form.gears_correspondence_id.id_for_label }}">{{ form.gears_correspondence_id.label }}</label>
+        {{ form.gears_correspondence_id }}
+        <p class="text-secondary text-sm mt-xs">{{ form.gears_correspondence_id.help_text }}</p>
+        {% if form.gears_correspondence_id.errors %}<p class="text-sm text-furnace mt-sm">{{ form.gears_correspondence_id.errors|striptags }}</p>{% endif %}
+      </div>
+    </div>
+    <div class="row-start">
+      <button type="submit" class="btn-primary">Save settings</button>
+    </div>
+  </form>
+  {% else %}
+  <div class="card-raised">
+    <h2 class="section-header">GEARS</h2>
+    <p class="m-0">{{ form.gears_correspondence_id.label }}: {% if form.instance.gears_correspondence_id %}<span class="text-mono">{{ form.instance.gears_correspondence_id }}</span>{% else %}not on file{% endif %}</p>
+  </div>
+  <p class="text-tertiary text-sm">You can read these settings but not change them. An administrator can change your role on the Users page.</p>
+  {% endif %}
+
+</div>
+{% endblock %}

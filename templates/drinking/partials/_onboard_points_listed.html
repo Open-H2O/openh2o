@@ -65,7 +65,7 @@
           <td class="points-facility" rowspan="{{ group.points|length }}">
             <div>
               {% if group.facility.facility_type %}{{ group.facility.get_facility_type_display }}{% else %}Facility{% endif %}{% if group.facility.name and not group.facility.name_adds_nothing %}, {{ group.facility.name }}{% endif %}
-              {% if group.facility.is_source %}<span class="badge badge-blue">Source</span>{% endif %}
+              {% if group.facility.is_source %}<span class="badge badge-label">Source</span>{% endif %}
             </div>
             <div class="text-tertiary points-facility-codes">Codes begin <span class="text-mono">{{ pwsid }}_{{ group.facility.facility_id }}_</span></div>
           </td>

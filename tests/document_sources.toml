@@ -1731,7 +1731,7 @@ labels = [
   { text = "Import lab results", where = "templates/drinking/results.html" },
   { text = "Sample results", where = "templates/drinking/results.html" },
   { text = "Add sampling points", where = "templates/drinking/overview.html" },
-  { text = "Drinking water", where = "templates/drinking/overview.html" },
+  { text = "Drinking water", where = "core/modules.py" },
 ]
 checked_at = "59b5fce9"
 
@@ -1833,7 +1833,7 @@ files = [
 ]
 labels = [
   { text = "Add sampling points", where = "templates/drinking/overview.html" },
-  { text = "Drinking water", where = "templates/drinking/overview.html" },
+  { text = "Drinking water", where = "core/modules.py" },
 ]
 checked_at = "59b5fce9"
 
@@ -2296,7 +2296,7 @@ labels = [
   { text = "Upload a boundary file", where = "templates/setup/wizard.html" },
   { text = "Type an extent", where = "templates/setup/wizard.html" },
   { text = "Start without one", where = "templates/setup/wizard.html" },
-  { text = "I have my own data", where = "templates/setup/run.html" },
+  { text = "Uncheck all", where = "templates/setup/run.html" },
   { text = "Enable all", where = "templates/setup/partials/_station_review.html" },
 ]
 checked_at = "953a3149"
@@ -2579,7 +2579,7 @@ labels = [
   { text = "Syncing off", where = "datasync/freshness.py" },
   { text = "Slightly behind", where = "datasync/freshness.py" },
   { text = "Dormant", where = "datasync/freshness.py" },
-  { text = "OpenH2O is temporarily unavailable", where = "error-pages/503.html" },
+  { text = "OpenH2O is not answering", where = "error-pages/503.html" },
 ]
 checked_at = "6419a322"
 
@@ -2980,6 +2980,18 @@ files = [
   "templates/accounting/period_detail.html",
   "accounting/management/commands/run_accounting.py",
   "accounting/management/commands/run_calculations.py",
+  "core/water_year.py",
+  "core/forms.py",
+  "accounting/calculation.py",
+  "templates/accounting/methodology_settings.html",
+  "templates/accounting/periods_list.html",
+  "datasync/freshness.py",
+  "datasync/management/commands/sync_openet_parcels.py",
+  "templates/drinking/overview.html",
+  "templates/drinking/results.html",
+  "templates/drinking/schedule.html",
+  "templates/drinking/production.html",
+  "templates/surface/pod_list.html",
 ]
 labels = [
   { text = "Water accounting", where = "core/modules.py" },
@@ -3003,6 +3015,17 @@ labels = [
   { text = "Add ledger entry", where = "templates/accounting/ledger_list.html" },
   { text = "Upload CSV", where = "templates/accounting/ledger_list.html" },
   { text = "Run the calculation", where = "templates/accounting/period_detail.html" },
+  { text = "Add water year", where = "templates/accounting/periods_list.html" },
+  { text = "Delivery Settings", where = "core/modules.py" },
+  { text = "Methodology Settings", where = "core/modules.py" },
+  { text = "Load the default calculation plan", where = "templates/accounting/methodology_settings.html" },
+  { text = "Needs API key", where = "datasync/freshness.py" },
+  { text = "Monitoring dashboard", where = "templates/datasync/station_list.html" },
+  { text = "Add sampling points", where = "templates/drinking/overview.html" },
+  { text = "Import lab results", where = "templates/drinking/results.html" },
+  { text = "Import the state's schedule", where = "templates/drinking/schedule.html" },
+  { text = "Import points of diversion", where = "templates/surface/pod_list.html" },
+  { text = "Import diversion records", where = "templates/surface/pod_list.html" },
 ]
 checked_at = "6419a322"
 
@@ -3157,7 +3180,49 @@ checked_at = "d09cd007"
 
 [[section]]
 document = "templates/help/methods.html"
-heading = "How OpenH2O calculates a month"
+heading = "On this page"
+files = []
+why_none = "A list of jump links to the page's own sections and rows; no claim about how OpenH2O behaves."
+labels = []
+checked_at = "6419a322"
+
+[[section]]
+document = "templates/help/methods.html"
+heading = "The figures, in order"
+files = [
+  "accounting/steps.py",
+  "accounting/precip_math.py",
+  "accounting/management/commands/seed_calculation_plan.py",
+  "accounting/management/commands/run_calculations.py",
+  "accounting/engine_run.py",
+  "parcels/services.py",
+  "accounting/recharge_policy.py",
+  "core/models.py",
+  "templates/accounting/partials/_dashboard_content.html",
+]
+labels = []
+checked_at = "6419a322"
+
+[[section]]
+document = "templates/help/methods.html"
+heading = "Waiting, fallow and finalized months"
+files = [
+  "accounting/steps.py",
+  "accounting/precip_math.py",
+  "accounting/management/commands/seed_calculation_plan.py",
+  "accounting/management/commands/run_calculations.py",
+  "accounting/engine_run.py",
+  "parcels/services.py",
+  "accounting/recharge_policy.py",
+  "core/models.py",
+  "templates/accounting/partials/_dashboard_content.html",
+]
+labels = []
+checked_at = "6419a322"
+
+[[section]]
+document = "templates/help/methods.html"
+heading = "Rounding and the stored figures"
 files = [
   "accounting/steps.py",
   "accounting/precip_math.py",
@@ -3242,6 +3307,20 @@ checked_at = "d09cd007"
 
 [[section]]
 document = "templates/help/settings_explained.html"
+heading = "On this page"
+files = [
+  "accounting/engine_run.py",
+  "accounting/management/commands/run_accounting.py",
+  "accounting/management/commands/run_calculations.py",
+  "crontab.txt",
+]
+labels = [
+  { text = "Run the calculation", where = "templates/accounting/period_detail.html" },
+]
+checked_at = "d8b9de6a"
+
+[[section]]
+document = "templates/help/settings_explained.html"
 heading = "Methodology Settings"
 files = [
   "accounting/management/commands/seed_calculation_plan.py",
@@ -3249,9 +3328,11 @@ files = [
   "accounting/precip_math.py",
   "accounting/steps.py",
   "templates/accounting/partials/_methodology_steps.html",
+  "accounting/engine_run.py",
 ]
 labels = [
   { text = "Methodology Settings", where = "templates/accounting/methodology_settings.html" },
+  { text = "Load the default calculation plan", where = "templates/accounting/methodology_settings.html" },
   { text = "Fraction", where = "templates/accounting/partials/_methodology_steps.html" },
   { text = "Soil storage (in)", where = "templates/accounting/partials/_methodology_steps.html" },
   { text = "Lowest remainder (AF)", where = "templates/accounting/partials/_methodology_steps.html" },
@@ -3275,6 +3356,9 @@ files = [
   "accounting/management/commands/rollover_allocations.py",
   "surface/diversion_import.py",
   "core/identifiers.py",
+  "core/water_year.py",
+  "accounting/forms.py",
+  "accounting/engine_run.py",
 ]
 labels = [
   { text = "Delivery settings", where = "templates/accounting/delivery_settings.html" },
@@ -3303,19 +3387,6 @@ checked_at = "6419a322"
 
 [[section]]
 document = "templates/help/settings_explained.html"
-heading = "When a change takes effect"
-files = [
-  "accounting/management/commands/run_calculations.py",
-  "accounting/models.py",
-  "accounting/management/commands/rollover_allocations.py",
-  "accounting/services.py",
-  "surface/diversion_import.py",
-]
-labels = []
-checked_at = "e720eb19"
-
-[[section]]
-document = "templates/help/settings_explained.html"
 heading = "Where to go next"
 files = [
   "templates/accounting/methodology_settings.html",
@@ -3340,7 +3411,7 @@ checked_at = "d09cd007"
 [[section]]
 document = "templates/help/budgets_allocations.html"
 heading = "From a zone’s ceiling to an account’s allocation"
-files = ["accounting/models.py", "accounting/views/allocations.py", "accounting/views/common.py", "core/access.py"]
+files = ["accounting/models.py", "accounting/views/allocations.py", "accounting/views/common.py", "core/access.py", "accounting/year_reading.py"]
 labels = [
   { text = "Allocations", where = "core/modules.py" },
 ]
@@ -3363,6 +3434,7 @@ files = [
   "accounting/management/commands/rollover_allocations.py",
   "geography/views.py",
   "templates/accounting/partials/_active_accounts_table.html",
+  "accounting/year_reading.py",
 ]
 labels = []
 checked_at = "e720eb19"

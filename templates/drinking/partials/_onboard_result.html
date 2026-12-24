@@ -70,10 +70,10 @@
     {% else %}
       <span class="badge badge-blue">Refreshed from EPA</span>
     {% endif %}
-    <span class="badge badge-green">{{ result.facilities_created }} facilit{{ result.facilities_created|pluralize:"y,ies" }} created</span>
-    <span class="badge badge-grey">{{ result.facilities_updated }} refreshed</span>
-    {% if result.skipped %}<span class="badge badge-orange">{{ result.skipped|length }} left out</span>{% endif %}
-    {% if result.warnings %}<span class="badge badge-orange">{{ result.warnings|length }} note{{ result.warnings|length|pluralize }}</span>{% endif %}
+    <span class="badge badge-count badge-green">{{ result.facilities_created }} facilit{{ result.facilities_created|pluralize:"y,ies" }} created</span>
+    <span class="badge badge-count badge-grey">{{ result.facilities_updated }} refreshed</span>
+    {% if result.skipped %}<span class="badge badge-count badge-orange">{{ result.skipped|length }} left out</span>{% endif %}
+    {% if result.warnings %}<span class="badge badge-count badge-orange">{{ result.warnings|length }} note{{ result.warnings|length|pluralize }}</span>{% endif %}
   </div>
 
   <p class="text-base text-secondary mt-md">

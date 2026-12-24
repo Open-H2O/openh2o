@@ -77,7 +77,7 @@ def test_a_running_import_whose_worker_is_gone_shows_as_failed(client, person, s
     pending = _running(person, settings, minutes=11)
     body = _status(client, pending)
     assert 'hx-trigger="every 2s"' not in body
-    assert "var(--color-error)" in body
+    assert 'class="alert-error"' in body
     assert not PendingImport.objects.filter(pk=pending.pk).exists()
     assert _stored_files(settings) == []
 
@@ -134,7 +134,7 @@ def test_an_import_whose_worker_never_started_shows_as_failed(client, settings, 
     assert PendingImport.objects.get(token=token).status == "waiting"
     body = _status_at(client, token, monkeypatch, minutes_later=11)
     assert 'hx-trigger="every 2s"' not in body
-    assert "var(--color-error)" in body
+    assert 'class="alert-error"' in body
     assert not PendingImport.objects.filter(token=token).exists()
     assert _stored_files(settings) == []
     # A worker that starts after the failure finds nothing to claim.

@@ -486,10 +486,12 @@ def test_production_year_table_shows_twelve_months_and_the_total(auth_client, le
     # not show it.
     assert "280.41" not in body
     assert "acre-feet" not in body.lower()
-    # Le Grand's five other sources were zero every month: named once in the
-    # head line, not drawn as columns of zeros.
-    assert "from groundwater." in body
-    assert "Zero or not reported in every month: surface water, purchased, sold" in body
+    # Le Grand's five other sources were zero every month: no column of zeros,
+    # and the summary lists the one source that carried water.
+    overview = resp.context["overview"]
+    assert [s["label"] for s in overview["supply_sources"]] == ["Groundwater"]
+    assert overview["supply"] == "91,371,800 gal"
+    assert "<th>Surface water</th>" not in body
 
 
 def test_a_surface_water_system_gets_its_surface_water_column(auth_client, le_grand):
@@ -515,8 +517,10 @@ def test_a_surface_water_system_gets_its_surface_water_column(auth_client, le_gr
     assert "<th>Purchased</th>" in body
     assert "<th>Groundwater</th>" not in body
     assert "2.5 MG" in body
-    # 12 x 2.5 MG + 12 x 100,000 gal = 30,000,000 + 1,200,000
-    assert "31,200,000 gallons produced or purchased, from surface water, purchased." in body
+    # 12 x 2.5 MG + 12 x 100,000 gal = 30,000,000 + 1,200,000; two units, so gallons.
+    overview = auth_client.get(reverse("drinking:production") + "?year=2023").context["overview"]
+    assert overview["supply"] == "31,200,000 gal"
+    assert [s["label"] for s in overview["supply_sources"]] == ["Surface water", "Purchased"]
 
 
 def test_sold_water_is_not_added_to_the_year_total(auth_client, le_grand):
@@ -538,13 +542,13 @@ def test_sold_water_is_not_added_to_the_year_total(auth_client, le_grand):
         system=le_grand, year=2024, month=1, type_code="NS",
         volume_as_reported=Decimal("1"), unit_as_reported="MG", provenance="typed",
     )
-    body = auth_client.get(
-        reverse("drinking:production") + "?year=2024"
-    ).content.decode()
-    assert "48,000,000 gallons produced or purchased, from groundwater. 3,000,000 gallons sold." in body
-    assert "51,000,000" not in body
+    resp = auth_client.get(reverse("drinking:production") + "?year=2024")
+    body = resp.content.decode()
+    # Every record in MG, so every figure reads in MG.
+    assert (resp.context["overview"]["supply"], resp.context["overview"]["sold"]) == ("48.00 MG", "3.00 MG")
+    assert "51.00 MG" not in body and "51,000,000" not in body
     # Each column keeps its own total in the table foot.
-    assert "2,000,000 gal" in body
+    assert "2.00 MG" in body
 
 
 # ---------------------------------------------------------------------------

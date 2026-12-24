@@ -150,7 +150,7 @@ class TestTheVocabularyNoLongerOverlaps:
         The two controls must not share a word, in either direction.
         """
         html = client_in.get(reverse("datasync:station_list")).content.decode()
-        wiring_block = html.split('id="filter-active"')[1].split("</select>")[0]
+        wiring_block = html.split('id="filter-active"')[1].split("</fieldset>")[0]
         for freshness_word in ("Dormant", "Up to date", "Slightly behind"):
             assert freshness_word not in wiring_block
 

@@ -1,0 +1,34 @@
+{% load humanize %}{% comment %}
+The figures beside the Wells map, for every well the list's filter selects
+(wells.views.wells_summary). On an htmx swap the results partial renders this
+again out of band (oob), so the figures follow the search and the status
+filter as the map does. Metering is one group: the wells with and without a meter, and what
+the current acre-feet meters recorded in the water year (pumping the
+calculation works out is kept by use area, not by well). A metered well
+with no reading in the year is not counted here; the panel states what the
+records hold and lists no gaps.
+{% endcomment %}
+<div class="card-raised use-area-summary" id="wells-summary"{% if oob %} hx-swap-oob="true"{% endif %}>
+  <div class="use-area-summary-head">
+    <h2 class="section-header-flush">{{ summary_label }}</h2>
+    {% if summary.period %}<span class="text-tertiary text-xs">{{ summary.period.name }} · figures in acre-feet (AF)</span>{% endif %}
+  </div>
+  <div class="use-area-summary-groups">
+    <div class="budget-breakdown-group">
+      <div class="budget-breakdown-title">Inventory</div>
+      <div class="budget-breakdown-row"><span>Wells</span><b>{{ summary.count|intcomma }}</b></div>
+      <div class="use-area-summary-sublabel">By status</div>
+      {% for word, n in summary.statuses %}<div class="budget-breakdown-row use-area-summary-part"><span>{{ word }}</span><b>{{ n|intcomma }}</b></div>{% endfor %}
+      <div class="use-area-summary-sublabel">By type</div>
+      {% for word, n in summary.types %}<div class="budget-breakdown-row use-area-summary-part"><span>{{ word }}</span><b>{{ n|intcomma }}</b></div>{% endfor %}
+      {% if summary.parcels_on %}<div class="budget-breakdown-row"><span>Use areas served</span><b>{{ summary.use_areas|intcomma }}</b></div>{% endif %}
+    </div>
+    <div class="budget-breakdown-group">
+      <div class="budget-breakdown-title">Metering</div>
+      <div class="budget-breakdown-row"><span>With a meter</span><b>{{ summary.metered|intcomma }}</b></div>
+      <div class="budget-breakdown-row"><span>Without a meter</span><b>{{ summary.unmetered|intcomma }}</b></div>
+      {% if summary.period %}<div class="budget-breakdown-row"><span>Metered pumping</span><b>{{ summary.metered_af|floatformat:2|intcomma }}</b></div>
+      <div class="budget-breakdown-row"><span>Readings</span><b>{{ summary.read_count|intcomma }}</b></div>{% endif %}
+    </div>
+  </div>
+</div>

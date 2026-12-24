@@ -24,7 +24,7 @@
 
   <!-- Upload card -->
   <div class="card-raised">
-    <div class="row-between mb-md" style="padding-bottom: var(--space-sm); border-bottom: 1px solid var(--color-border);">
+    <div class="section-head">
       {% comment %} The card is the file step, so its heading says only that (WRITING.md copy rule 13). {% endcomment %}
       <h2 class="section-header-flush">Choose the file</h2>
       <a href="{% url 'accounting:csv_template' %}" class="btn-secondary btn-sm">
@@ -77,7 +77,7 @@
 
   <!-- Required columns reference (quiet, secondary to the upload action above) -->
   <div class="card-raised card-inset">
-    <span class="step-eyebrow" style="color: var(--color-text-tertiary);">Reference</span>
+    <span class="step-eyebrow text-tertiary">Reference</span>
     <h3 class="section-header-sm">CSV columns</h3>
     <table class="data-table">
       <thead>
@@ -89,37 +89,37 @@
       </thead>
       <tbody>
         <tr>
-          <td class="text-mono">parcel_number</td>
+          <td class="text-mono nowrap-item">parcel_number</td>
           <td><span class="badge badge-pill badge-green">Yes</span></td>
           <td class="text-secondary">Must match an existing use area number</td>
         </tr>
         <tr>
-          <td class="text-mono">effective_date</td>
+          <td class="text-mono nowrap-item">effective_date</td>
           <td><span class="badge badge-pill badge-green">Yes</span></td>
           <td class="text-secondary">YYYY-MM-DD or MM/DD/YYYY. Each entry counts in the water year this date falls in</td>
         </tr>
         <tr>
-          <td class="text-mono">amount_acre_feet</td>
+          <td class="text-mono nowrap-item">amount_acre_feet</td>
           <td><span class="badge badge-pill badge-green">Yes</span></td>
           <td class="text-secondary">OpenH2O corrects the sign to match source_type and lists each row it changed</td>
         </tr>
         <tr>
-          <td class="text-mono">source_type</td>
+          <td class="text-mono nowrap-item">source_type</td>
           <td><span class="badge badge-pill badge-green">Yes</span></td>
           <td class="text-secondary">One of meter_reading, manual_entry, csv_import, surface_diversion, recharge, allocation, adjustment or calculated. The sign each takes is listed below the table</td>
         </tr>
         <tr>
-          <td class="text-mono">water_type_code</td>
+          <td class="text-mono nowrap-item">water_type_code</td>
           <td><span class="badge badge-pill badge-grey">No</span></td>
           <td class="text-secondary">Must match an existing water type code if provided</td>
         </tr>
         <tr>
-          <td class="text-mono">description</td>
+          <td class="text-mono nowrap-item">description</td>
           <td><span class="badge badge-pill badge-grey">No</span></td>
           <td class="text-secondary">Free text description</td>
         </tr>
         <tr>
-          <td class="text-mono">transaction_date</td>
+          <td class="text-mono nowrap-item">transaction_date</td>
           <td><span class="badge badge-pill badge-grey">No</span></td>
           <td class="text-secondary">Defaults to effective_date if omitted</td>
         </tr>

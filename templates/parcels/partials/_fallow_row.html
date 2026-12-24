@@ -9,7 +9,7 @@ Add fallow period stays a visible button whenever no period is open (there is no
 record to put a menu on until one exists). Void this record opens the one-line
 reason form in place of the menu (partials/_void_form.html).
 {% endcomment %}
-<span class="field-value" style="flex: 1;">
+<span class="field-value">
   {{ fallow.value }}{% if fallow.note %} <span class="text-tertiary text-xs">{{ fallow.note }}</span>{% endif %}
 </span>
 {% if user_can_write %}
@@ -17,7 +17,7 @@ reason form in place of the menu (partials/_void_form.html).
   hx-get="{% url 'parcels:fallow_period_add' parcel.pk %}"
   hx-target="#field-fallow"
   hx-swap="innerHTML"
-  style="background: none; border: none; padding: 0; cursor: pointer; color: var(--color-accent); text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; font-size: 0.8125rem;"
+  class="text-link btn-as-link text-sm"
   title="Add fallow period">Add fallow period</button>{% endif %}
 {% if fallow.latest.correct_open %}
 <div style="flex-basis: 100%;">{% record_marks fallow.latest 1 "note" target="#field-fallow" %}</div>
