@@ -9,7 +9,7 @@ OpenH2O has a dark theme and a light theme. Its design tokens (colors, spacing, 
 A finished page is balanced, is filled out logically, and looks right at a viewport 1,730 pixels wide to a reader who knows nothing of the plan behind it. This is the acceptance test for every visual change, and it comes before every other rule in this file. Read it before you change anything on screen.
 
 1. The page is the unit of acceptance. A component that sits well on its own can still leave its page wrong. For example, a card that sits well beside a table leaves a quadrant of dead space beside a short one. Judge every page your change touches as a whole page.
-2. Judge every page at a viewport 1,730 pixels wide, in both themes. At that width the sidebar (212 px) and the two side margins (28 px each) leave the content 1,462 px wide. The standard width, `--page-measure`, is 1,600 px, so a page reaches it only in a window wider than about 1,870 px, where the column stops and centers with even margins. `make table-check` measures the tables on a sample of pages at 1,024, 1,440 and 1,730 px.
+2. Judge every page in a window 1,280 pixels wide and in one 1,730 pixels wide, in both themes, and at 200% zoom. At 1,730 px the sidebar (240 px) and the two side margins (32 px each) leave the content 1,426 px wide. The standard width, `--page-measure`, is 1,600 px, so a page reaches it only in a window wider than about 1,904 px, where the column stops and centers with even margins. `make table-check` measures the tables on a sample of pages at 1,024, 1,440 and 1,730 px.
 3. First, as the author, take a screenshot of your change and compare it with the page around it. Then, before the change ships, someone other than you looks at every page the change touches. That reviewer did not build the page and knows nothing of the plan behind the change. They answer one question: "Would you put this in front of a client?" An answer of no makes the page a design task. Tests, probes and measurements stay as regression checks, but only a reader's look at the page can tell whether it looks right.
 
 ### A screen explains itself
@@ -177,9 +177,9 @@ The frame's type sizes are three tokens:
 
 | Token | Value | Used for |
 |---|---|---|
-| `--fs-xs` | 12.5px | A section title in the sidebar, the footer |
-| `--fs-sm` | 13.5px | A sidebar link, the top bar, the page head's breadcrumbs and description |
-| `--fs-h1` | 21.5px | The page title, weight 600 |
+| `--fs-xs` | 14px | A section title in the sidebar, the footer |
+| `--fs-sm` | 16px | A sidebar link, the top bar, the page head's breadcrumbs and description |
+| `--fs-h1` | 24.5px | The page title, weight 600 |
 
 `--content-zoom` in `static/css/app.css` scales the content pane (`.app-content`). It is 1, so the sizes in the stylesheets are the sizes on screen. It is the one setting to change if the text should grow.
 
@@ -228,7 +228,7 @@ Four literal radii sit in files the test does not read: `static/js/map-core.js` 
 | `--space-2xl` | 48px |
 | `--space-3xl` | 64px |
 
-The frame adds `--gutter`, the page's side margin: 28px, or 24px in a window narrower than 1,600 px. The page uses `--space-md`, 16px, in place of `--gutter` at 767 px and below.
+The frame adds `--gutter`, the page's side margin: 32px, or 28px in a window narrower than 1,600 px. The page uses `--space-md`, 16px, in place of `--gutter` at 767 px and below.
 
 ## The frame
 
@@ -236,21 +236,21 @@ The frame is what every page built on `templates/base.html` sits in: the sidebar
 
 ### Sidebar
 
-The sidebar is 212 px wide (`--side-w`), on the ground, with a hairline on its right.
+The sidebar is 240 px wide (`--side-w`), on the ground, with a hairline on its right.
 
-The brand row is 48 px high, the same as the top bar. The mark is the half-full drop, an inline SVG drawn in `currentColor`, which is the accent here, at 22 px. The wordmark follows 8 px after it in Inter 700 at 17 px, letter-spacing -0.01em, with "Open" in the text color and "H2O" in the accent.
+The brand row is 54 px high, the same as the top bar. The mark is the half-full drop, an inline SVG drawn in `currentColor`, which is the accent here, at 22 px. The wordmark follows 8 px after it in Inter 700 at 17 px, letter-spacing -0.01em, with "Open" in the text color and "H2O" in the accent.
 
-- Section title: 12.5 px in the tertiary text color.
-- Link: 13.5 px in the secondary text color, at least 28 px high (a long label wraps), with a 16 px icon at stroke width 1.6 in the tertiary color.
+- Section title: 14 px in the tertiary text color.
+- Link: 16 px in the secondary text color, at least 28 px high (a long label wraps), with a 16 px icon at stroke width 1.6 in the tertiary color.
 - Current page's link: the primary text color at weight 500, with a short accent bar (2 by 14 px) at its left edge, no filled background and no shadow.
 
 The module entries and their order come from `core/modules.py`. Home, the Help pages, the grayed Reports entry and Send feedback are written in `templates/partials/_sidebar.html`. `lit_entry` in `core/modules.py` decides which link is the current page's. `tests/test_sidebar_lighting.py` and the sidebar goldens (`tests/test_nav_golden.py`) hold the entries and the lit link in place.
 
-The toggle in the top bar (`#sidebar-toggle`) narrows the sidebar to a 56 px rail of icons and back. The sidebar starts off screen in a window of 767 px or less, where the toggle opens the full 212 px sidebar over the page.
+The toggle in the top bar (`#sidebar-toggle`) narrows the sidebar to a 56 px rail of icons and back. The sidebar starts off screen in a window of 767 px or less, where the toggle opens the full 240 px sidebar over the page.
 
 ### Top bar
 
-The top bar is 48 px high (`--top-h`), on the ground, with a hairline underneath. The sidebar toggle and the search field are at the left; the search field is 410 by 30 px, on the field color with a control outline. These are at the right, 16 px apart:
+The top bar is 54 px high (`--top-h`), on the ground, with a hairline underneath. The sidebar toggle and the search field are at the left; the search field is 410 by 30 px, on the field color with a control outline. These are at the right, 16 px apart:
 
 - the Light | Dark switch
 - Settings, for an administrator, or for everyone when roles are off
@@ -259,17 +259,17 @@ The top bar is 48 px high (`--top-h`), on the ground, with a hairline underneath
 
 ### Page head
 
-The breadcrumbs come first. They do not print the current page, because the title names it. The title follows at 21.5 px, weight 600, with a status pill beside it when the page has one. The page's description, at 13.5 px, sits on the title's line when at least 40 characters of it fit there, and below the title when they do not. The page's actions sit at the end of the row.
+The breadcrumbs come first. They do not print the current page, because the title names it. The title follows at 24.5 px, weight 600, with a status pill beside it when the page has one. The page's description, at 16 px, sits on the title's line when at least 40 characters of it fit there, and below the title when they do not. The page's actions sit at the end of the row.
 
 The head has 12 px above and 10 px below, with no rule and no fill. It has 8 px above and below in a window of 767 px or less, where the description always sits below the title.
 
 ### Demonstration strip
 
-Every page in the frame shows the strip (`.demo-notice`) under the page head on a site holding the demonstration data. It is one line on a wide window and is not a card: a Demo chip and three short sentences. The chip is a pill, gold text on the gold tint at 12.5 px. The sentences are 13.5 px in the secondary text color, with their bold words in the primary color. The strip has 5 px above and below, stands 16 px clear of the page head and 16 px clear of the content, so it sits evenly between the head's buttons and the first row of fields; a filter bar at the top of the page does not close up on it.
+Every page in the frame shows the strip (`.demo-notice`) under the page head on a site holding the demonstration data. It is one line on a wide window and is not a card: a Demo chip and three short sentences. The chip is a pill, gold text on the gold tint at 14 px. The sentences are 16 px in the secondary text color, with their bold words in the primary color. The strip has 5 px above and below, stands 16 px clear of the page head and 16 px clear of the content, so it sits evenly between the head's buttons and the first row of fields; a filter bar at the top of the page does not close up on it.
 
 ### Footer
 
-The footer has a hairline above and centered text at 12.5 px in the tertiary text color: "OpenH2O", the About link, the source code link and, on a build that carries one, the version.
+The footer has a hairline above and centered text at 14 px in the tertiary text color: "OpenH2O", the About link, the source code link and, on a build that carries one, the version.
 
 ### Signed-out pages
 
@@ -313,9 +313,9 @@ Keep `main-content` too: it is the target of the skip link.
 ### Panels and sections
 
 - `.card-raised` is the house section, an open one. It has a `--color-border` hairline above it, no frame and no fill. It leaves 10 px above its title and no padding at the sides, so a table inside lines up with the title. Hover changes nothing on a plain panel. A panel that is itself a link turns its title `--color-link`, and a whole-card link (`.card-link`) takes the hover fill. The sign-in pages' panel keeps a full 1 px frame with 24 px padding.
-- `.section-head` holds a section's title and, at the row's end, a note or an action, on one baseline, 10 px above the content. The title, `.section-header`, is 16 px (`--fs-h2`), weight 600, in primary text.
+- `.section-head` holds a section's title and, at the row's end, a note or an action, on one baseline, 10 px above the content. The title, `.section-header`, is 18 px (`--fs-h2`), weight 600, in primary text.
 - `.card-inset`, alone or with `.card-raised`, is a block on the field color, `--color-field`, with no frame and 12 px padding. It holds references and secondary aids.
-- `.content-section-label` is a section label in sentence case, 12.5 px, weight 600, in tertiary text.
+- `.content-section-label` is a section label in sentence case, 14 px, weight 600, in tertiary text.
 
 Use a plain `.card-raised` to set a passage or a single figure apart. Use a `.budget-panel` row instead when the figure belongs beside the supplies, uses and balance equation. Do not draw a colored stripe down a left edge, and do not build an accent box for one page.
 
@@ -325,12 +325,12 @@ Use a plain `.card-raised` to set a passage or a single figure apart. Use a `.bu
 - `.btn-secondary` is an outline in `--color-border-interactive` with no fill, in primary text, weight 500.
 - `.btn-danger` has its outline and text in `--color-deficit`. Use it for buttons that void, remove or delete.
 
-All three are 30 px high (`--ctl-h`), with 13.5 px text, 12 px side padding and 4 px corners (`--radius-md`). `.btn-sm` is 24 px (`--ctl-h-sm`) with 12.5 px text. Hover changes the fill, and the secondary button's outline turns tertiary. A disabled button of any kind is grayed by color, never by opacity: it takes the hover fill, no outline and tertiary text. The map's draw buttons (`.draw-btn`) and the feedback panel's send button (`.oh2o-fb-send`) are older and gray by opacity; do not copy them. `.row-end` right-aligns a row of action buttons with an 8 px gap.
+All three are 34 px high (`--ctl-h`), with 16 px text, 12 px side padding and 4 px corners (`--radius-md`). `.btn-sm` is 28 px (`--ctl-h-sm`) with 14 px text. Hover changes the fill, and the secondary button's outline turns tertiary. A disabled button of any kind is grayed by color, never by opacity: it takes the hover fill, no outline and tertiary text. The map's draw buttons (`.draw-btn`) and the feedback panel's send button (`.oh2o-fb-send`) are older and gray by opacity; do not copy them. `.row-end` right-aligns a row of action buttons with an 8 px gap.
 
 ### Fields
 
-- `.form-input`, `.form-select` and `.form-textarea` sit on the field color (`--color-field`). Each has a 1 px `--color-border-interactive` outline and 4 px corners. Inputs and selects are 30 px high, and text is 13.5 px. Under the pointer the outline goes to the tertiary text color. A field Django marks `aria-invalid` has an error-colored outline. Focus is a 2 px `--color-focus` outline 2 px out.
-- A label (`.form-label`) is 12.5 px, weight 600, in secondary text, 4 px above its field. Help under a field (`.form-help`) is 12.5 px tertiary text, at most 75ch wide.
+- `.form-input`, `.form-select` and `.form-textarea` sit on the field color (`--color-field`). Each has a 1 px `--color-border-interactive` outline and 4 px corners. Inputs and selects are 34 px high, and text is 16 px. Under the pointer the outline goes to the tertiary text color. A field Django marks `aria-invalid` has an error-colored outline. Focus is a 2 px `--color-focus` outline 2 px out.
+- A label (`.form-label`) is 14 px, weight 600, in secondary text, 4 px above its field. Help under a field (`.form-help`) is 14 px tertiary text, at most 75ch wide.
 - A select's arrow is `--select-chevron`, drawn in each theme's tertiary color. `.form-select--compact` sizes a select to its longest option, for a card's head.
 - A file input is `.file-picker`: a secondary button that opens the dialog, with the chosen file's name beside it.
 - `.radio-option` is a plain row with no tile. It holds the mark, the choice, and what the choice does on a quieter line under it. The chosen mark is filled in `--color-primary-bg`.
@@ -338,15 +338,15 @@ All three are 30 px high (`--ctl-h`), with 13.5 px text, 12 px side padding and 
 
 ### Filters
 
-- `.toolbar-row` is the filter bar above a list's table. It has no panel of its own, no hairline and no padding. It bottom-aligns its controls with a 16 px gap, and filters pack to the start of the row. In a page stack it sits 14 px under what is above it (a map) and 12 px above the table. Its fields and buttons are 32 px high (`--ctl-h-bar`), and its labels are tertiary.
+- `.toolbar-row` is the filter bar above a list's table. It has no panel of its own, no hairline and no padding. It bottom-aligns its controls with a 16 px gap, and filters pack to the start of the row. In a page stack it sits 14 px under what is above it (a map) and 12 px above the table. Its fields and buttons are 36 px high (`--ctl-h-bar`), and its labels are tertiary.
 - A short filter is a row of radio buttons: `templates/partials/_segmented_filter.html` (`.segmented-filter`). A filter is short when it has five choices or fewer, counting All; a longer one stays a select.
-  - The row is one outlined group 32 px high with 1 px dividers. Each choice is 30 px high in secondary text, and the choice in use is filled as the primary button is.
+  - The row is one outlined group 36 px high with 1 px dividers. Each choice is 34 px high in secondary text, and the choice in use is filled as the primary button is.
   - The radio stays in the tab order, and the arrow keys move the choice. Each choice sends the list's own request, so the results and the map follow.
   - Seven lists use it: wells, use areas, monitoring stations, points of diversion, water rights, sampling points and zones. `tests/test_segmented_filters.py` covers it.
 
 ### Status marks, counts and labels
 
-- `.badge` is a 6 px dot and the word in the status color, 12.5 px, weight 600, with no fill and no outline. The badge draws the dot itself. `.badge-dot` is a class that restates that dot and keeps it with its word, so a mark never breaks between dot and word. `.badge-pill` keeps a mark on one line and at its own width (`flex: none`). The colors are:
+- `.badge` is a 6 px dot and the word in the status color, 14 px, weight 600, with no fill and no outline. The badge draws the dot itself. `.badge-dot` is a class that restates that dot and keeps it with its word, so a mark never breaks between dot and word. `.badge-pill` keeps a mark on one line and at its own width (`flex: none`). The colors are:
   - `.badge-green`: `--color-supply`
   - `.badge-orange`: `--color-deficit`
   - `.badge-red`: `--color-error`
@@ -355,14 +355,14 @@ All three are 30 px high (`--ctl-h`), with 13.5 px text, 12 px side padding and 
   - `.badge-grey` and `.badge-gold`: `--color-text-secondary`
   - `.badge-amber`: `--color-warning`, for an estimate
 - A count from an import preview or result ("12 to import", "Errors 3") is `.badge-count` with a color class. It is a chip 22 px high with 4 px corners and no dot. Its ink shows as a faint fill (`--chip-tint`) and outline (`--chip-line`).
-- A label that is neither a status nor a count is `.badge-label`, such as a month, a report's kind or a source's name. It is 12.5 px tertiary text with no dot.
-- A balance figure says how it was measured with `.kind-pill`, the word alone in its color, 12.5 px. Metered and Final are in `--color-supply`. Estimated and Provisional are in `--color-warning`. An unknown way is in tertiary text. A breakdown whose figure holds more than one way is `.budget-breakdown-group--kinds`. Each way in it is its own line on three tracks (name, word, figure), with the heading How measured over the word column.
+- A label that is neither a status nor a count is `.badge-label`, such as a month, a report's kind or a source's name. It is 14 px tertiary text with no dot.
+- A balance figure says how it was measured with `.kind-pill`, the word alone in its color, 14 px. Metered and Final are in `--color-supply`. Estimated and Provisional are in `--color-warning`. An unknown way is in tertiary text. A breakdown whose figure holds more than one way is `.budget-breakdown-group--kinds`. Each way in it is its own line on three tracks (name, word, figure), with the heading How measured over the word column.
 
 ### Messages
 
 - A notice above a page or in a form is `.alert-info`, `.alert-success`, `.alert-warning` or `.alert-error`; a form's error box is `.form-error-box`.
   - It has a 1 px outline in the kind's line color and the kind's 16 px mark at the left.
-  - The words are in primary text at 13.5 px. Corners are 4 px, with no fill and no stripe.
+  - The words are in primary text at 16 px. Corners are 4 px, with no fill and no stripe.
   - Info is neutral, success is the supply green, warning is the warning amber, and error is the error red.
   - `templates/partials/_messages.html` gives each Django message level its class, and `tests/test_message_kinds.py` checks it.
 - `.toast` is a floating message at the bottom right. It sits on the float ground (`--color-float`) with a `--color-border-hover` hairline and shows the kind's mark (`.toast-success`, `.toast-error`). It appears by visibility, with no fade and no slide.
@@ -377,8 +377,8 @@ All three are 30 px high (`--ctl-h`), with 13.5 px text, 12 px side padding and 
 
 ### Empty lists and paging
 
-- `.empty-state` sits at the left, on the ground where the first row would be. It holds a 20 px mark in tertiary text and one line of primary text at 14 px (`.empty-state-text`, at most 75ch wide). The action sits 12 px below.
-- A list's paging sits under its table at the left, over a `--color-row-rule` hairline, in 13.5 px tertiary text. It is `.pagination-row` on the lists and `.ledger-paging` on the Use ledger, which adds a Rows per page control.
+- `.empty-state` sits at the left, on the ground where the first row would be. It holds a 20 px mark in tertiary text and one line of primary text at 16 px (`.empty-state-text`, at most 75ch wide). The action sits 12 px below.
+- A list's paging sits under its table at the left, over a `--color-row-rule` hairline, in 16 px tertiary text. It is `.pagination-row` on the lists and `.ledger-paging` on the Use ledger, which adds a Rows per page control.
 
 ### Balance figures
 
@@ -392,11 +392,11 @@ All three are 30 px high (`--ctl-h`), with 13.5 px text, 12 px side padding and 
 
   The use area pane uses the `.statement-*` card instead.
 - The panel is an open section with a hairline above. Inside a panel it has no hairline and sits under the panel's title. It holds one row of figure cells with the signs between them. `.budget-panel-row--four` is its fourth-cell form.
-- Every figure, the result and the receipt's carried figure included, is one size, `--fs-fig`: 30 px, or 26 px in a window narrower than 1,600 px, weight 600, with tabular figures.
+- Every figure, the result and the receipt's carried figure included, is one size, `--fs-fig`: 34 px, or 30 px in a window narrower than 1,600 px, weight 600, with tabular figures.
   - The figures shrink with the panel, to no less than 20 px, in a panel 700 to 950 px wide (`clamp(1.25rem, 3cqi, var(--fs-fig))`).
-  - The label above a figure is 13.5 px secondary text.
+  - The label above a figure is 16 px secondary text.
   - The lead Uses figure is in the primary text color.
-- Each figure's parts are short ruled rows beneath it (`.budget-breakdown-group`), at 13.5 px. The label is in secondary text and the figure in primary at 600, with a `--color-row-rule` hairline under each row. A breakdown whose labels are names goes under the row, full width, ruled off (`.budget-breakdown-group--under`).
+- Each figure's parts are short ruled rows beneath it (`.budget-breakdown-group`), at 14 px. The label is in secondary text and the figure in primary at 600, with a `--color-row-rule` hairline under each row. A breakdown whose labels are names goes under the row, full width, ruled off (`.budget-breakdown-group--under`).
 - `.budget-panel-note` is a quiet line naming what the totals cover.
 
 ### The use area's Water use card
@@ -473,7 +473,7 @@ The card's classes are `.statement-*`.
   - `static/js/table-scroll.js` marks each `.table-scroll` wrapper `data-overflow` on load, on resize and after every HTMX swap.
   - A wrapper that fits is `overflow-x: visible`, so `.data-table thead th { position: sticky }` pins to the document scroll.
   - A wrapper that overflows scrolls, and its first column stays put.
-- The dashboard's accounts table starts to scroll at a 1,190 px window on the demonstration data, and its Zones table at 1,125 px; both fit at every wider width. The canal tables on the demonstration's point of diversion 38 fit from 1,800 px down to 1,000 px and at 900 px. A site with longer names or more columns scrolls at other widths.
+- On the demonstration data the dashboard's accounts table starts to scroll in a window of 1,400 px, and its Zones table at 1,320 px; both fit at every wider width, and at 1,280 px both scroll inside their sections, as a data table may. The canal tables on the demonstration's point of diversion 38 fit from 1,920 px down to 1,000 px; at 900 px the first of them scrolls. A site with longer names or more columns scrolls at other widths.
 - A reference line is secondary. The receipt's meter reading line sits in the panel's note, `.budget-panel-note`, under the figures.
 - A block's title carries the head's weight above its fields, as on the worksheet.
 - The primary action sits after the statement that qualifies it. Download sits beside the no-filing sentence on the report, not above it.
@@ -484,7 +484,7 @@ The card's classes are `.statement-*`.
   - `tests/test_template_hygiene.py` fails on a template class that no rule defines, unless its allowlist names it. Classes that start `js-`, `maplibregl-` or `htmx-`, and classes built in `{{ }}`, also pass.
   - Five names on that list have no rule: `help-letter-row`, `receipt`, `search-results-inner`, `mb-lg` and `mb-xs`.
   - A stale entry fails the test, and a new entry needs a stated reason.
-- A status mark on a health card is one step larger than a mark elsewhere, 13.5 px, so the card's state can be scanned (`.health-grid .badge`).
+- A status mark on a health card is one step larger than a mark elsewhere, 16 px, so the card's state can be scanned (`.health-grid .badge`).
 - A source's own layer on a detail map is off until a person ticks its box.
   - OpenET's field outlines are a dashed `--color-entity-openet` line, with no fill and no label per field.
   - The box, "OpenET fields", is a second group in the map's toolbar beside Map and Aerial, unticked on every page load.
@@ -592,19 +592,19 @@ No layer draws a source's links to its use areas when the Map page opens. A clic
 Every control on a map is opaque and sits on `--color-card` (the ground), with no blur, shadow or glow. Each has a 1 px `--color-border-interactive` outline, except the scale bar, which has a bracket instead. The button groups and the coordinates have 4 px corners; the Layers panel, the legend and a popup are square. Every control is 10 px in from the map's edge.
 
 - Toolbar: top left, the Map and Aerial buttons (and tools) in a group 41 px high.
-  - A button is 33 px high, with 12.5 px text at 600 in secondary text, and takes the hover fill under the pointer.
+  - A button is 33 px high, with 14 px text at 600 in secondary text, and takes the hover fill under the pointer.
   - The button in use is filled as the primary button is.
   - The coordinates readout sits under the toolbar, then the zoom and compass buttons, 35 px each.
-- Layers panel: top right, 248 to 288 px wide.
-  - Its title is 13.5 px at 600 in primary text, over a hairline.
-  - Its sections have a heading in sentence case, 12.5 px at 600.
+- Layers panel: top right, 248 to 336 px wide.
+  - Its title is 16 px at 600 in primary text, over a hairline.
+  - Its sections have a heading in sentence case, 14 px at 600.
   - Each layer row is 28 px: a box, the layer's key, its name, and its count as a plain tertiary figure. A ticked box is the accent.
   - The panel scrolls inside when it is taller than the map allows, with a fade at its foot while more is below.
 - Legend and keys: the legend sits at the bottom left, its height bounded by the map box.
   - A key (`.swatch-*`, `.swatch-mark-*`) takes the shape and the `--color-entity-*` token of its mark, so it follows the palette.
   - A key on the pale panel gets a 1 px dark casing on every side in the light theme, over the aerial or dark map, as the map draws those pale colors over a dark casing.
 - Popup: a square hairline frame on the ground, with no colored edge and no tinted title.
-  - The title is in primary text at 13.5 px, over a hairline. One line per fact in secondary text comes next, then its links in the accent above a hairline.
+  - The title is in primary text at 16 px, over a hairline. One line per fact in secondary text comes next, then its links in the accent above a hairline.
   - It sits above the map's own controls (z-index 20 against their 10), so a record picked near the toolbar keeps its title in view.
 - Scale: a ruler in the bottom right corner, above the map data credit there (not the OpenET credit chip at the bottom left), drawn as a bracket in the primary text color. It is square, because its ends mark the measured distance.
 
@@ -612,8 +612,8 @@ Every control on a map is opaque and sits on `--color-card` (the ground), with n
 
 The worked example is the dashboard's tables, in `templates/accounting/partials/_dashboard_content.html` and `templates/accounting/partials/_active_accounts_table.html`, styled by `.data-table--grouped` in `app.css`. The test for a table is that a reader can say from the layout what the numbers mean. Judge every rule on the whole page with the table in it. In every table:
 
-- A column header is 12.5 px at weight 600 in tertiary text, in the case the markup has. It sits on the page's own ground, so rows passing under a pinned header never show through.
-- A body row is 30 px with a hairline above it, and its text is 14 px in secondary text.
+- A column header is 14 px at weight 600 in tertiary text, in the case the markup has. It sits on the page's own ground, so rows passing under a pinned header never show through.
+- A body row is 34 px with a hairline above it, and its text is 16 px in secondary text.
 - The first cell sits flush with the panel's title, and the last with its right edge.
 
 Rules 1 to 9 apply to every other table too.
@@ -622,13 +622,13 @@ Rules 1 to 9 apply to every other table too.
 2. A group header names the sum, and its underline (`.th-group-label`) brackets exactly its own columns. The underline is 2 px and spans the group's figures. It is green (supply) for Supplies and gray (tertiary text) for Uses and any other two-column group. It is the accent for a group that starts a different kind of number (Groundwater budget, Canal losses).
 3. The table has one wider gap and no line between the columns where the kind of number changes.
    - `.col-sep` sits on the first cell after the change, in both header rows, every body row but a divider row, and the footer.
-   - The gap is at least 28 px (`--grp-gap`), or at least 16 px in a window narrower than 1,600 px.
+   - The gap is at least 32 px (`--grp-gap`), or at least 18 px in a window narrower than 1,600 px.
    - The groundwater budget on the dashboard is an allocation on paper from a different framework. The gap keeps a reader from reading across it as one row of like quantities.
    - Balance has no gap before it.
 4. A single-unit table states its unit once, in the card's subtitle, and on no column. The dashboard's subtitles say the figures are acre-feet (AF) for the water year. A table that mixes units keeps the unit on each column. Short leaf headers are what let the dashboard's ten-column tables fit a 1,440-pixel window.
 5. A table has a footer only where its rows are addable, and the footer's label says what makes them addable (the accounts table's All N active accounts). The Zones table has no footer, because a use area can lie in more than one zone, and its subtitle says so. A totals row has a 1 px `--color-rule-strong` line above it and is set in weight 600, in primary text, with no band; `.tfoot-total` is its label.
 6. Use one name per thing, and make each name match the panel above the table: Balance, never Net, and Total under the Supplies group. The word groundwater stays beside the budget columns, in their group header, Groundwater budget.
-7. A table that holds two kinds of row, or a year's rows, says so once with a divider row (`tr.row-group`) left-aligned over the names. The divider is one line, 30 px, at 12.5 px and weight 600 in secondary text, with a hairline above and no band. It names the condition (a groundwater budget exists for the water year); the site's zone types stay out of it.
+7. A table that holds two kinds of row, or a year's rows, says so once with a divider row (`tr.row-group`) left-aligned over the names. The divider is one line, 34 px, at 14 px and weight 600 in secondary text, with a hairline above and no band. It names the condition (a groundwater budget exists for the water year); the site's zone types stay out of it.
 8. A lead panel takes the name of the thing it sums up (Water balance), and the operation stays out of the name.
    - Its result is the same size as the figures it follows from (`.budget-seg--result`).
    - The title's pop-out says where the supplies came from (the Use ledger entries) and where the effective precipitation and crop ET came from (the calculation runs).
@@ -651,7 +651,7 @@ Rules 10 and 16 keep their numbers. Rules 11 to 21 hold on every page that copie
 20. A line listed under a row is `tr.row-listed`, its first cell indented one `--space-xl` (32 px). The production year table lists a facility's record this way under a month whose source holds several. Tables have no stripes.
 21. A table with a `.col-sep` gap is one even grid.
     - Every column hugs its content. Number columns take `width: 1px`, which lets them shrink to their figures; it is not a set size. Spare width becomes equal gaps between columns.
-    - The nearest figure on each side is at least half of it from the gap's middle: 14 px, or 8 px in a window narrower than 1,600 px (`CLEAR` in `static/js/table-rule.js`, read from `--grp-gap`).
+    - The nearest figure on each side is at least half of it from the gap's middle: 16 px, or 9 px in a window narrower than 1,600 px (`CLEAR` in `static/js/table-rule.js`, read from `--grp-gap`).
     - A bracket's underline spans exactly the figures it brackets, and its label is centered on it through `--bracket-l` and `--bracket-r`.
     - A `.th-stack` header stays stacked at every width.
     - Leave column widths to the CSS and `static/js/table-rule.js`, which writes each cell's padding. Only four widths are set:

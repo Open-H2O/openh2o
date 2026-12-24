@@ -1439,7 +1439,7 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
    .text-mono, .td-num, .text-supply and friends) therefore win by source order
    and a template's `<td class="text-tertiary text-xs">` renders as asked.
    Never an importance override here, and THE UTILITIES MUST STAY DECLARED AFTER
-   THIS RULE. Rows are 30 px with a hairline above each; the first cell sits
+   THIS RULE. Rows are 34 px (--row-h) with a hairline above each; the first cell sits
    flush with the panel's title and the last flush with its right edge. */
 .data-table :where(td) {
     padding: 5px var(--cell-x);
@@ -1709,7 +1709,7 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
       own figures uses part of the gap beside it; where it needs more than
       the gap, that one gap is wider.
    3. Across `.col-sep` the two sides add up to the group gap, never less:
-      28 px, 16 px below 1,600 px (`--grp-gap`).
+      32 px, 18 px below 1,600 px (`--grp-gap`).
    4. A group's underline spans exactly the figures it brackets and its
       label is centred on that underline (`--bracket-l`, `--bracket-r`).
 
@@ -3225,7 +3225,7 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
    the account pages, the parcel pane and the Help explainers as the house
    "balance" figures.
 
-   Supplies, Uses and Balance are one size (`--fs-fig`, 30 px, 26 px below a
+   Supplies, Uses and Balance are one size (`--fs-fig`, 34 px, 30 px below a
    1,600 px window) with the signs between them, and each figure's parts are
    short ruled rows beneath it. Every live-figure panel has the same body: one
    row of figure cells. */
