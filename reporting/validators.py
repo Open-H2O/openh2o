@@ -163,10 +163,11 @@ def _duplicate_reading_warnings(reporting_period: ReportingPeriod) -> list[Prefl
         return [{
             "level": "error",
             "message": (
-                "Once, a use area has two or more meter reading entries in one month."
+                "In 1 case, a use area has more than one meter reading entry for the "
+                "same month."
                 if dupe_count == 1 else
-                f"{dupe_count} times, a use area has two or more meter reading entries "
-                "in one month."
+                f"In {dupe_count} cases, a use area has more than one meter reading entry "
+                "for the same month."
             ),
         }]
     return []
@@ -465,10 +466,11 @@ def _duplicate_pod_month_warnings(reporting_period: ReportingPeriod, diversion_t
         return [{
             "level": "error",
             "message": (
-                "Once, a point of diversion has two or more diversion records in one month."
+                "In 1 case, a point of diversion has more than one diversion record for "
+                "the same month."
                 if dupe_count == 1 else
-                f"{dupe_count} times, a point of diversion has two or more diversion "
-                "records in one month."
+                f"In {dupe_count} cases, a point of diversion has more than one diversion "
+                "record for the same month."
             ),
         }]
     return []

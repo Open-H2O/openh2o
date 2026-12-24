@@ -217,6 +217,7 @@ def report_generate(request):
                         key=lambda w: {"error": 0, "warning": 1}.get(w.get("level"), 2),
                     ),
                     "has_errors": True,
+                    "error_count": len(errors),
                     "chosen_template": template,
                     "chosen_period": period,
                     "report_type_filter": report_type_filter,

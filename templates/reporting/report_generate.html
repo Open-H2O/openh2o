@@ -37,7 +37,7 @@
     all-modules deployment renders byte-identically — not merely equivalently.
     That is also why `{% templatetag openblock %} endcomment %}` closes on this
     line rather than its own: the newline after a lone closing tag is emitted too.
-  {% endcomment %}{% if not family_unavailable %}<p class="text-secondary m-0">OpenH2O checks the water year's records first. A problem that would leave the file wrong stops it here; everything else it finds prints on the report's page, under Before you file. OpenH2O does not submit reports to the state.</p>{% endif %}
+  {% endcomment %}{% if not family_unavailable %}<p class="text-secondary m-0">When you press Check and generate, OpenH2O checks the water year's records. If it finds an error, it stops and lists what it found on this page. If not, it makes the file and opens the report's page, which lists any warnings under Before you file. OpenH2O does not submit reports to the state.</p>{% endif %}
 
   {% if error %}
   <div class="alert-error"><strong>Error:</strong> {{ error }}</div>
@@ -49,7 +49,7 @@
   {% if has_errors %}
   <div class="card-raised">
     <h2 class="section-header-flush">{{ chosen_template }}, {{ chosen_period.name }}</h2>
-    <p class="text-secondary mt-xs mb-0">The checks found a problem that would leave this file wrong. Fix it and generate again, or generate the file as it stands.</p>
+    <p class="text-secondary mt-xs mb-0">OpenH2O stopped because the records have {{ error_count }} error{{ error_count|pluralize }}, listed first. Fix the records and generate again, or press Generate anyway to make the file as it is.</p>
     <ul class="report-checks">
       {% for w in warnings %}
       <li class="report-check report-check--{{ w.level }}">{{ w.message }}{% if w.settings and user_is_admin %} <a href="{% url 'reporting:reporting_settings' %}">Open Reporting Settings</a>{% endif %}</li>
