@@ -2450,6 +2450,12 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
     margin-top: 20px;
 }
 
+/* A subsection that follows a table (Methods behind the numbers' three parts of
+   the headgate division) starts clear of the table's last row. */
+.table-scroll + .help-subsection {
+    margin-top: 32px;
+}
+
 /* A subsection straight under a card heading needs no space above it (the
    diversion import page's "Columns OpenH2O reads"). */
 .card-header-ruled + .help-subsection {
