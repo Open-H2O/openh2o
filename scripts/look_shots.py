@@ -5,7 +5,8 @@
 The shared screenshot code behind .github/workflows/look.yml. Three subcommands:
 
   shoot   open a running site in each --browsers entry, sign in, and screenshot every
-          page in both themes at 1,440 by 900; also load the sign-in page with the
+          page in both themes at 1,440 by 900 (--size sets another window, such as
+          390x844 for a phone); also load the sign-in page with the
           computer set to light, then dark, and nothing stored, to see a first visit
           follow it.
   freeze  save each page, in each theme, as a static HTML copy with every /static/ file
@@ -22,7 +23,8 @@ The theme is set before each page loads with an init script that writes
 localStorage['oh2o-theme']; a first visit writes nothing and emulates prefers-color-scheme.
 
 Needs `playwright` in the Python that runs it (the workflow installs it; never add it to
-pyproject.toml), with the browsers it names installed (chromium, firefox, msedge).
+pyproject.toml), with the browsers it names installed (chromium, firefox, msedge, and
+webkit for Safari's engine).
 
   LOOK_PASSWORD=... scripts/look_shots.py shoot --base http://localhost --out shots/linux \\
       --label linux --login admin@example.org --browsers chromium,firefox
@@ -53,6 +55,8 @@ PAGES = (
     ("help", "/help/getting-started/", True),
     ("signin", "/accounts/login/", False),
     ("dashboard", "/accounting/dashboard/", True),
+    ("use-areas", "/parcels/", True),
+    ("map", "/map/", True),
 )
 
 
@@ -258,12 +262,16 @@ def main():
         sp.add_argument("--login", required=True)
         sp.add_argument("--label", default="shots")
         sp.add_argument("--browsers", default="chromium,firefox")
+        sp.add_argument("--size", default="1440x900", help="window WIDTHxHEIGHT, e.g. 390x844 for a phone")
     sp = sub.add_parser("serve-shots")
     sp.add_argument("--bundle", required=True)
     sp.add_argument("--out", required=True)
     sp.add_argument("--label", default="windows")
     sp.add_argument("--browsers", default="chromium,msedge,firefox")
+    sp.add_argument("--size", default="1440x900", help="window WIDTHxHEIGHT, e.g. 390x844 for a phone")
     args = ap.parse_args()
+    width, height = (int(n) for n in args.size.lower().split("x"))
+    VIEW.update(width=width, height=height)
     {"shoot": shoot, "freeze": freeze, "serve-shots": serve_shots}[args.cmd](args)
 
 

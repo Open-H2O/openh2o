@@ -6726,6 +6726,14 @@ summary > .text-tertiary {
     gap: var(--space-md);
     margin-bottom: 10px;
 }
+/* On a phone (and at 200% zoom) the head's controls wrap under the title, or the
+   As of date runs off the screen. A wider window has room and never wraps. */
+@media (max-width: 767px) {
+    .statement-head,
+    .statement-head .row-start {
+        flex-wrap: wrap;
+    }
+}
 .statement-lead {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
