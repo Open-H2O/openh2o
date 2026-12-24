@@ -10,7 +10,7 @@
     <span class="breadcrumb-separator">/</span>
     <span class="breadcrumb-current">Your profile</span>
   </nav>
-  <p class="page-description">This page holds your contact details and how you sign in. Changes here apply to your own account only.</p>
+  <p class="page-description">This page holds your contact details and how you sign in. Changes here apply to your own account only. Your name appears beside each change you make in the change history and on the Users page, with your title.</p>
 </div>
 {% endblock %}
 {# This page places its own messages below. #}
@@ -27,7 +27,7 @@
         {% comment %} The card heading names its contents; "Profile" under the title "Your profile" would repeat it (copy rule 13). {% endcomment %}
         <h2 class="section-header">Contact details</h2>
         <p class="text-sm text-secondary mb-md">
-            Signed in as <strong>{{ user.email }}</strong>.
+            Signed in as <strong>{{ user.email }}</strong>. Role: {{ user.role_label }}.
         </p>
 
         {% if form.non_field_errors %}
