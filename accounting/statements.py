@@ -35,6 +35,7 @@ from dataclasses import dataclass, field
 from decimal import ROUND_HALF_UP, Decimal
 
 from django.apps import apps
+from django.conf import settings
 from django.core.cache import cache
 from django.db import connection, transaction
 from django.db.models import Max, Q
@@ -864,7 +865,7 @@ CACHE_SECONDS = 7 * 24 * 60 * 60
 
 
 def cached_comparison(period):
-    """:func:`moved_figures`, kept in the default cache under the statement and the change token.
+    """:func:`moved_figures`, kept in the default cache under the statement, the change token and the version.
 
     The computation reads every figure the pages print (seconds on a full
     district), so the page asks for it after it has loaded and a second reader
@@ -876,7 +877,11 @@ def cached_comparison(period):
     oldest_pk = (
         PeriodStatement.objects.filter(period=period).order_by("taken_at", "pk").values_list("pk", flat=True).first()
     )
-    key = f"filed-figures:{period.pk}:{oldest_pk}:{newest.pk}:{change_token(period)}"
+    # The running version is in the key: an upgrade can change how figures are counted
+    # without changing a record, a request or a statement, and the cache table outlives
+    # a restart.
+    version = getattr(settings, "APP_VERSION", "") or ""
+    key = f"filed-figures:{period.pk}:{oldest_pk}:{newest.pk}:{change_token(period)}:{version}"
     found = cache.get(key)
     if found is None:
         found = moved_figures(period)
