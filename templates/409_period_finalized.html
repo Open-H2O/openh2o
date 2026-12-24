@@ -8,14 +8,17 @@
 {% endcomment %}
 
 {% block title %}Water year finalized · OpenH2O{% endblock %}
-{% block page_title %}Water year finalized{% endblock %}
-{% block page_head_class %}page-head--medium{% endblock %}
-
-{% comment %} The shape every error page shares (templates/404.html). The button goes to the water years, where the sentence says the year is reopened. {% endcomment %}
+{% comment %} Every error page is one framed card under one title, the card Sign in and
+the server error page draw (templates/500.html), here inside the app so the sidebar
+still leads anywhere. An error page shows no records, so it has no Demo notice, and
+it belongs to no sidebar section, so it has no breadcrumb. {% endcomment %}
+{% block page_head %}{% endblock %}
+{% block demonstration_banner %}{% endblock %}
 
 {% block content %}
-<div class="page-stack page-medium">
+<div class="auth-stack error-in-app">
   <div class="card-raised empty-state">
+    <h1 class="auth-title">Water year finalized</h1>
     <p class="empty-state-text">{{ finalized_message }}</p>
     <p class="form-help">Nothing was changed.</p>
     <a href="{% url 'accounting:periods_list' %}" class="btn-primary btn-sm">Go to Water Years</a>

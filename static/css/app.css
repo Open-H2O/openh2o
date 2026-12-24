@@ -3125,8 +3125,9 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
     border-top: 0;
 }
 
-/* An error page shown outside the app (500.html, 403_csrf.html) is the same
-   empty state inside Sign in's framed card, so it keeps the frame's top line. */
+/* An error page (500.html, 403_csrf.html, and inside the app 404.html and the
+   refusal pages) is an empty state inside Sign in's framed card, so it keeps the
+   frame's top line. */
 .auth-stack > .card-raised.empty-state {
     border-top: 1px solid var(--color-border);
 }
@@ -4837,6 +4838,13 @@ summary > .text-tertiary {
     margin-inline: auto;
 }
 .page-narrow { max-width: 640px; margin-inline: auto; }
+/* An error page inside the app: Sign in's framed card, centred in the pane
+   and set down from the top bar (templates/404.html). */
+.app-content:not(.page-full) > .auth-stack.error-in-app {
+    max-width: 420px;
+    margin: max(48px, 14vh) auto 0;
+}
+.error-in-app > .card-raised { width: 100%; }
 .page-medium { max-width: 800px; margin-inline: auto; }
 /* A help page whose content is tables and a diagram, not prose.
    Read on the viewport and on the full page, Methods behind the numbers at

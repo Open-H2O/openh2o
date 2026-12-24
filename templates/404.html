@@ -11,17 +11,18 @@
 {% endcomment %}
 
 {% block title %}Page not found · OpenH2O{% endblock %}
-{% block page_title %}Page not found{% endblock %}
-{% block page_head_class %}page-head--medium{% endblock %}
-
-{% comment %} The error pages share one shape: the title says what happened, one
-sentence says what is true, a note under it says what was kept, and one button goes
-on. They belong to no sidebar section, so they carry no breadcrumb. {% endcomment %}
+{% comment %} Every error page is one framed card under one title, the card Sign in and
+the server error page draw (templates/500.html), here inside the app so the sidebar
+still leads anywhere. An error page shows no records, so it has no Demo notice, and
+it belongs to no sidebar section, so it has no breadcrumb. {% endcomment %}
+{% block page_head %}{% endblock %}
+{% block demonstration_banner %}{% endblock %}
 
 {% block content %}
-<div class="page-stack page-medium">
+<div class="auth-stack error-in-app">
   <div class="card-raised empty-state">
-    <p class="empty-state-text">OpenH2O has no page at <code class="text-mono">{{ request_path }}</code>.</p>
+    <h1 class="auth-title">Page not found</h1>
+    <p class="empty-state-text">OpenH2O has no page at {{ request_path }}.</p>
     <a href="{% url 'index' %}" class="btn-primary btn-sm">Back to Home</a>
   </div>
 </div>

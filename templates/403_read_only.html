@@ -7,14 +7,17 @@
 {% endcomment %}
 
 {% block title %}Viewer account · OpenH2O{% endblock %}
-{% block page_title %}Viewer account{% endblock %}
-{% block page_head_class %}page-head--medium{% endblock %}
-
-{% comment %} The title names the role as the Users page does. The shape is the one every error page shares (templates/404.html). {% endcomment %}
+{% comment %} Every error page is one framed card under one title, the card Sign in and
+the server error page draw (templates/500.html), here inside the app so the sidebar
+still leads anywhere. An error page shows no records, so it has no Demo notice, and
+it belongs to no sidebar section, so it has no breadcrumb. {% endcomment %}
+{% block page_head %}{% endblock %}
+{% block demonstration_banner %}{% endblock %}
 
 {% block content %}
-<div class="page-stack page-medium">
+<div class="auth-stack error-in-app">
   <div class="card-raised empty-state">
+    <h1 class="auth-title">Viewer account</h1>
     <p class="empty-state-text">{{ read_only_message }}</p>
     <p class="form-help">Nothing was changed.</p>
     <a href="{% url 'index' %}" class="btn-primary btn-sm">Back to Home</a>

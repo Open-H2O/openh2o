@@ -120,14 +120,15 @@
               page_meta: a status pill beside the title (record pages).
               page_actions: the page's buttons, on the title's line.
             {% endcomment %}
-            <div class="page-head {% block page_head_class %}{% endblock %}">
+            {% comment %} page_head: an error page puts its title inside its card and empties this block. {% endcomment %}
+            {% block page_head %}<div class="page-head {% block page_head_class %}{% endblock %}">
                 <div class="page-head-row">
                     <h1 class="page-title">{% block page_title %}OpenH2O{% endblock %}</h1>
                     <div class="page-head-meta">{% block page_meta %}{% endblock %}</div>
                     <div class="page-head-actions">{% block page_actions %}{% endblock %}</div>
                 </div>
                 {% block breadcrumbs %}{% endblock %}
-            </div>
+            </div>{% endblock %}
             {% comment %}
               Stacked head. When the description (or the page's actions) does not
               fit on the title's line, the head takes the class page-head--stacked:
@@ -173,7 +174,7 @@
                   of any screen carries it. Emits nothing when
                   SiteConfig.demonstration_mode is off.
                 {% endcomment %}
-                {% include "partials/_demonstration_banner.html" %}
+                {% comment %} An error page shows no records, so it empties this block. {% endcomment %}{% block demonstration_banner %}{% include "partials/_demonstration_banner.html" %}{% endblock %}
                 {% include "partials/_as_of_line.html" %}
                 {% comment %}
                   Django messages (a refusal, a saved change) show here once,
