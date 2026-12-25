@@ -594,12 +594,14 @@ Every control on a map is opaque and sits on `--color-card` (the ground), with n
 - Toolbar: top left, the Map and Aerial buttons (and tools) in a group 41 px high.
   - A button is 33 px high, with 14 px text at 600 in secondary text, and takes the hover fill under the pointer.
   - The button in use is filled as the primary button is.
+  - Below 768 px, Reset, North and Measure show their icons only.
   - The coordinates readout sits under the toolbar, then the zoom and compass buttons, 35 px each.
 - Layers panel: top right, 248 to 336 px wide.
   - Its title is 16 px at 600 in primary text, over a hairline.
   - Its sections have a heading in sentence case, 14 px at 600.
   - Each layer row is 28 px: a box, the layer's key, its name, and its count as a plain tertiary figure. A ticked box is the accent.
   - The panel scrolls inside when it is taller than the map allows, with a fade at its foot while more is below.
+  - Below 768 px it starts closed, as one Layers button on the coordinates' line. The button opens and closes it.
 - Legend and keys: the legend sits at the bottom left, its height bounded by the map box.
   - A key (`.swatch-*`, `.swatch-mark-*`) takes the shape and the `--color-entity-*` token of its mark, so it follows the palette.
   - A key on the pale panel gets a 1 px dark casing on every side in the light theme, over the aerial or dark map, as the map draws those pale colors over a dark casing.

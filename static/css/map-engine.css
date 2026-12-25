@@ -211,6 +211,43 @@ html[data-theme="light"] [data-map-base="dark"] :is(.swatch-line, .swatch-dot, .
 .layer-section.collapsed .section-chevron { transform: rotate(-90deg); }
 .layer-section.collapsed .layer-toggle { display: none; }
 
+/* ── The toolbar on a phone ──
+   With their words, the five buttons are 485 px wide, so North was cut off and Measure was out
+   of reach. Reset, North and Measure keep their icons; the word stays for a screen reader. */
+@media (max-width: 767px) {
+    #toolbar { gap:6px; }
+    #toolbar .tb-btn { padding:0 10px; }
+    #toolbar .tb-word {
+        position:absolute; width:1px; height:1px; overflow:hidden;
+        clip-path:inset(50%); white-space:nowrap;
+    }
+}
+
+/* ── The Layers panel on a phone ──
+   Below 768 px the panel would cover nearly all of the map, so it starts closed as one
+   button on the coordinates' line, under the toolbar. The button opens and closes it.
+   A wider window never shows the button, and the panel is always open there. */
+.panel-open { display:none; }
+@media (max-width: 767px) {
+    /* Over the coordinates and the zoom buttons, which an open panel reaches across. */
+    #controls { top:60px; max-height:calc(100% - 116px); z-index:11; }
+    #controls h3 { display:none; }
+    .panel-open {
+        display:flex; align-items:center; gap:8px;
+        padding:0; border:none; background:transparent; cursor:pointer;
+        font-family:var(--font-display); font-size:var(--fs-sm); font-weight:600;
+        color:var(--color-text-primary);
+    }
+    /* The whole head band takes the tap, not only the word. */
+    .panel-closed .panel-open { padding:7px 12px; }
+    .panel-open[aria-expanded="true"] .section-chevron { transform:rotate(180deg); }
+    #controls.panel-closed { min-width:0; border-radius:var(--radius-md); }
+    #controls.panel-closed .panel-head { padding:0; border-bottom:none; }
+    #controls.panel-closed .panel-toggle-all,
+    #controls.panel-closed .panel-body,
+    #controls.panel-closed::after { display:none; }
+}
+
 /* ── Legend (bottom left) ── */
 #legend {
     position:absolute; bottom:10px; left:10px; z-index:10;
