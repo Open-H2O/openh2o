@@ -58,11 +58,24 @@ function countFeatures(layer, sourceCounts) {
     var h3 = document.createElement('h3'); h3.textContent = 'Layers';
     var allBtn = document.createElement('button');
     allBtn.className = 'panel-toggle-all'; allBtn.type = 'button'; allBtn.textContent = 'Hide all';
-    head.appendChild(h3); head.appendChild(allBtn);
+    // On a phone (below 768 px) the panel would cover nearly all of the map, so it starts
+    // closed: this button stands in the title's place and opens and closes it. The
+    // stylesheet shows the button, and hides a closed panel's rows, only at that width.
+    var openBtn = document.createElement('button');
+    openBtn.className = 'panel-open'; openBtn.type = 'button';
+    openBtn.setAttribute('aria-expanded', 'false');
+    openBtn.setAttribute('aria-controls', 'layers-panel-body');
+    openBtn.innerHTML = 'Layers <span class="section-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>';
+    panel.classList.add('panel-closed');
+    openBtn.addEventListener('click', function() {
+        var closed = panel.classList.toggle('panel-closed');
+        openBtn.setAttribute('aria-expanded', String(!closed));
+    });
+    head.appendChild(h3); head.appendChild(openBtn); head.appendChild(allBtn);
     panel.appendChild(head);
 
     var body = document.createElement('div');
-    body.className = 'panel-body';
+    body.className = 'panel-body'; body.id = 'layers-panel-body';
     panel.appendChild(body);
 
     allBtn.addEventListener('click', function() {
@@ -236,8 +249,8 @@ function countFeatures(layer, sourceCounts) {
 
     body.addEventListener('scroll', update);
     panel.addEventListener('click', function(e) {
-        if (e.target.closest && e.target.closest('.layer-section-header')) {
-            // The collapse toggle above runs synchronously in its own
+        if (e.target.closest && e.target.closest('.layer-section-header, .panel-open')) {
+            // The toggles above run synchronously in their own
             // listener; wait a frame so scrollHeight reflects the new layout.
             requestAnimationFrame(update);
         }
