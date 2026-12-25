@@ -553,11 +553,14 @@ def _named_statistic(
     return statistic if len(statistics_by_code.get(code, ())) > 1 else ""
 
 
-def _multi_statistic_pairs(stations) -> set[tuple[int, str]]:
-    """The (station id, parameter code) pairs that hold more than one published statistic."""
+def _multi_statistic_pairs(station_ids: list[int]) -> set[tuple[int, str]]:
+    """The (station id, parameter code) pairs that hold more than one published statistic.
+
+    Takes ids, not a station queryset: see ``stations_freshness_geojson`` for what the join costs.
+    """
     rows = (
         DataRecordStaging.objects.current()
-        .filter(station__in=stations, status="published")
+        .filter(station_id__in=station_ids, status="published")
         .order_by()
         .values("station_id", "parameter_code")
         .annotate(n=Count("statistic", distinct=True))
@@ -1469,26 +1472,29 @@ def stations_freshness_geojson(request):
     """
     now = timezone.now()
 
-    stations = MonitoredStation.objects.filter(
-        location__isnull=False
-    ).select_related("data_source")
+    stations = list(
+        MonitoredStation.objects.filter(location__isnull=False).select_related("data_source")
+    )
+    # The readings are filtered by these ids, never by a station queryset. PostgreSQL expects
+    # one row from the "not replaced" half of current(), so given a join it compared every
+    # reading with every station: 6.7 seconds for 98,874 readings and 335 stations.
+    station_ids = [s.pk for s in stations]
 
     # Latest published reading (value/unit/parameter) per station, so the map
-    # popup shows the actual measurement — not just a freshness colour. Ordered
-    # newest-first; the first row seen per station is its latest.
-    latest_reading: dict = {}
+    # popup shows the actual measurement, not just a freshness colour. The database
+    # keeps the first row of each station, newest first, so only those are read.
     reading_rows = (
         DataRecordStaging.objects.current()
-        .filter(station__in=stations, status="published")
+        .filter(station_id__in=station_ids, status="published")
         # The lowest statistic breaks a tie on the day, so the map shows the daily
         # high (00001) where a station holds several, as it did when only one was kept.
-        .order_by("station_id", "-observation_date", "statistic")
+        # The parameter code breaks the tie between two measurements at one moment.
+        .order_by("station_id", "-observation_date", "statistic", "parameter_code")
+        .distinct("station_id")
         .values("station_id", "value", "unit", "parameter_code", "statistic")
     )
-    multi_statistic = _multi_statistic_pairs(stations)
-    for row in reading_rows:
-        if row["station_id"] not in latest_reading:
-            latest_reading[row["station_id"]] = row
+    latest_reading = {row["station_id"]: row for row in reading_rows}
+    multi_statistic = _multi_statistic_pairs(station_ids)
 
     features = []
     for s in stations:
