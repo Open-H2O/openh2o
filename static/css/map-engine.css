@@ -211,6 +211,18 @@ html[data-theme="light"] [data-map-base="dark"] :is(.swatch-line, .swatch-dot, .
 .layer-section.collapsed .section-chevron { transform: rotate(-90deg); }
 .layer-section.collapsed .layer-toggle { display: none; }
 
+/* ── The toolbar on a phone ──
+   With their words, the five buttons are 485 px wide, so North was cut off and Measure was out
+   of reach. Reset, North and Measure keep their icons; the word stays for a screen reader. */
+@media (max-width: 767px) {
+    #toolbar { gap:6px; }
+    #toolbar .tb-btn { padding:0 10px; }
+    #toolbar .tb-word {
+        position:absolute; width:1px; height:1px; overflow:hidden;
+        clip-path:inset(50%); white-space:nowrap;
+    }
+}
+
 /* ── The Layers panel on a phone ──
    Below 768 px the panel would cover nearly all of the map, so it starts closed as one
    button on the coordinates' line, under the toolbar. The button opens and closes it.

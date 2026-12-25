@@ -594,6 +594,7 @@ Every control on a map is opaque and sits on `--color-card` (the ground), with n
 - Toolbar: top left, the Map and Aerial buttons (and tools) in a group 41 px high.
   - A button is 33 px high, with 14 px text at 600 in secondary text, and takes the hover fill under the pointer.
   - The button in use is filled as the primary button is.
+  - Below 768 px, Reset, North and Measure show their icons only.
   - The coordinates readout sits under the toolbar, then the zoom and compass buttons, 35 px each.
 - Layers panel: top right, 248 to 336 px wide.
   - Its title is 16 px at 600 in primary text, over a hairline.
