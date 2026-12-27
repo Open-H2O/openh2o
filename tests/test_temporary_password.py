@@ -136,7 +136,6 @@ def test_a_user_added_with_add_user_must_choose_a_password():
 def test_rows_19_and_20_on_the_add_user_page():
     jane = _person("jane@example.com", agency_admin=True)
     body = _body(_client(jane).get(reverse("core:user_create")))
-    assert "Add an account for each person who needs to sign in." in body
     assert "The person signs in with their email address and the starting password" in body
     assert "adds an account for one person" not in body
 

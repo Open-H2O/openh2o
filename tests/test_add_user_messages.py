@@ -40,7 +40,6 @@ def _form(**data):
 
 def test_page_words(admin_client):
     body = admin_client.get(reverse("core:user_create")).content.decode().replace("&#x27;", "'")
-    assert "Add an account for each person who needs to sign in." in body
     assert (
         # 151-04 rows 19 and 20.
         "The person signs in with their email address and the starting password "

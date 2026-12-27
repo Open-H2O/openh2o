@@ -35,8 +35,7 @@ def test_page_words():
     _persist(lambda c: "yellow" if c == "disk" else ("skipped" if c == "pod_fractions" else "green"))
     html = _signed_in().get(reverse("health:dashboard")).content.decode().replace("&#x27;", "'")
     assert (
-        f"This page shows the latest result of each of OpenH2O's {len(ALL)} checks on "
-        "this site's records and server."
+        f"OpenH2O runs {len(ALL)} checks on this site's records and server."
     ) in html
     assert (
         "A check that does not apply to this site reports not applicable, and OpenH2O "

@@ -567,6 +567,16 @@ def _serving_points(parcel):
     ]
 
 
+def _a_floor_is_set():
+    """Whether the active plan's Lowest remainder is above 0 (0 unless someone changed it)."""
+    from accounting.models import CalculationStep
+
+    configs = CalculationStep.objects.filter(
+        plan__is_active=True, enabled=True, step_type="clamp_floor"
+    ).values_list("config", flat=True)
+    return any(Decimal(str((config or {}).get("floor") or 0)) > 0 for config in configs)
+
+
 def _unmet_sentence(parcel, balance_period, unmet_months):
     """The line saying how much of the period's crop ET no supply on record met, or "".
 
@@ -575,10 +585,16 @@ def _unmet_sentence(parcel, balance_period, unmet_months):
     total = parcel_unmet_demand(parcel, balance_period)
     if total <= 0 or not unmet_months:
         return ""
-    ending = "When Lowest remainder on Methodology Settings is above 0, each month's figure includes it. This use area had no well linked when the figure was calculated, so that amount counts as water use recorded, no supply reported."
+    ending = (
+        "No well was linked when it was calculated, so the amount counts as water use "
+        "recorded, no supply reported."
+    )
+    if _a_floor_is_set():
+        ending += " Each month's figure includes the Lowest remainder set on Methodology Settings."
+    amount = f"{_acre_feet(total)} AF of this use area's ETAW was not met by recorded surface water."
     if len(unmet_months) == 1:
-        return f"In {unmet_months[0]:%B %Y}, recorded surface water left {_acre_feet(total)} AF of this use area's ETAW unmet. {ending}"
-    return f"In {_in_words(len(unmet_months))} months of this water year, recorded surface water left a total of {_acre_feet(total)} AF of this use area's ETAW unmet. {ending}"
+        return f"In {unmet_months[0]:%B %Y}, {amount} {ending}"
+    return f"In {_in_words(len(unmet_months))} months of this water year, {amount} {ending}"
 
 
 def _points_that_divided(parcel, fallow_months):

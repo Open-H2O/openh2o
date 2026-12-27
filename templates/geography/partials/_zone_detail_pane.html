@@ -145,7 +145,6 @@
                 <div class="budget-seg-label">Remaining</div>
                 <div class="budget-seg-value {% if b.remaining >= 0 %}text-surplus{% else %}text-deficit{% endif %}">{{ b.remaining|floatformat:2|intcomma }}<span class="budget-seg-unit">AF</span></div>
                 <div class="budget-seg-caption">{{ b.remaining_caption }}</div>
-                {% if b.is_groundwater %}<div class="budget-seg-notes"><p class="text-tertiary">The dashboard's zone row prints this same figure. <a href="{{ dashboard_url }}?period={{ b.period.pk }}" class="data-table-link">See it there</a></p></div>{% endif %}
               </div>
             </div>
           </div>
@@ -167,7 +166,7 @@
             <th rowspan="2">Water year</th>
             <th rowspan="2">Water type</th>
             <th colspan="2" class="th-group-label">Available</th>
-            <th rowspan="2" class="th-right col-sep">{% if used_label_uniform %}<span class="th-stack">Used {{ used_label_uniform }}</span>{% else %}Used{% endif %}</th>
+            <th rowspan="2" class="th-right col-sep">{% if used_label_uniform %}<span class="th-stack">Used ({{ used_label_uniform }})</span>{% else %}Used{% endif %}</th>
             <th rowspan="2" class="th-right">Remaining</th>
           </tr>
           <tr>

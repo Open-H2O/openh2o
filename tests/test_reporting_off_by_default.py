@@ -90,10 +90,10 @@ def test_well_page_names_no_reporting_system(client_without_reporting):
 
 
 @pytest.mark.skipif(not mod.is_enabled("wells"), reason="wells module is not enabled")
-def test_well_page_keeps_gears_when_reporting_is_on(client_with_reporting):
+def test_well_page_heading_is_the_same_when_reporting_is_on(client_with_reporting):
     well = WellFactory()
     html = client_with_reporting.get(f"/wells/{well.pk}/").content.decode()
-    assert "State reporting (GEARS, State Water Board)" in html
+    assert '<h2 class="section-header mt-lg">Pumping</h2>' in html
 
 
 @pytest.mark.skipif(not mod.is_enabled("surface"), reason="surface module is not enabled")

@@ -125,12 +125,13 @@ class TestTheDiversionPageOpensTheWaterRight:
         assert "<details" not in water_right_card
         assert "Compliance details" not in html
 
-    def test_description_names_the_water_right_not_compliance(self):
+    # not wording: the page must carry its Water right section and not a compliance one.
+    def test_the_page_names_the_water_right_not_compliance(self):
         pod = PointOfDiversionFactory()
         user = _user("diversion-reader-2")
         client = _client_for(user)
         html = client.get(
             reverse("surface:pod_detail", kwargs={"pk": pod.pk})
         ).content.decode()
-        assert "the water right it draws under" in html
+        assert '<h2 class="section-header">Water right</h2>' in html
         assert "compliance information" not in html

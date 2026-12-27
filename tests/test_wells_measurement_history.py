@@ -249,12 +249,6 @@ def test_a_well_with_nothing_recorded_renders_the_empty_sentence_and_no_table():
     assert "<table" not in section
 
 
-def test_the_page_description_sentence_is_unchanged():
-    """The promise at detail.html:23 is kept by rendering, never by rewording."""
-    html = _page(_metered_well())
-    assert "This page holds the well's record, the meters linked to it and its measurement history." in html
-
-
 # ---------------------------------------------------------------------------
 # 143-10 (R-111, R-114): the meter table's water-year subtotal and the
 # irrigated-parcel share, each a pasted literal, never a re-derivation of

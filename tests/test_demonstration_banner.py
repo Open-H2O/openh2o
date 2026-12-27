@@ -22,7 +22,7 @@ from django.urls import reverse
 
 from core.models import SiteConfig
 
-BANNER_PHRASE = "For testing purposes only"
+BANNER_PHRASE = "For testing only"
 
 
 @pytest.fixture
@@ -98,7 +98,7 @@ def test_banner_carries_the_hard_stop(client_logged_in):
     """
     _set_flag(True)
     html = client_logged_in.get(reverse("about")).content.decode()
-    assert "For testing purposes only" in html
+    assert "For testing only" in html
 
 
 @pytest.mark.django_db

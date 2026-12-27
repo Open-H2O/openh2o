@@ -38,21 +38,21 @@
   {% if periods_to_close %}
   <a href="{% url 'accounting:periods_list' %}" class="attention-row">
     <span class="attention-count attention-count--warn">{{ periods_to_close }}</span>
-    <span class="attention-row-text">water year{{ periods_to_close|pluralize }} to finalize<span class="block text-tertiary text-xs">This counts each water year whose end date has passed and that is not yet finalized.</span></span>
+    <span class="attention-row-text">water year{{ periods_to_close|pluralize }} to finalize<span class="block text-tertiary text-xs">The end date has passed.</span></span>
   </a>
   {% endif %}
 
   {% if stations_down and 'datasync' in enabled_modules %}
   <a href="{% url 'datasync:station_list' %}?reporting=dead" class="attention-row">
     <span class="attention-count attention-count--down">{{ stations_down }}</span>
-    <span class="attention-row-text">station{{ stations_down|pluralize }} down<span class="block text-tertiary text-xs">This counts each syncing station that has published nothing for four times its source's usual interval.</span></span>
+    <span class="attention-row-text">station{{ stations_down|pluralize }} down<span class="block text-tertiary text-xs">No reading has arrived for four times the source's usual interval.</span></span>
   </a>
   {% endif %}
 
   {% if accounts_over_budget %}
   <a href="#active-accounts" class="attention-row">
     <span class="attention-count attention-count--over">{{ accounts_over_budget }}</span>
-    <span class="attention-row-text">account{{ accounts_over_budget|pluralize }} over groundwater budget<span class="block text-tertiary text-xs">This counts each active account whose pumping this water year has passed its groundwater budget.</span></span>
+    <span class="attention-row-text">account{{ accounts_over_budget|pluralize }} over groundwater budget<span class="block text-tertiary text-xs">Pumping this water year has passed the budget.</span></span>
   </a>
   {% endif %}
 
@@ -64,7 +64,7 @@
   {% if unmet_demand_count %}
   <a href="#unmet-demand" class="attention-row">
     <span class="attention-count attention-count--over">{{ unmet_demand_count }}</span>
-    <span class="attention-row-text">use area{{ unmet_demand_count|pluralize }} with water use recorded, no supply reported<span class="block text-tertiary text-xs">This counts each use area whose water use in a month was more than the water on its record.</span></span>
+    <span class="attention-row-text">use area{{ unmet_demand_count|pluralize }} with water use recorded, no supply reported<span class="block text-tertiary text-xs">Water use in a month was more than the water on record.</span></span>
   </a>
   {% endif %}
 

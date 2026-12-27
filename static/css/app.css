@@ -12,20 +12,20 @@
    it, the default for every page that names no narrower width (.page-narrow,
    .page-medium, .page-help); see "Utility: constrained page widths" below.
    The zoom is 1: the sizes written here are the sizes on screen. The text is sized
-   by the tokens (tokens.css: 16 px body and table text, 14 px notes and headers),
+   by the tokens (tokens.css: 15 px body and table text, 13 px notes and headers),
    not by this zoom, because a zoom scales every size by one factor and prose
-   needs 16 px while a note needs 14. The side margin (--gutter, tokens.css) is
-   32 px, and 28 px in a window narrower than 1,600 px. */
+   needs 15 px while a note needs 13. The side margin (--gutter, tokens.css) is
+   30 px, and 26 px in a window narrower than 1,600 px. */
 :root {
     --content-zoom: 1;
     --page-measure: 1600px;
 }
 @media (max-width: 1599px) {
     :root {
-        --gutter: 28px;
-        --cell-x: 7px;
-        --fs-fig: 30px;
-        --grp-gap: 18px;
+        --gutter: 26px;
+        --cell-x: 6.5px;
+        --fs-fig: 28px;
+        --grp-gap: 17px;
     }
 }
 
@@ -35,6 +35,7 @@ body {
     background-color: var(--color-base);
     color: var(--color-text-primary);
     font-family: var(--font-display);
+    font-size: var(--fs-sm);
     margin: 0;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
@@ -318,7 +319,7 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
     padding: 0 16px 0 24px;
     color: var(--color-text-primary);
     font-weight: 700;
-    font-size: 17px;
+    font-size: 22px;
     letter-spacing: -0.01em;
     white-space: nowrap;
 }
@@ -331,13 +332,13 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
    currentColor. */
 .sidebar-brand-icon {
     flex: none;
-    width: 22px;
-    height: 22px;
+    width: 28px;
+    height: 28px;
     color: var(--color-accent);
 }
 
 .sidebar[data-collapsed="true"] .sidebar-brand {
-    padding-inline: 18px;
+    padding-inline: 14px;
 }
 
 .sidebar[data-collapsed="true"] .sidebar-brand-text {
@@ -1869,6 +1870,12 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
     outline: 2px solid var(--color-focus);
     outline-offset: 2px;
 }
+/* A list to choose several rows from is as tall as its `size`, with no arrow. */
+.form-select[multiple] {
+    height: auto;
+    padding: 6px 10px;
+    background-image: none;
+}
 
 /* A select sized to its own longest option, for a card header rather than a
    form row (the water-year control). The right padding keeps the arrow clear of
@@ -2140,21 +2147,21 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
     gap: 8px;
     justify-content: center;
 }
-/* The brand row as the sidebar draws it, at one and a half times its size:
-   alone above a card on an empty page, the sidebar's 22 px mark and 17 px
-   name were too small to hold the page. The mark in the accent, the name in
+/* The brand row as the sidebar draws it, larger: alone above a card on an
+   empty page, the sidebar's 28 px mark and 22 px name are too small to hold
+   the page. The mark in the accent, the name in
    Inter 700. */
 .auth-brand {
     gap: 12px;
 }
 .auth-brand svg {
     flex: none;
-    width: 33px;
-    height: 33px;
+    width: 36px;
+    height: 36px;
     color: var(--color-accent);
 }
 .auth-brand-name {
-    font-size: 25.5px;
+    font-size: 28px;
     font-weight: 700;
     color: var(--color-text-primary);
     letter-spacing: -0.01em;
@@ -3036,6 +3043,15 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
     white-space: normal;
     vertical-align: middle;
 }
+/* In a section header the label takes its own line when it does not fit beside
+   the name, flush with it and not indented by the label's left margin. */
+.section-header:has(> .source-label) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px var(--space-sm);
+}
+.section-header > .source-label { margin-left: 0; }
 
 /* Site-wide demonstration notice (partials/_demonstration_banner.html). Sits at
    the top of the content area on every page while SiteConfig.demonstration_mode
@@ -5021,7 +5037,7 @@ summary > .text-tertiary {
    with this paragraph in its own section; the logo and a second wordmark that
    stood above it were removed (the sidebar carries the logo). */
 .about-purpose {
-    font-size: 1rem;
+    font-size: var(--fs-sm);
     color: var(--color-text-secondary);
     line-height: 1.65;
     text-align: left;
@@ -5979,7 +5995,7 @@ summary > .text-tertiary {
 .attention-count {
     display: block;
     text-align: right;
-    font-size: 16px;
+    font-size: var(--fs-sm);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
 }

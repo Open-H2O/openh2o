@@ -130,34 +130,9 @@ def _measurement_method_display(well):
     Kept for provenance -- the seeds, seven test files and the Merced audit
     trail still read the raw field -- but no longer independently editable,
     so it cannot say something the three DWR fields it was derived from (once,
-    by migration 0005) now disagree with. "Not stated" matches the phrasing
-    `_dwr_extraction_line` already uses for a blank part of that row.
+    by migration 0005) now disagree with.
     """
-    return dict(MEASUREMENT_METHOD_CHOICES).get(well.measurement_method, "Not stated")
-
-
-def _dwr_extraction_line(well):
-    """"Extraction: <method>, <direct/estimate>, ±<band>" -- DWR's three-part
-    identity for how a well's pumping is known (23 CCR 356.2(b)(2)).
-
-    A well with none of the
-    three reads "not stated" once; a well with some of them names each blank
-    part ("direct or estimate not stated", "accuracy band not stated"), since
-    three bare "not stated" in a row did not say which part was missing.
-    """
-    if not (well.dwr_extraction_method or well.dwr_direct_or_estimate or well.accuracy_band):
-        return "not stated"
-    method = dict(DWR_EXTRACTION_METHOD_CHOICES).get(well.dwr_extraction_method)
-    direct_or_estimate = dict(DWR_DIRECT_OR_ESTIMATE_CHOICES).get(well.dwr_direct_or_estimate)
-    if well.accuracy_band:
-        band = f"±{well.accuracy_band.replace('_', ' ')}%"
-    else:
-        band = "accuracy band not stated"
-    return ", ".join([
-        method if method else "extraction method not stated",
-        direct_or_estimate.lower() if direct_or_estimate else "direct or estimate not stated",
-        band,
-    ])
+    return dict(MEASUREMENT_METHOD_CHOICES).get(well.measurement_method, "Not recorded")
 
 
 def wells_summary(wells, period):
@@ -487,7 +462,6 @@ def _well_detail_context(well, reading_form=None, level_form=None):
         "ef": editable_fields_map,
         # DWR's three-part identity line, computed once here so
         # the template states it rather than re-deriving it (rule 12).
-        "dwr_extraction_line": _dwr_extraction_line(well),
         # The legacy field's own label, read-only,
         # computed once here for the same reason.
         "measurement_method_display": _measurement_method_display(well),
@@ -506,14 +480,8 @@ def _well_detail_context(well, reading_form=None, level_form=None):
 
 
 def _identity_provenance(well):
-    """The two provenance strings the Identification section needs, or two Nones."""
-    published = published_source_publisher(well)
-    if published is None:
-        return {"published_source": None, "local_registry_source": None}
-
-    from drinking.provenance import LOCAL_REGISTRY
-
-    return {"published_source": published, "local_registry_source": LOCAL_REGISTRY}
+    """Who published the well's identity, for the Identification section, or None."""
+    return {"published_source": published_source_publisher(well)}
 
 
 @login_required

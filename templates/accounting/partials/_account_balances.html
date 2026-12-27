@@ -190,7 +190,7 @@
 {% endcomment %}
 <div class="section-head">
   <h3 class="section-header-sm">Use area breakdown</h3>
-  <span class="text-tertiary text-xs">One row per assigned use area{% if selected_period %}, {{ selected_period.name }}{% endif %}. All figures in acre-feet (AF).</span>
+  <span class="text-tertiary text-xs">{% if selected_period %}{{ selected_period.name }}. {% endif %}All figures in acre-feet (AF).</span>
 </div>
 <div class="table-scroll">
 <table class="data-table data-table--grouped">

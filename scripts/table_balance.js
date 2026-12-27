@@ -7,7 +7,7 @@
 // figures of a different kind. It looks right when the nearest figure on its
 // left and the nearest figure on its right stand the same distance from the
 // edge of the `.col-sep` cell, when the two add up to the group gap
-// (`--grp-gap`: 28 px, 16 px below 1,600 px), and when every header sits where
+// (`--grp-gap`: 30 px, 17 px below 1,600 px), and when every header sits where
 // its figures sit. Each past fix to these tables was judged on one screenshot at
 // one width and came undone at the next change, because nothing measured the
 // spacing. This measures it, on every `table.data-table` that is shown, so a

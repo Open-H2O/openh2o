@@ -12,7 +12,7 @@
     <span class="breadcrumb-separator">/</span>
     <span class="breadcrumb-current">Edit</span>
   </nav>
-  <p class="page-description">Edit the point's details, the three canal losses between the headgate and the use areas it serves, how each month's water is divided among those use areas, and the water account that owns the canal.</p>
+  <p class="page-description">Edit the point's details, its canal losses and how its water is divided among the use areas.</p>
 </div>
 {% endblock %}
 
@@ -49,7 +49,6 @@
       <div class="form-group form-span-2">
         <label class="form-label" for="{{ form.local_name.id_for_label }}">{{ form.local_name.label }}</label>
         {{ form.local_name }}
-        <div class="form-help">{{ form.local_name.help_text }}</div>
       </div>
 
       <div class="form-group">
@@ -68,12 +67,11 @@
       </div>
 
       <h2 class="card-header-ruled mt-lg form-span-2">Losses in the canal below this headgate</h2>
-      <p class="text-secondary text-sm mb-md form-span-2">Enter each loss as a fraction of the net diversion for direct use, where 0.01 is 1 percent. The three together must be less than 1. Enter uncertainty in percent. The point's page shows the same losses as percents.</p>
+      <p class="text-secondary text-sm mb-md form-span-2">Enter each loss as a fraction of the net diversion for direct use: 0.01 is 1 percent. The three together must be less than 1. Enter uncertainty in percent.</p>
 
       <div class="form-group">
         <label class="form-label" for="{{ form.lining.id_for_label }}">{{ form.lining.label }}</label>
         {{ form.lining }}
-        <div class="form-help">{{ form.lining.help_text }}</div>
       </div>
       <div class="form-group">
         <label class="form-label" for="{{ form.loss_basis.id_for_label }}">{{ form.loss_basis.label }}</label>
@@ -89,7 +87,6 @@
       <div class="form-group">
         <label class="form-label" for="{{ form.evaporation_band_percent.id_for_label }}">{{ form.evaporation_band_percent.label }}</label>
         {{ form.evaporation_band_percent }}
-        <div class="form-help">{{ form.evaporation_band_percent.help_text }}</div>
       </div>
 
       <div class="form-group">
@@ -100,18 +97,15 @@
       <div class="form-group">
         <label class="form-label" for="{{ form.seepage_band_percent.id_for_label }}">{{ form.seepage_band_percent.label }}</label>
         {{ form.seepage_band_percent }}
-        <div class="form-help">{{ form.seepage_band_percent.help_text }}</div>
       </div>
 
       <div class="form-group">
         <label class="form-label" for="{{ form.spill_fraction.id_for_label }}">{{ form.spill_fraction.label }}</label>
         {{ form.spill_fraction }}
-        <div class="form-help">{{ form.spill_fraction.help_text }}</div>
       </div>
       <div class="form-group">
         <label class="form-label" for="{{ form.spill_band_percent.id_for_label }}">{{ form.spill_band_percent.label }}</label>
         {{ form.spill_band_percent }}
-        <div class="form-help">{{ form.spill_band_percent.help_text }}</div>
       </div>
 
       <div class="form-group">

@@ -73,14 +73,13 @@ def _dashboard_freshness_line(total_active, fresh_count, stale_count, dead_count
 
 def _source_count_line(active, total, fresh, stale, dead):
     """A source card's count line, one shape for every card:
-    zero counts read 'none'; a source with no active stations stops after
-    saying so rather than printing three more 'none' clauses."""
+    only the states some station is in are named; a source with no active
+    stations stops after saying so."""
     if active == 0:
         return f"{total:,} station{'s' if total != 1 else ''}, none active"
-    return (
-        f"{active:,} active of {total:,} stations: {_freshness_clause(fresh)} up to date, "
-        f"{_freshness_clause(stale)} slightly behind, {_freshness_clause(dead)} dormant"
-    )
+    states = ((fresh, "up to date"), (stale, "slightly behind"), (dead, "dormant"))
+    named = ", ".join(f"{count:,} {words}" for count, words in states if count)
+    return f"{active:,} active of {total:,} stations: {named}"
 
 
 def _build_source_status(boundary, now):

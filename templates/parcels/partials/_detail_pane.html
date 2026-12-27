@@ -296,11 +296,11 @@
           <div class="field-label field-row">
             {{ ef.label }}
             {% if ef.name == "status" %}
-              {% include "partials/_help_tooltip.html" with label="Status" text="Active use areas are included in your water data and reports. Inactive use areas are excluded." %}
+              {% include "partials/_help_tooltip.html" with label="Status" text="Inactive use areas are left out of your water data and reports." %}
             {% elif ef.name == "area_acres" %}
-              {% include "partials/_help_tooltip.html" with label="Area (acres)" text="Times each month's crop ET depth it gives crop ET in acre-feet, and it sets this use area's part of its account's share of each zone's groundwater allocation, by acres in the zone over all the zone's acres. Filled from the boundary on save when left blank, unless the override box is ticked. The area each month was calculated with shows on that month's calculation run page." %}
+              {% include "partials/_help_tooltip.html" with label="Area (acres)" text="OpenH2O uses the acres to turn crop ET depth into acre-feet and to divide a zone's groundwater allocation among its accounts. A blank area is filled from the boundary when you save, unless the override box is ticked." %}
             {% elif ef.name == "irrigation_method" %}
-              {% include "partials/_help_tooltip.html" with label="Irrigation method" text="Each irrigation method's efficiency comes from a groundwater agency's published table. For a use area with an irrigation method on file, OpenH2O uses the method's efficiency in place of the default on Delivery Settings. A change of method counts from the month you choose. Months before it keep the earlier method." %}
+              {% include "partials/_help_tooltip.html" with label="Irrigation method" text="The method's irrigation efficiency replaces the default on Delivery Settings. A change of method counts from the month you choose, and earlier months keep the earlier method." %}
             {% endif %}
           </div>
           <div id="field-{{ ef.name }}" class="field-row">
@@ -308,9 +308,9 @@
               {% if ef.name == "status" %}
                 {% include "parcels/partials/_status_badge.html" with status=ef.value %}
               {% elif ef.type == "number" %}
-                {% if ef.value is not None %}{{ ef.value|floatformat:2 }}{% else %}—{% endif %}
+                {% if ef.value is not None %}{{ ef.value|floatformat:2 }}{% else %}{{ ""|blank }}{% endif %}
               {% elif ef.name == "irrigation_method" %}
-                {{ ef.display|blank }}{% if ef.value %} <span class="text-tertiary text-xs">used in this use area's calculation in place of the default on Delivery Settings</span>{% else %}. <span class="text-tertiary text-xs">The default irrigation efficiency on Delivery Settings applies.</span>{% endif %}
+                {{ ef.display|blank }}{% if not ef.value %}. <span class="text-tertiary text-xs">The default efficiency on Delivery Settings applies.</span>{% endif %}
               {% else %}
                 {{ ef.value|blank }}
               {% endif %}
@@ -332,7 +332,7 @@
         <div class="field-group">
           <div class="field-label field-row">
             Fallow
-            {% include "partials/_help_tooltip.html" with label="Fallow" text="Mark the months a use area is fallow. In a fallow month OpenH2O counts crop ET as 0. Otherwise OpenH2O counts the satellite crop ET, whether or not a crop is on record." %}
+            {% include "partials/_help_tooltip.html" with label="Fallow" text="OpenH2O counts crop ET as 0 in a fallow month. In every other month it counts the satellite crop ET, whether or not a crop is on record." %}
           </div>
           <div id="field-fallow" class="field-row">
             {% include "parcels/partials/_fallow_row.html" %}

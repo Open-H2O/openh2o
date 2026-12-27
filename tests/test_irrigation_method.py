@@ -251,7 +251,7 @@ def test_shape_4_use_area_page_shows_the_row(auth_client):
     assert "Irrigation method" in body
     assert 'id="field-irrigation_method"' in body
     # No method on file: the approved empty value (2026-10-11 11:16).
-    assert "The default irrigation efficiency on Delivery Settings applies." in body
+    assert "The default efficiency on Delivery Settings applies." in body
     assert 'id="field-owner_name"' in body
 
 

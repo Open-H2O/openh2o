@@ -407,7 +407,7 @@ def test_the_history_head_offers_the_import_to_a_writer_only():
     url = reverse("wells:water_level_import")
     writer_html = _page(_client(_user()), well)
     head = writer_html[writer_html.index("Measurement history") - 200:]
-    head = head[: head.index("Meter reads and depth to water")]
+    head = head[: head.index("No meter read or water-level reading")]
     assert 'class="row-between"' in head
     assert f'href="{url}" class="btn-secondary btn-sm">Import water levels</a>' in head
     viewer_html = _page(_client(_user("viewer", read_only=True)), well)

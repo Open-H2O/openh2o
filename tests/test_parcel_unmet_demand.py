@@ -129,7 +129,7 @@ def test_the_field_page_states_the_figure_under_the_settled_words():
         "page says nothing about it (ISS-157)"
     )
     line = " ".join(html.split())
-    assert "In January 2026, recorded surface water left 330.37 AF" in line
+    assert "In January 2026, 330.37 AF of this use area&#x27;s ETAW was not met" in line
     assert "water use recorded, no supply reported." in line
 
 

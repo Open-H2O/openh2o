@@ -106,7 +106,7 @@ FIELD_WORD_KEPT: dict = {
     "datasync/adapters/openet_fields.py": 1,
     # An OpenET field's own page, reached from the Map page's crop ET layer: its title, heading,
     # card and lead name OpenET's record ("OpenET field"), not a use area. Measured 2026-11-22.
-    "templates/datasync/openet_field_detail.html": 6,
+    "templates/datasync/openet_field_detail.html": 5,
     # Site Health's Waiting for OpenET card: "OpenET's figures for their fields", the OpenET
     # fields a waiting use area lies in (approved wording).
     "health/checks.py": 1,
@@ -133,7 +133,6 @@ FIELD_WORD_KEPT: dict = {
     "core/changes.py": 1,
     # The Monitoring page's line on what OpenET sends: crop ET and rainfall "for each OpenET
     # field", OpenET's own record, not a use area. 2026-12-07.
-    "templates/datasync/partials/_monitoring_content.html": 1,
 }
 
 #: Titles that start "New " or "Create " and are not a new record, one reason

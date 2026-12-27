@@ -102,6 +102,7 @@ def test_page_shows_the_value_with_no_pencil(auth_client):
     assert 'id="field-measurement_method"' not in body
 
 
+# not wording: a blank stored value must read as the placeholder, not as an empty cell.
 def test_page_reads_not_stated_when_blank(auth_client):
     well = WellFactory(measurement_method="")
 
@@ -110,7 +111,7 @@ def test_page_reads_not_stated_when_blank(auth_client):
     assert "Measurement method" in body
     from wells.views import _measurement_method_display
 
-    assert _measurement_method_display(well) == "Not stated"
+    assert _measurement_method_display(well) == "Not recorded"
 
 
 # ---------------------------------------------------------------------------

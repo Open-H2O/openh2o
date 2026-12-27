@@ -285,21 +285,22 @@ class PointOfDiversionForm(forms.ModelForm):
             "owner_account": "Canal owner",
         }
         help_texts = {
-            "lining": "When the basis is Platform default, OpenH2O sets the "
-            "seepage share from the lining: 25 percent for an unlined canal, "
-            "5 percent for a lined canal and 0 for a pipe. OpenH2O does not "
-            "change a measured or estimated share.",
-            "seepage_fraction": "Share of the net diversion for direct use lost to canal "
-            "seepage. When the basis is Platform default and the lining is "
-            "stated, OpenH2O sets this share to the default for that lining "
-            "when you save.",
+            "kind": "OpenH2O subtracts canal losses only for water that goes "
+            "into a canal or ditch.",
+            "seepage_fraction": "The platform's default is 25 percent for an "
+            "unlined canal, 5 percent for a lined canal and 0 for a pipe.",
+            "division_method": "OpenH2O first subtracts canal losses and the use "
+            "areas' own delivery records. By crop ET gives each use area water in "
+            "proportion to its ETAW, up to ETAW divided by its irrigation "
+            "efficiency. The other choice scales the shares to add to 1, and uses "
+            "acreage while every share reads 1.0000.",
+            "owner_account": "This account is credited with the canal's seepage "
+            "when Delivery Settings credit it to the owner.",
             # The basis now sits above the three shares, beside the lining.
-            "loss_basis": "How the three shares below were set: measured on "
-            "this canal, estimated for this canal, or the platform's default.",
-            "evaporation_fraction": "Share of the net diversion for direct use lost to "
-            "evaporation off the canal. The platform's default is 1 percent "
-            "for an open canal and 0 for a pipe. A share marked as measured "
-            "or estimated replaces this default.",
+            "loss_basis": "With Platform default, OpenH2O fills in "
+            "evaporation and seepage from the lining when you save.",
+            "evaporation_fraction": "The platform's default is 1 percent for an "
+            "open canal and 0 for a pipe.",
         }
 
     def __init__(self, *args, **kwargs):
@@ -361,15 +362,27 @@ class MeasuringDeviceForm(forms.ModelForm):
         labels = {
             "last_evidence_on": "Last evidence of proper functioning",
             "state_device_id": "State device ID",
+            "accuracy_percent": "Accuracy",
+        }
+        help_texts = {
+            "nickname": "OpenH2O shows this in place of the make and model.",
+            "installer_contact": "Name the qualified individual who installed "
+            "the device and verified its accuracy.",
+            "last_evidence_on": "Enter the date of the latest calibration report, "
+            "certification or field test. One is due by the first annual report "
+            "after installation, then at least every five years.",
+            "state_device_id": "Enter the number in the state's device registry, "
+            "if the device has one.",
+            "water_rights": "Choose every water right the device measures.",
         }
         widgets = {
             "nickname": forms.TextInput(attrs={"class": "form-input"}),
             "device_type": forms.Select(attrs={"class": "form-select"}),
             "make": forms.TextInput(attrs={"class": "form-input"}),
             "model_number": forms.TextInput(attrs={"class": "form-input"}),
-            "recording_make": forms.TextInput(attrs={"class": "form-input"}),
-            "recording_model": forms.TextInput(attrs={"class": "form-input"}),
-            "recording_type": forms.TextInput(attrs={"class": "form-input"}),
+            "recording_make": forms.TextInput(attrs={"class": "form-input", "placeholder": "Make", "aria-label": "Recording device make"}),
+            "recording_model": forms.TextInput(attrs={"class": "form-input", "placeholder": "Model number", "aria-label": "Recording device model number"}),
+            "recording_type": forms.TextInput(attrs={"class": "form-input", "placeholder": "Type", "aria-label": "Recording device type"}),
             "measured_parameter": forms.Select(attrs={"class": "form-select"}),
             "raw_units": forms.TextInput(attrs={"class": "form-input", "placeholder": "e.g. cfs"}),
             "accuracy_percent": forms.NumberInput(attrs={"class": "form-input", "step": "0.01"}),
@@ -461,6 +474,12 @@ class WaterRightForm(forms.ModelForm):
         # in prose (tests/test_platform_readability.py::
         # test_identifier_is_capitalised_on_every_rendered_page).
         labels = {"right_id": "Right ID"}
+        help_texts = {
+            "state_status": "Enter the status in the state's records. OpenH2O "
+            "keeps its own Status.",
+            "net_acreage": "Enter the net acreage in acres.",
+            "max_rate_cfs": "Enter the maximum direct diversion rate.",
+        }
 
 
     def _clean_season(self, cleaned, prefix, label):

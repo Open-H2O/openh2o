@@ -115,7 +115,6 @@
         <div class="field-group">
           <div class="field-label field-row">
             Data source
-            {% include "partials/_help_tooltip.html" with label="Source" text="The network this station's readings come from, such as CDEC, USGS or CIMIS." %}
           </div>
           <div class="row-start">
             <span class="pill-tag">{{ station.data_source.code }}</span>
@@ -130,7 +129,6 @@
             {% include "partials/_help_tooltip.html" with label="Station ID" text="The ID is the organization's own name or number for the station." %}
             {% else %}
             External station ID
-            {% include "partials/_help_tooltip.html" with label="Station ID" text="The code the data source gives this station." %}
             {% endif %}
           </div>
           <div class="field-value-mono">{{ station.external_station_id }}</div>

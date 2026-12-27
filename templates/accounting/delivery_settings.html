@@ -32,7 +32,7 @@
     shown, and the Learn-more link appears only when its explainer is
     available (it is not when the deployment omits a domain it explains).
     The predicate is the same one the
-    view and the sidebar read.{% endcomment %}{% explainer_available "settings_explained" as show_delivery_help %}<p class="text-secondary text-base m-0">These settings apply to the whole site. An administrator sets them once; the year-end choice alone can differ for a single zone (set that on the zone's own page).{% if show_delivery_help %} <a href="{% url 'settings_explained' %}" class="text-sm text-accent">Learn more &rarr;</a>{% endif %}</p>
+    view and the sidebar read.{% endcomment %}{% explainer_available "settings_explained" as show_delivery_help %}<p class="text-secondary text-base m-0">These settings apply to the whole site. Only the year-end choice can differ for a zone, and it is set on the zone's page.{% if show_delivery_help %} <a href="{% url 'settings_explained' %}" class="text-sm text-accent">Learn more &rarr;</a>{% endif %}</p>
   </div>
 
   {% if user_can_write %}
@@ -80,7 +80,7 @@
     <div class="card-raised" id="surface-water-in-excess-of-etaw">
       <div class="setting-card-eyebrow"><span class="step-eyebrow">Setting {{ over_delivery_number }} of {{ settings_total }}</span>{% if show_delivery_help %}<a class="setting-explained-link" href="{% url 'settings_explained' %}#surface-water-in-excess-of-etaw">Explained &rarr;</a>{% endif %}</div>
       <h2 class="section-header">{{ form.over_delivery_treatment.label }}</h2>
-      <p class="text-secondary text-sm" style="margin-bottom: var(--space-md);">In some months a use area's delivery times its irrigation efficiency exceeds its ETAW. OpenH2O records the surface water in excess of ETAW with the month's figures, and this setting determines what else happens to it.</p>
+      <p class="text-secondary text-sm" style="margin-bottom: var(--space-md);">In some months a use area's delivery times its irrigation efficiency exceeds its ETAW. OpenH2O records the excess with the month's figures either way.</p>
       <div class="field-group mt-sm">
         {% for radio, description in form.over_delivery_options %}
         <label class="radio-option">

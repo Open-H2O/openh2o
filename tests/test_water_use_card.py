@@ -424,7 +424,7 @@ def test_several_months_of_unmet_demand_give_the_count_in_words_and_the_popout()
     unmet(parcel, JAN, "3.0000")
     head = card(parcel, rp)
     line = words(head)
-    assert "In three months of this water year, recorded surface water left a total of 6.50 AF" in line
+    assert "In three months of this water year, 6.50 AF of" in line
     assert "water use recorded, no supply reported." in line
     assert 'aria-label="Explain: Water use recorded, no supply reported"' in head
     assert "never counts this water as pumping" in head
@@ -435,7 +435,7 @@ def test_a_count_above_nine_is_still_in_words_to_twelve():
     parcel = use_area()
     for month in MONTHS:
         unmet(parcel, month, "1.0000")
-    assert "In twelve months of this water year, recorded surface water left a total of 12.00 AF" in words(card(parcel, rp))
+    assert "In twelve months of this water year, 12.00 AF of" in words(card(parcel, rp))
 
 
 def test_one_month_of_unmet_demand_names_the_month_and_the_amount():
@@ -443,7 +443,26 @@ def test_one_month_of_unmet_demand_names_the_month_and_the_amount():
     parcel = use_area()
     unmet(parcel, JAN, "2.5000")
     run(parcel, NOV, et="4.0000")
-    assert "In January 2026, recorded surface water left 2.50 AF" in words(card(parcel, rp))
+    assert "In January 2026, 2.50 AF of" in words(card(parcel, rp))
+
+
+# not wording: the setting is named only while its value is above 0.
+def test_the_line_names_the_lowest_remainder_only_when_one_is_set():
+    from accounting.models import CalculationPlan, CalculationStep
+
+    rp = water_year()
+    parcel = use_area()
+    unmet(parcel, JAN, "2.5000")
+    CalculationPlan.objects.update(is_active=False)
+    plan = CalculationPlan.objects.create(name="Floor plan", is_active=True)
+    step = CalculationStep.objects.create(
+        plan=plan, order=1, step_type="clamp_floor", label="Lowest remainder",
+        config={"floor": "0"},
+    )
+    assert "Lowest remainder" not in words(card(parcel, rp))
+    step.config = {"floor": "0.5"}
+    step.save()
+    assert "Lowest remainder" in words(card(parcel, rp))
 
 
 def test_no_unmet_demand_means_no_line():
@@ -451,7 +470,7 @@ def test_no_unmet_demand_means_no_line():
     parcel = use_area()
     run(parcel, NOV, et="4.0000")
     head = card(parcel, rp)
-    assert "recorded surface water left" not in words(head)
+    assert "not met by recorded surface water" not in words(head)
     assert "no supply reported" not in words(head)
 
 

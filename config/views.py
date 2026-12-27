@@ -239,25 +239,21 @@ def index(request):
 #: the page, and the view raises KeyError rather than draw a bare link.
 SETTINGS_SENTENCES = {
     "accounting:methodology_settings": (
-        "Methodology Settings sets the steps of the monthly calculation, "
-        "their order, which are on, and each step's settings."
+        "Set the steps of the monthly calculation, their order and their "
+        "settings."
     ),
     "reporting:reporting_settings": (
-        "Reporting Settings holds the GEARS correspondence ID that the report "
-        "pages print beside the filing steps."
+        "Enter the GEARS correspondence ID that the report pages print."
     ),
     "core:users_list": (
-        "Users lists every account, active or deactivated, with its role and "
-        "status. Add a person, change another person's role or email address, "
-        "deactivate or reactivate an account, or set a temporary password."
+        "Add people, change their roles, deactivate accounts and set "
+        "temporary passwords."
     ),
     "health:dashboard": (
-        "Site Health shows the latest result of each of OpenH2O's checks on "
-        "this site's records and server."
+        "See the latest checks on this site's records and server."
     ),
     "setup:wizard": (
-        "The Setup Wizard sets the area this site covers and loads the public "
-        "records inside it."
+        "Set the area this site covers and load the public records inside it."
     ),
 }
 
@@ -270,13 +266,11 @@ def _delivery_settings_sentence():
     description does."""
     if is_enabled("surface"):
         return (
-            "Delivery Settings determine how OpenH2O counts surface deliveries "
-            "and canal seepage, and what happens to a zone's unused allocation "
-            "at the end of the water year."
+            "Set how OpenH2O counts surface deliveries and canal seepage, and "
+            "what happens to unused allocations at year-end."
         )
     return (
-        "Delivery Settings determine what happens to a zone's unused allocation "
-        "at the end of the water year."
+        "Set what happens to unused allocations at year-end."
     )
 
 
@@ -855,7 +849,6 @@ def glossary(request):
         "Water account": "The unit OpenH2O tallies an allocation and its use against, standing for a farm unit, a place of use, a water right or Other. It holds use areas and has a name, account number, contact and status. Its allocation is its share, by acres, of the groundwater allocation ceiling of each zone; what remains is that allocation plus credits, including any carried forward, less groundwater extraction. It takes its water from a point of diversion or a well, never both, or from neither.",
         "Water right": "OpenH2O's record of one water right, with its state ID, type, holder, priority date, face value in acre-feet, diversion seasons and status, and the use areas in its place of use.",
         "Zone": "OpenH2O's record of one area that has its own allocation ceilings. It holds the zone's name, type, outline on the map and the use areas assigned to it. See Help > Allocations & ceilings.",
-        "Well type": "One of the well types listed on the well's page. Not recorded means no well type was entered.",
         "Well": "OpenH2O's record of one well, with its state well number, well completion report (WCR) number, local ID, meters, depth, casing and screen interval, and the use areas it irrigates.",
         "Supplies": "Water that reached the use area in the period: surface water delivered, groundwater extraction and effective precipitation. An allocation, a credit and any paper water stay outside it. A column group on the dashboard and the water account pages. See Help > How water balances work.",
         "Infiltration of applied water": "The canal water and pumped water applied to a use area that its crop did not take up, listed under Uses beside crop ET on the Dashboard and the water account pages. See Help > How water balances work.",

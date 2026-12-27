@@ -10,17 +10,11 @@ second wrapping div breaking the grid's direct-child selectors).
   <div class="field-label field-row">
     {{ ef.label }}
     {% if ef.name == "status" %}
-      {% include "partials/_help_tooltip.html" with label="Status" text="Whether this well is active, inactive, destroyed or proposed. A well's status does not change any pumping or water balance figure." %}
-    {% elif ef.name == "depth_ft" %}
-      {% include "partials/_help_tooltip.html" with label="Total Depth" text="Depth of the well bore in feet below ground surface." %}
+      {% include "partials/_help_tooltip.html" with label="Status" text="A well's status does not change any pumping or water balance figure." %}
     {% elif ef.name == "dwr_extraction_method" %}
-      {% include "partials/_help_tooltip.html" with label="Extraction Method (DWR)" text="Which of DWR's five annual-report method rows this well's extraction is measured under: Meters, Electrical Records, Land Use, Groundwater Model, or Other." %}
-    {% elif ef.name == "dwr_direct_or_estimate" %}
-      {% include "partials/_help_tooltip.html" with label="Direct or Estimate" text="Whether the extraction method above measures the pumping directly or estimates it." %}
+      {% include "partials/_help_tooltip.html" with label="Extraction Method (DWR)" text="The five methods come from the Department of Water Resources (DWR) annual report table." %}
     {% elif ef.name == "accuracy_band" %}
-      {% include "partials/_help_tooltip.html" with label="Accuracy band" text="The accuracy of the extraction method above, in the bands DWR's annual report table uses. A blank means no band is stated." %}
-    {% elif ef.name == "well_type" %}
-      {% include "partials/_help_tooltip.html" with label="Well type" text="Chosen from the well types on record." %}
+      {% include "partials/_help_tooltip.html" with label="Accuracy band" text="The bands come from DWR's annual report table." %}
     {% endif %}
   </div>
   <div id="field-{{ ef.name }}" class="field-row">
@@ -33,9 +27,9 @@ second wrapping div breaking the grid's direct-child selectors).
       {% if ef.name == "status" %}
         {% include "wells/partials/_status_badge.html" with status=ef.value %}
       {% elif ef.type == "select" %}
-        {% if ef.value %}{% for cval, clabel in ef.choices %}{% if cval == ef.value|stringformat:"s" %}{{ clabel }}{% endif %}{% endfor %}{% elif ef.name == "well_type" %}{{ ""|blank }}{% else %}—{% endif %}
+        {% if ef.value %}{% for cval, clabel in ef.choices %}{% if cval == ef.value|stringformat:"s" %}{{ clabel }}{% endif %}{% endfor %}{% else %}{{ ""|blank }}{% endif %}
       {% elif ef.type == "number" %}
-        {% if ef.value is not None %}{% if ef.integer %}{{ ef.value|floatformat:"0" }}{% else %}{{ ef.value|floatformat:2 }}{% endif %}{% else %}—{% endif %}
+        {% if ef.value is not None %}{% if ef.integer %}{{ ef.value|floatformat:"0" }}{% else %}{{ ef.value|floatformat:2 }}{% endif %}{% else %}{{ ""|blank }}{% endif %}
       {% else %}
         {{ ef.value|blank }}
       {% endif %}
@@ -49,7 +43,4 @@ second wrapping div breaking the grid's direct-child selectors).
       {% include "partials/icons/pencil.html" %}
     </button>{% endif %}
   </div>
-  {% if ef.name == "well_type" %}
-  <div class="text-tertiary text-xs">{% if ef.choices|length > 1 %}Well types on record: {% for cval, clabel in ef.choices %}{% if cval %}{{ clabel }}{% if not forloop.last %}, {% endif %}{% endif %}{% endfor %}.{% else %}No well types are on record.{% endif %} Not recorded means no well type was entered.</div>
-  {% endif %}
 </div>

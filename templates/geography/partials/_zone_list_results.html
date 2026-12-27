@@ -13,7 +13,7 @@ OH2O.followResults reads them after every swap and filters the map to them.
 {% if page_obj.object_list %}
 <div class="card-raised" style="padding: 0;">
   {% if summary.parcels_on or summary.period %}<div class="ledger-card-head">
-    <div class="text-secondary text-base">{% if summary.parcels_on %}Use areas and acres are those in the zone now.{% endif %}{% if summary.period %} Available, Used and Remaining are acre-feet for {{ summary.period.name }}. Available is the allocation, plus carry-over for groundwater; Used is what was pumped or delivered; Remaining is Available less Used.{% endif %}</div>
+    <div class="text-secondary text-base">{% if summary.period %}Available, Used and Remaining are acre-feet for {{ summary.period.name }}. Available is the allocation plus any groundwater carry-over.{% endif %}</div>
   </div>{% endif %}
   <div class="table-scroll">
   <table class="data-table text-sm">

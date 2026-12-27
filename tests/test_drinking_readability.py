@@ -521,23 +521,6 @@ class TestCopyRules:
             offenders.append("drinking/glossary.py")
         assert offenders == [], f"'{spelling}' reaches a reader on: {offenders}"
 
-    def test_every_page_carries_a_non_empty_description(
-        self, client_logged_in, unlocated
-    ):
-        """Rule 1's neighbour: a page that does not say what it is.
-
-        Asserts a description EXISTS and has words in it, never which words.
-        """
-        bare = []
-        for name, path in _read_surfaces(unlocated):
-            html = client_logged_in.get(path).content.decode()
-            blocks = re.findall(
-                r'<p class="page-description">(.*?)</p>', html, re.S
-            )
-            if not blocks or not visible_text(blocks[0]).strip():
-                bare.append(name)
-        assert bare == [], f"pages with no page description: {bare}"
-
     def test_a_domain_acronym_is_expanded_where_its_page_uses_it(
         self, client_logged_in, unlocated
     ):

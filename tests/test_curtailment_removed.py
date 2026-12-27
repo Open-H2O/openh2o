@@ -67,9 +67,9 @@ def test_the_help_sentence_is_the_approved_one(client_in):
     assert "curtail" not in body.lower()
 
 
-def test_the_water_rights_page_description_is_the_approved_one(client_in):
+def test_the_water_rights_page_names_no_curtailment(client_in):
     body = client_in.get(reverse("surface:water_rights_list")).content.decode()
-    assert "which shows its points of diversion on a map and lists its diversion records.</p>" in body
+    assert "Water Rights" in body
     assert "curtail" not in body.lower()
 
 

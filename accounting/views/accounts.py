@@ -250,8 +250,7 @@ def _account_delivery_sentence(account):
     """"A farm unit" or "A farm unit · delivered through <point or well>"
     The identity card's leading clause, plus its
     delivery system when one is set. Computed once here rather than in the
-    template -- the same discipline `wells/views.py::_dwr_extraction_line`
-    uses for the well page's identity line.
+    template.
 
     `delivery_well` is a real field on `WaterAccount` (`wells` is
     schema-resident, so reading it needs no guard); the point-of-diversion

@@ -808,7 +808,7 @@ class TestCategoryCountIsRegistryDerived:
         """
         _persist(["green"] * 4 + ["yellow"] + ["skipped"] * 10)
         html = client.get(reverse("health:dashboard")).content.decode()
-        assert "of OpenH2O's 15 checks on this site's records and server." in html
+        assert "OpenH2O runs 15 checks on this site's records and server." in html
         assert "8 categories" not in html
         assert "15: 5 applicable, 10 not applicable" in html
         assert "of 5 checks that apply" in html

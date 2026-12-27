@@ -213,7 +213,7 @@ The faults take seven shapes. Each shape is a fault in any heading or sentence a
 
 1. Two clauses joined by a comma pose as one heading or sentence. "Who made it, and where the code is" becomes "Who made OpenH2O" or "Where to find the code". "Three sources, and how each is known" is the same fault.
 2. A trailing clause is added with a comma. "How the month ends, by what the field has" becomes "How a month's figures depend on the field's supplies". "Setting up the platform, in order" is the same fault.
-3. A noun phrase is presented as a statement. "One facility of CITY OF MERCED, and the sampling points on it." does not say what happens to anything. "This page holds the facility's record and lists its sampling points." is the sentence. A relationship left to "of", "on it", "with" or a colon-list where a verb would state it is the same fault.
+3. A noun phrase is presented as a statement. "Water levels, and the wells they belong to." does not say what happens to anything. "OpenH2O skips a row already on file." is a sentence. A relationship left to "of", "on it", "with" or a colon-list where a verb would state it is the same fault.
 4. An em dash appears in running text. It becomes a colon, a comma, a full stop or parentheses. A double hyphen used as a dash is the same fault.
 5. A filler word appears in the text. Examples are "actually, genuinely, really, simply". The word comes out.
 6. A thing acts like a person. Examples are a page that notices, a record that arrives with something and software that is glad to keep learning. The fix is a sentence that names who acts or says what the software does.
@@ -234,3 +234,18 @@ A short line that says what one field or one glossary word means may stay in dic
 The test `tests/test_writing_shapes.py` runs `scripts/writing_shapes.py` over the templates, the application's Python strings and the public documents. The script leaves out the files and folders it lists as exclusions. The check counts thirteen shapes, which are listed in `SHAPES` in `scripts/writing_shapes.py`. A file may not gain a shape. A line that must keep a shape is listed in the test's `EXCEPTIONS` with its reason.
 
 The check catches only some forms of the shapes. Shapes 3, 6 and 7 always need a reader. A reader with no project history reads the change against this rule.
+
+### 16. Leave out a line that repeats what the screen shows
+
+Add a line of explanation only when a reader would act differently for having read it. These lines come out:
+
+- a page description that narrates its page, such as "This page shows the well's details" or "Search or filter the list". A page with a clear title does not need a description.
+- help that restates its label, such as "The type of this well" beside Well type
+- a list of a menu's own choices beside the menu
+- a sentence that says what "Not recorded" means
+- a state file's column names on a form a person fills in by hand. They belong on the import page.
+- a regulation's paragraph number on each field. The page cites the regulation once.
+
+A line stays when it changes what a figure means, what a save does or what a file must hold.
+
+`tests/test_platform_readability.py` fails a page description that opens by narrating the page.

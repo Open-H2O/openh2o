@@ -222,7 +222,6 @@ def test_a_hand_station_page_drops_the_sync_controls(hand_station, operator):
     assert 'id="toggle-cell"' not in body
     assert "Up to date" not in body and "Dormant" not in body and "Slightly behind" not in body
     assert "An Operator or Administrator enters each reading on this page." in body
-    assert "This page shows the station's readings and details." in body
     assert "recent syncs" not in body
     assert "Recent sync logs" not in body
     assert "Station ID" in body

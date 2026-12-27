@@ -120,7 +120,7 @@ SETTINGS_SCREENS: dict = {
 #: labels the field more tersely. Each name maps to the words on the screen
 #: that it stands for, which must still be there.
 SETTINGS_EXPLAINED_WORDS: dict = {
-    "Calculation steps": "reorder, enable or disable, and set each step's parameters",
+    "Calculation steps": "calculation step",
 }
 
 #: (document, name, reason). A name here is not reported for that document.

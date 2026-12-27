@@ -43,10 +43,7 @@ def _body(client):
 
 def test_description(auth_client):
     _, body = _body(auth_client)
-    assert (
-        "This page shows how recently each monitoring station reported and when "
-        "OpenH2O last synced each data source. The page refreshes every minute."
-    ) in body
+    assert "This page refreshes every minute." in body
 
 
 def test_boundary_line_counts_the_stations_outside(auth_client):
@@ -115,11 +112,7 @@ def test_station_list_words(auth_client):
         location=Point(-120.5, 37.3, srid=4326), is_active=True, last_data_at=None,
     )
     body = _list(auth_client, active="all")
-    assert (
-        "This page lists every monitoring station on file and the public data source "
-        "OpenH2O syncs it from. The map colors each station by how recently it reported. "
-        "Open a station from the map or the list to see its readings and chart."
-    ) in body
+    assert "The map colors each station by how recently it reported." in body
     assert 'class="btn-secondary btn-sm">Monitoring dashboard</a>' in body
     assert "Network health" not in body
     assert ">All sources</option>" in body
@@ -220,7 +213,7 @@ def _source_line(client, status):
     with patch("datasync.adapters.openet.OpenETAdapter.account_status", return_value=status):
         resp = client.get(reverse("datasync:monitoring_dashboard"))
     body = resp.content.decode().replace("&#x27;", "'")
-    para = body.split("Crop ET and gridMET rainfall for each OpenET field", 1)[1].split("</p>", 1)[0]
+    para = body.split('<h2 class="section-header">Source status</h2>', 1)[1].split("</p>", 1)[0]
     text = re.sub(r"<[^>]+>", "", para)
     return resp, " ".join(text.split())
 
@@ -229,7 +222,6 @@ def test_the_line_gives_both_counts_when_openet_answers(auth_client):
     resp, text = _source_line(auth_client, _PROVIDER_ANSWERED)
     assert resp.context["openet_site_used"] == 0
     assert text == (
-        "come from OpenET by their own path. "
         "By OpenET's count, this site's OpenET account has used 82 of its 100 requests "
         "this month. By OpenH2O's own record, this site has used 0 requests this month. "
         "OpenH2O's count starts again at 00:00 UTC on the 1st of each month."
@@ -250,9 +242,8 @@ def test_the_line_keeps_its_two_sentences_when_openet_is_silent(auth_client):
     resp, text = _source_line(auth_client, _PROVIDER_SILENT)
     assert resp.context["openet_site_used"] == 1
     assert text == (
-        "come from OpenET by their own path. "
         "This site has used 1 of its 100 OpenET requests this month. "
-        "The figure is OpenH2O's own count, because OpenET could not be reached. "
+        "This is OpenH2O's own count, because OpenET could not be reached. "
         "OpenH2O's count starts again at 00:00 UTC on the 1st of each month."
     )
 

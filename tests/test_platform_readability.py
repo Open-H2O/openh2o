@@ -356,46 +356,14 @@ def test_a_multi_line_comment_uses_the_comment_tag():
 
 
 # ---------------------------------------------------------------------------
-# Rule 1's neighbour — a page that says what it is
+# Rule 16 — a description that only narrates its page
 # ---------------------------------------------------------------------------
 
-#: The pages that carry no `<p class="page-description">`, and why.
-#:
-#: **Measured before this was written, and the measurement changed the rule.**
-#: The plan asked for "every page carries a non-empty page description". Crawled,
-#: 39 of the 60 reachable pages carry one and 21 do not — and the 21 are not an
-#: oversight, they are three coherent kinds of page. A `page-description` lives
-#: in the breadcrumb bar of a LIST or DETAIL page, where a reader arriving from
-#: the sidebar needs to be told what they are looking at. A form page says what
-#: it is in the card header above the fields ("Create water account"); an auth
-#: screen says it in its own heading; the two landing pages say it in a hero.
-#: Asserting a description on all sixty would have MANDATED twenty-one new
-#: sentences, which is the ISS-129 defect wearing a different hat.
-#:
-#: So this is a ratchet in both directions, not an exemption list. A page that
-#: loses its description fails. A page listed here that GAINS one fails too, so
-#: the entry gets deleted rather than accumulating. A new page lands in neither
-#: set and forces a deliberate call.
-PAGES_WITHOUT_A_DESCRIPTION = {
-    # Phase 143-02 (R-031, R-132) gave the create forms, the station form, the
-    # user form, Profile and About a description under a visible title, and
-    # their card headers now say the remainder ("Details"). One form page keeps
-    # the exemption: its lead-in sentence sits in the card because it is
-    # conditional on the module set.
-    "/reporting/reports/generate/": "form page — the lead-in sentence is in the card",
-    # The signed-in home opens with a hero that carries the same job.
-    "/": "landing page — the hero carries it",
-    # django-allauth's screens. Their headings are the description, they are
-    # not part of the sidebar's information architecture, and their markup is
-    # allauth's rather than ours.
-    "/accounts/3rdparty/login/cancelled/": "auth screen — its own heading carries it",
-    "/accounts/confirm-email/": "auth screen — its own heading carries it",
-    "/accounts/inactive/": "auth screen — its own heading carries it",
-    "/accounts/logout/": "auth screen — its own heading carries it",
-    "/accounts/password/reset/": "auth screen — its own heading carries it",
-    "/accounts/password/reset/done/": "auth screen — its own heading carries it",
-    "/accounts/password/reset/key/done/": "auth screen — its own heading carries it",
-}
+#: How a description that repeats its own page opens. A page with a clear title
+#: needs none; one that carries a description says something the page does not.
+_NARRATION = re.compile(
+    r"^(This page (shows|lists|holds|displays|contains)\b|Search or filter\b)"
+)
 
 
 def _page_description(html):
@@ -406,39 +374,21 @@ def _page_description(html):
     return visible_text(blocks[0]).strip() or None
 
 
-def test_every_list_and_detail_page_says_what_it_is(crawled):
-    """Rule 1's neighbour. Asserts a description EXISTS and has words in it,
-    never which words — the whole point of the ISS-129 line this file inherits.
-    """
+def test_no_description_only_narrates_its_page(crawled):
+    """Rule 16. A description is optional, and one that opens by saying what the
+    page shows repeats the title above it and the page below it."""
     rendered, _ = crawled
-    bare = [
-        url
-        for url, page in rendered.items()
-        if url not in PAGES_WITHOUT_A_DESCRIPTION
-        and _page_description(page["html"]) is None
-    ]
-    assert bare == [], (
-        "a page carries no description and is not one of the form, auth or "
-        f"landing pages that answer that another way: {bare}"
-    )
-
-
-def test_the_description_ratchet_holds_in_the_other_direction(crawled):
-    """A page listed as having no description that now has one.
-
-    Without this half the list only ever grows, and a gate whose exemption list
-    grows is a gate that stops governing.
-    """
-    rendered, _ = crawled
-    gained = [
-        url
-        for url in PAGES_WITHOUT_A_DESCRIPTION
-        if url in rendered and _page_description(rendered[url]["html"]) is not None
-    ]
-    assert gained == [], (
-        "these pages now carry a page description — delete their entries from "
-        f"PAGES_WITHOUT_A_DESCRIPTION: {gained}"
-    )
+    described = {
+        url: _page_description(page["html"]) for url, page in rendered.items()
+    }
+    # The check reads real descriptions: the import and help pages carry one.
+    assert sum(1 for words in described.values() if words) >= 10
+    narrating = {
+        url: words
+        for url, words in described.items()
+        if words and _NARRATION.match(words)
+    }
+    assert narrating == {}
 
 
 # ---------------------------------------------------------------------------

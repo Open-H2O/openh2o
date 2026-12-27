@@ -341,13 +341,7 @@ def test_identifier_help_text_is_the_approved_row(auth_client):
     """The Identifier's ? text is row 6 of 153.6-01-ROWS.md, opening to the right."""
     pod = PointOfDiversionFactory()
     html = auth_client.get(reverse("surface:pod_detail", args=[pod.pk])).content.decode()
-    assert (
-        "The Identifier is this record&#x27;s web address. Use it to cite the record "
-        "in a report or in another program." in html
-    ) or (
-        "The Identifier is this record's web address. Use it to cite the record "
-        "in a report or in another program." in html
-    )
+    assert "web address, for citing it in a report or another program." in html
     assert "help-tooltip help-tooltip--start" in html
     assert "JSON-LD" not in html.split('aria-label="Help: Identifier"')[1][:400]
 
@@ -359,7 +353,7 @@ def test_point_notes_keep_their_paragraphs(auth_client):
     assert 'class="text-secondary text-base field-notes"' in html
 
 
-def test_form_basis_help_points_at_the_shares_below_it():
-    """The basis sits above the three shares on the form (150.3-01)."""
+def test_form_basis_help_names_the_shares_the_lining_sets():
     form = PointOfDiversionForm(instance=PointOfDiversionFactory())
-    assert "three shares below" in form.fields["loss_basis"].help_text
+    help_text = form.fields["loss_basis"].help_text
+    assert "evaporation" in help_text and "seepage" in help_text

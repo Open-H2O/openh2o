@@ -35,7 +35,6 @@ from django.test import Client, override_settings
 from django.urls import reverse
 
 from tests.factories import WellFactory, WellTypeFactory
-from wells.models import Well
 
 pytestmark = pytest.mark.django_db
 
@@ -234,14 +233,19 @@ def test_well_type_editor_offers_get_form_with_choices(auth_client):
 # ---------------------------------------------------------------------------
 
 
-def test_identity_line_reads_every_part_set(auth_client):
+def test_the_page_prints_all_three_parts(auth_client):
     well = WellFactory(
         dwr_extraction_method="meters",
         dwr_direct_or_estimate="direct",
         accuracy_band="0-5",
     )
     body = auth_client.get(reverse("wells:detail", args=[well.pk])).content.decode()
-    assert "Extraction: Meters, direct, ±0-5%" in body
+    for field, words in (
+        ("dwr_extraction_method", "Meters"),
+        ("dwr_direct_or_estimate", "Direct"),
+        ("accuracy_band", "5%"),
+    ):
+        assert words in body[body.index(f'id="field-{field}"'):][:400], field
 
 
 # ---------------------------------------------------------------------------
@@ -260,24 +264,3 @@ def test_shape_4_well_page_shows_the_three_editors_and_well_type(auth_client):
     assert body.count('id="field-accuracy_band"') == 1
     assert body.count('id="field-well_type"') == 1
 
-
-def test_identity_line_says_not_stated_per_part():
-    """The line says "not stated" once when all three are
-    blank; otherwise each blank part is named."""
-    from wells.views import _dwr_extraction_line
-
-    well = Well(
-        dwr_extraction_method="", dwr_direct_or_estimate="", accuracy_band=""
-    )
-    assert _dwr_extraction_line(well) == "not stated"
-
-    well.dwr_extraction_method = "land_use"
-    assert _dwr_extraction_line(well) == (
-        "Land Use, direct or estimate not stated, accuracy band not stated"
-    )
-
-    well.dwr_extraction_method = ""
-    well.accuracy_band = "5-10"
-    assert _dwr_extraction_line(well) == (
-        "extraction method not stated, direct or estimate not stated, ±5-10%"
-    )

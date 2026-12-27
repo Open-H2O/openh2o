@@ -3,7 +3,7 @@
 // model ("Columns around a gap"): a column is as wide as its content, the width
 // left over becomes the gaps between columns, every gap is the same from one
 // column's text to the next, and across `.col-sep` the space on each side adds
-// up to the group gap (`--grp-gap`: 28 px, 16 px below 1,600 px). No line is
+// up to the group gap (`--grp-gap`: 30 px, 17 px below 1,600 px). No line is
 // drawn there. Three things CSS cannot know are measured here:
 //   - the width the table has to spare once every column has its content;
 //   - how far a header overhangs its own figures (a right-aligned header wider

@@ -225,6 +225,7 @@ class TestThePanelRefreshes:
 
 
 CAPACITY_DEFINITION = "The volume the site holds per fill, as entered. The monthly calculation does not use it."
+CAPACITY_NOTE = "The monthly calculation does not use this figure."
 
 
 class TestCapacityHasOneNameAndADefinition:
@@ -241,7 +242,7 @@ class TestCapacityHasOneNameAndADefinition:
             reverse("infrastructure:add") + "?type=storage",
         ):
             html = writer.get(url).content.decode()
-            assert CAPACITY_DEFINITION in html, url
+            assert "Capacity per fill" in html and CAPACITY_NOTE in html, url
 
     def test_no_screen_still_calls_it_capacity_acre_feet(self, writer):
         site = RechargeSiteFactory(capacity_acre_feet=Decimal("250.0000"))
@@ -254,28 +255,17 @@ class TestCapacityHasOneNameAndADefinition:
         assert CAPACITY_DEFINITION in html
 
 
-class TestWellTypeValuesAreDefined:
-    def test_the_well_page_lists_the_types_on_record_and_says_what_not_recorded_means(
-        self, writer
-    ):
+class TestWellTypeOnTheWellPage:
+    def test_a_well_with_no_type_says_so_and_does_not_list_the_choices(self, writer):
         WellTypeFactory(name="Rc alpha")
-        WellTypeFactory(name="Rc beta")
         well = WellFactory(well_type=None)
         html = writer.get(reverse("wells:detail", args=[well.pk])).content.decode()
-        # Other tests' well types may be on record too; ours are listed among them.
-        listed = re.search(r"Well types on record: ([^<]*?)\. Not recorded", html)
-        assert listed is not None
-        assert {"Rc alpha", "Rc beta"} <= set(listed.group(1).split(", "))
-        assert "Not recorded means no well type was entered." in html
-        assert "irrigation, domestic" not in html
+        row = html[html.index('id="field-well_type"'):][:900]
+        assert "Not recorded" in row
+        assert "Rc alpha" not in html
 
     def test_a_type_that_is_set_prints_its_name(self, writer):
         wt = WellTypeFactory(name="Rc gamma")
         well = WellFactory(well_type=wt)
         html = writer.get(reverse("wells:detail", args=[well.pk])).content.decode()
         assert "Rc gamma" in html
-
-    def test_the_glossary_defines_well_type(self, writer):
-        html = writer.get(reverse("glossary")).content.decode()
-        assert "Well type" in html
-        assert "Not recorded means no well type was entered." in html

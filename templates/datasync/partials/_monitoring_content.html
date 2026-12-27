@@ -28,7 +28,7 @@
     {% endcomment %}
     {% comment %}{% endcomment %}
     <p class="text-secondary text-base mb-md">
-      Each card below is an active station source, such as CDEC or USGS ({{ n_sources }} in all), and readings entered by hand have no card. Crop ET and gridMET rainfall for each OpenET field come from OpenET by their own path. {% if openet_source == "provider" %}By OpenET's count, this site's OpenET account has used <span{% if openet_low %} class="text-deficit"{% endif %}>{{ openet_used }}</span> of its {{ openet_limit }} requests this month. By OpenH2O's own record, this site has used {{ openet_site_used }} requests this month.{% else %}This site has used <span{% if openet_low %} class="text-deficit"{% endif %}>{{ openet_used }}</span> of its {{ openet_limit }} OpenET requests this month. The figure is OpenH2O's own count, because {{ openet_fallback_reason }}.{% endif %}
+      {% if openet_source == "provider" %}By OpenET's count, this site's OpenET account has used <span{% if openet_low %} class="text-deficit"{% endif %}>{{ openet_used }}</span> of its {{ openet_limit }} requests this month. By OpenH2O's own record, this site has used {{ openet_site_used }} requests this month.{% else %}This site has used <span{% if openet_low %} class="text-deficit"{% endif %}>{{ openet_used }}</span> of its {{ openet_limit }} OpenET requests this month. This is OpenH2O's own count, because {{ openet_fallback_reason }}.{% endif %}
       OpenH2O's count starts again at 00:00 UTC on the 1st of each month.
     </p>
     {% if source_status_list %}
@@ -53,7 +53,7 @@
         <p class="text-tertiary text-xs m-0">OpenH2O has not synced {{ info.source.name }} on this site yet.</p>
         {% elif info.log %}
         <p class="text-tertiary text-xs m-0">
-          OpenH2O last synced {{ info.source.name }} {{ info.log.started_at|timesince }} ago{% if info.log.records_published %} and saved {{ info.readings_saved }} reading{{ info.log.records_published|pluralize }}{% endif %}.
+          OpenH2O last synced it {{ info.log.started_at|timesince }} ago{% if info.log.records_published %} and saved {{ info.readings_saved }} reading{{ info.log.records_published|pluralize }}{% endif %}.
         </p>
         {% endif %}
       </div>
@@ -70,7 +70,7 @@
   <div>
     <h2 class="section-header">Active stations</h2>
     <p class="text-secondary text-base mb-md">
-      The cards below show the {{ shown }} of {{ total_active }} active stations that are up to date or slightly behind. The {{ dead_count }} dormant station{{ dead_count|pluralize }} {{ dead_count|pluralize:"is,are" }} on the <a class="text-link" href="{% url 'datasync:station_list' %}?reporting=dead">station list</a>.
+      The cards show {{ shown }} of {{ total_active }} active stations. The {{ dead_count }} dormant station{{ dead_count|pluralize }} {{ dead_count|pluralize:"is,are" }} on the <a class="text-link" href="{% url 'datasync:station_list' %}?reporting=dead">station list</a>.
     </p>
     {% if station_list %}
     <div class="station-card-grid">

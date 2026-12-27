@@ -22,7 +22,7 @@ pytestmark = pytest.mark.django_db
 User = get_user_model()
 
 DESCRIPTION = (
-    "This page lists the settings that apply to the whole site. "
+    "These settings apply to the whole site. "
     "Only an administrator sees it."
 )
 
@@ -31,40 +31,34 @@ ROWS = [
     (
         "Methodology Settings",
         "/accounting/methodology/",
-        "Methodology Settings sets the steps of the monthly calculation, their "
-        "order, which are on, and each step's settings.",
+        "Set the steps of the monthly calculation, their order and their settings.",
     ),
     (
         "Delivery Settings",
         "/accounting/delivery-settings/",
-        "Delivery Settings determine how OpenH2O counts surface deliveries and "
-        "canal seepage, and what happens to a zone's unused allocation at the "
-        "end of the water year.",
+        "Set how OpenH2O counts surface deliveries and canal seepage, and what "
+        "happens to unused allocations at year-end.",
     ),
     (
         "Reporting Settings",
         "/reporting/settings/",
-        "Reporting Settings holds the GEARS correspondence ID that the report "
-        "pages print beside the filing steps.",
+        "Enter the GEARS correspondence ID that the report pages print.",
     ),
     (
         "Users",
         "/users/",
-        "Users lists every account, active or deactivated, with its role and "
-        "status. Add a person, change another person's role or email address, "
-        "deactivate or reactivate an account, or set a temporary password.",
+        "Add people, change their roles, deactivate accounts and set temporary "
+        "passwords.",
     ),
     (
         "Site Health",
         "/health/",
-        "Site Health shows the latest result of each of OpenH2O's checks on "
-        "this site's records and server.",
+        "See the latest checks on this site's records and server.",
     ),
     (
         "Setup Wizard",
         "/setup/",
-        "The Setup Wizard sets the area this site covers and loads the public "
-        "records inside it.",
+        "Set the area this site covers and load the public records inside it.",
     ),
 ]
 
@@ -177,7 +171,7 @@ def test_an_open_demonstration_site_does_not_say_only_an_administrator_sees_it(s
     html = _client(_user("set-open", is_staff=False)).get("/settings/").content.decode()
     description = re.search(r'<p class="page-description">(.*?)</p>', html, re.S)
     assert description
-    assert _text(description.group(1)) == "This page lists the settings that apply to the whole site."
+    assert _text(description.group(1)) == "These settings apply to the whole site."
 
 
 def test_an_administrator_sees_the_rows_in_order_with_their_sentences(enforced):

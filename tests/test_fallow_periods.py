@@ -411,10 +411,7 @@ def test_the_row_for_a_use_area_with_no_period_reads_not_fallow():
     assert "Not fallow" in body
     assert "Add fallow period" in body
     assert "End fallow period" not in body
-    assert (
-        "Mark the months a use area is fallow. In a fallow month OpenH2O counts crop ET as 0. "
-        "Otherwise OpenH2O counts the satellite crop ET, whether or not a crop is on record."
-    ) in body
+    assert "OpenH2O counts crop ET as 0 in a fallow month." in body
 
 
 def test_the_row_for_an_open_period_offers_to_end_it_and_not_to_add_one():

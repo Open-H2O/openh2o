@@ -12,7 +12,7 @@
     <span class="breadcrumb-separator">/</span>
     <span class="breadcrumb-current">{% if water_right %}Edit{% else %}New{% endif %}</span>
   </nav>
-  <p class="page-description">Enter the right's ID, holder and priority date, and the face value, maximum rate, seasons, permit number, license number and purpose of use as the state's rights list gives them.</p>
+  <p class="page-description">Enter the right as the state's rights list gives it.</p>
 </div>
 {% endblock %}
 
@@ -82,24 +82,20 @@
       <div class="form-group">
         <label class="form-label" for="{{ form.watershed.id_for_label }}">{{ form.watershed.label }}</label>
         {{ form.watershed }}
-        <div class="form-help">{{ form.watershed.help_text }}</div>
       </div>
 
       <div class="form-group">
         <label class="form-label" for="{{ form.permit_number.id_for_label }}">{{ form.permit_number.label }}</label>
         {{ form.permit_number }}
-        <div class="form-help">{{ form.permit_number.help_text }}</div>
       </div>
       <div class="form-group">
         <label class="form-label" for="{{ form.license_number.id_for_label }}">{{ form.license_number.label }}</label>
         {{ form.license_number }}
-        <div class="form-help">{{ form.license_number.help_text }}</div>
       </div>
 
       <div class="form-group">
         <label class="form-label" for="{{ form.purpose_of_use.id_for_label }}">{{ form.purpose_of_use.label }}</label>
         {{ form.purpose_of_use }}
-        <div class="form-help">{{ form.purpose_of_use.help_text }}</div>
       </div>
       <div class="form-group">
         <label class="form-label" for="{{ form.net_acreage.id_for_label }}">{{ form.net_acreage.label }}</label>
@@ -117,9 +113,6 @@
       {% comment %}
         Four month selects, four day fields, per season, laid
         out "from <month> <day> to <month> <day>".
-        `.form-help` under each group cites the state's own column names, per
-        copy rule 11 -- this describes the software's fields, never what a
-        diversion or a storage season means.
       {% endcomment %}
       <div class="form-group form-span-2">
         <label class="form-label">Direct diversion season</label>
@@ -131,7 +124,6 @@
           {{ form.direct_season_end_month }}
           {{ form.direct_season_end_day }}
         </div>
-        <div class="form-help">An imported right takes these from the DIRECT_SEASON_START_MONTH_1, DIRECT_DIV_SEASON_START_DAY_1, DIRECT_DIV_SEASON_END_MONTH_1 and DIRECT_DIV_SEASON_END_DAY_1 columns of California's rights list.</div>
         {% for error in form.direct_season_start_month.errors %}<p class="form-error-text">{{ error }}</p>{% endfor %}
         {% for error in form.direct_season_start_day.errors %}<p class="form-error-text">{{ error }}</p>{% endfor %}
         {% for error in form.direct_season_end_month.errors %}<p class="form-error-text">{{ error }}</p>{% endfor %}
@@ -148,7 +140,6 @@
           {{ form.storage_season_end_month }}
           {{ form.storage_season_end_day }}
         </div>
-        <div class="form-help">An imported right takes these from the STORAGE_SEASON_START_MONTH_1, STORAGE_SEASON_START_DAY_1, STORAGE_SEASON_END_MONTH_1 and STORAGE_SEASON_END_DAY_1 columns of California's rights list.</div>
         {% for error in form.storage_season_start_month.errors %}<p class="form-error-text">{{ error }}</p>{% endfor %}
         {% for error in form.storage_season_start_day.errors %}<p class="form-error-text">{{ error }}</p>{% endfor %}
         {% for error in form.storage_season_end_month.errors %}<p class="form-error-text">{{ error }}</p>{% endfor %}

@@ -77,14 +77,8 @@
         <div class="field-group">
           <div class="field-label field-row">
             Local registration ID
-            {% include "partials/_help_tooltip.html" with label="Local registration ID" text="The ID the well carries in a local registry, such as a groundwater agency's or a county's. The statewide DWR identifier is the State Well Number field below." %}
-            {% comment %}
-              Row-level, and only on a well whose section claims a publisher —
-              this is precisely the field a reader would otherwise inherit that
-              publisher for and be wrong about. On an ordinary well the section
-              makes no such claim, so this label would be noise and is absent.
-            {% endcomment %}
-            {% if published_source %}{% include "partials/_source_label.html" with source=local_registry_source %}{% endif %}
+            {% comment %} Where the section names a publisher, this field is the exception, so its help says so. {% endcomment %}
+            {% if published_source %}{% include "partials/_help_tooltip.html" with label="Local registration ID" text="This ID was assigned on this site, outside the published record." %}{% else %}{% include "partials/_help_tooltip.html" with label="Local registration ID" text="The well's ID in a local registry, such as a groundwater agency's or a county's." %}{% endif %}
           </div>
           <div class="field-value-mono">{{ well.well_registration_id|blank }}</div>
         </div>
@@ -107,24 +101,7 @@
         {% include "partials/_identifier_line.html" with record=well %}
       </div>
 
-      {# 2026-10-12: GEARS is named only where reporting is on; it is off unless a site names it (core/modules.py on_by_default). Five lines, as before, so the figure inventory's line numbers hold. #}
-      <h2 class="section-header mt-lg">{% if 'reporting' in enabled_modules %}State reporting (GEARS, State Water Board){% else %}Pumping{% endif %}</h2>
-      <p class="text-tertiary text-xs" style="margin-bottom: var(--space-sm);">
-        {% if 'reporting' in enabled_modules %}GEARS is the Groundwater Extraction Annual Reporting System; the three method fields follow the Department of Water Resources (DWR) annual report table.{% else %}The three method fields follow the Department of Water Resources (DWR) annual report table.{% endif %}
-      </p>
-
-      {% comment %}
-        DWR's own three-part identity for how this well's pumping
-        is known (23 CCR 356.2(b)(2)) -- Extraction Method, Direct or
-        Estimate, Accuracy Band, each editable below. This line states the
-        three together so a reader does not have to assemble them; each part
-        says "not stated" on its own rather than the whole line disappearing.
-        Computed once in the view (`wells/views.py::_dwr_extraction_line`),
-        never re-derived here (rule 12).
-      {% endcomment %}
-      <p class="text-secondary text-sm" style="margin: 0 0 var(--space-md) 0;">
-        Extraction: {{ dwr_extraction_line }}
-      </p>
+      <h2 class="section-header mt-lg">Pumping</h2>
 
       <div class="field-grid-2">
         {% include "wells/partials/_editable_field.html" with ef=ef.status %}
@@ -144,9 +121,9 @@
         <div class="field-group">
           <div class="field-label field-row">
             Measurement method
-            {% include "partials/_help_tooltip.html" with label="Measurement Method" text="OpenH2O keeps the method first recorded for this well read-only. The three DWR fields below record how the well's pumping is measured. OpenH2O counts the month's metered pumping where there is any and otherwise estimates the pumping, whatever these fields say." %}
+            {% include "partials/_help_tooltip.html" with label="Measurement Method" text="This is the method first recorded for the well, and it is read-only. Record changes under Extraction method, Direct or estimate and Accuracy band. OpenH2O uses the meter where there is one and otherwise estimates the pumping, whatever these say." %}
           </div>
-          <div class="field-value">{{ measurement_method_display }}</div>
+          <div class="field-value{% if measurement_method_display == "Not recorded" %} value-empty{% endif %}">{{ measurement_method_display }}</div>
         </div>
 
         {% include "wells/partials/_editable_field.html" with ef=ef.dwr_extraction_method %}
@@ -201,7 +178,7 @@
               <label class="field-label" for="{{ reading_form.current_value.id_for_label }}">Meter reading</label>
               {{ reading_form.current_value }}
               {% if reading_form.current_value.errors %}<span class="text-xs" style="color: var(--color-error);">{{ reading_form.current_value.errors|join:", " }}</span>{% endif %}
-              <span class="text-xs text-tertiary">In the meter's own unit. OpenH2O divides the pumping among this well's use areas by their shares.</span>
+              <span class="text-xs text-tertiary">Enter the reading in the meter's own unit.</span>
             </div>
             <fieldset class="quality-choice form-group form-span-2">
               <legend class="field-label">Meter or estimate</legend>
@@ -220,7 +197,7 @@
         <div class="card-raised">
           <h2 class="section-header mb-md field-row">
             Irrigated use areas
-            {% include "partials/_help_tooltip.html" with label="Share" text="The share of this well's water that this use area receives. OpenH2O does not check that this well's shares add up to 1. A meter reading on this well is divided by these shares, scaled to add up to 1." %}
+            {% include "partials/_help_tooltip.html" with label="Share" text="OpenH2O divides each meter reading among the use areas by these shares, scaled to add up to 1." %}
           </h2>
           {% if irrigated_parcels %}
             {% for wip in irrigated_parcels %}

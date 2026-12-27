@@ -85,12 +85,9 @@ class TestDemoMarkerGating:
         assert ">DEMO<" not in body
 
     @pytest.mark.parametrize("mode", [True, False])
-    def test_status_pop_out_reads_the_approved_sentence(self, mode):
-        # 150.1-02: the same sentence, demo or not.
+    def test_the_page_makes_no_curtailment_claim(self, mode):
         body = _detail_body("active", demonstration_mode=mode)
-        assert (
-            "Whether this right is active, inactive or revoked."
-        ) in body
+        assert "Status" in body
         assert "does not estimate a delivery" not in body
         assert "Curtailed" not in body
         assert "illustrative sample data" not in body

@@ -54,14 +54,12 @@
       <div class="form-group">
         <label class="form-label" for="{{ form.device_type.id_for_label }}">{{ form.device_type.label }}</label>
         {{ form.device_type }}
-        <div class="form-help">{{ form.device_type.help_text }}</div>
         {% for error in form.device_type.errors %}<p class="form-error-text">{{ error }}</p>{% endfor %}
       </div>
 
       <div class="form-group">
         <label class="form-label" for="{{ form.make.id_for_label }}">{{ form.make.label }}</label>
         {{ form.make }}
-        <div class="form-help">{{ form.make.help_text }}</div>
       </div>
       <div class="form-group">
         <label class="form-label" for="{{ form.model_number.id_for_label }}">{{ form.model_number.label }}</label>
@@ -71,7 +69,6 @@
       <div class="form-group">
         <label class="form-label" for="{{ form.measured_parameter.id_for_label }}">{{ form.measured_parameter.label }}</label>
         {{ form.measured_parameter }}
-        <div class="form-help">{{ form.measured_parameter.help_text }}</div>
       </div>
       <div class="form-group">
         <label class="form-label" for="{{ form.raw_units.id_for_label }}">{{ form.raw_units.label }}</label>
@@ -85,18 +82,15 @@
           {{ form.recording_model }}
           {{ form.recording_type }}
         </div>
-        <div class="form-help">{{ form.recording_make.help_text }}</div>
       </div>
 
       <div class="form-group">
         <label class="form-label" for="{{ form.accuracy_percent.id_for_label }}">{{ form.accuracy_percent.label }} (%)</label>
         {{ form.accuracy_percent }}
-        <div class="form-help">{{ form.accuracy_percent.help_text }}</div>
       </div>
       <div class="form-group">
         <label class="form-label" for="{{ form.installed_on.id_for_label }}">{{ form.installed_on.label }}</label>
         {{ form.installed_on }}
-        <div class="form-help">{{ form.installed_on.help_text }}</div>
       </div>
 
       <div class="form-group">

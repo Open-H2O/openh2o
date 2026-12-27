@@ -223,7 +223,6 @@ DISTRICT_READER = re.compile(
 #: Phrases where "the agency" is the regulating agency of a water system, read
 #: out of a lab file, and not the reader. Removed before DISTRICT_READER counts.
 DISTRICT_ENTITY: tuple = (
-    (r"a groundwater agency's published table", "names the efficiency table's publisher, not the reader (2026-10-12)"),
     (r"records the agency on the water system", "the lab file's regulating agency, not the reader (2026-10-15)"),
     (r"a groundwater agency's or a county's", "a local registry's keeper, not the reader (2026-10-11)"),
     (r"A water agency or district running OpenH2O", "who needs Earth Engine's paid license, not the reader (2026-10-17)"),
@@ -253,7 +252,6 @@ CALIFORNIA_NAMES: tuple = (
     (r"California Well Completion Report", "the WCR is the California Department of Water Resources' well log"),
     (r"California's measurement rule", "23 CCR 934(b)(3), the State Water Board's rule for diverters under California's water rights"),
     (r"licensed appropriative right in California", "Licensed is a status of a California post-1914 right"),
-    (r"California's rights list", "the State Water Board's eWRIMS list, whose column names the form quotes"),
     (r"California's eWRIMS", "eWRIMS is the State Water Board's database"),
     (r"California State Water Board", "the board that keeps eWRIMS"),
     (r"California.s Water Use Reported export", "the State Water Board's published diversion file (2026-10-14)"),

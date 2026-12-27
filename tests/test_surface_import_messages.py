@@ -275,10 +275,7 @@ def test_the_rights_page_describes_what_the_import_now_does(auth_client):
     body = " ".join(auth_client.get(reverse("surface:water_right_import")).content.decode().split())
     assert "skips the row" not in body
     assert "OpenH2O adds any right type not yet on file, spelled as the file spells it." in body
-    assert (
-        "OpenH2O keeps the face value only when this column reads Acre-feet per Year. "
-        "Otherwise OpenH2O imports the right without its face value."
-    ) in body
+    assert "The face value is imported only when this column reads Acre-feet per Year." in body
 
 
 def test_the_diversion_page_says_what_it_imports(auth_client):

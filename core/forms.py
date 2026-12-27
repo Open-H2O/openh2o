@@ -527,10 +527,8 @@ class DeliverySettingsForm(forms.Form):
             "max_value": "No month is numbered %(show_value)s.",
         },
         label="Which month does your water year start in?",
-        help_text="Enter a month number from 1 to 12. The default is October (10). "
-        "A year that starts in January is named by its calendar "
-        "year. Every water year must start in this month, so set it before you "
-        "create the first water year.",
+        help_text="Enter a month number from 1 to 12. Set it before you create the "
+        "first water year, because every water year must start in this month.",
         widget=forms.NumberInput(
             attrs={"class": "form-input", "style": "width: 6rem;", "step": "1", "min": "1", "max": "12"}
         ),
@@ -543,13 +541,10 @@ class DeliverySettingsForm(forms.Form):
         max_length=200,
         label="Where your record addresses are published",
         help_text="Enter a host name, such as water.example.org, or a host and path, "
-        "such as geoconnex.us/<your-namespace>, with no spaces, or leave it "
-        "blank. Each record's address is https:// plus this value, then "
-        "/id/<kind>/<number>/. Left blank, each record's address starts with "
-        "the address its page was reached at, so a site reached at two "
-        "addresses shows each record under both. A change to this value "
-        "changes every record's address at once, with no warning. Set this "
-        "before registering the site with Geoconnex.",
+        "such as geoconnex.us/<your-namespace>. Leave it blank to use the "
+        "address this site is reached at. A change to this value changes every "
+        "record's address at once, so set it before registering the site with "
+        "Geoconnex.",
         widget=forms.TextInput(
             attrs={"class": "form-input", "placeholder": "water.example.org"}
         ),
@@ -662,11 +657,10 @@ class DeliverySettingsForm(forms.Form):
             return []
         descriptions = {
             "not_credited": (
-                "Nothing else happens to the amount. This is the default."
+                "This is the default."
             ),
             "named_line": (
-                "OpenH2O neither credits nor charges the amount. The use area's "
-                "water balance is the same under both choices."
+                "OpenH2O neither credits nor charges the amount."
             ),
         }
         return [
@@ -685,8 +679,8 @@ class DeliverySettingsForm(forms.Form):
             sources.append("canal seepage")
         return (
             f"Typical: 10%. When OpenH2O credits {' and '.join(sources)} to a "
-            "water account, it leaves this share in the basin and credits the "
-            "rest. A changed share applies to credits recorded after the change."
+            "water account, it leaves this share in the basin. A change applies "
+            "to credits recorded after it."
         )
 
     @property
@@ -696,17 +690,14 @@ class DeliverySettingsForm(forms.Form):
             return []
         descriptions = {
             "none": (
-                "OpenH2O records the seepage in the basin's water budget and "
-                "does not credit it to a water account. This is the default."
+                "This is the default."
             ),
             "by_acre": (
-                "OpenH2O credits each use area's part to its water account. "
-                "OpenH2O skips a use area that is not in a water account and does not "
-                "credit its part to anyone."
+                "OpenH2O skips a use area that has no water account."
             ),
             "owner": (
-                "OpenH2O credits the water account named as owner on the canal's point of diversion. "
-                "When the point of diversion does not name an owner, OpenH2O does not credit the seepage to anyone."
+                "The owner is the water account named on the canal's point of "
+                "diversion. Without one, the seepage is not credited to anyone."
             ),
         }
         return [

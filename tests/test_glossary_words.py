@@ -133,11 +133,9 @@ class TestTheHoursReadAsAReaderSaysThem:
 class TestTheStationTooltip:
     def test_the_sentence_for_one_source(self):
         assert freshness.freshness_thresholds("cdec", "CDEC") == (
-            "CDEC usually publishes every 36 hours. OpenH2O marks a station up to "
-            "date until its latest reading is 54 hours old and slightly behind "
-            "until the reading is 6 days old: 1.5 and 4 times that interval. A "
-            "station with an older reading or no reading is dormant, even with "
-            "syncing turned on."
+            "CDEC usually publishes every 36 hours. A station is up to date until "
+            "its latest reading is 54 hours old, slightly behind until 6 days, and "
+            "dormant after that."
         )
 
     @pytest.mark.parametrize(
@@ -158,7 +156,7 @@ class TestTheStationTooltip:
 
         sentence = freshness.freshness_thresholds(code)
         assert f"up to date until its latest reading is {freshness.format_hours(interval * freshness.FRESH_MULTIPLIER)} old" in sentence
-        assert f"slightly behind until the reading is {freshness.format_hours(interval * freshness.STALE_MULTIPLIER)} old" in sentence
+        assert f"slightly behind until {freshness.format_hours(interval * freshness.STALE_MULTIPLIER)}," in sentence
 
     def test_the_station_page_and_list_carry_it(self):
         from core.models import User
@@ -180,7 +178,7 @@ class TestTheStationTooltip:
         ))
         expected = freshness.freshness_thresholds("openet", "Probe OpenET Source")
         assert "until its latest reading is 67.5 days old" in expected
-        assert "until the reading is 180 days old" in expected
+        assert "slightly behind until 180 days" in expected
 
         detail = client.get(reverse("datasync:station_detail", args=[station.pk]))
         assert f'title="{expected}">Dormant</span>' in detail.content.decode()

@@ -54,12 +54,12 @@ CREDENTIAL_ENV = {
 SOURCE_BLURBS = {
     "cdec": "California Data Exchange Center: reservoir, river and snow telemetry.",
     "usgs": "USGS National Water Information System: daily stream flow and stage.",
-    "cimis": "California Irrigation Management Information System: daily reference ET. Needs an API key.",
+    "cimis": "California Irrigation Management Information System: daily reference ET.",
     "cnrfc": "California Nevada River Forecast Center: river flow and precipitation forecasts.",
-    "noaa": "NOAA climate data: daily temperature and precipitation. Needs an API token.",
+    "noaa": "NOAA climate data: daily temperature and precipitation.",
     "dwr_wdl": "Department of Water Resources Water Data Library: groundwater levels measured about every three months.",
     "dwr_sgma": "Department of Water Resources SGMA Portal: groundwater monitoring reported under the Sustainable Groundwater Management Act.",
-    "openet": "OpenET: monthly satellite evapotranspiration estimates. Needs an API key.",
+    "openet": "OpenET: monthly satellite evapotranspiration estimates.",
 }
 
 # Short display labels for the source chips — proper acronym casing rather than
@@ -161,12 +161,10 @@ def freshness_thresholds(source_code, source_name=None):
     name = source_name or source_display(source_code)
     every = "every day" if interval == 24 else f"every {format_hours(interval)}"
     return (
-        f"{name} usually publishes {every}. OpenH2O marks a station up to date "
-        f"until its latest reading is {format_hours(interval * FRESH_MULTIPLIER)} "
-        "old and slightly behind until the reading is "
-        f"{format_hours(interval * STALE_MULTIPLIER)} old: {FRESH_MULTIPLIER:g} "
-        f"and {STALE_MULTIPLIER:g} times that interval. A station with an older "
-        "reading or no reading is dormant, even with syncing turned on."
+        f"{name} usually publishes {every}. A station is up to date until its "
+        f"latest reading is {format_hours(interval * FRESH_MULTIPLIER)} old, "
+        f"slightly behind until {format_hours(interval * STALE_MULTIPLIER)}, "
+        "and dormant after that."
     )
 
 
