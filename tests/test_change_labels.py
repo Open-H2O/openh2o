@@ -376,6 +376,7 @@ PLAIN_WORDS = frozenset(
         "wells.Well.year_pumping_began",
         "wells.Well.measurement_method",
         "wells.Well.accuracy_band",
+        "wells.Well.record_source",
         "wells.Well.state_well_number",
         "wells.Well.vertical_datum",
         "wells.Well.casing_material",
