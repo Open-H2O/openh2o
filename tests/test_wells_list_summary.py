@@ -18,7 +18,7 @@ from django.test import Client
 
 from measurements.models import Meter, MeterReading
 from tests.factories import ParcelFactory, ReportingPeriodFactory, WellFactory
-from wells.models import Well, WellIrrigatedParcel, WellMeter
+from wells.models import Well, WellIrrigatedParcel, WellMeter, WellType
 from wells.views import wells_summary
 
 pytestmark = pytest.mark.django_db
@@ -81,3 +81,23 @@ def test_the_filter_swap_carries_the_summary(two_wells):
     )
     assert 'id="wells-summary" hx-swap-oob="true"' in swap.content.decode()
     assert swap.context["summary"]["count"] == 1
+
+
+def test_every_well_type_is_counted_zeros_included(two_wells):
+    """A type no well has is listed at 0, on the page and under a search."""
+    WellType.objects.create(name="Unused type")
+    names = set(WellType.objects.values_list("name", flat=True))
+    summary, _ = wells_summary(Well.objects.all(), None)
+    counts = dict(summary["types"])
+    assert set(counts) == names
+    assert counts["Unused type"] == 0 and sum(counts.values()) == 2
+
+    Well.objects.filter(pk=two_wells["b"].pk).update(well_type=None)
+    counts = dict(wells_summary(Well.objects.all(), None)[0]["types"])
+    assert counts["No type"] == 1 and set(counts) == names | {"No type"}
+
+    client = Client()
+    client.force_login(UserFactory())
+    swap = client.get("/wells/?q=Metered", HTTP_HX_REQUEST="true")
+    assert dict(swap.context["summary"]["types"])["Unused type"] == 0
+    assert "Unused type" in swap.content.decode()
