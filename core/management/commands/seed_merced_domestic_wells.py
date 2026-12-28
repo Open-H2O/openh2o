@@ -26,7 +26,7 @@ from wells.models import Well, WellType
 
 FIXTURE = Path(settings.BASE_DIR) / "data" / "merced" / "domestic_wells.json"
 
-RECORD_SOURCE = "DWR Well Completion Reports; map point is the center of its section"
+RECORD_SOURCE = "DWR Well Completion Reports; map point is section center"
 
 NOTE = (
     "DWR records this well as finished on {completed}. Its point on the map is the "
