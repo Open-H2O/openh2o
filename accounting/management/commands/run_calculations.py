@@ -584,9 +584,9 @@ def _dry_run_extra(
             consumed_af, gw_efficiency
         )
         extra += (
-            f"; groundwater consumed {consumed_af} AF / "
+            f"; ETAW met by groundwater {consumed_af} AF / "
             f"{gw_efficiency} = {extracted_af} AF "
-            f"extracted, {deep_percolation_af} AF deep percolation"
+            f"extracted, {deep_percolation_af} AF infiltration of applied groundwater"
         )
     return extra
 
