@@ -87,7 +87,12 @@ class Command(BaseCommand):
         # demo. Those wells carry only what the state and EPA actually publish
         # (`drinking/management/commands/seed_merced_drinking.py`), and a blank
         # field there is a deliberate "not published", not a gap to fill.
-        for w in Well.objects.exclude(well_registration_id__startswith="MER-PWS-"):
+        # The domestic wells (`MER-DOM-*`) are DWR's published records and are
+        # left alone for the same reason (`seed_merced_domestic_wells.py`).
+        invented = Well.objects.exclude(
+            well_registration_id__startswith="MER-PWS-"
+        ).exclude(well_registration_id__startswith="MER-DOM-")
+        for w in invented:
             rng = random.Random(f"well:{w.well_registration_id}")
             changed = []
 

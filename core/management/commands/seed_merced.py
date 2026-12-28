@@ -172,6 +172,10 @@ SEQUENCE = [
     # well fields with invented registry numbers, and it now skips `MER-PWS-*`
     # for exactly that reason. Idempotent; `--flush` rebuilds it cleanly.
     ("seed_merced_drinking", {}),
+    # Domestic wells from DWR's well completion reports, real records like the
+    # city's. After `seed_merced_details` for the same reason, and that command
+    # skips `MER-DOM-*` too. No use area and no meter, so no figure moves.
+    ("seed_merced_domestic_wells", {}),
 ]
 
 #: Sub-commands that accept ``--allow-prod-clobber``, so this command can forward
