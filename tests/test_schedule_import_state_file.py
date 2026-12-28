@@ -136,6 +136,16 @@ def test_a_frequency_of_0_with_no_due_date_is_saved_as_other_with_no_date(system
     assert "0 months" not in row.notes
 
 
+def test_due_now_with_no_due_date_is_kept_in_the_notes(system, analytes, tmp_path):
+    """With no date, the page cannot say the sample is due, so the state's flag is the only sign."""
+    imported(tmp_path, state_xlsx([
+        state_row(**{"Next Due": None, "Notes": "DUE NOW"}),
+        state_row(**{"PS Codes": PS_2, "Next Due": None}),
+    ]))
+    assert "due" in SamplingSchedule.objects.get(sampling_point__ps_code=PS_1).notes
+    assert SamplingSchedule.objects.get(sampling_point__ps_code=PS_2).notes == ""
+
+
 def test_a_frequency_of_0_and_a_blank_due_date_change_nothing_on_a_row_already_there(system, analytes, tmp_path):
     kept = existing(system, PS_1, analyte=analytes["alpha"], frequency="annual",
                     last_done=date(2025, 8, 21), next_due=date(2026, 8, 1), next_due_is_month=True)

@@ -41,6 +41,9 @@ _STATE_NAMES = {
 #: and the Schedule page works the same thing out from the date.
 _DUE_NOW = "DUE NOW"
 
+#: The note on a new row the state marks due with no date, where the page has no date to go by.
+DUE_NO_DATE_NOTE = "The state's file listed this sample as due, with no date"
+
 #: The note on a new row whose frequency the state gives as 0.
 NO_INTERVAL_NOTE = "The state's file gives no frequency"
 
@@ -248,7 +251,10 @@ def build_rows(columns, rows, row_numbers, system):
             elif frequency == "other":
                 lines.append(f"Every {months} months")
             notes = cell(row, "NOTES")
-            if notes and notes.upper() != _DUE_NOW:
+            if notes.upper() == _DUE_NOW:
+                if due[0] is None:
+                    lines.append(DUE_NO_DATE_NOTE)
+            elif notes:
                 lines.append(notes)
             item.update(
                 point_id=point_id,
