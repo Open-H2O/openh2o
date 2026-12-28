@@ -13,14 +13,14 @@ records hold and lists no gaps.
     <h2 class="section-header-flush">{{ summary_label }}</h2>
     {% if summary.period %}<span class="text-tertiary text-xs">{{ summary.period.name }} · figures in acre-feet (AF)</span>{% endif %}
   </div>
+  {# Inventory over Metering on one side, every well type on the other: the two sides end near one height. #}
   <div class="use-area-summary-groups">
+    <div class="use-area-summary-stack">
     <div class="budget-breakdown-group">
       <div class="budget-breakdown-title">Inventory</div>
       <div class="budget-breakdown-row"><span>Wells</span><b>{{ summary.count|intcomma }}</b></div>
       <div class="use-area-summary-sublabel">By status</div>
       {% for word, n in summary.statuses %}<div class="budget-breakdown-row use-area-summary-part"><span>{{ word }}</span><b>{{ n|intcomma }}</b></div>{% endfor %}
-      <div class="use-area-summary-sublabel">By type</div>
-      {% for word, n in summary.types %}<div class="budget-breakdown-row use-area-summary-part"><span>{{ word }}</span><b>{{ n|intcomma }}</b></div>{% endfor %}
       {% if summary.parcels_on %}<div class="budget-breakdown-row"><span>Use areas served</span><b>{{ summary.use_areas|intcomma }}</b></div>{% endif %}
     </div>
     <div class="budget-breakdown-group">
@@ -29,6 +29,11 @@ records hold and lists no gaps.
       <div class="budget-breakdown-row"><span>Without a meter</span><b>{{ summary.unmetered|intcomma }}</b></div>
       {% if summary.period %}<div class="budget-breakdown-row"><span>Metered pumping</span><b>{{ summary.metered_af|floatformat:2|intcomma }}</b></div>
       <div class="budget-breakdown-row"><span>Readings</span><b>{{ summary.read_count|intcomma }}</b></div>{% endif %}
+    </div>
+    </div>
+    <div class="budget-breakdown-group">
+      <div class="budget-breakdown-title">Wells by type</div>
+      {% for word, n in summary.types %}<div class="budget-breakdown-row"><span>{{ word }}</span><b>{{ n|intcomma }}</b></div>{% endfor %}
     </div>
   </div>
 </div>
