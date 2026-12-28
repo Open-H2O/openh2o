@@ -31,12 +31,12 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='well',
             name='record_source',
-            field=models.CharField(blank=True, default='', help_text='The published record this well was loaded from, printed after "Source:" on the well\'s page. Blank for a well entered on this site.', max_length=100),
+            field=models.CharField(blank=True, default='', help_text='Names the published record this well was loaded from. Its page prints the name after "Source:". Blank for a well entered on this site.', max_length=100),
         ),
         migrations.AddField(
             model_name='wellevent',
             name='record_source',
-            field=models.CharField(blank=True, default='', help_text='The published record this well was loaded from, printed after "Source:" on the well\'s page. Blank for a well entered on this site.', max_length=100),
+            field=models.CharField(blank=True, default='', help_text='Names the published record this well was loaded from. Its page prints the name after "Source:". Blank for a well entered on this site.', max_length=100),
         ),
         pgtrigger.migrations.AddTrigger(
             model_name='well',

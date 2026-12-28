@@ -145,8 +145,8 @@ class Well(models.Model):
     # names the publisher where it would otherwise call the record sample data.
     record_source = models.CharField(
         max_length=100, blank=True, default="",
-        help_text="The published record this well was loaded from, printed after "
-        "\"Source:\" on the well's page. Blank for a well entered on this site.",
+        help_text="Names the published record this well was loaded from. Its page prints "
+        "the name after \"Source:\". Blank for a well entered on this site.",
     )
 
     # Registry identifiers
