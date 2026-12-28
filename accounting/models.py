@@ -552,10 +552,10 @@ class CalculationRun(models.Model):
     re-deriving anything. Decimal(4dp) throughout to match the ledger's quantize;
     a float column would reintroduce the drift the engine was built to avoid.
 
-    No DB unique_together(parcel, period): the runner keeps one run per
-    (parcel, period) by comparing with the stored run in a transaction (mirroring the calculated ledger row, which also carries
-    no unique constraint), so a hard constraint buys nothing and would only
-    complicate future multi-period scoping.
+    One run for each (parcel, period), held by the database (``one_run_per_use_area_month``).
+    The runner already keeps one by comparing with the stored run in a transaction, but
+    ``run_calculations`` started by hand takes no lock, so two at once could each save one,
+    and the ledger's charged groundwater would then read whichever is newer.
 
     Three provenance fields (methodology_plan_id, methodology_plan_name,
     config_hash) — an immutable snapshot of the CalculationPlan in force at run
@@ -786,6 +786,11 @@ class CalculationRun(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["parcel", "period"], name="one_run_per_use_area_month"
+            ),
+        ]
         # A finalized water year is closed to change (accounting/locks.py).
         triggers = [
             finalized_period_lock(

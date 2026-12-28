@@ -25,13 +25,17 @@ canal water (10 - 14 is below 0), so all 2 AF is infiltration of pumped water; s
 Runs in the web container (needs the database).
 """
 import datetime as dt
+import importlib
 from decimal import Decimal
+from io import StringIO
 
 import pytest
+from django.apps import apps
 from django.core.management import call_command
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError, connection, transaction
+from django.utils import timezone
 
-from accounting.models import CalculationPlan, CalculationRun
+from accounting.models import CalculationPlan, CalculationRun, ReportingPeriod
 from accounting.services import consumptive_use_balance
 from core.models import SiteConfig
 from parcels.models import ParcelLedger
@@ -209,3 +213,73 @@ def test_a_second_run_for_the_same_use_area_and_month_is_refused():
 
     with pytest.raises(IntegrityError), transaction.atomic():
         _stored_run(parcel, delivered=None, counted=None)
+
+
+# --------------------------------------------------------------------------
+# The upgrade step that removes repeats before the rule is added.
+# --------------------------------------------------------------------------
+
+
+def _upgrade():
+    module = importlib.import_module("accounting.migrations.0058_keep_one_run_per_month")
+    out = StringIO()
+    return module.keep_newest_runs(apps, out=out), out.getvalue(), module.REMOVED_AT_UPGRADE
+
+
+def _without_the_rule():
+    """Drop the rule inside this test's transaction, as a site before the upgrade had it."""
+    with connection.cursor() as cursor:
+        cursor.execute(
+            "ALTER TABLE accounting_calculationrun DROP CONSTRAINT one_run_per_use_area_month"
+        )
+
+
+def _repeat(parcel, period, minutes_ago):
+    run = CalculationRun.objects.create(
+        parcel=parcel,
+        period=period,
+        gross_et_af=Decimal("10"),
+        net_consumptive_use_af=Decimal("10"),
+        final_af=Decimal(str(minutes_ago)),
+    )
+    CalculationRun.objects.filter(pk=run.pk).update(
+        created_at=timezone.now() - dt.timedelta(minutes=minutes_ago)
+    )
+    return run
+
+
+def test_the_upgrade_keeps_the_newest_run_in_an_open_and_a_finalized_year():
+    """Two runs for an open month and three for a month in a finalized year: the newest of
+    each stays, the other three are removed and recorded with the upgrade's reason."""
+    _without_the_rule()
+    ReportingPeriod.objects.create(
+        name="WY2024", start_date=dt.date(2023, 10, 1), end_date=dt.date(2024, 9, 30)
+    )
+    parcel = _parcel("REPEATS")
+    open_old = _repeat(parcel, "2025-03", 60)
+    open_new = _repeat(parcel, "2025-03", 5)
+    closed = [_repeat(parcel, "2024-02", m) for m in (90, 30, 10)]
+    ReportingPeriod.objects.filter(name="WY2024").update(is_finalized=True)
+
+    removed, printed, reason = _upgrade()
+
+    assert removed == 3
+    assert "removed: 3" in printed  # not wording: the count the upgrade prints
+    kept = set(CalculationRun.objects.filter(parcel=parcel).values_list("pk", flat=True))
+    assert kept == {open_new.pk, closed[2].pk}
+    events = apps.get_model("accounting.CalculationRunEvent").objects.filter(
+        pgh_obj_id__in=[open_old.pk, closed[0].pk, closed[1].pk], pgh_label="delete"
+    )
+    assert sorted(
+        (e.pgh_obj_id, e.pgh_context.metadata["reason"]) for e in events
+    ) == sorted((pk, reason) for pk in (open_old.pk, closed[0].pk, closed[1].pk))
+
+
+def test_the_upgrade_with_no_repeats_removes_nothing_and_prints_nothing():
+    parcel = _parcel("NO-REPEATS")
+    _repeat(parcel, "2025-03", 5)
+
+    removed, printed, _reason = _upgrade()
+
+    assert removed == 0
+    assert printed == ""
