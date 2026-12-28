@@ -31,10 +31,12 @@ from io import StringIO
 
 import pytest
 from django.apps import apps
+from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.db import IntegrityError, connection, transaction
 from django.utils import timezone
 
+from accounting.ledger_words import PUMPING_ESTIMATE_WORDS
 from accounting.models import CalculationPlan, CalculationRun, ReportingPeriod, WaterType
 from accounting.services import consumptive_use_balance
 from core.models import SiteConfig
@@ -275,10 +277,10 @@ def test_the_upgrade_keeps_the_newest_run_in_an_open_and_a_finalized_year():
     ) == sorted((pk, reason) for pk in (open_old.pk, closed[0].pk, closed[1].pk))
 
 
-def _estimate(parcel, date, amount, minutes_ago):
+def _estimate(parcel, date, amount, minutes_ago, words=PUMPING_ESTIMATE_WORDS, by=None):
     row = ParcelLedger.objects.create(
         parcel=parcel, transaction_date=date, effective_date=date, source_type="calculated",
-        amount_acre_feet=Decimal(amount), description="estimate",
+        amount_acre_feet=Decimal(amount), description=words, created_by=by,
         water_type=WaterType.objects.get_or_create(name="Groundwater")[0],
     )
     ParcelLedger.objects.filter(pk=row.pk).update(
@@ -308,13 +310,23 @@ def test_the_upgrade_removes_a_repeated_run_and_its_groundwater_row_together():
         source_type="meter_reading", amount_acre_feet=Decimal("-1.0"), description="typed",
         water_type=new.water_type,
     )
+    # A person can enter or upload a row of the type Calculated too. Older or newer than
+    # the calculation's own, it stays, and it never stands in for the row that is kept.
+    person = get_user_model().objects.create_user(username="typist", email="typist@example.org", password="x")
+    day = dt.date(2024, 2, 1)
+    entered = [
+        _estimate(parcel, day, "-2.0", 120, words="Typed from the paper log", by=person),
+        _estimate(parcel, day, "-2.5", 5, words="From the old spreadsheet"),
+        _estimate(parcel, day, "-2.6", 4, by=person),
+        _estimate(parcel, dt.date(2024, 2, 15), "-2.7", 3),
+    ]
     ReportingPeriod.objects.filter(name="WY2024").update(is_finalized=True)
 
     removed, printed, reason = _upgrade()
 
     assert removed == 1
     assert set(ParcelLedger.objects.values_list("pk", flat=True)) == {
-        new.pk, other_month.pk, other_field.pk, typed.pk
+        new.pk, other_month.pk, other_field.pk, typed.pk, *(row.pk for row in entered)
     }
     event = apps.get_model("parcels.ParcelLedgerEvent").objects.get(
         pgh_obj_id=old.pk, pgh_label="delete"
