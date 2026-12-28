@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections import defaultdict
 from collections.abc import Iterable
 from datetime import datetime, timedelta
 from decimal import Decimal
@@ -20,7 +21,8 @@ from types import SimpleNamespace
 from django.contrib.auth.decorators import login_required
 from django.contrib.gis.geos import Point
 from django.core.paginator import Paginator
-from django.db.models import Count, Q, QuerySet
+from django.db.models import Count, F, Q, QuerySet, Window
+from django.db.models.functions import RowNumber
 from django.http import HttpResponse, HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -305,20 +307,68 @@ def _health_ordered_stations(
     return stations_ordered, station_health
 
 
-def _group_latest_readings(staging_qs: Iterable[dict]) -> tuple[dict, dict, dict]:
-    """Group staged rows by station: the newest 10 values, the latest value, the latest unit."""
-    raw_records: dict = {}
+#: The order that picks a station's latest reading: newest, then the lowest statistic (the
+#: daily high, 00001, where a station holds several), then the lowest parameter code. The
+#: map's popup and the trend lines on the dashboard and the stations list all take it from
+#: here, so they name the same measurement for a station.
+LATEST_READING_ORDER = ("-observation_date", "statistic", "parameter_code")
+#: The readings a trend line draws.
+TREND_READINGS = 10
+
+
+def _first_in_latest_order(rows: list[dict]) -> dict:
+    """The row ``LATEST_READING_ORDER`` puts first (stable sorts, last key first)."""
+    ordered = list(rows)
+    for field in reversed(LATEST_READING_ORDER):
+        name = field.lstrip("-")
+        ordered.sort(key=lambda row, name=name: row[name], reverse=field.startswith("-"))
+    return ordered[0]
+
+
+def _trend_readings(station_ids: list[int]) -> tuple[dict, dict, dict]:
+    """Each station's trend line: the newest ten readings of one measurement, and its latest value and unit.
+
+    A measurement is a parameter code with its statistic. The database numbers each
+    station's published readings within a measurement, newest first, and returns the first
+    ten of each, so the rows read do not grow with the readings stored. The measurement
+    drawn is the one whose newest reading comes first in ``LATEST_READING_ORDER``, the one
+    the map's popup shows. Rejected, staged and duplicate readings are not drawn.
+
+    Filtered by station ids, never by a station queryset (``stations_freshness_geojson``
+    says why). Returns ``(values, latest_value, latest_unit)``, each keyed by station id;
+    ``values`` is newest first.
+    """
+    rows = (
+        DataRecordStaging.objects.current()
+        .filter(station_id__in=station_ids, status="published")
+        .annotate(
+            nth=Window(
+                RowNumber(),
+                partition_by=[F("station_id"), F("parameter_code"), F("statistic")],
+                order_by=[F("observation_date").desc(), F("pk").desc()],
+            )
+        )
+        .filter(nth__lte=TREND_READINGS)
+        .order_by("station_id", "parameter_code", "statistic", "nth")
+        .values("station_id", "parameter_code", "statistic", "observation_date", "value", "unit")
+    )
+    by_measurement: dict[tuple, list[dict]] = defaultdict(list)
+    for row in rows:
+        by_measurement[(row["station_id"], row["parameter_code"], row["statistic"])].append(row)
+    newest_of_each: dict[int, list[dict]] = defaultdict(list)
+    for readings in by_measurement.values():
+        newest_of_each[readings[0]["station_id"]].append(readings[0])
+
+    values: dict = {}
     latest_value: dict = {}
     latest_unit: dict = {}
-    for row in staging_qs:
-        sid = row["station_id"]
-        if sid not in raw_records:
-            raw_records[sid] = []
-            latest_value[sid] = row["value"]
-            latest_unit[sid] = row["unit"] or ""
-        if len(raw_records[sid]) < 10:
-            raw_records[sid].append(row["value"])
-    return raw_records, latest_value, latest_unit
+    for sid, candidates in newest_of_each.items():
+        chosen = _first_in_latest_order(candidates)
+        readings = by_measurement[(sid, chosen["parameter_code"], chosen["statistic"])]
+        values[sid] = [row["value"] for row in readings]
+        latest_value[sid] = chosen["value"]
+        latest_unit[sid] = chosen["unit"] or ""
+    return values, latest_value, latest_unit
 
 
 def _latest_reading_tooltip(value: Decimal | float | None, unit: str) -> str | None:
@@ -432,13 +482,7 @@ def station_list(request):
     # Per-row freshness + a 10-point sparkline + latest value, so each row tells
     # its at-a-glance story (health, trend, current reading) without opening it.
     page_ids = [s.pk for s in page_obj]
-    staging_qs = (
-        DataRecordStaging.objects.current()
-        .filter(station__in=page_ids)
-        .order_by("station_id", "-observation_date")
-        .values("station_id", "value", "unit")
-    )
-    raw_records, latest_value, latest_unit = _group_latest_readings(staging_qs)
+    raw_records, latest_value, latest_unit = _trend_readings(page_ids)
     sparklines, reading_counts = _list_sparklines(raw_records)
     enriched_stations = _enriched_station_rows(
         page_obj, station_health, latest_value, latest_unit, sparklines, reading_counts
@@ -1228,19 +1272,9 @@ def monitoring_dashboard(request):
     source_status_list = _build_source_status(None, now)
     n_sources = len(source_status_list)
 
-    # Sparkline data: last 10 DataRecordStaging per active station
+    # Each active station's trend line: ten readings of one measurement.
     station_ids = list(active_stations.values_list("pk", flat=True))
-    staging_qs = (
-        DataRecordStaging.objects.current()
-        .filter(station__in=station_ids)
-        .order_by("station_id", "-observation_date")
-        .values("station_id", "value", "unit", "observation_date")
-    )
-
-    # Group by station, keep latest 10 per station; capture latest value+unit
-    raw_records, latest_value_dash, latest_unit_dash = _group_latest_readings(
-        staging_qs
-    )
+    raw_records, latest_value_dash, latest_unit_dash = _trend_readings(station_ids)
     station_sparklines = _dashboard_sparklines(raw_records)
     station_list = _dashboard_station_rows(
         active_stations,
@@ -1485,10 +1519,10 @@ def stations_freshness_geojson(request):
     reading_rows = (
         DataRecordStaging.objects.current()
         .filter(station_id__in=station_ids, status="published")
-        # The lowest statistic breaks a tie on the day, so the map shows the daily
-        # high (00001) where a station holds several, as it did when only one was kept.
-        # The parameter code breaks the tie between two measurements at one moment.
-        .order_by("station_id", "-observation_date", "statistic", "parameter_code")
+        # LATEST_READING_ORDER: newest, then the lowest statistic (the daily high,
+        # 00001, where a station holds several), then the lowest parameter code. The
+        # trend lines on the dashboard and the stations list take the same order.
+        .order_by("station_id", *LATEST_READING_ORDER)
         .distinct("station_id")
         .values("station_id", "value", "unit", "parameter_code", "statistic")
     )
