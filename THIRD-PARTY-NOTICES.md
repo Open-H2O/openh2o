@@ -107,9 +107,9 @@ headings below is the web image.
 
 ### Python dependencies (shipped in the Docker image)
 
-The web image holds 54 Python packages:
+The web image holds 57 Python packages:
 
-- the 53 pins in `requirements.lock` that install on Linux (the lock's
+- the 56 pins in `requirements.lock` that install on Linux (the lock's
   `colorama` and `tzdata` are for Windows only)
 - `pip` 25.0.1, which comes with the base image
 
@@ -123,7 +123,8 @@ The lock includes the test packages `pytest`, `pytest-django`, `pytest-xdist`,
 | cffi 2.0.0 | MIT |
 | charset-normalizer 3.4.7 | MIT |
 | cryptography 50.0.2 | Apache-2.0 OR BSD-3-Clause |
-| Django 5.2.19 | BSD-3-Clause |
+| defusedxml 0.7.1 | PSF-2.0 |
+| Django 5.2.20 | BSD-3-Clause |
 | django-allauth 65.23.0 | MIT |
 | django-environ 0.14.0 | MIT |
 | django-extensions 4.1 | MIT |
@@ -131,6 +132,7 @@ The lock includes the test packages `pytest`, `pytest-django`, `pytest-xdist`,
 | django-pghistory 3.9.2 | BSD-3-Clause |
 | django-pgtrigger 4.17.0 | BSD-3-Clause |
 | earthengine-api 1.7.33 | Apache-2.0 |
+| et_xmlfile 2.0.0 | MIT |
 | execnet 2.1.2 | MIT |
 | factory_boy 3.3.3 | MIT |
 | Faker 40.28.1 | MIT |
@@ -148,6 +150,7 @@ The lock includes the test packages `pytest`, `pytest-django`, `pytest-xdist`,
 | idna 3.18 | BSD-3-Clause |
 | iniconfig 2.3.0 | MIT |
 | oauthlib 4.0.1 | BSD-3-Clause |
+| openpyxl 3.1.5 | MIT |
 | packaging 26.2 | Apache-2.0 OR BSD-2-Clause |
 | pillow 13.0.0 | MIT-CMU |
 | pip 25.0.1 | MIT |
