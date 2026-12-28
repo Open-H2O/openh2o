@@ -48,3 +48,23 @@ def test_reset_north_and_measure_keep_their_names_when_only_the_icon_shows():
     assert "clip-path:inset(50%)" in phone
     assert "display:none" not in phone
     assert "tb-word" not in wide
+
+
+def test_a_phone_frames_the_area_without_leaving_room_for_the_closed_panel():
+    """The wide frame keeps 320 px free for the panel, more than a phone's map can give.
+
+    MapLibre then refuses the fit and the map stays zoomed out to most of the state.
+    """
+    page = (ROOT / "templates/geography/map.html").read_text()
+    pads = {
+        name: {side: int(px) for side, px in re.findall(r"(\w+): (\d+)", body)}
+        for name, body in re.findall(r"(fitBoundsPadding\w*): \{([^}]*)\}", page)
+    }
+    assert pads["fitBoundsPadding"]["right"] == 320
+    phone = pads["fitBoundsPaddingPhone"]
+    # A 320 px phone, the narrowest in use, keeps most of its width for the area.
+    assert phone["left"] + phone["right"] <= 80
+    assert "matchMedia('(max-width: 767px)')" in JS
+    # The first frame, the frame once the layers load, and Reset all ask the same function.
+    assert JS.count("map.fitBounds(MAP_CONFIG.fitBounds, { padding: framePadding(") == 3
+    assert JS.count("map.fitBounds(MAP_CONFIG.fitBounds") == 3
