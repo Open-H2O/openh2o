@@ -82,6 +82,10 @@ EXEMPT = {
     # recharge site pane (recharge.requires names accounting), so a guard here
     # could never be False.
     ("accounting", "partials/_no_water_year.html"),
+    # Settings explained names `accounting` as its subject (config/views.py
+    # EXPLAINER_MODULES), so the view answers 404 before this template renders on
+    # a site without it.
+    ("accounting", "help/settings_explained.html"),
 }
 
 

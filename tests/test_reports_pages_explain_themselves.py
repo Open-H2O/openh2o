@@ -96,7 +96,7 @@ class TestReportPageLeadsWithItsDownload:
         assert box.count('class="btn-primary"') == 1
         assert "Download CSV" in box
         assert reverse("reporting:report_download", args=[sub.pk]) in box
-        assert box.index("No data is sent to the Water Board.") < box.index("Download CSV")
+        assert box.index("OpenH2O does not submit reports to the state.") < box.index("Download CSV")
         assert body.count("Download CSV") == 1
         # The template name printed three times before this plan (the
         # breadcrumb, the pane-header title and subtitle standing in for the

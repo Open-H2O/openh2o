@@ -12,7 +12,6 @@
     <span class="breadcrumb-separator">/</span>
     <span class="breadcrumb-current">Methods behind the numbers</span>
   </nav>
-  <p class="page-description">This page explains how OpenH2O calculates each month&rsquo;s figures for a use area.</p>
 </div>
 {% endblock %}
 
@@ -32,7 +31,7 @@
   subject (config/views.py EXPLAINER_MODULES), so it is 404'd rather than
   served wherever any one of them is off; the guards below are only for the
   cards it points out to.
-{% endcomment %}{% explainer_available "water_balances" as show_water_balances %}{% explainer_available "settings_explained" as show_settings %}<div class="page-stack page-help help-page">
+{% endcomment %}{% explainer_available "settings_explained" as show_settings %}<div class="page-stack page-help help-page">
 
   <div class="card-raised">
     <h2 class="section-header">On this page</h2>
@@ -395,24 +394,6 @@
           </tr>
         </tbody>
       </table>
-    </div>
-  </div>
-
-  <div class="card-raised">
-    <h2 class="section-header">Where to go next</h2>
-    <div class="card-grid card-grid--fit mt-md">
-      {% if show_water_balances %}<a href="{% url 'water_balances' %}" class="card-raised card-link">
-        <div class="concept-panel-title" style="justify-content: space-between;"><span>How water balances work</span><span class="text-accent">&rarr;</span></div>
-        <p class="text-secondary text-sm">This page works through the arithmetic of one use area&rsquo;s month.</p>
-      </a>{% endif %}
-      {% if show_settings %}<a href="{% url 'settings_explained' %}" class="card-raised card-link">
-        <div class="concept-panel-title" style="justify-content: space-between;"><span>Settings explained</span><span class="text-accent">&rarr;</span></div>
-        <p class="text-secondary text-sm">This page explains each setting that changes a figure.</p>
-      </a>{% endif %}
-      <a href="{% url 'glossary' %}" class="card-raised card-link">
-        <div class="concept-panel-title" style="justify-content: space-between;"><span>Glossary</span><span class="text-accent">&rarr;</span></div>
-        <p class="text-secondary text-sm">This page defines OpenH2O&rsquo;s own terms, expands agency and program names, and explains codes found in data from other sources.</p>
-      </a>
     </div>
   </div>
 

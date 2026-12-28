@@ -54,7 +54,7 @@
     download after the sentence that qualifies it, then the two aids.
   {% endcomment %}
   <div class="alert-info row-between report-file-bar">
-    <p class="text-secondary m-0"><strong style="color: var(--color-text-primary);">OpenH2O does not submit reports to the state.</strong> No data is sent to the Water Board. You file this yourself.</p>
+    <p class="text-secondary m-0"><strong style="color: var(--color-text-primary);">OpenH2O does not submit reports to the state.</strong> You file this yourself.</p>
     <span class="report-file-actions">{% if submission.generated_file %}<a class="btn-primary" href="{% url 'reporting:report_download' pk=submission.pk %}">Download CSV</a>{% endif %}{% if is_calwatrs %}<a class="btn-secondary" href="{% url 'reporting:calwatrs_worksheet' pk=submission.pk %}">Open worksheet</a>{% endif %}<a class="btn-secondary" href="{% url 'reporting:report_prefill' pk=submission.pk %}">Prepare with OpenET</a></span>
   </div>
 

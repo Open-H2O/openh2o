@@ -12,7 +12,6 @@
     <span class="breadcrumb-separator">/</span>
     <span class="breadcrumb-current">Getting started</span>
   </nav>
-  <p class="page-description">Set up this site by taking these steps in order. A later section says how to change a record after setup.</p>
 </div>
 {% endblock %}
 
@@ -140,31 +139,6 @@
     <p class="text-secondary text-base">OpenH2O issues a code from a water year&rsquo;s records when the year is finalized. The finalized year&rsquo;s page shows whether those records have changed since. Check for changes computes the code again and counts the corrections recorded since. The Download a copy to keep link saves a one-page file.</p>
   </div>
 {% endif %}
-
-  {% comment %}Each card is guarded on its own page's availability (config/views.py
-  EXPLAINER_MODULES), never on the link alone, and the card set as a whole
-  renders when any card can. Every line is a sentence already on an approved
-  page or in the 12:49 facts.{% endcomment %}{% explainer_available "water_balances" as show_water_balances %}{% explainer_available "methods" as show_methods %}{% explainer_available "settings_explained" as show_settings %}{% if show_water_balances or show_methods or show_settings or show_budgets %}<div class="card-raised">
-    <h2 class="section-header">Where to go next</h2>
-    <div class="card-grid card-grid--fit mt-md">
-      {% if show_water_balances %}<a href="{% url 'water_balances' %}" class="card-raised card-link">
-        <div class="concept-panel-title" style="justify-content: space-between;"><span>How water balances work</span><span class="text-accent">&rarr;</span></div>
-        <p class="text-secondary text-sm">This page works through the arithmetic of one use area&rsquo;s month.</p>
-      </a>{% endif %}
-      {% if show_methods %}<a href="{% url 'methods' %}" class="card-raised card-link">
-        <div class="concept-panel-title" style="justify-content: space-between;"><span>Methods behind the numbers</span><span class="text-accent">&rarr;</span></div>
-        <p class="text-secondary text-sm">This page explains how OpenH2O calculates each month&rsquo;s figures for a use area.</p>
-      </a>{% endif %}
-      {% if show_settings %}<a href="{% url 'settings_explained' %}" class="card-raised card-link">
-        <div class="concept-panel-title" style="justify-content: space-between;"><span>Settings explained</span><span class="text-accent">&rarr;</span></div>
-        <p class="text-secondary text-sm">This page explains each setting that changes a figure.</p>
-      </a>{% endif %}
-      {% if show_budgets %}<a href="{% url 'budgets_allocations' %}" class="card-raised card-link">
-        <div class="concept-panel-title" style="justify-content: space-between;"><span>Allocations &amp; ceilings</span><span class="text-accent">&rarr;</span></div>
-        <p class="text-secondary text-sm">This page explains how OpenH2O divides a zone&rsquo;s allocation ceiling among the accounts in the zone.</p>
-      </a>{% endif %}
-    </div>
-  </div>{% endif %}
 
 </div>
 {% endblock %}

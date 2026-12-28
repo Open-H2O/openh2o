@@ -12,7 +12,6 @@
     <span class="breadcrumb-separator">/</span>
     <span class="breadcrumb-current">Allocations &amp; ceilings</span>
   </nav>
-  <p class="page-description">This page explains how OpenH2O divides a zone&rsquo;s groundwater ceiling among its accounts and what counts against each account&rsquo;s allocation.</p>
 </div>
 {% endblock %}
 
@@ -153,24 +152,6 @@
           </tr>
         </tbody>
       </table>
-    </div>
-  </div>
-
-  <div class="card-raised">
-    <h2 class="section-header">Where to go next</h2>
-    <div class="card-grid card-grid--fit mt-md">
-      {% if 'accounting' in enabled_modules %}<a href="{% url 'accounting:allocations_list' %}" class="card-raised card-link">
-        <div class="concept-panel-title" style="justify-content: space-between;"><span>Allocations</span><span class="text-accent">&rarr;</span></div>
-        <p class="text-secondary text-sm">This page holds each zone&rsquo;s allocation ceilings.</p>
-      </a>{% endif %}
-      {% explainer_available 'settings_explained' as show_settings %}{% if show_settings %}<a href="{% url 'settings_explained' %}" class="card-raised card-link">
-        <div class="concept-panel-title" style="justify-content: space-between;"><span>Settings explained</span><span class="text-accent">&rarr;</span></div>
-        <p class="text-secondary text-sm">This page explains each setting that changes a figure.</p>
-      </a>{% endif %}
-      {% explainer_available 'methods' as show_methods %}{% if show_methods %}<a href="{% url 'methods' %}" class="card-raised card-link">
-        <div class="concept-panel-title" style="justify-content: space-between;"><span>Methods behind the numbers</span><span class="text-accent">&rarr;</span></div>
-        <p class="text-secondary text-sm">This page explains how OpenH2O calculates each month&rsquo;s figures for a use area.</p>
-      </a>{% endif %}
     </div>
   </div>
 

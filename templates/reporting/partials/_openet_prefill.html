@@ -34,7 +34,7 @@
 
   {% if changed_figures %}
   <p class="text-secondary text-sm m-0">
-    {{ changed_figures }} figure{{ changed_figures|pluralize }} in {{ changed_entities }} {% if changed_entities == 1 %}{{ kind_one }}{% else %}{{ kind_many }}{% endif %} differ{{ changed_figures|pluralize:"s," }} from OpenET's. OpenET's figure appears under each changed box. To undo a change, enter OpenET's figure again.
+    {{ changed_figures }} figure{{ changed_figures|pluralize }} in {{ changed_entities }} {% if changed_entities == 1 %}{{ kind_one }}{% else %}{{ kind_many }}{% endif %} differ{{ changed_figures|pluralize:"s," }} from OpenET's. To undo a change, enter the OpenET figure shown under its box.
     {% if changed_only %}
     <button type="submit" name="show" value="all" class="prefill-link">Show every {{ kind_one }}</button>
     {% else %}

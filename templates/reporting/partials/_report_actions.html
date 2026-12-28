@@ -38,7 +38,7 @@
       <span style="font-weight: 600; font-size: 1.0625rem;">GEARS</span>
     </div>
     <p class="text-secondary text-sm" style="margin: 0; flex: 1;">
-      This report lays out monthly groundwater extraction in the GEARS layout, by well or by ET.
+      Generate monthly groundwater extraction by well or by ET.
     </p>
     <div class="row-between" style="align-items: center; gap: var(--space-sm);">
       <span class="text-tertiary text-xs">{{ gears_count }} generated</span>
@@ -55,7 +55,7 @@
       <span style="font-weight: 600; font-size: 1.0625rem;">CalWATRS</span>
     </div>
     <p class="text-secondary text-sm" style="margin: 0; flex: 1;">
-      This report lays out monthly surface-water diversion and use in the CalWATRS layout.
+      Generate monthly surface water diversion and use.
     </p>
     <div class="row-between" style="align-items: center; gap: var(--space-sm);">
       <span class="text-tertiary text-xs">{{ calwatrs_count }} generated</span>
@@ -73,8 +73,8 @@
       <span class="badge badge-label">A check, not a filing</span>
     </div>
     <p class="text-secondary text-sm" style="margin: 0; flex: 1;">
-      This check compares each hand-entered share of a shared water source with the share
-      the use area's estimated crop-water use implies. Run it before a filing.
+      Compare each hand-entered share of a shared water source with the share crop ET
+      implies. Run it before a filing.
     </p>
     <div class="row-end">
       <a href="{% url 'reporting:shared_supply_check' %}" class="btn-secondary btn-sm" style="text-decoration: none;">Run check &rarr;</a>

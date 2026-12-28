@@ -2940,7 +2940,7 @@ checked_at = "3a340c75"
 document = "templates/help/getting_started.html"
 heading = "(top)"
 files = []
-why_none = "Title, breadcrumb and a one-line description of the page itself; the code comment block is not shown to readers."
+why_none = "Title and breadcrumb only; the code comment block is not shown to readers."
 labels = []
 checked_at = "953a3149"
 
@@ -3071,18 +3071,10 @@ labels = []
 checked_at = "f605538d"
 
 [[section]]
-document = "templates/help/getting_started.html"
-heading = "Where to go next"
-files = []
-why_none = "Link cards to the other Help pages, each with a one-line description of that page; pointers are checked separately."
-labels = []
-checked_at = "953a3149"
-
-[[section]]
 document = "templates/help/water_balances.html"
 heading = "(top)"
 files = []
-why_none = "Title, breadcrumb and a one-line description of the page; the comment block is not reader text."
+why_none = "Title and breadcrumb only; the comment block is not reader text."
 labels = []
 checked_at = "d09cd007"
 
@@ -3162,19 +3154,10 @@ labels = []
 checked_at = "6419a322"
 
 [[section]]
-document = "templates/help/water_balances.html"
-heading = "Where to go next"
-files = ["templates/accounting/partials/_dashboard_content.html", "accounting/views/dashboard.py"]
-labels = [
-  { text = "Dashboard", where = "core/modules.py" },
-]
-checked_at = "8a99d70d"
-
-[[section]]
 document = "templates/help/methods.html"
 heading = "(top)"
 files = []
-why_none = "Title, breadcrumb and a one-line description of the page; the comment block is not reader text."
+why_none = "Title and breadcrumb only; the comment block is not reader text."
 labels = []
 checked_at = "d09cd007"
 
@@ -3290,18 +3273,10 @@ labels = []
 checked_at = "d09cd007"
 
 [[section]]
-document = "templates/help/methods.html"
-heading = "Where to go next"
-files = []
-why_none = "Link cards to other Help pages with one-line descriptions of those pages; pointers are checked separately."
-labels = []
-checked_at = "d09cd007"
-
-[[section]]
 document = "templates/help/settings_explained.html"
 heading = "(top)"
 files = []
-why_none = "Title, breadcrumb and a one-line description of the page; the comment block is not reader text."
+why_none = "Title and breadcrumb only; the comment block is not reader text."
 labels = []
 checked_at = "d09cd007"
 
@@ -3386,25 +3361,10 @@ labels = []
 checked_at = "6419a322"
 
 [[section]]
-document = "templates/help/settings_explained.html"
-heading = "Where to go next"
-files = [
-  "templates/accounting/methodology_settings.html",
-  "templates/accounting/partials/_methodology_steps.html",
-  "templates/accounting/delivery_settings.html",
-  "core/forms.py",
-]
-labels = [
-  { text = "Methodology Settings", where = "templates/accounting/methodology_settings.html" },
-  { text = "Delivery settings", where = "templates/accounting/delivery_settings.html" },
-]
-checked_at = "d09cd007"
-
-[[section]]
 document = "templates/help/budgets_allocations.html"
 heading = "(top)"
 files = []
-why_none = "Title, breadcrumb and a one-line description of the page; the comment block is not reader text."
+why_none = "Title and breadcrumb only; the comment block is not reader text."
 labels = []
 checked_at = "d09cd007"
 
@@ -3440,19 +3400,10 @@ labels = []
 checked_at = "e720eb19"
 
 [[section]]
-document = "templates/help/budgets_allocations.html"
-heading = "Where to go next"
-files = ["templates/accounting/allocations_list.html", "accounting/views/allocations.py"]
-labels = [
-  { text = "Allocations", where = "core/modules.py" },
-]
-checked_at = "8a99d70d"
-
-[[section]]
 document = "templates/help/glossary.html"
 heading = "(top)"
 files = []
-why_none = "Title, breadcrumb and a one-line description of the page; the comment block is not reader text."
+why_none = "Title and breadcrumb only; the comment block is not reader text."
 labels = []
 checked_at = "d09cd007"
 
@@ -3502,10 +3453,3 @@ labels = [
 ]
 checked_at = "e720eb19"
 
-[[section]]
-document = "templates/help/glossary.html"
-heading = "Where to go next"
-files = []
-why_none = "Link cards to other Help pages with one-line descriptions of those pages; pointers are checked separately."
-labels = []
-checked_at = "d09cd007"

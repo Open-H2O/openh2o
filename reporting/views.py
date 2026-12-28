@@ -43,25 +43,8 @@ from reporting.report_types import (
 from reporting.services import PREFILL_METHOD_BY_REPORT_TYPE, build_openet_prefill
 from reporting.validators import validate_report
 
-#: Display name for each filing family, for the one sentence on the reports page
-#: that names them. Ordered, because the sentence reads them in order.
-FILING_FAMILY_LABELS = (
-    ("gears", "GEARS"),
-    ("calwatrs", "CalWATRS"),
-)
-
-
-def _available_filing_families():
-    """The filing families this deployment can honestly produce.
-
-    Returns ``[(key, label), ...]``. Both entries on a full deployment, which is
-    what keeps the reports page byte-identical there.
-    """
-    return [
-        (key, label)
-        for key, label in FILING_FAMILY_LABELS
-        if report_family_is_available(key)
-    ]
+#: The filing families the reports page has a card for.
+FILING_FAMILIES = ("gears", "calwatrs")
 
 
 @login_required
@@ -88,10 +71,8 @@ def report_list(request):
     # Counted only for a family this deployment can actually file. A
     # count is a claim that the thing exists here; a wells-less or surface-less
     # deployment should neither name nor tally a filing family it cannot
-    # produce. `families` drives both the action cards and the one sentence in
-    # the page description that names them.
-    families = _available_filing_families()
-    available_keys = {key for key, _ in families}
+    # produce.
+    available_keys = {key for key in FILING_FAMILIES if report_family_is_available(key)}
 
     counts = {
         key: ReportSubmission.objects.filter(
@@ -111,7 +92,6 @@ def report_list(request):
         "status_display": (
             dict(ReportSubmission.STATUS_CHOICES).get(status, status) if status else ""
         ),
-        "filing_families": families,
         "gears_available": "gears" in available_keys,
         "calwatrs_available": "calwatrs" in available_keys,
         "gears_count": counts.get("gears", 0),

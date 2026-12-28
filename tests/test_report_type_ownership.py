@@ -225,7 +225,7 @@ class TestGenerateRouteOnAFullDeployment:
 
     def test_the_reports_page_names_both_families(self, auth_client):
         body = auth_client.get("/reporting/reports/").content.decode()
-        assert "Start a GEARS or CalWATRS report below" in body
+        assert "generate/?type=gears" in body and "generate/?type=calwatrs" in body
         assert "GEARS" in body and "CalWATRS" in body
 
 
@@ -283,7 +283,7 @@ class TestGenerateRouteWithSurfaceDropped:
 
     def test_the_reports_page_names_only_what_it_can_file(self, auth_client):
         body = auth_client.get("/reporting/reports/").content.decode()
-        assert "Start a GEARS report below" in body
+        assert "generate/?type=gears" in body
         assert "CalWATRS" not in body, (
             "The reports page still named a filing family this deployment "
             "cannot produce."
