@@ -10,6 +10,7 @@ The overview map card. Three things beyond the marks:
   * An always-on label per well (OH2O.addDetailLabel: minzoom 0, collision
     declutter, text-optional), so every well reads as a named point at the
     fitted zoom. A label that collides yields; the dot stays.
+    Past 50 wells the names show from zoom 10.5, as on the Map page.
   * The map FOLLOWS THE LIST. The results partial emits the whole filtered
     queryset's pks as json_script#results-map-pks, and OH2O.followResults
     filters every layer here to those pks and re-frames on first paint and
@@ -70,6 +71,9 @@ Variables:
           // label that would collide below finds room beside (variable
           // anchors); a rare pair too close for either yields.
           OH2O.addDetailLabel(map, SRC, 'well', {
+            // More than 50 names collide at the first framing, so they wait until
+            // the zoom the Map page shows them at.
+            minzoom: {% if located_count > 50 %}10.5{% else %}0{% endif %},
             id: '{{ map_id }}-label',
             layout: {
               'text-variable-anchor': ['top', 'bottom', 'left', 'right'],

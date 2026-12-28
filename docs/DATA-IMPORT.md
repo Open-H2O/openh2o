@@ -762,34 +762,33 @@ docker compose exec web python manage.py import_production /tmp/production-log.c
 
 ### Drinking water: the sampling schedule
 
-You can import the state's sampling schedule with the `import_schedule` command or the
-import screen at `/drinking/schedule/import/`. The Schedule page links to that screen
-with **Import the state's schedule**. The import reads the Last and Next Sample Report
-from California's Division of Drinking Water. Save the report as a CSV file.
+OpenH2O loads the sampling schedule from the state's report. You can load it with the
+`import_schedule` command or on the page `/drinking/schedule/import/`, which the button
+**Import the state's schedule** on the Schedule page opens. Open the water system on
+[Drinking Water Watch](https://sdwis.waterboards.ca.gov/PDWW/), choose New Format under
+Monitoring Schedules, click Monitoring Schedules for All Sampling Points and press Excel
+on the Last and Next Sample Report. The file loads as downloaded. Add the sampling
+points first: each row names one by its PS Code, and OpenH2O skips a row whose PS Code
+it does not have.
 
-Each row names a sampling point by its PS Code. Add the sampling points before the
-import. OpenH2O looks for each row's analyte by its code and then by its name. When no
-analyte on the site has the row's code or name, OpenH2O shows the analyte's name under
-**What is sampled** on the Schedule page.
+OpenH2O finds the analyte by its Analyte Number, then by its name. The Schedule shows
+the analyte's name from the file when neither matches. OpenH2O saves a frequency of 1,
+3, 12, 36, 72, 108 or 120 months as Monthly, Quarterly, Annual, or Every 3, 6, 9 or 10
+years. It saves any other number as Other, with a note on a new row. Next due keeps the
+month and year, with no day.
 
-`FREQ MONTHS` sets the frequency. OpenH2O saves 1, 3, 12, 36, 72, 108 and 120 months as
-Monthly, Quarterly, Annual, Every 3 years, Every 6 years, Every 9 years and Every 10
-years. OpenH2O saves any other number as Other. A new schedule row then gives the months
-in its notes. The state gives the next due date as a month only. OpenH2O keeps it as a
-month.
+A newer file changes only the frequency, Last done and Next due of a row already on the
+schedule. The row's notes and group stay. A blank date or a frequency of 0 leaves that
+value as it is. A row the file does not have stays on the schedule. The page saves
+nothing until you press Import. The command saves at once unless you give `--dry-run`,
+which lists each change, counts the rows it would add and saves nothing.
 
-You can import a newer file over an older one. When a schedule row has the sampling
-point and analyte of a row in the file, OpenH2O changes only that schedule row's
-frequency, Last done and Next due. The preview lists each change before anything is
-saved. A new schedule row gets the file's GROUP as its group and the file's NOTES in
-its notes. A changed
-schedule row keeps its own notes. A schedule row the newer file leaves out stays on the
-schedule. With `--dry-run` the command lists the same changes and saves nothing.
+Try a file first, then load it:
 
 ```bash
-docker compose cp sample-schedule.csv web:/tmp/
-docker compose exec web python manage.py import_schedule /tmp/sample-schedule.csv --dry-run
-docker compose exec web python manage.py import_schedule /tmp/sample-schedule.csv
+docker compose cp sample-schedule.xlsx web:/tmp/
+docker compose exec web python manage.py import_schedule /tmp/sample-schedule.xlsx --dry-run
+docker compose exec web python manage.py import_schedule /tmp/sample-schedule.xlsx
 ```
 
 ---

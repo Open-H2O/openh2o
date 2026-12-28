@@ -332,8 +332,16 @@ var map = new maplibregl.Map({
     attributionControl: true
 });
 
+// The space kept free around the area. A wide window leaves room for the open Layers panel.
+// On a phone the panel starts closed, and that room is more than the map has: MapLibre
+// would refuse the fit and stay zoomed out.
+function framePadding(fallback) {
+    var phone = MAP_CONFIG.fitBoundsPaddingPhone && window.matchMedia('(max-width: 767px)').matches;
+    return (phone ? MAP_CONFIG.fitBoundsPaddingPhone : MAP_CONFIG.fitBoundsPadding) || fallback;
+}
+
 if (MAP_CONFIG.fitBounds) {
-    map.fitBounds(MAP_CONFIG.fitBounds, { padding: MAP_CONFIG.fitBoundsPadding || 40, duration: 0 });
+    map.fitBounds(MAP_CONFIG.fitBounds, { padding: framePadding(40), duration: 0 });
 }
 // The base map follows the page's theme while the map is open (map-core.js watches it).
 if (OH2O.switchBasemap) OH2O.switchBasemap(map, currentBase);
@@ -354,10 +362,10 @@ window.switchBase = function(mode) {
 };
 
 // Reset returns to the frame the page opened on: the area fitted into the space
-// the Layers panel leaves, not a centre and a zoom that ignore the panel.
+// framePadding leaves, not a centre and a zoom that ignore the panel.
 window.resetView = function() {
     if (MAP_CONFIG.fitBounds) {
-        map.fitBounds(MAP_CONFIG.fitBounds, { padding: MAP_CONFIG.fitBoundsPadding || 60, maxZoom: 14, pitch: 0, bearing: 0, duration: 1200 });
+        map.fitBounds(MAP_CONFIG.fitBounds, { padding: framePadding(60), maxZoom: 14, pitch: 0, bearing: 0, duration: 1200 });
         return;
     }
     map.flyTo({ center: MAP_CONFIG.center, zoom: MAP_CONFIG.zoom, pitch: 0, bearing: 0, duration: 1200 });
@@ -511,7 +519,7 @@ map.on('load', function() {
 
         // ── Fit bounds ──
         if (MAP_CONFIG.fitBounds) {
-            map.fitBounds(MAP_CONFIG.fitBounds, { padding: MAP_CONFIG.fitBoundsPadding || 60, maxZoom: 14, duration: 1000 });
+            map.fitBounds(MAP_CONFIG.fitBounds, { padding: framePadding(60), maxZoom: 14, duration: 1000 });
         } else if (MAP_CONFIG.fitToData) {
             var bounds = null;
             results.forEach(function(result) {

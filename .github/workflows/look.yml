@@ -56,6 +56,19 @@ jobs:
           DJANGO_SUPERUSER_PASSWORD=look-ci-throwaway-2026
           EOF
 
+      # The pictures are taken over plain HTTP on port 80, so this copy of the site leaves
+      # port 443 alone. On 2026-12-28 something on the machine already held 443 and Caddy
+      # could not start. The listing names what holds either port the next time.
+      - name: Leave port 443 alone, and list what holds 80 and 443
+        run: |
+          cat > docker-compose.override.yml <<'YML'
+          services:
+            caddy:
+              ports: !override
+                - "80:80"
+          YML
+          sudo ss -Hltnp 'sport = :80 or sport = :443'
+
       - name: Start the site (database, web, Caddy on port 80)
         run: docker compose up -d --build --wait caddy
 

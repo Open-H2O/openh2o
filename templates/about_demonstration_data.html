@@ -45,8 +45,9 @@
     <p class="about-purpose">
       OpenH2O&rsquo;s demonstration uses a real groundwater basin, the Merced
       Subbasin in the San Joaquin Valley. The basin&rsquo;s boundaries, rivers,
-      canals and fields, its monitoring stations and the drinking-water results
-      are public records. The demonstration&rsquo;s water accounting data is made up and does not represent any real water district.
+      canals and fields, its monitoring stations, the drinking-water results and 43
+      of its domestic wells are public records. The demonstration&rsquo;s water
+      accounting data is made up and does not represent any real water district.
     </p>
     {% if 'setup' in enabled_modules and user_is_admin %}
     <p class="text-secondary text-sm">An administrator can load or remove the demonstration data on the <a href="{% url 'setup:demonstration' %}" class="text-accent">Demonstration data</a> page.</p>
@@ -85,6 +86,10 @@
             <td>CDEC, USGS, NOAA, CIMIS and DWR</td>
           </tr>
           <tr>
+            <td>43 domestic wells, each drawn at the center of its one-mile section, not at the well itself</td>
+            <td>DWR&rsquo;s index of Well Completion Reports</td>
+          </tr>
+          <tr>
             <td>Satellite estimates of crop evapotranspiration (ET) on the OpenET fields inside or crossing the subbasin boundary. The water accounting reads those that overlap the use areas, and the Map page shades them all.</td>
             <td>OpenET</td>
           </tr>
@@ -120,9 +125,9 @@
   <div class="card-raised">
     <h2 class="section-header">Sample data</h2>
     <p class="about-purpose">
-      The organizations and people in the water accounting data are made up, and
-      so are their accounts, allocations, wells, water rights, meters, deliveries
-      and recharge events.
+      The organizations and people in the water accounting data are made up, and so
+      are their accounts, allocations, agricultural wells, water rights, meters,
+      deliveries and recharge events.
     </p>
     <div class="table-scroll">
       <table class="data-table">

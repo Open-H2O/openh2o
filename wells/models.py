@@ -140,6 +140,15 @@ class Well(models.Model):
         "this method; blank when none is stated.",
     )
 
+    # Who published this well's record, when somebody did. Written by a loader of
+    # published records and by nothing a person fills in: the well's page then
+    # names the publisher where it would otherwise call the record sample data.
+    record_source = models.CharField(
+        max_length=100, blank=True, default="",
+        help_text="Names the published record this well was loaded from. Its page prints "
+        "the name after \"Source:\". Blank for a well entered on this site.",
+    )
+
     # Registry identifiers
     wcr_number = models.CharField(
         verbose_name="WCR number (DWR)",

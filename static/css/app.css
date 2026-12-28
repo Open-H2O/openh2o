@@ -4184,6 +4184,8 @@ div[id$="-map"] {
 @container (min-width: 1180px) {
     .use-area-summary-groups { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+/* Two groups in one of the summary's columns. */
+.use-area-summary-stack { display: grid; gap: var(--space-lg); }
 .use-area-summary .budget-breakdown-group {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;

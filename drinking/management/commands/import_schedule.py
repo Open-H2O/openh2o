@@ -11,17 +11,21 @@ from django.core.management.base import BaseCommand, CommandError
 from core import import_commands
 from drinking import schedule_import
 from drinking.models import WaterSystem
+from drinking.schedule_file import read_schedule_file
 
 
 class Command(BaseCommand):
     help = (
         "Import the state's sampling schedule from its Last and Next Sample "
-        "Report as a CSV file. The import screen at /drinking/schedule/import/ "
-        "does the same import."
+        "Report. The import screen at /drinking/schedule/import/ does the same import. "
+        "Each row names a sampling point by its PS Code, and a row whose PS Code is not"
+        " in OpenH2O is skipped. Only the frequency, Last done and Next due change for "
+        "a row already on the schedule. The command saves at once. With --dry-run it "
+        "lists each change, counts the rows it would add and saves nothing."
     )
 
     def add_arguments(self, parser):
-        parser.add_argument("file", help="The path to the CSV file inside the container.")
+        parser.add_argument("file", help="Path to the Excel (.xlsx) or CSV file inside the container.")
         parser.add_argument(
             "--dry-run",
             action="store_true",
@@ -60,14 +64,15 @@ class Command(BaseCommand):
 
         try:
             with open(path, "rb") as handle:
-                columns, rows = schedule_import.parse_csv(handle, path)
+                schedule_file = read_schedule_file(handle, path)
             plan = schedule_import.import_schedule_rows(
-                columns, rows, system=system, dry_run=dry_run
+                schedule_file, system=system, dry_run=dry_run
             )
         except ImportError as exc:
             raise CommandError(str(exc))
 
-        # The spreadsheet's row number, the column names being row 1.
+        # write_rows adds 2 to an index counted from the row below the headings;
+        # the reader has the spreadsheet's own row number already.
         import_commands.write_rows(
             self.stdout,
             [{"index": e["line"] - 2, "errors": e["messages"]} for e in plan["errors"]],
@@ -76,7 +81,7 @@ class Command(BaseCommand):
             item, row = entry["item"], entry["existing"]
             for field, old, new in entry["changes"]:
                 self.stdout.write(
-                    f"Row {item['index'] + 2}: {row.label} at "
+                    f"Row {item['line']}: {row.label} at "
                     f"{schedule_import.point_text(row)}. {field}: {old} to {new}."
                 )
         for row in plan["left_out"]:

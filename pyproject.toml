@@ -32,6 +32,8 @@ dependencies = [
     "requests>=2.32.2",  # 2.32.2 fixed the cert-verification regression
     "earthengine-api>=1.0,<2.0",
     "django-pghistory>=3.9.2",  # change history by Postgres trigger, so bulk and raw SQL writes are recorded too
+    "openpyxl>=3.1.5",  # reads the state's sampling schedule, an Excel file (drinking/schedule_file.py)
+    "defusedxml>=0.7.1",  # openpyxl uses it when present; without it a crafted workbook can exhaust memory
     "sentry-sdk==2.75.0",  # optional error reports, off unless SENTRY_DSN is set (core/error_reports.py)
 ]
 

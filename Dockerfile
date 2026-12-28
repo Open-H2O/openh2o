@@ -34,7 +34,7 @@ WORKDIR /app
 # hash is not pinned in requirements.lock, so a rebuild can never silently pull a
 # newer or compromised release. Regenerate the lock after changing pyproject with:
 #   uv pip compile pyproject.toml --extra dev --generate-hashes --universal \
-#     --python-version 3.12 -o requirements.lock
+#     --python-version 3.12 --no-emit-package ruff -o requirements.lock
 COPY requirements.lock .
 RUN pip install --no-cache-dir --require-hashes -r requirements.lock
 

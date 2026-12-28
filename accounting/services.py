@@ -1176,8 +1176,8 @@ def parcel_receipt_periods(parcel: Parcel, reporting_period: ReportingPeriod | N
     (``residual_disposition == "groundwater"``). A metered month's pumping is
     the meter's reading and a no-well month has nothing to estimate, so the
     field page links neither. Same period scoping as ``parcel_run_periods``,
-    which still answers the wider "was the engine run" question the balance
-    panel is gated on.
+    which still answers the wider "was the engine run" question the use area
+    page's water use table is gated on.
     """
     return sorted(
         _calculation_runs_for_period(parcel, reporting_period)
@@ -1221,16 +1221,13 @@ def _mass_balance_ledger_terms(
 
 def _mass_balance_run_terms(
     parcel: Parcel, reporting_period: ReportingPeriod | None
-) -> tuple[
-    Decimal, Decimal, Decimal, Decimal, Decimal, Decimal, set[Decimal | None],
-    Decimal | None,
-]:
+) -> tuple[Decimal, Decimal, Decimal, Decimal, Decimal, Decimal | None]:
     """The CalculationRun-sourced terms, summed over the period's runs.
 
     Returns ``(precip, et, delta_storage, deep_percolation_surface,
-    deep_percolation_gw, surface_usable, efficiencies, surface_crop_use)``.
-    ``surface_crop_use`` is the canal water the crops used (the part they
-    could use, less what exceeded their need), or ``None`` with no run.
+    deep_percolation_gw, surface_crop_use)``. ``surface_crop_use`` is the canal
+    water the crops used (``surface_water_af`` less ``over_delivery_af``: the part
+    they could use, less what exceeded their need), or ``None`` with no run.
     """
     # CalculationRun-sourced terms: ET, effective precip, percolation.
     precip = Decimal("0")
@@ -1240,19 +1237,11 @@ def _mass_balance_run_terms(
     # from the ledger's delivered figure and `surface_crop_use` below.
     deep_percolation_surface = Decimal("0")
     deep_percolation_gw = Decimal("0")
-    # Two figures the panel prints and the identity does not
-    # read: the canal water the crop could use (the runs' own column, summed)
-    # and the efficiencies that made it, one per delivered month.
-    surface_usable = Decimal("0")
     surface_crop_use: Decimal | None = None
-    efficiencies = set()
     for run in _calculation_runs_for_period(parcel, reporting_period):
-        surface_usable += run.surface_water_af or Decimal("0")
         surface_crop_use = (surface_crop_use or Decimal("0")) + (
             (run.surface_water_af or Decimal("0")) - (run.over_delivery_af or Decimal("0"))
         )
-        if run.surface_delivered_af:
-            efficiencies.add(run.surface_efficiency)
         et += run.gross_et_af or Decimal("0")
         precip += run.effective_precip_af or Decimal("0")
         # Infiltration of applied groundwater: pumped water that returned to the aquifer rather than
@@ -1260,7 +1249,7 @@ def _mass_balance_run_terms(
         deep_percolation_gw += run.deep_percolation_gw_af or Decimal("0")
     return (
         precip, et, delta_storage, deep_percolation_surface,
-        deep_percolation_gw, surface_usable, efficiencies, surface_crop_use,
+        deep_percolation_gw, surface_crop_use,
     )
 
 
@@ -1271,14 +1260,12 @@ def _groundwater_source_flags(billable: QuerySet[ParcelLedger]) -> tuple[bool, b
     # ET − precip − surface leftover as a `calculated` ledger row, and that row
     # then re-enters this balance as a supply — so the books close by
     # construction, not by agreement. A `calculated` row in the period is
-    # exactly that state. The screen labels the derived figure rather than letting a
-    # 0.00 residual read as a reconciliation.
+    # exactly that state, so a 0.00 residual there is no reconciliation.
     gw_is_estimated = billable.filter(source_type="calculated").exists()
-    # The badge's three cases are defined by what the field HAS, not
-    # by `gw_is_estimated` alone, which is false on a field with no well as
-    # well as on a metered one. A meter row in the period is the third case:
-    # the groundwater figure is a reading, nothing in the balance was built
-    # from the other side, and the residual is a difference between records.
+    # `gw_is_estimated` is false on a field with no well as well as on a
+    # metered one. A meter row in the period is the third case: the
+    # groundwater figure is a reading, nothing in the balance was built from
+    # the other side, and the residual is a difference between records.
     gw_is_metered = billable.filter(source_type="meter_reading").exists()
     return gw_is_estimated, gw_is_metered
 
@@ -1287,22 +1274,21 @@ def _mass_balance_result(
     gw_recovered: Decimal,
     surface: Decimal,
     recharge: Decimal,
-    run_terms: tuple[
-        Decimal, Decimal, Decimal, Decimal, Decimal, Decimal, set[Decimal | None],
-        Decimal | None,
-    ],
+    run_terms: tuple[Decimal, Decimal, Decimal, Decimal, Decimal, Decimal | None],
     gw_is_estimated: bool,
     gw_is_metered: bool,
 ) -> dict[str, Any]:
-    """Assemble the balance identity, its flags and the panel-only figures."""
+    """Assemble the balance identity and its flags."""
     (
         precip, et, delta_storage, deep_percolation_surface,
-        deep_percolation_gw, surface_usable, efficiencies, surface_crop_use,
+        deep_percolation_gw, surface_crop_use,
     ) = run_terms
-    # The surface part of infiltration of applied water, all the canal water that reached the field
-    # and its crop did not take up: what
-    # the efficiency withheld, and what exceeded the crop's need. Read off the
-    # ledger's delivered figure. A field with no run keeps 0.
+    # The surface part of infiltration of applied water, all the canal water that
+    # reached the field and its crop did not take up: what the efficiency withheld,
+    # and what exceeded the crop's need. It is the ledger's delivery less the
+    # runs' canal crop use (surface_water_af less over_delivery_af), so the
+    # over-delivery is inside the identity here and an over-delivered year closes.
+    # A field with no run keeps 0.
     if surface_crop_use is not None:
         deep_percolation_surface = surface - surface_crop_use
     runoff = Decimal("0")  # bookkeeping boundary: no surface-hydrology model.
@@ -1316,10 +1302,8 @@ def _mass_balance_result(
         "deep_percolation_surface_af": deep_percolation_surface,
         "deep_percolation_gw_af": deep_percolation_gw,
     }
-    # The two operands the parcel pane's balance panel states. Summed
-    # here rather than in the template so the screen adds the same rows the
-    # residual is computed from — a template that summed its own three cells
-    # could drift from `residual_af` without any test noticing.
+    # The two sides of the identity, summed once here so the residual is
+    # worked from exactly these rows.
     inputs_total = cast(Decimal, sum(inputs.values()))
     outputs_total = cast(Decimal, sum(outputs.values()))
     residual = inputs_total - outputs_total
@@ -1328,32 +1312,15 @@ def _mass_balance_result(
         "inputs": inputs,
         "inputs_total": inputs_total,
         # True when the groundwater supply above is the engine's estimate rather
-        # than a meter reading. Recharge carries no separate flag of its own —
-        # the template gates its "(estimated)" label on the value being non-zero.
+        # than a meter reading.
         "gw_is_estimated": gw_is_estimated,
-        # True when a meter reading is among the groundwater supply rows, so
-        # the pane prints no badge word.
+        # True when a meter reading is among the groundwater supply rows.
         "gw_is_metered": gw_is_metered,
         "outputs": outputs,
         "outputs_total": outputs_total,
-        # The two deep-percolation outputs as the one row the balance
-        # panel lists, so the rows under Uses add up to Uses. Kept outside
-        # `outputs` so outputs_total does not count it twice.
+        # Infiltration of applied water, canal and pumped, as one figure. Kept
+        # outside `outputs` so outputs_total does not count it twice.
         "deep_percolation_af": deep_percolation_surface + deep_percolation_gw,
-        # The panel's "the crop could use" row under Surface,
-        # the sum of the period's CalculationRun.surface_water_af. Not an
-        # input or an output: it is a part of `surface`, and the rest of that
-        # delivery is `deep_percolation_surface_af` above.
-        "surface_usable_af": surface_usable,
-        # The one irrigation efficiency, as a percent (0.750 -> 75.0), that
-        # every month with a delivery ran at; None when the months ran at
-        # different ones (the month table then carries each month's), when
-        # one ran with none stamped, or when nothing was delivered.
-        "surface_efficiency_percent": (
-            next(iter(efficiencies)) * 100  # type: ignore[operator]  # None excluded by the test below
-            if len(efficiencies) == 1 and None not in efficiencies
-            else None
-        ),
         "residual_af": residual,
         "closes": closes,
         # Presentation classification — "closes" / "realistic" / "large".
@@ -1361,7 +1328,7 @@ def _mass_balance_result(
         # not a warning; only a "large" residual (e.g. curtailment shortfall) flags.
         "band_status": residual_band_status(residual, et, closes=closes),
         # True when supplies exceeded measured use (a minor surplus / return flow);
-        # False when measured use exceeded supplies (a shortfall). Drives the badge.
+        # False when measured use exceeded supplies (a shortfall).
         "is_surplus": residual >= 0,
     }
 
@@ -1373,7 +1340,8 @@ def parcel_mass_balance(
 
     Proves the per-parcel books close: every unit of water flowing in
     is accounted for flowing out, with no phantom credit left on a parcel that
-    cannot use it. The named identity is::
+    cannot use it. No page prints these figures; this function is the tests'
+    proof that the books close. The named identity is::
 
         surface + precip + gw_recovered = et + recharge + runoff + delta_storage
                                            + deep_percolation_surface_af
@@ -1401,21 +1369,18 @@ def parcel_mass_balance(
       of real ``recharge`` ledger rows for the period — managed recharge
       deliberately spread onto a has-well parcel
       (``create_recharge_ledger_entries``'s personal path) — on the SAME
-      billable basis ``surface`` above reads. The over-delivery is recorded
-      only on the run, as ``CalculationRun.over_delivery_af`` (the whole
-      month's amount), informational, not part of this identity. A no-well
-      over-delivered field-year's residual therefore equals the over-delivery
-      amount rather than closing to ~0.
+      billable basis ``surface`` above reads. Canal water beyond the crop's
+      need (``CalculationRun.over_delivery_af``) is not recharge here: it is
+      inside the identity as part of ``deep_percolation_surface_af`` below, so
+      an over-delivered field-year closes to 0.
     * ``runoff`` (output): an explicit bookkeeping term, always Decimal("0") under
       the "no real hydrology" boundary (CONTEXT). Named, never silently dropped.
     * ``delta_storage`` (output): always Decimal("0"), like ``runoff``.
-    * ``deep_percolation_surface_af`` (output): the part of a canal
-      delivery the crop could not use (``surface_delivered_af − surface_water_af``,
-      summed over the period's runs). Neither crop use nor a credit; it is
-      never manufactured as either. 0 on a run with no
-      surface-water step (``surface_delivered_af`` null), same as every other
-      absent CalculationRun term above. ``surface`` above stays the delivered
-      magnitude; this is what the delivered figure did NOT become.
+    * ``deep_percolation_surface_af`` (output): the canal water the crop did not
+      take up: the ledger's delivery (``surface`` above) less the runs' canal crop
+      use, ``surface_water_af − over_delivery_af`` summed over the period's runs.
+      It holds what the irrigation efficiency withheld and what went beyond the
+      crop's need. Neither crop use nor a credit. A field with no run keeps 0.
     * ``deep_percolation_gw_af`` (output): summed straight off
       each run's own ``deep_percolation_gw_af`` column (null → 0) — infiltration of applied groundwater, the pumped
       water that returned to the aquifer rather than reaching the crop.
@@ -1437,9 +1402,9 @@ def parcel_mass_balance(
         deep_percolation_surface_af, deep_percolation_gw_af},
         "outputs_total": Decimal, "residual_af": Decimal, "closes": bool}``.
         ``residual_af = inputs_total − outputs_total``; ``closes`` iff
-        ``abs(residual_af) <= MASS_BALANCE_TOLERANCE``. Also, for the panel
-        only and outside the identity: ``surface_usable_af``
-        and ``surface_efficiency_percent``.
+        ``abs(residual_af) <= MASS_BALANCE_TOLERANCE``. Also, outside the
+        identity: ``deep_percolation_af`` (the two infiltration terms as one),
+        ``gw_is_estimated``, ``gw_is_metered``, ``band_status`` and ``is_surplus``.
     """
     billable = _billable_parcel_ledger(parcel, reporting_period)
     gw_recovered, surface, recharge = _mass_balance_ledger_terms(billable)
@@ -1469,7 +1434,7 @@ def parcel_unmet_demand(parcel: Parcel, reporting_period: ReportingPeriod | None
     them; the WRITING.md copy rule 12 row gates those words.
 
     Scoped through ``runs_in_period`` like every other per-parcel read, so it
-    selects exactly the months the balance panel above it selects.
+    selects exactly the months ``parcel_mass_balance`` above it selects.
 
     Returns:
         Decimal: the summed shortfall, quantized to 4 places; ``Decimal("0")``
@@ -1556,7 +1521,7 @@ def parcel_water_use_months(
       ledger rows by the month of ``effective_date`` (the basis
       ``_mass_balance_ledger_terms`` reads);
     * groundwater extraction: ``_balance_dict(...)["usage"]`` on the month's billable
-      rows, the charged figure the old balance panel read. Skipped (zero) unless
+      rows, the charged figure. Skipped (zero) unless
       ``with_groundwater``.
 
     Each column's month cells are rounded by ``round_to_total`` so they add exactly to
@@ -1835,25 +1800,29 @@ def supply_kinds(
     return {key: supply_kind_lines(value) for key, value in terms.items()}
 
 
-def _run_canal_not_taken_up(run: CalculationRun) -> Decimal:
+def _run_canal_not_taken_up(run: CalculationRun, ledger_delivered: Decimal | None = None) -> Decimal:
     """The canal water this run's crop did not take up (AF): the canal part of infiltration of applied water.
 
     The month's delivery less the part the crop used, which is the part counted against
     its need (``surface_water_af``) less any excess over that need (``over_delivery_af``).
-    A run with no canal step (``surface_delivered_af`` null) has none, and so does a run
-    stored before the delivery was. ``over_delivery_af`` is the canal excess only with the
-    floor step at 0, the seeded plan's value: a floor above 0 adds its raise there, so the
-    figure is held to the delivery, and a plan with no floor step stores 0, so the excess
-    then counts as crop use.
+    The engine stores that excess under every calculation plan, with or without its floor
+    and precipitation steps. A floor set above 0 adds its raise to it, so the figure is
+    held to the delivery.
+
+    A run with no canal step (``surface_water_af`` null) has none. A run stored before
+    its delivery was (``surface_delivered_af`` null, ``surface_water_af`` set) takes the
+    month's delivery from the ledger, ``ledger_delivered``, as the caller already holds
+    it.
     """
-    if run.surface_delivered_af is None:
+    if run.surface_water_af is None:
         return Decimal("0")
-    not_taken_up = (
-        run.surface_delivered_af
-        - (run.surface_water_af or Decimal("0"))
-        + (run.over_delivery_af or Decimal("0"))
-    )
-    return min(not_taken_up, run.surface_delivered_af)
+    delivered = run.surface_delivered_af
+    if delivered is None:
+        if ledger_delivered is None:
+            return Decimal("0")
+        delivered = ledger_delivered
+    not_taken_up = delivered - run.surface_water_af + (run.over_delivery_af or Decimal("0"))
+    return min(not_taken_up, delivered)
 
 
 def _run_water_not_consumed(run: CalculationRun, metered: Decimal | None) -> Decimal:
@@ -1896,7 +1865,7 @@ def consumptive_use_balance(
     * ``groundwater_charged``: the BUDGET figure —
       ``charged_groundwater(qs)`` — read by
       ``zone_groundwater_budget`` and the account-row "remaining" arithmetic
-      instead of ``supplies["groundwater"]``, so the Supplies panel and the
+      instead of ``supplies["groundwater"]``, so the Water balance panel's Supplies and the
       budget can print two different numbers for the same field without
       either being recomputed from scratch.
     * ``supplies["surface"]`` == magnitude of billable ``surface_diversion`` rows

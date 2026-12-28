@@ -179,7 +179,8 @@ def wells_summary(wells, period):
             read_count += 1
 
     status_words = dict(Well.STATUS_CHOICES)
-    statuses, types = {}, {}
+    # Every type on record is listed, so one no well has shows as 0.
+    statuses, types = {}, dict.fromkeys(WellType.objects.values_list("name", flat=True), 0)
     for _pk, status, type_name, _depth in rows:
         word = status_words.get(status, status)
         statuses[word] = statuses.get(word, 0) + 1
@@ -307,6 +308,9 @@ def wells_list(request):
 def published_source_publisher(well):
     """The publisher of this well's identity, or ``None`` if nobody published it.
 
+    A well loaded from a published record says so itself, in ``record_source``.
+    The rest of this is about the other published wells, the city's.
+
     A well that a drinking-water system lists as one of its facilities is a
     MUNICIPAL SUPPLY SOURCE with a published record behind it: in the Merced
     demonstration those 21 rows carry the state's own name for the source (from
@@ -334,6 +338,8 @@ def published_source_publisher(well):
     """
     from core.modules import is_enabled
 
+    if well.record_source:
+        return well.record_source
     if not is_enabled("drinking"):
         return None
     if not well.drinking_facilities.exists():

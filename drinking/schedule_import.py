@@ -4,8 +4,9 @@ Import the state's sampling schedule (the Last and Next Sample Report).
 
 One service, two callers: the Import the state's schedule screen
 (``drinking/views/schedule_import.py``) and the ``import_schedule`` command.
-``import_schedule_rows`` reads the rows, compares them with the schedule and,
-unless ``dry_run``, saves the new rows and the changes.
+``drinking/schedule_file.py`` reads the file, in the state's layout or the older one;
+``import_schedule_rows`` compares its rows with the schedule and, unless ``dry_run``,
+saves the new rows and the changes.
 
 How a file row finds the schedule row it changes: the same sampling point and
 either the same analyte, or no analyte and a ``group_label`` equal to the
@@ -26,9 +27,25 @@ from drinking.models import (
     SamplingPoint,
     SamplingSchedule,
 )
-from drinking.production_import import parse_csv  # noqa: F401  (the screen and the command read the file this way)
+from drinking.schedule_file import STATE_HEADINGS, column_name
 
 REQUIRED_COLUMNS = ["PSCODE", "ANALYTE", "FREQ MONTHS", "NEXT SAMPLE DUE"]
+
+#: Each required column as the state's file heads it.
+_STATE_NAMES = {
+    "PSCODE": "PS Codes", "ANALYTE": "Analyte Name",
+    "FREQ MONTHS": "Frequency", "NEXT SAMPLE DUE": "Next Due",
+}
+
+#: The state's flag for a sample already due. It is true only on the day of the export,
+#: and the Schedule page works the same thing out from the date.
+_DUE_NOW = "DUE NOW"
+
+#: The note on a new row the state marks due with no date, where the page has no date to go by.
+DUE_NO_DATE_NOTE = "State's file: DUE NOW, no due date"
+
+#: The note on a new row whose frequency the state gives as 0.
+NO_INTERVAL_NOTE = "State's file: frequency 0"
 
 #: Months between samples, for the seven frequencies that have a choice of their own.
 _FREQUENCY_BY_MONTHS = {
@@ -65,17 +82,27 @@ def missing_columns_message(missing):
 
 
 def _column_map(columns):
-    """``{heading: the file's own spelling}``, ignoring case and outer spaces."""
+    """``{the importer's name: the file's own heading}``, the first of a repeat."""
     found = {}
     for column in columns:
-        found.setdefault(column.strip().upper(), column)
+        found.setdefault(column_name(column), column)
     return found
 
 
+def _older_layout(columns):
+    """Whether the file's headings are mostly the older layout's (PSCODE, FREQ MONTHS)."""
+    names = {" ".join(column.split()).upper() for column in columns}
+    return len(names & set(STATE_HEADINGS.values())) > len(names & set(STATE_HEADINGS))
+
+
 def missing_columns(columns):
-    """The required headings the file lacks, in the order the table lists them."""
+    """The required headings the file lacks, as its own layout names them."""
     present = _column_map(columns)
-    return [name for name in REQUIRED_COLUMNS if name not in present]
+    older = _older_layout(columns)
+    return [
+        name if older else _STATE_NAMES[name]
+        for name in REQUIRED_COLUMNS if name not in present
+    ]
 
 
 # ---------------------------------------------------------------------------
@@ -108,7 +135,7 @@ def frequency_label(key):
 
 
 def _read_day(text):
-    for form in ("%m/%d/%Y", "%Y-%m-%d"):
+    for form in ("%m/%d/%Y", "%m-%d-%Y", "%Y-%m-%d"):
         try:
             return datetime.strptime(text, form).date()
         except ValueError:
@@ -143,14 +170,15 @@ def _lookups(system):
     return points, by_code, by_name
 
 
-def build_rows(columns, rows, system):
+def build_rows(columns, rows, row_numbers, system):
     """Read every file row. One dict per row, in file order.
 
-    Each has ``index`` (0-based; the spreadsheet's row is ``index + 2``),
-    ``errors`` (sentences) and, when there are none, the values to save:
+    Each has ``line`` (the row's number in the spreadsheet), ``errors``
+    (sentences, naming a column as the file does) and, when there are none, the values to save:
     ``point_id``, ``analyte_id``, ``name``, ``frequency``, ``months``,
     ``last_done``, ``next_due``, ``next_due_is_month``, ``group`` (the
-    file's GROUP) and ``notes``.
+    file's GROUP) and ``notes``. ``has_interval`` is False when the file gives
+    a frequency of 0, as the state does for some samples marked DUE NOW.
     """
     present = _column_map(columns)
     points, by_code, by_name = _lookups(system)
@@ -159,15 +187,18 @@ def build_rows(columns, rows, system):
         column = present.get(heading)
         return (row.get(column) or "").strip() if column else ""
 
+    def heading_of(name):
+        return present.get(name, name).strip()
+
     built = []
-    for index, row in enumerate(rows):
+    for line, row in zip(row_numbers, rows):
         errors = []
-        item = {"index": index, "errors": errors}
+        item = {"line": line, "errors": errors}
 
         ps_code = cell(row, "PSCODE")
         point_id = points.get(ps_code)
         if not ps_code:
-            errors.append("PSCODE is blank.")
+            errors.append(f"{heading_of('PSCODE')} is blank.")
         elif point_id is None:
             errors.append(
                 f"No sampling point on file has the PS Code {ps_code}. Add the "
@@ -178,17 +209,18 @@ def build_rows(columns, rows, system):
         code = cell(row, "ANALYTE CODE")
         analyte_id = None
         if not name:
-            errors.append("ANALYTE is blank.")
+            errors.append(f"{heading_of('ANALYTE')} is blank.")
         else:
             analyte_id = by_code.get(code) if code else None
             if analyte_id is None:
                 analyte_id = by_name.get(name.lower())
 
         months_text = cell(row, "FREQ MONTHS")
-        months = int(months_text) if re.fullmatch(r"\d+", months_text) else 0
-        if months < 1:
+        months = int(months_text) if re.fullmatch(r"[0-9]+", months_text) else None
+        if months is None:
             errors.append(
-                f"OpenH2O cannot read '{months_text}' in FREQ MONTHS as a number of months."
+                f"OpenH2O cannot read '{months_text}' in {heading_of('FREQ MONTHS')} "
+                "as a number of months."
             )
 
         last_text = cell(row, "LAST SAMPLE")
@@ -197,25 +229,34 @@ def build_rows(columns, rows, system):
             last_done = _read_day(last_text)
             if last_done is None:
                 errors.append(
-                    f"OpenH2O cannot read the date '{last_text}' in LAST SAMPLE. "
-                    "OpenH2O reads a date in the form M/D/YYYY."
+                    f"OpenH2O cannot read the date '{last_text}' in "
+                    f"{heading_of('LAST SAMPLE')}. "
+                    "Write the date as month, day and year, such as 08-21-2025 or 8/21/2025, "
+                    "or year first, such as 2025-08-21."
                 )
 
         due_text = cell(row, "NEXT SAMPLE DUE")
-        due = _read_due(due_text) if due_text else None
+        due = _read_due(due_text) if due_text else (None, False)
         if due is None:
             errors.append(
-                f"OpenH2O cannot read the month '{due_text}' in NEXT SAMPLE DUE. "
+                f"OpenH2O cannot read the month '{due_text}' in "
+                f"{heading_of('NEXT SAMPLE DUE')}. "
                 "OpenH2O reads a month in the form YYYY/MM."
             )
 
         if not errors:
             frequency = _FREQUENCY_BY_MONTHS.get(months, "other")
             lines = []
-            if frequency == "other":
+            if months == 0:
+                lines.append(NO_INTERVAL_NOTE)
+            elif frequency == "other":
                 lines.append(f"Every {months} months")
-            if cell(row, "NOTES"):
-                lines.append(cell(row, "NOTES"))
+            notes = cell(row, "NOTES")
+            if notes.upper() == _DUE_NOW:
+                if due[0] is None:
+                    lines.append(DUE_NO_DATE_NOTE)
+            elif notes:
+                lines.append(notes)
             item.update(
                 point_id=point_id,
                 point=ps_code,
@@ -223,6 +264,7 @@ def build_rows(columns, rows, system):
                 name=name[:_LABEL_LENGTH],
                 group=cell(row, "GROUP")[:_LABEL_LENGTH],
                 frequency=frequency,
+                has_interval=months > 0,
                 last_done=last_done,
                 next_due=due[0],
                 next_due_is_month=due[1],
@@ -253,7 +295,8 @@ def _find_existing(item, by_analyte, by_label):
 def _changes(existing, item):
     """``[(field label, old text, new text)]`` for what the file changes."""
     changes = []
-    if existing.frequency != item["frequency"]:
+    # A frequency of 0 changes nothing: the office's own frequency stays.
+    if item["has_interval"] and existing.frequency != item["frequency"]:
         changes.append((
             "Frequency", frequency_label(existing.frequency),
             frequency_label(item["frequency"]),
@@ -307,7 +350,7 @@ def plan_rows(built, system):
     for item in built:
         if item["errors"]:
             plan["errors"].append(
-                {"line": item["index"] + 2, "messages": item["errors"]}
+                {"line": item["line"], "messages": item["errors"]}
             )
             continue
         key = (
@@ -353,7 +396,8 @@ def commit_plan(plan, system):
             )
         for entry in plan["changed"]:
             row, item = entry["existing"], entry["item"]
-            row.frequency = item["frequency"]
+            if item["has_interval"]:
+                row.frequency = item["frequency"]
             if item["last_done"] is not None:
                 row.last_done = item["last_done"]
             if item["next_due"] is not None:
@@ -371,19 +415,19 @@ def point_text(row):
     return row.sampling_point.ps_code if row.sampling_point_id else "Not set"
 
 
-def import_schedule_rows(columns, rows, *, system, dry_run=False):
-    """Read, compare and (unless ``dry_run``) save. The one function both callers use.
+def import_schedule_rows(file, *, system, dry_run=False):
+    """Compare a ``ScheduleFile`` with the schedule and (unless ``dry_run``) save it.
 
     Raises ImportError with the missing-column sentence when the file lacks a
     required heading. Returns the plan plus ``row_count``, ``added`` and
     ``changed`` (the counts a dry run would save, or did save).
     """
-    missing = missing_columns(columns)
+    missing = missing_columns(file.columns)
     if missing:
         raise ImportError(missing_columns_sentence(missing))
-    built = build_rows(columns, rows, system)
+    built = build_rows(file.columns, file.rows, file.row_numbers, system)
     plan = plan_rows(built, system)
-    plan["row_count"] = len(rows)
+    plan["row_count"] = len(file.rows)
     plan["error_row_count"] = len(plan["errors"])
     if dry_run:
         plan["added"], plan["changed_count"] = len(plan["new"]), len(plan["changed"])

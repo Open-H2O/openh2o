@@ -63,6 +63,7 @@ from drinking.models import (
     SystemFacility,
     WaterSystem,
 )
+from drinking.provenance import PUBLISHED_SUPPLY_SOURCE
 from drinking.ps_codes import compose_ps_code
 
 PWSID = "CA2410009"
@@ -362,6 +363,8 @@ class Command(BaseCommand):
                 ),
                 "status": "active",
                 "owner_name": system.name,
+                # The label the well's page printed for these already.
+                "record_source": PUBLISHED_SUPPLY_SOURCE,
             }
             # Screen intervals are present for only three of these wells; see
             # the README on why the implausible ones are left NULL rather than

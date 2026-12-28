@@ -452,7 +452,10 @@ class YearReading:
                     pumped_not_taken_up += _run_water_not_consumed(
                         run, None if month_metered is None else abs(month_metered)
                     )
-                    canal_not_taken_up += _run_canal_not_taken_up(run)
+                    month_sums = area.months.get(run.period_start) if area is not None else None
+                    canal_not_taken_up += _run_canal_not_taken_up(
+                        run, None if month_sums is None else abs(month_sums.surface)
+                    )
                     run_count += 1
                     if last_counted is None or run.period_start > last_counted:
                         last_counted = run.period_start

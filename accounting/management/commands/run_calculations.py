@@ -16,9 +16,10 @@ month) inside one transaction by comparing with what is stored
 one is updated in place, so re-running is idempotent (no drift, no double-count) and
 a re-run that moves no figure writes nothing and records no change history.
 
-The month's canal water a parcel could use beyond its net use —
-clamp_floor's `incidental_recharge_af` — is always recorded on the run, as
-`CalculationRun.over_delivery_af`.
+The month's canal water a parcel could use beyond its net use is always recorded
+on the run, as `CalculationRun.over_delivery_af`, whichever of the plan's steps are
+switched on (`_canal_beyond_need_af`). The month's remainder is never below 0: there
+is no negative pumping.
 
 What happens to it is a deployment
 setting, `SiteConfig.over_delivery_treatment`, read ONCE per run:
@@ -69,18 +70,43 @@ FORCE_REASON = "--force on a finalized period"
 PERIOD_RE = re.compile(r"^\d{4}-\d{2}$")
 
 
-def _incidental_recharge_af(breakdown):
-    """Read the deep-percolation recharge magnitude off the clamp_floor step.
+def _step(breakdown, step_type):
+    """The breakdown's record for ``step_type``, or ``None`` when that step did not run."""
+    return next((s for s in breakdown if s["step_type"] == step_type), None)
 
-    Returns the positive incidental_recharge_af signalled by clamp_floor,
-    or Decimal('0') when the step is absent or an older run lacks the surplus split.
+
+def _canal_beyond_need_af(breakdown):
+    """The month's canal water the crop could use beyond what it needed (AF, never below 0).
+
+    With a floor step and a precipitation step in the chain, this is the floor step's own
+    figure (``incidental_recharge_af``), exactly as the seeded plan has always stored it.
+    A plan with either step switched off gets the same quantity worked from the
+    breakdown's unrounded figures: the canal water the crop could use, less what the crop
+    needed after rain (never below 0). A difference under 0.0001 AF is the roundings
+    disagreeing and counts as 0, as ``subtract_surface_water`` treats it.
+
+    Never work it from the run's stored four-decimal columns where the floor step can give
+    its figure: on the demonstration that moves 36 of 1,824 runs by 0.0001 AF.
     """
-    clamp = next(
-        (s for s in breakdown if s["step_type"] == "clamp_floor"), None
-    )
-    if clamp is None:
+    clamp = _step(breakdown, "clamp_floor")
+    precip = _step(breakdown, "subtract_effective_precip")
+    if clamp is not None and precip is not None:
+        return Decimal(str(clamp["detail"].get("incidental_recharge_af", "0")))
+    surface = _step(breakdown, "subtract_surface_water")
+    if surface is None:
         return Decimal("0")
-    return Decimal(str(clamp["detail"].get("incidental_recharge_af", "0")))
+    usable = Decimal(str(surface["detail"]["consumed_af"]))
+    et_step = _step(breakdown, "et_gross")
+    crop_et = Decimal(et_step["output_af"]) if et_step is not None else Decimal("0")
+    rain = (
+        Decimal(str(precip["detail"]["effective_precip_af"]))
+        if precip is not None
+        else Decimal("0")
+    )
+    beyond = usable - max(crop_et - rain, Decimal("0"))
+    if beyond < Decimal("0.0001"):
+        return Decimal("0")
+    return beyond
 
 
 def _groundwater_extraction(final_af, efficiency):
@@ -234,11 +260,10 @@ def _persist_calculation_run(
         gross_q - (effective_precip_af or Decimal("0"))
     ).quantize(quant)
 
-    # The over-delivery amount lands on the run, read off
-    # clamp_floor's over_delivery_af (same value as the legacy
-    # incidental_recharge_af key; see steps.py::clamp_floor). No ledger row is
-    # written for it any more — see the caller.
-    over_delivery_af = _incidental_recharge_af(breakdown).quantize(quant)
+    # The canal water beyond the crop's need lands on the run
+    # (_canal_beyond_need_af, the same figure the printed line gives). No ledger
+    # row is written for it.
+    over_delivery_af = _canal_beyond_need_af(breakdown).quantize(quant)
 
     final_af = net_af.quantize(quant)
     gw_extracted_af, deep_percolation_gw_af, efficiency_stamp, source_stamp = (
@@ -559,9 +584,9 @@ def _dry_run_extra(
             consumed_af, gw_efficiency
         )
         extra += (
-            f"; groundwater consumed {consumed_af} AF / "
+            f"; ETAW met by groundwater {consumed_af} AF / "
             f"{gw_efficiency} = {extracted_af} AF "
-            f"extracted, {deep_percolation_af} AF deep percolation"
+            f"extracted, {deep_percolation_af} AF infiltration of applied groundwater"
         )
     return extra
 
@@ -761,13 +786,17 @@ def _assess_et(
     incidental_af, months_matched, gross_af)``.
     """
     final_af, breakdown = evaluate_chain(parcel, period)
+    # There is no negative pumping. A plan without its floor step can end the month
+    # below 0 (rain or canal water beyond the crop's need); the remainder is held at 0
+    # before anything is written or printed. The breakdown keeps what the steps did.
+    final_af = max(final_af, Decimal("0"))
     # One irrigation efficiency per
     # field: ETAW met by groundwater is divided by the field's own
     # irrigation efficiency, the same lookup its canal water uses.
     gw_efficiency, gw_efficiency_source = field_efficiency(
         parcel, config=site_config, month=period
     )
-    incidental_af = _incidental_recharge_af(breakdown)
+    incidental_af = _canal_beyond_need_af(breakdown)
 
     et_step = next(
         (s for s in breakdown if s["step_type"] == "et_gross"), None

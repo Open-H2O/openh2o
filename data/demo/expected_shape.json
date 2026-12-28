@@ -685,9 +685,9 @@
       "reason": "The three ag wells that double as water-level monitoring points, written by seed_merced_measurements (Phase 132). Zero until then, and the reason mattered: the declarations lived only in scripts/export_merced_native.py, an export for the native app, so wells/partials/_detail_pane.html rendered a Monitoring section that had never had a row to show. Carried across verbatim rather than re-invented -- agency, frequency, reference elevation and datum, including the deliberate NGVD29 legacy-datum row on MER-W-004. Every instrument's cadence is read off measurement_frequency here."
     },
     "wells.Well": {
-      "expected": 45,
+      "expected": 88,
       "tolerance": 0,
-      "reason": "The 45 wells seed_merced creates. Their names are protected published record (Le Grand Ag Well and the rest); their owners are invented."
+      "reason": "The 88 wells seed_merced creates: 24 invented agricultural wells (their owners are invented too), the city's 21 supply wells from published records, and 43 domestic wells from DWR's well completion reports (data/merced/domestic_wells.json)."
     },
     "wells.WellEvent": {
       "expected": 0,
@@ -715,9 +715,9 @@
       "reason": "Change history is cleared before the demonstration loads (clear_change_history --golden-build), and the load deletes the history its steps wrote; a demonstration carries no invented history."
     },
     "wells.WellType": {
-      "expected": 5,
+      "expected": 6,
       "tolerance": 0,
-      "reason": "Reference data from seed_data. Production carries 7 because Domestic and Municipal are legacy rows no current seed creates. The candidate is the correct side."
+      "reason": "Reference data from seed_data, five types with Domestic, and the Agricultural type the demonstration's own wells add."
     }
   }
 }
