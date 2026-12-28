@@ -3610,9 +3610,12 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
     .budget-panel--centered .budget-panel-body .budget-panel-row {
         grid-template-columns: minmax(min-content, 1.2fr) auto minmax(min-content, 1.1fr) auto minmax(min-content, 0.9fr);
     }
+    /* min-content, not 0: with a 0 minimum the cell reports that it needs no
+       width, the row's own min-content minimum has nothing to hold, and the
+       How measured figures run into the next cell. */
     .budget-panel--centered .budget-panel-body .budget-seg {
         display: grid;
-        grid-template-columns: minmax(0, 1fr);
+        grid-template-columns: minmax(min-content, 1fr);
         justify-content: start;
         padding-right: 0;
     }
