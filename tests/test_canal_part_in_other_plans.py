@@ -35,7 +35,7 @@ from django.core.management import call_command
 from django.db import IntegrityError, connection, transaction
 from django.utils import timezone
 
-from accounting.models import CalculationPlan, CalculationRun, ReportingPeriod
+from accounting.models import CalculationPlan, CalculationRun, ReportingPeriod, WaterType
 from accounting.services import consumptive_use_balance
 from core.models import SiteConfig
 from parcels.models import ParcelLedger
@@ -273,6 +273,54 @@ def test_the_upgrade_keeps_the_newest_run_in_an_open_and_a_finalized_year():
     assert sorted(
         (e.pgh_obj_id, e.pgh_context.metadata["reason"]) for e in events
     ) == sorted((pk, reason) for pk in (open_old.pk, closed[0].pk, closed[1].pk))
+
+
+def _estimate(parcel, date, amount, minutes_ago):
+    row = ParcelLedger.objects.create(
+        parcel=parcel, transaction_date=date, effective_date=date, source_type="calculated",
+        amount_acre_feet=Decimal(amount), description="estimate",
+        water_type=WaterType.objects.get_or_create(name="Groundwater")[0],
+    )
+    ParcelLedger.objects.filter(pk=row.pk).update(
+        created_at=timezone.now() - dt.timedelta(minutes=minutes_ago)
+    )
+    return row
+
+
+def test_the_upgrade_removes_a_repeated_run_and_its_groundwater_row_together():
+    """Each calculation saves its run and its groundwater row at once, so two started
+    together leave two of both. In a finalized year nothing calculates the month again:
+    with the run gone and the row left, the year would count the pumping twice."""
+    _without_the_rule()
+    ReportingPeriod.objects.create(
+        name="WY2024", start_date=dt.date(2023, 10, 1), end_date=dt.date(2024, 9, 30)
+    )
+    parcel, single = _parcel("REPEATS"), _parcel("ONE-RUN")
+    for minutes in (90, 10):
+        _repeat(parcel, "2024-02", minutes)
+    _repeat(single, "2024-02", 10)
+    old = _estimate(parcel, dt.date(2024, 2, 1), "-7.0", 90)
+    new = _estimate(parcel, dt.date(2024, 2, 1), "-8.0", 10)
+    other_month = _estimate(parcel, dt.date(2024, 3, 1), "-3.0", 90)
+    other_field = _estimate(single, dt.date(2024, 2, 1), "-5.0", 90)
+    typed = ParcelLedger.objects.create(
+        parcel=parcel, transaction_date=dt.date(2024, 2, 1), effective_date=dt.date(2024, 2, 1),
+        source_type="meter_reading", amount_acre_feet=Decimal("-1.0"), description="typed",
+        water_type=new.water_type,
+    )
+    ReportingPeriod.objects.filter(name="WY2024").update(is_finalized=True)
+
+    removed, printed, reason = _upgrade()
+
+    assert removed == 1
+    assert set(ParcelLedger.objects.values_list("pk", flat=True)) == {
+        new.pk, other_month.pk, other_field.pk, typed.pk
+    }
+    event = apps.get_model("parcels.ParcelLedgerEvent").objects.get(
+        pgh_obj_id=old.pk, pgh_label="delete"
+    )
+    assert event.pgh_context.metadata["reason"] == reason
+    assert "rows removed with them: 1" in printed  # not wording: the count the upgrade prints
 
 
 def test_the_upgrade_with_no_repeats_removes_nothing_and_prints_nothing():
