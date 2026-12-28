@@ -252,10 +252,32 @@ def test_a_well_with_no_publisher_is_still_marked_as_sample_data(page):
 
 
 @pytest.mark.django_db
+def test_a_city_supply_well_stores_the_publisher_its_page_prints():
+    from drinking.management.commands import seed_merced_drinking as city
+    from drinking.provenance import PUBLISHED_SUPPLY_SOURCE
+    from tests.factories import SystemFacilityFactory, WaterSystemFactory
+
+    call_command("seed_well_types", stdout=StringIO())
+    point = next(
+        p for p in city._load_json("sampling_points.json")
+        if p["facility_type"] == "WL" and "latitude" in p
+    )
+    system = WaterSystemFactory()
+    facility = SystemFacilityFactory(
+        system=system, facility_id=point["facility_id"], well=None
+    )
+    city.Command(stdout=StringIO())._seed_wells(system)
+    facility.refresh_from_db()
+    # not wording: the constant the drinking water pages already print.
+    assert facility.well.record_source == PUBLISHED_SUPPLY_SOURCE
+
+
+@pytest.mark.django_db
 def test_the_publisher_shows_with_drinking_water_left_out(monkeypatch):
     from wells.views import published_source_publisher
 
     monkeypatch.setattr("core.modules.is_enabled", lambda name, names=None: name != "drinking")
+    # not wording: a made-up value stored on the well and read back.
     assert published_source_publisher(WellFactory(record_source="Example Publisher")) == (
         "Example Publisher"
     )

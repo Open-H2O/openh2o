@@ -2,9 +2,9 @@
 
 This folder holds three kinds of material: frozen copies of the published records the
 Merced demonstration is built on (the Merced Subbasin outline, 5,658 flowlines, 335
-monitoring stations, 30,951 daily readings and the OpenET field figures); the hand-made
-selection files that the seeds turn into invented water records; and, in subfolders, the
-QGIS pickers and the City of Merced's published drinking-water records.
+monitoring stations, 30,951 daily readings, 43 domestic wells and the OpenET field
+figures); the hand-made selection files that the seeds turn into invented water records;
+and, in subfolders, the QGIS pickers and the City of Merced's published drinking-water records.
 
 ## Usage
 
@@ -150,6 +150,37 @@ python manage.py load_station_fixture
 The stations' readings are frozen too, in `readings.json`: 30,951 daily readings
 of 41 stations, 2024-10-01 to 2026-08-01, loaded by `load_reading_fixture` and
 written by `dump_reading_fixture`.
+
+### `domestic_wells.json`: the domestic wells
+
+The 43 domestic wells, taken from DWR's index of well completion reports. Each point is the center of the well's section, and the well itself can be anywhere in that section.
+
+| Retrieved | Rows | Source | Used by |
+|---|---|---|---|
+| 2026-12-28 | 43 wells | [DWR Well Completion Reports](https://data.cnra.ca.gov/dataset/well-completion-reports), public domain | `seed_merced_domestic_wells` |
+
+`fetch_merced_domestic_wells` keeps a well from DWR's Merced County records when:
+
+- it is a new domestic well that DWR located at its section's center, inside the subbasin;
+- it was finished in 2000 or later;
+- depth, screen top, screen bottom and casing diameter are all given, with the screen within the depth and the casing 4 to 16 inches;
+- no destruction report for a domestic or unknown-use well in the section is undated or dated that day or later.
+
+In each section it keeps the well finished most recently.
+
+The file leaves out, for privacy, the index's street addresses, parcel numbers, owners' own names for their wells, permit numbers, driller names and remarks, and every well located more exactly than its section, because that point can be a home.
+
+Load the file. It does not need the network and can be run by itself on a site that already holds the demonstration, without loading it again:
+
+```
+python manage.py seed_merced_domestic_wells
+```
+
+Rebuild the file. It needs the network, no build step runs it, and a later run can choose other wells if DWR's index has changed:
+
+```
+python manage.py fetch_merced_domestic_wells
+```
 
 ## OpenET's field list (`openet_fields.json`)
 

@@ -468,7 +468,7 @@ Each of the others belongs to a module of OpenH2O that a site can switch off (se
   own parameter codes to a standard list of measured properties. `check_conformance`
   checks the data against it.)
 - `seed_water_types` (Groundwater, Surface Water, Recycled Water and others)
-- `seed_well_types` (Production, Monitoring, Injection, Observation)
+- `seed_well_types` (Production, Monitoring, Injection, Observation, Domestic)
 - `seed_data_sources` (CDEC, USGS, OpenET, CIMIS, CNRFC, DWR, NOAA, and Entered by hand, the source for stations whose readings a person types)
 - `seed_drinking` (the federal maximum contaminant levels for the drinking-water
   module)

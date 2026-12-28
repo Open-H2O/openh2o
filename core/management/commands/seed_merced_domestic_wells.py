@@ -26,9 +26,14 @@ from wells.models import Well, WellType
 
 FIXTURE = Path(settings.BASE_DIR) / "data" / "merced" / "domestic_wells.json"
 
-RECORD_SOURCE = "DWR Well Completion Reports"
+RECORD_SOURCE = "DWR Well Completion Reports; map point is the center of its section"
 
-NOTE = "Finished {completed}. The location is the center of the well's one-mile section."
+NOTE = (
+    "DWR records this well as finished on {completed}. Its point on the map is the "
+    "center of the one-mile section DWR recorded for it, and the well itself can be "
+    "anywhere in that section. DWR's record does not say whether the well is still in "
+    "use, so the demonstration sets the status Active."
+)
 
 
 class Command(BaseCommand):
@@ -36,7 +41,7 @@ class Command(BaseCommand):
 
     @transaction.atomic
     def handle(self, *args, **options):
-        well_type = WellType.objects.filter(name="Domestic").first()
+        well_type = WellType.objects.filter(name__iexact="Domestic").first()
         if well_type is None:
             raise CommandError("WellType 'Domestic' not found. Run seed_well_types first.")
 
