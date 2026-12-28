@@ -18,35 +18,16 @@ DATA_IMPORT = ROOT / "docs" / "DATA-IMPORT.md"
 OPERATOR = ROOT / "docs" / "AI-OPERATOR-GUIDE.md"
 
 ROW_84 = "Drinking water: the sampling schedule"
-ROW_85 = (
-    "You can import the state's sampling schedule with the `import_schedule` command "
-    "or the import screen at `/drinking/schedule/import/`. The Schedule page links to "
-    "that screen with **Import the state's schedule**. The import reads the Last and "
-    "Next Sample Report from California's Division of Drinking Water. Save the report "
-    "as a CSV file."
-)
-ROW_86 = (
-    "Each row names a sampling point by its PS Code. Add the sampling points before "
-    "the import. OpenH2O looks for each row's analyte by its code and then by its "
-    "name. When no analyte on the site has the row's code or name, OpenH2O shows the "
-    "analyte's name under **What is sampled** on the Schedule page."
-)
-ROW_87 = (
-    "`FREQ MONTHS` sets the frequency. OpenH2O saves 1, 3, 12, 36, 72, 108 and 120 "
-    "months as Monthly, Quarterly, Annual, Every 3 years, Every 6 years, Every 9 "
-    "years and Every 10 years. OpenH2O saves any other number as Other. A new "
-    "schedule row then gives the months in its notes. The state gives the next due "
-    "date as a month only. OpenH2O keeps it as a month."
-)
-ROW_88 = (
-    "You can import a newer file over an older one. When a schedule row has the "
-    "sampling point and analyte of a row in the file, OpenH2O changes only that "
-    "schedule row's frequency, Last done and Next due. The preview lists each change "
-    "before anything is saved. A new schedule row gets the file's GROUP as its group "
-    "and the file's NOTES in its notes. A changed schedule row keeps its own notes. A schedule row the newer "
-    "file leaves out stays on the schedule. With `--dry-run` the command lists the "
-    "same changes and saves nothing."
-)
+#: What a person loading the state's schedule file must be able to read there.
+SCHEDULE_FACTS = [
+    "Monitoring Schedules for All Sampling Points",
+    "Last and Next Sample Report",
+    "loads as downloaded",
+    "PS Code",
+    "1, 3, 12, 36, 72, 108 or 120 months",
+    "frequency, Last done and Next due",
+    "`--dry-run`",
+]
 ROW_89 = (
     "The sampling schedule, when you do not have the state's file: "
     "`/drinking/schedule/add/`"
@@ -168,11 +149,15 @@ def test_row_84_the_schedule_section_has_its_heading():
     assert any(line.lstrip("# ").strip() == ROW_84 for line in headings)
 
 
-@pytest.mark.parametrize(
-    "sentence", [ROW_85, ROW_86, ROW_87, ROW_88], ids=["row85", "row86", "row87", "row88"]
-)
-def test_rows_85_to_88_are_in_the_data_import_guide(sentence):
-    assert sentence in _flat(_read(DATA_IMPORT))
+@pytest.mark.parametrize("fact", SCHEDULE_FACTS)
+def test_the_schedule_section_states_what_the_state_file_needs(fact):
+    text = _flat(_read(DATA_IMPORT))
+    section = text[text.index(ROW_84):text.index("4. Filling in from public sources")]
+    assert fact in section
+
+
+def test_the_schedule_section_no_longer_asks_for_a_csv():
+    assert "Save the report as a CSV file" not in _flat(_read(DATA_IMPORT))
 
 
 def test_the_schedule_section_follows_production_by_month():

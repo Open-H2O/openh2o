@@ -44,9 +44,19 @@ _HEADING_ROWS = 10
 #: The report has 14 columns; a stray cell far to the right is not read.
 _MOST_COLUMNS = 50
 
-WRONG_KIND = "This page imports Excel (.xlsx) and CSV files only."
-CANNOT_OPEN = "OpenH2O cannot open this Excel file."
-TOO_LARGE_OPENED = "This Excel file is too large to open."
+WRONG_KIND = (
+    "OpenH2O cannot read this kind of file. Choose an Excel (.xlsx) or CSV file. An older"
+    " .xls file is not accepted."
+)
+CANNOT_OPEN = (
+    "OpenH2O cannot open this Excel file. It may be damaged, protected by a password or "
+    "not an Excel file, so download the report again from Drinking Water Watch and choose"
+    " it as it is."
+)
+TOO_LARGE_OPENED = (
+    "OpenH2O cannot import this Excel file because it is too large. Check that it is the "
+    "Last and Next Sample Report from Drinking Water Watch."
+)
 NO_HEADINGS = "This file has no column names on its first line."
 NO_ROWS = "This file has column names but no rows below them."
 

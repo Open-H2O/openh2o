@@ -17,12 +17,15 @@ from drinking.schedule_file import read_schedule_file
 class Command(BaseCommand):
     help = (
         "Import the state's sampling schedule from its Last and Next Sample "
-        "Report as a CSV file. The import screen at /drinking/schedule/import/ "
-        "does the same import."
+        "Report. The import screen at /drinking/schedule/import/ does the same import. "
+        "Each row names a sampling point by its PS Code, and a row whose PS Code is not"
+        " in OpenH2O is skipped. Only the frequency, Last done and Next due change for "
+        "a row already on the schedule. The command saves at once. With --dry-run it "
+        "lists each change, counts the rows it would add and saves nothing."
     )
 
     def add_arguments(self, parser):
-        parser.add_argument("file", help="The path to the CSV file inside the container.")
+        parser.add_argument("file", help="Path to the Excel (.xlsx) or CSV file inside the container.")
         parser.add_argument(
             "--dry-run",
             action="store_true",

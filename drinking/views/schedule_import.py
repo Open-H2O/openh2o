@@ -10,6 +10,10 @@ from drinking.models import WaterSystem
 from drinking.schedule_file import read_schedule_file
 
 _RESULT = "drinking/partials/_schedule_import_result.html"
+_NO_FILE = (
+    "No file chosen. Choose the Excel or CSV file of the state's schedule, then press "
+    "Upload & preview."
+)
 _NO_SYSTEM = "This site has no water system yet. Add a water system first."
 
 
@@ -72,7 +76,7 @@ def schedule_import_preview(request):
 
     uploaded = request.FILES.get("file")
     if not uploaded:
-        return render(request, _RESULT, {"error": "Choose a CSV file to upload."})
+        return render(request, _RESULT, {"error": _NO_FILE})
 
     try:
         pending, schedule_file = pending_imports.receive(

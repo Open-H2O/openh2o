@@ -42,10 +42,10 @@ _STATE_NAMES = {
 _DUE_NOW = "DUE NOW"
 
 #: The note on a new row the state marks due with no date, where the page has no date to go by.
-DUE_NO_DATE_NOTE = "The state's file listed this sample as due, with no date"
+DUE_NO_DATE_NOTE = "State's file: DUE NOW, no due date"
 
 #: The note on a new row whose frequency the state gives as 0.
-NO_INTERVAL_NOTE = "The state's file gives no frequency"
+NO_INTERVAL_NOTE = "State's file gives no frequency (0)"
 
 #: Months between samples, for the seven frequencies that have a choice of their own.
 _FREQUENCY_BY_MONTHS = {
@@ -231,7 +231,8 @@ def build_rows(columns, rows, row_numbers, system):
                 errors.append(
                     f"OpenH2O cannot read the date '{last_text}' in "
                     f"{heading_of('LAST SAMPLE')}. "
-                    "OpenH2O reads a date in the form M/D/YYYY."
+                    "Write the date as month, day and year, such as 08-21-2025 or 8/21/2025, "
+                    "or year first, such as 2025-08-21."
                 )
 
         due_text = cell(row, "NEXT SAMPLE DUE")
