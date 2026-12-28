@@ -1835,25 +1835,29 @@ def supply_kinds(
     return {key: supply_kind_lines(value) for key, value in terms.items()}
 
 
-def _run_canal_not_taken_up(run: CalculationRun) -> Decimal:
+def _run_canal_not_taken_up(run: CalculationRun, ledger_delivered: Decimal | None = None) -> Decimal:
     """The canal water this run's crop did not take up (AF): the canal part of infiltration of applied water.
 
     The month's delivery less the part the crop used, which is the part counted against
     its need (``surface_water_af``) less any excess over that need (``over_delivery_af``).
-    A run with no canal step (``surface_delivered_af`` null) has none, and so does a run
-    stored before the delivery was. ``over_delivery_af`` is the canal excess only with the
-    floor step at 0, the seeded plan's value: a floor above 0 adds its raise there, so the
-    figure is held to the delivery, and a plan with no floor step stores 0, so the excess
-    then counts as crop use.
+    The engine stores that excess under every calculation plan, with or without its floor
+    and precipitation steps. A floor set above 0 adds its raise to it, so the figure is
+    held to the delivery.
+
+    A run with no canal step (``surface_water_af`` null) has none. A run stored before
+    its delivery was (``surface_delivered_af`` null, ``surface_water_af`` set) takes the
+    month's delivery from the ledger, ``ledger_delivered``, as the caller already holds
+    it.
     """
-    if run.surface_delivered_af is None:
+    if run.surface_water_af is None:
         return Decimal("0")
-    not_taken_up = (
-        run.surface_delivered_af
-        - (run.surface_water_af or Decimal("0"))
-        + (run.over_delivery_af or Decimal("0"))
-    )
-    return min(not_taken_up, run.surface_delivered_af)
+    delivered = run.surface_delivered_af
+    if delivered is None:
+        if ledger_delivered is None:
+            return Decimal("0")
+        delivered = ledger_delivered
+    not_taken_up = delivered - run.surface_water_af + (run.over_delivery_af or Decimal("0"))
+    return min(not_taken_up, delivered)
 
 
 def _run_water_not_consumed(run: CalculationRun, metered: Decimal | None) -> Decimal:

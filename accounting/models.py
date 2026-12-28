@@ -629,8 +629,8 @@ class CalculationRun(models.Model):
         max_digits=12,
         decimal_places=4,
         default=Decimal("0"),
-        help_text="The month's canal water the crop could use beyond its net "
-        "use, read off the clamp_floor step's incidental_recharge_af. "
+        help_text="The month's canal water the crop could use beyond what it needed "
+        "after rain, whichever steps the calculation plan has switched on. "
         "The engine writes no ledger row for it, so the amount is recorded here only. "
         "0 on a run with no over-delivery.",
     )
