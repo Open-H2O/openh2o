@@ -350,7 +350,15 @@ def test_a_next_sample_due_full_date_is_that_day_and_not_a_month(system, analyte
     assert row.next_due_is_month is False
 
 
-@pytest.mark.parametrize("value", ["", "July 2035", "2035/13", "soon"])
+def test_a_blank_next_sample_due_is_saved_as_no_date(system, analytes, tmp_path):
+    run_rows(tmp_path, [line(**{"NEXT SAMPLE DUE": ""})])
+    row = only_row()
+    assert row.next_due is None
+    assert row.next_due_is_month is False
+    assert row.frequency == "annual"
+
+
+@pytest.mark.parametrize("value", ["July 2035", "2035/13", "soon"])
 def test_an_unreadable_next_sample_due_is_row_49(system, analytes, tmp_path, value):
     lines = run_rows(tmp_path, [line(**{"NEXT SAMPLE DUE": value})])
     assert f"Row 2: {ROW_49.format(value=value)}" in lines

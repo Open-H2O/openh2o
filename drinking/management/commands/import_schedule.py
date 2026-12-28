@@ -11,6 +11,7 @@ from django.core.management.base import BaseCommand, CommandError
 from core import import_commands
 from drinking import schedule_import
 from drinking.models import WaterSystem
+from drinking.schedule_file import read_schedule_file
 
 
 class Command(BaseCommand):
@@ -60,14 +61,15 @@ class Command(BaseCommand):
 
         try:
             with open(path, "rb") as handle:
-                columns, rows = schedule_import.parse_csv(handle, path)
+                schedule_file = read_schedule_file(handle, path)
             plan = schedule_import.import_schedule_rows(
-                columns, rows, system=system, dry_run=dry_run
+                schedule_file, system=system, dry_run=dry_run
             )
         except ImportError as exc:
             raise CommandError(str(exc))
 
-        # The spreadsheet's row number, the column names being row 1.
+        # write_rows adds 2 to an index counted from the row below the headings;
+        # the reader has the spreadsheet's own row number already.
         import_commands.write_rows(
             self.stdout,
             [{"index": e["line"] - 2, "errors": e["messages"]} for e in plan["errors"]],
@@ -76,7 +78,7 @@ class Command(BaseCommand):
             item, row = entry["item"], entry["existing"]
             for field, old, new in entry["changes"]:
                 self.stdout.write(
-                    f"Row {item['index'] + 2}: {row.label} at "
+                    f"Row {item['line']}: {row.label} at "
                     f"{schedule_import.point_text(row)}. {field}: {old} to {new}."
                 )
         for row in plan["left_out"]:
