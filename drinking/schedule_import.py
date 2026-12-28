@@ -45,7 +45,7 @@ _DUE_NOW = "DUE NOW"
 DUE_NO_DATE_NOTE = "State's file: DUE NOW, no due date"
 
 #: The note on a new row whose frequency the state gives as 0.
-NO_INTERVAL_NOTE = "State's file gives no frequency (0)"
+NO_INTERVAL_NOTE = "State's file: frequency 0"
 
 #: Months between samples, for the seven frequencies that have a choice of their own.
 _FREQUENCY_BY_MONTHS = {

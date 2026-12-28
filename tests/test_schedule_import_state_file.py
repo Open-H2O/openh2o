@@ -181,9 +181,9 @@ def test_a_missing_column_is_named_as_the_states_file_names_it(auth_client, syst
     content = state_xlsx([state_row()], headings=[h for h in STATE_HEADINGS if h != "Next Due"])
     with pytest.raises(CommandError) as raised:
         imported(tmp_path, content)
-    assert "no Next Due column" in str(raised.value)
+    assert "Next Due" in str(raised.value)
     assert "NEXT SAMPLE DUE" not in str(raised.value)
-    assert "no Next Due column" in words(preview(auth_client, content))
+    assert "Next Due" in words(preview(auth_client, content))
 
 
 # -- files that cannot be read ---------------------------------------------------

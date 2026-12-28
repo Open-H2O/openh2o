@@ -156,8 +156,11 @@ def test_the_schedule_section_states_what_the_state_file_needs(fact):
     assert fact in section
 
 
-def test_the_schedule_section_no_longer_asks_for_a_csv():
-    assert "Save the report as a CSV file" not in _flat(_read(DATA_IMPORT))
+def test_the_schedule_section_takes_the_excel_file_without_a_csv_step():
+    text = _flat(_read(DATA_IMPORT))
+    section = text[text.index(ROW_84):text.index("4. Filling in from public sources")]
+    assert ".xlsx" in section
+    assert "Save the report as a CSV file" not in text
 
 
 def test_the_schedule_section_follows_production_by_month():
