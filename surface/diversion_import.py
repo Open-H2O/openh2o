@@ -60,8 +60,10 @@ Rules enforced here, in order:
    ``DiversionRecord.clean()`` (returned cannot exceed the diverted volume)
    before anything is written.
 6. COMPARISON with what is on file (``core/import_compare.py`` states the
-   order). The key is (point, month, diversion_type); an identical earlier row
-   of the file is not counted again. The figures compared are the volume
+   order). The key is (point, month, diversion_type), whatever day of the month
+   a record carries, and a month with two records on file, neither holding the
+   file's figure, is unclear. An identical earlier row of the file is not
+   counted again. The figures compared are the volume
    always, the returned water only when the file has a ``returned`` column or
    the USE rule made it from a USE row, and the peak flow only when the file
    gave one. A changed figure is saved, as a correction, only when the caller
@@ -92,6 +94,7 @@ from core.import_compare import (
     edited_fields,
     entry,
     past_states,
+    plain,
 )
 from core.models import SiteConfig
 from surface.importer import (
@@ -1004,18 +1007,25 @@ def _record_label(point, month, diversion_type):
     return f"{point.name}, {month:%Y-%m}, {kind}"
 
 
+def _month_of(day):
+    return day.replace(day=1)
+
+
 def _on_file(point_ids):
-    """The points' records: ``(current by key, struck by key, history of the current)``."""
+    """The points' records: ``(current by key, struck by key, history of the current)``.
+
+    A key's month is the first of it: a record may carry any day of its month.
+    A current key holds a list, in date order.
+    """
     records = DiversionRecord.objects.filter(point_of_diversion_id__in=point_ids)
     counting = set(records.current().values_list("pk", flat=True))
     current, struck = {}, {}
-    for record in records.select_related("point_of_diversion"):
-        key = (record.point_of_diversion_id, record.month, record.diversion_type)
-        if record.pk in counting:
-            current[key] = record
-        else:
-            struck.setdefault(key, []).append(record)
-    states = past_states(list(current.values()), _KEY_FIELDS + _FIGURE_FIELDS)
+    for record in records.select_related("point_of_diversion").order_by("month", "pk"):
+        key = (record.point_of_diversion_id, _month_of(record.month), record.diversion_type)
+        (current if record.pk in counting else struck).setdefault(key, []).append(record)
+    states = past_states(
+        [r for found in current.values() for r in found], _KEY_FIELDS + _FIGURE_FIELDS
+    )
     return current, struck, states
 
 
@@ -1035,7 +1045,9 @@ def _compare_candidates(
     held: dict[tuple[Any, ...], list[dict[str, Any]]] = {}
     for history in states.values():
         for state in history:
-            key = tuple(state[name] for name in _KEY_FIELDS)
+            key = (
+                state["point_of_diversion"], _month_of(state["month"]), state["diversion_type"],
+            )
             held.setdefault(key, []).append(state)
 
     # A month inside a finalized water year is listed, in the preview as well as
@@ -1051,16 +1063,24 @@ def _compare_candidates(
     for c in candidates:
         key = (c["point"].pk, c["month"], c["diversion_type"])
         figures = _file_figures(c)
-        record = current.get(key)
-        if record and all(getattr(record, n) == v for n, v in figures.items()):
+        found = current.get(key, [])
+        if any(all(getattr(r, n) == v for n, v in figures.items()) for r in found):
             comparison.unchanged += 1
             continue
+        record = found[0] if found else None
 
         rows = c["source_lines"]
         label = _record_label(c["point"], c["month"], c["diversion_type"])
         old = {n: getattr(record, n) for n in figures} if record else {}
         if any(start <= c["month"] <= end for start, end in finalized_spans):
             comparison.finalized.append(entry(rows, label, old, figures))
+            continue
+        if len(found) > 1:
+            comparison.unclear.append(entry(
+                rows, label,
+                {"volume_acre_feet": "; ".join(plain(r.volume_acre_feet) for r in found)},
+                figures, "This month has more than one record on this site.",
+            ))
             continue
         if any(
             all(getattr(r, n) == v for n, v in figures.items()) for r in struck.get(key, [])
@@ -1130,15 +1150,18 @@ def _list_missing(candidates, current, comparison):
     first = min(c["month"] for c in candidates)
     last = max(c["month"] for c in candidates)
     named = {(c["point"].pk, c["month"], c["diversion_type"]) for c in candidates}
-    for key, record in sorted(current.items(), key=lambda item: (item[0][1], item[0][0], item[0][2])):
+    for key, found in sorted(current.items(), key=lambda item: (item[0][1], item[0][0], item[0][2])):
         point_pk, month, kind = key
         if key in named or point_pk not in points or kind not in kinds:
             continue
         if first <= month <= last:
-            comparison.missing.append(entry(
-                [], _record_label(record.point_of_diversion, month, kind),
-                {"volume_acre_feet": record.volume_acre_feet},
-            ))
+            comparison.missing.extend(
+                entry(
+                    [], _record_label(record.point_of_diversion, month, kind),
+                    {"volume_acre_feet": record.volume_acre_feet},
+                )
+                for record in found
+            )
 
 
 def _save_survivors(
