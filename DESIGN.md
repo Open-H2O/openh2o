@@ -48,22 +48,25 @@ The first script in `templates/partials/_head.html` sets the theme before the pa
 
 ### Grounds
 
-The ground is the one background color a page sits on. A plain panel's fill at rest is the ground too.
+The ground is the one background color a page sits on. In the light theme a plain panel's fill at rest is the ground too. In the dark theme a section is a filled panel one step above the ground, and the sidebar and top bar are one step below it.
 
 | Token | Dark | Light | Used for |
 |---|---|---|---|
-| `--color-base`, `--color-nav`, `--color-tile`, `--color-card` | #10161D | #F6F4EF | The ground |
-| `--color-field`, `--color-inset` | #0A0F14 | #FFFFFF | A field to type in; a `.card-inset` panel |
-| `--color-float`, `--color-elevated` | #18212B | #FFFFFF | Most opaque things that float over the page, such as a menu or a pop-out |
-| `--color-hover` | white at 6% | the text color at 6% | Hover |
+| `--color-base` | #0F1D2A | #F6F4EF | The ground |
+| `--color-nav` | #0A151F | #F6F4EF | The sidebar; the top bar in the dark theme |
+| `--color-panel`, `--color-tile`, `--color-card` | #142636 | #F6F4EF | A section's fill |
+| `--color-panel-line` | #284456 | #D9D4C9 | The outline around a section in the dark theme |
+| `--color-field`, `--color-inset` | #0A151F | #FFFFFF | A field to type in; a `.card-inset` panel |
+| `--color-float`, `--color-elevated` | #1D3447 | #FFFFFF | Most opaque things that float over the page, such as a menu or a pop-out |
+| `--color-hover` | pale blue at 10% | the text color at 6% | Hover |
 
 ### Text
 
 | Token | Dark | Light | Used for |
 |---|---|---|---|
-| `--color-text-primary` | #E6EBEE | #161C21 | Body text, headings, the page title |
-| `--color-text-secondary` | #B3BEC6 | #39424A | Form labels, sidebar links, the demonstration strip's sentences |
-| `--color-text-tertiary` | #8494A0 | #576169 | Field and card labels, notes, the page head's description, sidebar section titles, the footer of a page in the frame |
+| `--color-text-primary` | #EAF2F7 | #161C21 | Body text, headings, the page title |
+| `--color-text-secondary` | #B7CAD8 | #39424A | Form labels, sidebar links, the demonstration strip's sentences |
+| `--color-text-tertiary` | #8FA9BC | #576169 | Field and card labels, notes, the page head's description, sidebar section titles, the footer of a page in the frame |
 
 Body text is plain, left-aligned prose. Do not reach for a color to emphasize a passage.
 
@@ -71,10 +74,10 @@ Body text is plain, left-aligned prose. Do not reach for a color to emphasize a 
 
 | Token | Dark | Light | Named for |
 |---|---|---|---|
-| `--color-border` | white at 13% | #D9D4C9 | A section's rule and a panel's frame |
-| `--color-row-rule` | white at 7% | #E5E1D7 | The rule above a table row |
-| `--color-rule-strong` | white at 34% | #6F767B | The rule above a total |
-| `--color-border-interactive` | white at 34% | #8F897D | A control's outline; keeps a 3:1 boundary against the ground (WCAG 1.4.11) |
+| `--color-border` | pale blue at 24% | #D9D4C9 | A section's rule and a panel's frame |
+| `--color-row-rule` | pale blue at 12% | #E5E1D7 | The rule above a table row |
+| `--color-rule-strong` | pale blue at 52% | #6F767B | The rule above a total |
+| `--color-border-interactive` | pale blue at 50% | #8F897D | A control's outline; keeps a 3:1 boundary against the ground (WCAG 1.4.11) |
 
 Use `.data-table` for a new table; it draws its own rules. A `--color-row-rule` hairline sits above each ordinary body row. A `--color-border-hover` line runs under the header. A 1 px `--color-rule-strong` line sits above a totals row, which is set in weight 600 with no band.
 
@@ -82,8 +85,8 @@ Use `.data-table` for a new table; it draws its own rules. A `--color-row-rule` 
 
 | Token | Dark | Light | Used for |
 | --- | --- | --- | --- |
-| `--color-accent` | #46B3C4 | #0B6F66 | The logo, the bar beside the current page's link in the sidebar, a link inside running prose (`p a`, `li a` and `td a` with no class, and `.text-link`), a ticked box in a map's Layers panel, the underline of a group header that starts a different kind of number, and the box around the month on screen in a month list, among other uses. Column headers and section labels do not use it. A few older focus marks read it and are not to be copied: the focus ring of a box in a map's Layers panel (the box's tick is a proper use), the feedback panel's fields, and the search result picked by keyboard (`.search-result.is-active`). |
-| `--color-link` | #62C4D3 | #0B6F66 | Record links in a data table (`.data-table-link`), and the title of a panel that is itself a link while the pointer is on it, among a few other uses. |
+| `--color-accent` | #3FC3D8 | #0B6F66 | The logo, the bar beside the current page's link in the sidebar, a link inside running prose (`p a`, `li a` and `td a` with no class, and `.text-link`), a ticked box in a map's Layers panel, the underline of a group header that starts a different kind of number, and the box around the month on screen in a month list, among other uses. Column headers and section labels do not use it. A few older focus marks read it and are not to be copied: the focus ring of a box in a map's Layers panel (the box's tick is a proper use), the feedback panel's fields, and the search result picked by keyboard (`.search-result.is-active`). |
+| `--color-link` | #5FD0E4 | #0B6F66 | Record links in a data table (`.data-table-link`), and the title of a panel that is itself a link while the pointer is on it, among a few other uses. |
 | `--color-focus` | #7FD6E3 | #0B6F66 | The keyboard focus ring. One rule, `:focus-visible`, draws a 2 px ring in it 2 px outside the element. Many controls set their own outline in this color, and a few, such as sidebar links, sortable headers and the segmented filter, draw it inside their edge. |
 
 ### The primary button
@@ -98,7 +101,7 @@ The primary button reads its own tokens and neither the accent nor gold. It is a
 
 ### Gold
 
-`--color-gold` (#D9A650 dark, #8A610F light) marks the Demo chip in the demonstration strip. An estimated reading's pill, a warning and a stale station read `--color-warning`, which holds the same two values. Gold marks nothing else. The small DEMO marker beside a record is gray.
+`--color-gold` (#E8B453 dark, #8A610F light) marks the Demo chip in the demonstration strip. An estimated reading's pill, a warning and a stale station read `--color-warning`, which holds the same two values. Gold marks nothing else. The small DEMO marker beside a record is gray.
 
 One older piece breaks this rule. Do not copy it:
 
@@ -112,8 +115,8 @@ Print a page's lead figure in the text color or in its status color, never gold.
 
 | Token | Dark | Light | Used for |
 |---|---|---|---|
-| `--color-supply` | #62BF87 | #2F7A2B | Supplies |
-| `--color-deficit` | #E38B48 | #AE4A0A | A deficit or a negative balance |
+| `--color-supply` | #5BD08D | #2F7A2B | Supplies |
+| `--color-deficit` | #F59A52 | #AE4A0A | A deficit or a negative balance |
 | `--color-error` | #EE8C8C | #B3261E | A hard error |
 
 ### Blue
@@ -187,7 +190,7 @@ Body prose runs at 65 to 75 characters a line.
 
 ## Elevation
 
-No element draws a shadow or a glow. Hierarchy comes from rules, type and space on one ground. Every shadow token (`--shadow-raised`, `--shadow-pop-sm`, `--shadow-pop-lg`, `--shadow-inset` and the rest) is `none`. A one-color ring drawn with `box-shadow`, such as a header cell's rule, is a line and not a shadow.
+No element draws a shadow or a glow. Hierarchy comes from rules, type and space, and in the dark theme from the filled panels too. Every shadow token (`--shadow-raised`, `--shadow-pop-sm`, `--shadow-pop-lg`, `--shadow-inset` and the rest) is `none`. A one-color ring drawn with `box-shadow`, such as a header cell's rule, is a line and not a shadow.
 
 The map's panels, keys, pop-ups and buttons have no blur, shadow or glow; the legend's dot and the scale bar have none either. One CSS filter on the map's keys draws a 1 px outline. It applies in the light theme, over the aerial or dark map, to a line, dot, square, dashed, mark, triangle, diamond or custom key, which gets a 1 px dark casing on every side. The casing is made with four `drop-shadow` steps of no blur, so it is an outline and not a shadow.
 
@@ -312,7 +315,7 @@ Keep `main-content` too: it is the target of the skip link.
 
 ### Panels and sections
 
-- `.card-raised` is the house section, an open one. It has a `--color-border` hairline above it, no frame and no fill. It leaves 10 px above its title and no padding at the sides, so a table inside lines up with the title. Hover changes nothing on a plain panel. A panel that is itself a link turns its title `--color-link`, and a whole-card link (`.card-link`) takes the hover fill. The sign-in pages' panel keeps a full 1 px frame with 24 px padding.
+- `.card-raised` is the house section. In the light theme it is open: a `--color-border` hairline above it, no frame and no fill. In the dark theme it is a filled panel (`--color-panel`) with a 1 px `--color-panel-line` outline and 4 px corners, and its fill reaches 8 px past its sides so its text keeps the page's left edge. Panels side by side stand 32 px apart in the grid. A `.budget-panel` outside a section is drawn the same way. It leaves 10 px above its title and no padding at the sides, so a table inside lines up with the title. Hover changes nothing on a plain panel. A panel that is itself a link turns its title `--color-link`, and a whole-card link (`.card-link`) takes the hover fill. The sign-in pages' panel keeps a full 1 px frame with 24 px padding.
 - `.section-head` holds a section's title and, at the row's end, a note or an action, on one baseline, 10 px above the content. The title, `.section-header`, is 17 px (`--fs-h2`), weight 600, in primary text.
 - `.card-inset`, alone or with `.card-raised`, is a block on the field color, `--color-field`, with no frame and 12 px padding. It holds references and secondary aids.
 - `.content-section-label` is a section label in sentence case, 13 px, weight 600, in tertiary text.

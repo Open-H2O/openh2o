@@ -127,6 +127,29 @@ td a:not([class]):hover {
     padding: 10px 0 0;
 }
 
+/* Dark theme: a section is a filled panel, one step above the ground, with one
+   quiet outline all the way round. The fill reaches 8 px past the section's
+   sides, so its text stays on the page's own left edge; the outline is a ring
+   under the fill, and the section's own top rule goes. Inside it the ground is
+   the panel, so a pinned table head matches. A panel that is itself a link keeps
+   its own brighter outline (.card-link). */
+html:not([data-theme="light"]) .card-raised:not(.card-raised .card-raised, .toolbar-row, .demo-notice, .card-inset, .card-link, .auth-stack > *),
+html:not([data-theme="light"]) .budget-panel:not(.card-raised *) {
+    --color-base: var(--color-panel);
+    background-color: var(--color-panel);
+    border-top-color: transparent;
+    border-radius: var(--radius-md);
+    box-shadow:
+        -8px 0 0 var(--color-panel), 8px 0 0 var(--color-panel),
+        -8px 0 0 1px var(--color-panel-line), 8px 0 0 1px var(--color-panel-line);
+    padding-bottom: 12px;
+}
+html:not([data-theme="light"]) .card-raised.card-link:not(:hover) { background-color: var(--color-panel); }
+html:not([data-theme="light"]) .home-task-card { background-color: var(--color-panel); }
+html:not([data-theme="light"]) .home-task-icon { color: var(--color-accent); }
+html:not([data-theme="light"]) .app-header { background-color: var(--color-nav); }
+html:not([data-theme="light"]) .sidebar-link.active { background-color: var(--color-accent-soft); }
+
 a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
     color: var(--color-link);
 }
@@ -3600,6 +3623,17 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
         border-left: 1px solid var(--color-border);
     }
 }
+/* Dark theme: filled panels side by side keep the same gap on every page. */
+html:not([data-theme="light"]) :is(.page-grid-account, .page-grid-field, .page-grid-2col, .health-grid, .station-card-grid) { column-gap: 32px; }
+html:not([data-theme="light"]) .page-grid-2col { row-gap: var(--space-lg); }
+html:not([data-theme="light"]) :is(.health-grid, .station-card-grid) { grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr)); }
+/* Dark theme: the two are filled panels, so a gap parts them and the rule goes. */
+@media (min-width: 1700px) {
+    html:not([data-theme="light"]) .page-grid-dashboard-top { column-gap: 32px; }
+    html:not([data-theme="light"]) .page-grid-dashboard-top > .budget-panel { padding-right: 0; align-self: stretch; }
+    html:not([data-theme="light"]) .page-grid-dashboard-top > .period-card { padding-left: 0; }
+    html:not([data-theme="light"]) .page-grid-dashboard-top > .period-card::before { content: none; }
+}
 /* The water balance: three figures on one row, each with its parts beneath it.
    A cell never gives up the width its content needs, so the How measured rows
    (a label, a word and a figure, none of which wrap) push their neighbors
@@ -4947,6 +4981,12 @@ summary > .text-tertiary {
     border: 1px solid var(--color-border-interactive);
     border-radius: var(--radius-md);
     overflow: hidden;
+}
+/* On a phone a row wider than the page scrolls inside its own outline, and a
+   page head's buttons wrap. */
+@media (max-width: 640px) {
+    .page-head-actions, .page-head-actions > .row-start { flex-wrap: wrap; }
+    .segmented-options { max-width: calc(100vw - 2 * var(--gutter)); overflow-x: auto; }
 }
 .segmented-option {
     position: relative;

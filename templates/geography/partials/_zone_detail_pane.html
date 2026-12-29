@@ -132,7 +132,7 @@
                 {% comment %} The Used figure by how it was measured, each line with its pill; they add to the figure above. {% endcomment %}
                 <div class="budget-breakdown-group budget-breakdown-group--kinds">
                   <div class="budget-breakdown-title">Used by source</div>
-                  {% if b.used_lines %}<div class="kind-heading">How measured</div>{% endif %}
+                  {% if b.used_lines %}<div class="kind-heading">How measured</div>{% else %}<div class="kind-heading"></div>{% endif %}
                   {% include "accounting/partials/_supply_kind_rows.html" with label=b.is_groundwater|yesno:"Groundwater,Surface" lines=b.used_lines total=b.used %}
                 </div>
                 <div class="budget-breakdown-group">

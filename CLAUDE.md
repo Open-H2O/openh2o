@@ -110,12 +110,12 @@ docker compose exec db psql -U openh2o -d openh2o
 
 OpenH2O has a dark theme, a light theme and a written design system. Follow it, and never invent a new look by eye. `static/css/tokens.css` is the authority, [DESIGN.md](DESIGN.md) gives the reasons, and [WRITING.md](WRITING.md) has the rules for the words on screen. The main tokens and rules, with colors given as dark / light:
 
-- Ground and field: `--color-base` #10161D / #F6F4EF is the ground a page sits on; `--color-field` #0A0F14 / #FFFFFF is a field to type in.
-- Text: `--color-text-primary` #E6EBEE / #161C21, `--color-text-secondary` #B3BEC6 / #39424A, `--color-text-tertiary` #8494A0 / #576169.
-- Accent: `--color-accent` #46B3C4 / #0B6F66, for the logo, the bar beside the current page's link and links in running prose.
-- Gold: `--color-gold` #D9A650 / #8A610F, only for the Demo chip.
+- Ground and field: `--color-base` #0F1D2A / #F6F4EF is the ground a page sits on; `--color-panel` #142636 / #F6F4EF fills a section; `--color-field` #0A151F / #FFFFFF is a field to type in.
+- Text: `--color-text-primary` #EAF2F7 / #161C21, `--color-text-secondary` #B7CAD8 / #39424A, `--color-text-tertiary` #8FA9BC / #576169.
+- Accent: `--color-accent` #3FC3D8 / #0B6F66, for the logo, the bar beside the current page's link and links in running prose.
+- Gold: `--color-gold` #E8B453 / #8A610F, only for the Demo chip.
 - Primary button: the `--color-primary-*` tokens, never the accent or gold.
-- Status: `--color-supply` #62BF87 / #2F7A2B, `--color-deficit` #E38B48 / #AE4A0A, `--color-error` #EE8C8C / #B3261E.
+- Status: `--color-supply` #5BD08D / #2F7A2B, `--color-deficit` #F59A52 / #AE4A0A, `--color-error` #EE8C8C / #B3261E.
 - Charts: the three OKLCH ramps, which keep one value in both themes.
 - Type: Inter, served from `static/fonts/`, with tabular figures for numbers.
 - Elevation: no shadows and no glow.
@@ -131,7 +131,7 @@ The Tailwind standalone binary compiles the CSS during the Docker build; there i
 1. Read `DESIGN.md`.
 2. Find the existing component before writing CSS, and reuse it: one idea, one look. `.card-raised`, `.card-inset`, `.budget-panel` and `.step-card` are defined in `static/css/app.css` and listed in `DESIGN.md`.
 3. Set prose plain and left-aligned at a measure of 65 to 75ch, as `.about-purpose` and the Help page bodies do.
-4. Use the existing `.card-raised` panel to set a passage apart: a hairline above it, no frame and no fill. Do not add a colored stripe down its left edge, and do not build an accent box for one page.
+4. Use the existing `.card-raised` panel to set a passage apart: a hairline above it in the light theme, a filled panel in the dark one. Do not add a colored stripe down its left edge, and do not build an accent box for one page.
 5. Keep gold (`--color-gold`) for the Demo chip. Print a page's lead figure in the text color or its status color, never gold. The accent (`--color-accent`) marks the brand, the bar beside the current page's link and links in running prose. Check every change in both themes with the switch in the top bar.
 6. Write section headers, eyebrows, labels and data-table column headers in sentence case. CSS does not set them in capitals, so they show as written. "Casing convention" in `WRITING.md` gives the exceptions.
 7. Run the site and reach it as its users do. "Running the site to check a change" below says how.
