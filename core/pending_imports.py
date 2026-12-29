@@ -48,6 +48,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.module_loading import import_string
 
+from core.import_compare import figures_text
 from core.models import PendingImport
 
 logger = logging.getLogger(__name__)
@@ -335,6 +336,38 @@ def refused(request, kind):
 def cap_error_rows(rows):
     """``(rows to list, how many more there were)`` for a list of error rows."""
     return rows[:ERROR_ROW_LIMIT], max(len(rows) - ERROR_ROW_LIMIT, 0)
+
+
+def comparison_for_screen(comparison):
+    """A comparison's lists as ``core/partials/_import_comparison.html`` prints them.
+
+    Each list is capped, with the count of the rest; both sides are words. Plain
+    data, so a finished import can store it. Refused rows are not here: each page
+    lists them among its row errors.
+    """
+    def lines(name):
+        if name == "changed":
+            sides = [(c.rows, c.label, c.old_text, c.new_text, c.reason) for c in comparison.changed]
+        else:
+            sides = [
+                (i["rows"], i["record"], figures_text(i["old"]), figures_text(i["new"]), i["reason"])
+                for i in getattr(comparison, name)
+            ]
+        shown, not_listed = cap_error_rows(sides)
+        return {
+            "rows": [
+                {"file_rows": rows, "record": record, "old": old, "new": new, "reason": reason}
+                for rows, record, old, new, reason in shown
+            ],
+            "count": len(sides),
+            "not_listed": not_listed,
+        }
+
+    return {
+        "changes_saved": comparison.changes_saved,
+        "waiting": comparison.waiting,
+        **{name: lines(name) for name in ("changed", "kept", "finalized", "unclear", "missing")},
+    }
 
 
 # ---------------------------------------------------------------------------

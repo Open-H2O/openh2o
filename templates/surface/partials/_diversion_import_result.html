@@ -16,6 +16,8 @@ and why.
     <span class="badge badge-count badge-green">Created {{ created }}</span>
     <span class="badge badge-count badge-grey">{{ total_af }} AF</span>
     {% if skipped_duplicates %}<span class="badge badge-count badge-orange">Already on file {{ skipped_duplicates }}</span>{% endif %}
+    {% if changes_saved %}<span class="badge badge-count badge-green">Changes saved {{ changes_saved }}</span>{% endif %}
+    {% if compared.waiting %}<span class="badge badge-count badge-orange">Changes not saved {{ compared.waiting }}</span>{% endif %}
     {% if unresolved_count %}<span class="badge badge-count badge-orange">Unresolved {{ unresolved_count }}</span>{% endif %}
     {% if error_count %}<span class="badge badge-count badge-orange">Errors {{ error_count }}</span>{% endif %}
   </div>
@@ -93,4 +95,6 @@ and why.
     <a href="{% url 'surface:diversion_import' %}" class="btn-secondary">Import another file</a>
   </div>
 </div>
+
+{% include "core/partials/_import_comparison.html" %}
 {% endif %}

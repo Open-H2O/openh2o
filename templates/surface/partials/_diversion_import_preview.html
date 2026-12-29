@@ -67,6 +67,15 @@ pressed.
     </div>
     {% endif %}
 
+    {% if compared.changed.count %}
+    <div class="row-start mt-lg">
+      <input type="checkbox" id="diversion-import-accept" name="accept_changes" value="1"{% if accept_changes %} checked{% endif %}>
+      <label for="diversion-import-accept" class="text-secondary text-base label-pointer">
+        Save the {{ compared.changed.count }} changed figure{{ compared.changed.count|pluralize }} as corrections
+      </label>
+    </div>
+    {% endif %}
+
     <div class="row-start pt-sm mt-lg" style="gap: var(--space-sm);">
       <button type="submit" class="btn-secondary"
         hx-post="{% url 'surface:diversion_import_preview' %}"
@@ -75,7 +84,7 @@ pressed.
       <button type="submit" class="btn-primary"
         hx-post="{% url 'surface:diversion_import_commit' %}"
         hx-target="#diversion-import-area"
-        hx-include="closest form">Import {{ created }} record{{ created|pluralize }}</button>
+        hx-include="closest form">Import {{ created }} record{{ created|pluralize }}{% if compared.changed.count %} and any ticked changes{% endif %}</button>
     </div>
   </form>
 </div>
@@ -91,6 +100,8 @@ pressed.
     {% if use_rows_dropped %}<span class="badge badge-count badge-grey">USE rows ignored {{ use_rows_dropped }}</span>{% endif %}
   </div>
 </div>
+
+{% include "core/partials/_import_comparison.html" %}
 
 {% if combined_rows %}
 <div class="card-raised">

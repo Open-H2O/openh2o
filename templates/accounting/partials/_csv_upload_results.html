@@ -18,6 +18,10 @@
   <p class="text-base text-secondary m-0" role="status">{{ recalculation_line }}</p>
   {% endif %}
 
+  {% if compared.changes_saved %}
+  <p class="text-base m-0" role="status">OpenH2O saved {{ compared.changes_saved }} changed figure{{ compared.changes_saved|pluralize }} as correction{{ compared.changes_saved|pluralize }}.</p>
+  {% endif %}
+
   <!-- Summary row -->
   <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-md);">
     <div class="inset-card">
@@ -87,6 +91,27 @@
       Importing the same file again does not double your entries.
     </p>
     {% endif %}
+  </div>
+  {% endif %}
+
+  {% include "core/partials/_import_comparison.html" %}
+
+  {% if dry_run and compared.changed.count %}
+  <p class="text-base text-secondary m-0">To save changed figures, clear Dry run and upload the file again.</p>
+  {% endif %}
+
+  {% comment %} The box and its button belong to the upload form above, where the file stays chosen. {% endcomment %}
+  {% if accept_value %}
+  <div class="card-raised">
+    <div class="row-start">
+      <input type="checkbox" id="ledger-import-accept" name="accept_changes" value="{{ accept_value }}" form="csv-upload-form">
+      <label for="ledger-import-accept" class="text-secondary text-base label-pointer">
+        Save the {{ compared.changed.count }} changed figure{{ compared.changed.count|pluralize }} as corrections
+      </label>
+    </div>
+    <div class="row-start pt-sm">
+      <button type="submit" class="btn-primary" form="csv-upload-form">Save the ticked changes</button>
+    </div>
   </div>
   {% endif %}
 

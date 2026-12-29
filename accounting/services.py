@@ -615,6 +615,9 @@ def parse_ledger_csv(
     csv_file: IO[Any],
     reporting_period: ReportingPeriod | None = None,
     dry_run: bool = False,
+    accept_changes: bool = False,
+    file_name: str = "",
+    user=None,
 ) -> dict[str, Any]:
     """Parse a CSV file and create ledger entries (web-upload entry point).
 
@@ -635,6 +638,8 @@ def parse_ledger_csv(
             a row dated outside it is refused. Each created row is filed under
             the period its own date falls in, never under this one.
         dry_run: If True, validate only without creating records.
+        accept_changes: If True, save changed figures as corrections by
+            ``user``, with ``file_name`` in the reason.
 
     Returns:
         dict with keys:
@@ -664,6 +669,9 @@ def parse_ledger_csv(
         text_file,
         reporting_period=reporting_period,
         dry_run=dry_run,
+        accept_changes=accept_changes,
+        file_name=file_name,
+        user=user,
     )
 
 

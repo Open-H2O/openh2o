@@ -1,0 +1,79 @@
+{% comment %}
+What a file says about records already on file, for every import that compares
+(core.pending_imports.comparison_for_screen). Each table shows only when it has
+rows. `saved` is true once the changes are written.
+{% endcomment %}
+{% if compared.changed.count %}
+<div class="card-raised">
+  <h3 class="section-header-sm">{% if compared.changes_saved %}Changed figures, saved{% else %}Changed figures, not saved{% endif %}</h3>
+  <table class="data-table mt-md">
+    <thead><tr><th>Record</th><th class="th-right">On file</th><th class="th-right">In the file</th></tr></thead>
+    <tbody>
+      {% for line in compared.changed.rows %}
+      <tr><td>{{ line.record }}</td><td class="td-num">{{ line.old }}</td><td class="td-num">{{ line.new }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% include "core/partials/_rows_not_listed.html" with count=compared.changed.not_listed what="changed figures" %}
+</div>
+{% endif %}
+
+{% if compared.kept.count %}
+<div class="card-raised">
+  <h3 class="section-header-sm">Figures corrected or voided on this site</h3>
+  <table class="data-table mt-md">
+    <thead><tr><th>Record</th><th class="th-right">On file</th><th class="th-right">In the file</th><th>Reason</th></tr></thead>
+    <tbody>
+      {% for line in compared.kept.rows %}
+      <tr><td>{{ line.record }}</td><td class="td-num">{{ line.old }}</td><td class="td-num">{{ line.new }}</td><td>{{ line.reason }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% include "core/partials/_rows_not_listed.html" with count=compared.kept.not_listed what="corrected or voided figures" %}
+</div>
+{% endif %}
+
+{% if compared.finalized.count %}
+<div class="card-raised">
+  <h3 class="section-header-sm">Rows in a finalized water year, not saved</h3>
+  <table class="data-table mt-md">
+    <thead><tr><th>Record</th><th class="th-right">On file</th><th class="th-right">In the file</th></tr></thead>
+    <tbody>
+      {% for line in compared.finalized.rows %}
+      <tr><td>{{ line.record }}</td><td class="td-num">{{ line.old }}</td><td class="td-num">{{ line.new }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% include "core/partials/_rows_not_listed.html" with count=compared.finalized.not_listed what="finalized rows" %}
+</div>
+{% endif %}
+
+{% if compared.unclear.count %}
+<div class="card-raised">
+  <h3 class="section-header-sm">Rows OpenH2O could not pair, not saved</h3>
+  <table class="data-table mt-md">
+    <thead><tr><th style="width: 6rem;">Row</th><th>Record</th><th class="th-right">On file</th><th class="th-right">In the file</th></tr></thead>
+    <tbody>
+      {% for line in compared.unclear.rows %}
+      <tr><td class="text-mono">{{ line.file_rows|join:", " }}</td><td>{{ line.record }}</td><td class="td-num">{{ line.old }}</td><td class="td-num">{{ line.new }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% include "core/partials/_rows_not_listed.html" with count=compared.unclear.not_listed what="rows that could not be paired" %}
+</div>
+{% endif %}
+
+{% if compared.missing.count %}
+<div class="card-raised">
+  <h3 class="section-header-sm">Records the file does not have</h3>
+  <table class="data-table mt-md">
+    <thead><tr><th>Record</th><th class="th-right">On file</th></tr></thead>
+    <tbody>
+      {% for line in compared.missing.rows %}
+      <tr><td>{{ line.record }}</td><td class="td-num">{{ line.old }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% include "core/partials/_rows_not_listed.html" with count=compared.missing.not_listed what="records" %}
+</div>
+{% endif %}

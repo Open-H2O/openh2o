@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """The parcel ledger: the filtered list, adding a row by hand, CSV upload, the CSV template and the export."""
+import hashlib
 from datetime import date
 from decimal import Decimal
 from urllib.parse import urlencode
@@ -14,7 +15,7 @@ from django.http import HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
 
-from core import corrections
+from core import corrections, pending_imports
 from core.corrections_views import mark_actions
 from core.as_of_views import as_of_box, reads_as_of
 from core.csv_safe import safe_row
@@ -672,12 +673,33 @@ def csv_upload(request):
         if form.is_valid():
             csv_file = request.FILES["file"]
             dry_run = form.cleaned_data.get("dry_run", False)
-            results = parse_ledger_csv(csv_file, dry_run=dry_run)
-            context = {"form": form, "results": results, "dry_run": dry_run}
-            months = results.get("surface_diversion_months") or []
-            if months and not dry_run and is_enabled("surface"):
+            # A tick counts only for the file whose changes it was listed
+            # under, so the first upload of a file never saves a change.
+            digest = hashlib.sha256(csv_file.read()).hexdigest()
+            csv_file.seek(0)
+            results = parse_ledger_csv(
+                csv_file,
+                dry_run=dry_run,
+                accept_changes=form.cleaned_data.get("accept_changes") == digest,
+                file_name=csv_file.name,
+                user=request.user,
+            )
+            comparison = results["comparison"]
+            context = {
+                "form": form,
+                "results": results,
+                "dry_run": dry_run,
+                "compared": pending_imports.comparison_for_screen(comparison),
+                "accept_value": digest if comparison.waiting and not dry_run else "",
+            }
+            surface_months = results["surface_diversion_months"] if is_enabled("surface") else []
+            # The months of the new deliveries and the corrections together, asked for once.
+            months = sorted(set(surface_months) | set(results["corrected_months"]))
+            if months and not dry_run:
                 started = request_for_months(
-                    "ledger_saved", months, requested_by=request.user
+                    "ledger_saved" if surface_months else "record_corrected",
+                    months,
+                    requested_by=request.user,
                 )
                 covered = sorted({m for r in started for m in r.months})
                 if covered:

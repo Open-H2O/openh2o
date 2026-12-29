@@ -1323,6 +1323,7 @@ def _posted_diversion_settings(data):
         "method": data.get("method", ""),
         "data_state": data.get("data_state", "") or "provisional",
         "use_rule": (data.get("use_rule") or "").strip(),
+        "accept_changes": bool(data.get("accept_changes")),
     }
 
 
@@ -1435,6 +1436,8 @@ def diversion_import_preview(request):
     context["conversions"] = result["conversions"][:limit]
     context["token"] = pending.token
     context["row_count"] = len(rows)
+    context["compared"] = pending_imports.comparison_for_screen(context.pop("comparison"))
+    context["accept_changes"] = page_settings["accept_changes"]
     return render(request, "surface/partials/_diversion_import_preview.html", context)
 
 
@@ -1462,7 +1465,10 @@ def commit_stored_diversions(pending):
         method=pending.settings.get("method", ""),
         data_state=pending.settings.get("data_state") or "provisional",
         dry_run=False, site_config=site_config, use_rule=use_rule,
+        accept_changes=bool(pending.settings.get("accept_changes")),
+        file_name=pending.original_name, user=pending.user,
     )
+    comparison = result["comparison"]
 
     use_rule_saved = bool(
         result["use_rows_present"]
@@ -1472,9 +1478,14 @@ def commit_stored_diversions(pending):
     if use_rule_saved:
         site_config.diversion_use_type_rule = use_rule
         site_config.save(update_fields=["diversion_use_type_rule"])
+    # The months of the new records and the corrections together, asked for once.
     recalculation_line = (
-        _recalculate_months_for(pending.user, "diversion_saved", result["months_created"])
-        if result.get("months_created")
+        _recalculate_months_for(
+            pending.user,
+            "diversion_saved" if result["months_created"] else "record_corrected",
+            sorted(comparison.months),
+        )
+        if comparison.months
         else ""
     )
 
@@ -1485,6 +1496,8 @@ def commit_stored_diversions(pending):
     combined, combined_not_listed = pending_imports.cap_error_rows(result["combined_rows"])
     return {
         "created": result["created"],
+        "changes_saved": comparison.changes_saved,
+        "compared": pending_imports.comparison_for_screen(comparison),
         "total_af": result["total_af"],
         "skipped_duplicates": result["skipped_duplicates"],
         "periods_attached": result["periods_attached"],
