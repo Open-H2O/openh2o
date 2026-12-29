@@ -201,6 +201,7 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         code = options["code"]
+        self.no_measurement_visits = 0
 
         try:
             data_source = DataSource.objects.get(code=code)
@@ -412,6 +413,16 @@ class Command(BaseCommand):
             result = adapter.sync(
                 station, start_date, end_date, sync_log=sync_log, mock=mock
             )
+            # A field visit with no reading (DWR's "No measurement") is not a
+            # record and is not counted as fetched; name it so the night's log
+            # still says the well was visited and why nothing was read.
+            for visit in getattr(adapter, "no_measurement_visits", []):
+                self.no_measurement_visits += 1
+                note = f" ({visit['comment']})" if visit["comment"] else ""
+                self.stdout.write(
+                    f"    No measurement on {visit['observation_date'][:10]}: "
+                    f"{visit['reason'] or 'no reason given'}{note}"
+                )
             if result.error_message:
                 failures += 1
                 if one_station and getattr(result, "source_did_not_answer", False):
@@ -435,6 +446,9 @@ class Command(BaseCommand):
             f"{sync_log.records_revised} revised "
             f"({sync_log.duration_seconds:.1f}s)"
         )
+        visits = getattr(self, "no_measurement_visits", 0)
+        if visits:
+            summary += f"; {visits} visit{'' if visits == 1 else 's'} with no measurement"
 
         # Say what happened, in the colour it actually deserves. Until
         # 2026-08-02 this line printed in SUCCESS green whatever the outcome,

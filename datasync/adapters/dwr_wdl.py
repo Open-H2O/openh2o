@@ -11,6 +11,13 @@ available (404). CASGEM data moved to the CNRA Open Data Portal in 2024.
 Station IDs use the CNRA site_code format: e.g. "361737N1194798W001"
 Parameters:
   gw_level - Groundwater level (ft bgs, depth below ground surface = gse_gwe field)
+
+A field visit where no reading could be taken is a row with an empty gse_gwe,
+wlm_qa_desc "No measurement" and the reason in wlm_qa_detail ("Tape hung up",
+"Dry well", "Pumping" and so on). Such a visit is not a reading: parse() sets it
+aside in no_measurement_visits instead of returning it as a record, so a night
+whose only new rows are visits like this is not reported as records dropped.
+An empty gse_gwe WITHOUT that code is still returned and rejected by validate().
 """
 
 import logging
@@ -25,6 +32,8 @@ MEASUREMENTS_RESOURCE_ID = "bfa9f262-24a1-45bd-8dc8-138bc8107266"
 STATIONS_RESOURCE_ID = "af157380-fb42-4abf-b72a-6f9f98868077"
 CNRA_BASE = "https://data.cnra.ca.gov/api/3/action"
 
+NO_MEASUREMENT = "No measurement"  # wlm_qa_desc of a visit with no reading
+
 PARAMETER_MAP = {
     "gw_level": {"name": "Groundwater Level", "unit": "ft bgs"},
 }
@@ -34,13 +43,19 @@ class DWRWDLAdapter(BaseAdapter):
     source_code = "dwr_wdl"
     rate_limit_seconds = 1.0
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Visits with no reading from the last parse(): station_id,
+        # observation_date, reason (wlm_qa_detail) and comment (msmt_cmt).
+        self.no_measurement_visits = []
+
     def fetch(self, station, start_date, end_date):
         """Fetch groundwater level data from CNRA Open Data Portal."""
         # CKAN datastore_search_sql is the most reliable way to filter by date
         # range. Values are escaped via sql_str_literal (no bound-param form over
         # the wire) — apostrophe-safe and injection-safe. See base.py.
         sql = (
-            f"SELECT site_code, msmt_date, gse_gwe "
+            f"SELECT site_code, msmt_date, gse_gwe, wlm_qa_desc, wlm_qa_detail, msmt_cmt "
             f"FROM \"{MEASUREMENTS_RESOURCE_ID}\" "
             f"WHERE site_code = {sql_str_literal(station.external_station_id)} "
             f"AND msmt_date >= {sql_str_literal(start_date.strftime('%Y-%m-%d'))} "
@@ -54,11 +69,20 @@ class DWRWDLAdapter(BaseAdapter):
     def parse(self, raw_data):
         """Parse CNRA CKAN response into standard records."""
         records = []
+        self.no_measurement_visits = []
         result = raw_data.get("result", {}) if isinstance(raw_data, dict) else {}
         rows = result.get("records", [])
 
         for item in rows:
             raw_val = item.get("gse_gwe")
+            if raw_val is None and item.get("wlm_qa_desc") == NO_MEASUREMENT:
+                self.no_measurement_visits.append({
+                    "station_id": item.get("site_code", ""),
+                    "observation_date": item.get("msmt_date", ""),
+                    "reason": item.get("wlm_qa_detail") or "",
+                    "comment": item.get("msmt_cmt") or "",
+                })
+                continue
             try:
                 value = float(raw_val) if raw_val is not None else None
             except (ValueError, TypeError):
