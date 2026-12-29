@@ -1,0 +1,286 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""What a second import of a file does with each row, for every import.
+
+A row lands in one place, decided in this order:
+
+1. **refused**: it cannot be read, names something not on file, or the record it
+   would correct would not be valid.
+2. **repeated**: an identical earlier row of the same file.
+3. **unchanged**: a current record has the same key and the same figure.
+4. **finalized**: it falls in a finalized year. Never saved.
+5. **kept**: the site's own figure stands (a voided or replaced record has the
+   file's figure, or a person corrected the record). Never saved.
+6. **unclear**: more than one row and record could pair up. Counts as refused.
+7. **changed**: saved only when the changes are accepted, through
+   :func:`core.corrections.correct`.
+8. **new**: saved.
+
+**missing** lists current records inside what the file covers that no row matched.
+Only the figures the file carries are compared and changed.
+
+Each import decides its own keys and matching; this module holds the result, the
+reason a saved change carries, what the change history says about a record, and
+the one way the accepted changes are saved. Nothing here imports a project model
+at module scope.
+"""
+from __future__ import annotations
+
+import datetime as dt
+from dataclasses import dataclass, field
+from decimal import Decimal
+from typing import Any
+
+from django.apps import apps
+from django.core.exceptions import ValidationError
+from django.db import DatabaseError, transaction
+
+from core import corrections
+
+#: A correction an import saved carries a reason that starts with this. A current
+#: record whose reason does not is a person's correction.
+IMPORT_REASON_PREFIX = "From the file "
+
+#: How each figure reads in a reason and in a list.
+_FIGURE_WORDS = {
+    "volume_acre_feet": "{} AF",
+    "returned_af": "{} AF returned",
+    "max_flow_rate_cfs": "{} cfs peak",
+    "amount_acre_feet": "{} AF",
+}
+
+#: The lists a :class:`Comparison` carries, in the order a report prints them.
+LISTS = ("changed", "kept", "finalized", "unclear", "refused", "missing")
+
+
+def plain(value: Any) -> str:
+    """A figure or a date as a plain string: no exponent, no trailing zeros, ISO dates."""
+    if value is None:
+        return ""
+    if isinstance(value, Decimal):
+        text = f"{value:f}"
+        if "." in text:
+            text = text.rstrip("0").rstrip(".")
+        return "0" if text in ("", "-0") else text
+    if isinstance(value, (dt.date, dt.datetime)):
+        return value.isoformat()
+    return str(value)
+
+
+def figures_text(values: dict[str, Any], only: list[str] | None = None) -> str:
+    """``values`` (field name to figure) in words; ``only`` names the fields to print."""
+    parts = []
+    for name, value in values.items():
+        if only is not None and name not in only:
+            continue
+        shown = plain(value) or "none"
+        parts.append(_FIGURE_WORDS.get(name, "{}").format(shown))
+    return ", ".join(parts)
+
+
+def change_reason_for(file_name: str, old_text: str, new_text: str) -> str:
+    """The reason a correction from a file carries. A long file name is clipped, never a figure."""
+    name = file_name or "uploaded"
+    tail = f": {old_text} became {new_text}."
+    room = corrections.REASON_MAX_LENGTH - len(IMPORT_REASON_PREFIX) - len(tail)
+    return f"{IMPORT_REASON_PREFIX}{name[:max(room, 0)]}{tail}"
+
+
+def corrected_by_a_person(record) -> bool:
+    """Whether a person, not an import, corrected the record that counts now."""
+    reason = record.change_reason or ""
+    return bool(reason) and not reason.startswith(IMPORT_REASON_PREFIX)
+
+
+def past_states(records: list, fields: tuple[str, ...]) -> dict[int, list[dict[str, Any]]]:
+    """``{record pk: [what each history entry says of fields]}`` for ``records``, in ONE query.
+
+    An edit made on the record's own row (the Edit screen, the admin) leaves no
+    ``change_reason``, so the change history is what shows it. A foreign key is
+    read by its field name and holds the id.
+    """
+    if not records:
+        return {}
+    model = type(records[0])
+    events = apps.get_model(model._meta.app_label, f"{model.__name__}Event")
+    found: dict[int, list[dict[str, Any]]] = {}
+    for row in events.objects.filter(pgh_obj_id__in=[r.pk for r in records]).values(
+        "pgh_obj_id", *fields
+    ):
+        found.setdefault(row.pop("pgh_obj_id"), []).append(row)
+    return found
+
+
+def edited_fields(record, states: list[dict[str, Any]], figures) -> set[str]:
+    """The names in ``figures`` that ``record``'s own row has held another value of."""
+    return {
+        name
+        for name in figures
+        if any(state[name] != getattr(record, name) for state in states)
+    }
+
+
+def entry(rows=(), record="", old=None, new=None, reason=None) -> dict[str, Any]:
+    """One line of a list: the file rows, the record in words, both sides and why."""
+    return {
+        "rows": list(rows),
+        "record": record,
+        "old": old or {},
+        "new": new or {},
+        "reason": reason,
+    }
+
+
+@dataclass(eq=False)
+class Change:
+    """A record the file gives a different figure for.
+
+    ``old`` and ``new`` map field name to value, holding only the figures the
+    file carries. ``saved`` and ``reason`` are set by :func:`save_changes`.
+    """
+
+    rows: list[int]
+    label: str
+    record: Any
+    old: dict[str, Any]
+    new: dict[str, Any]
+    reason: str | None = None
+    saved: bool = False
+
+    def differing(self) -> list[str]:
+        return [name for name in self.new if self.new[name] != self.old.get(name)]
+
+    @property
+    def old_text(self) -> str:
+        return figures_text(self.old, self.differing())
+
+    @property
+    def new_text(self) -> str:
+        return figures_text(self.new, self.differing())
+
+    def as_entry(self) -> dict[str, Any]:
+        return entry(self.rows, self.label, self.old, self.new, self.reason)
+
+
+def _plain_entry(item: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "rows": item["rows"],
+        "record": item["record"],
+        "old": {name: plain(value) for name, value in item["old"].items()},
+        "new": {name: plain(value) for name, value in item["new"].items()},
+        "reason": item["reason"],
+    }
+
+
+@dataclass
+class Comparison:
+    """Where every row of one file went, and what the file does not have."""
+
+    import_name: str
+    file_name: str
+    dry_run: bool
+    accept_changes: bool
+    new: int = 0
+    changes_saved: int = 0
+    unchanged: int = 0
+    repeated: int = 0
+    changed: list[Change] = field(default_factory=list)
+    kept: list[dict[str, Any]] = field(default_factory=list)
+    finalized: list[dict[str, Any]] = field(default_factory=list)
+    unclear: list[dict[str, Any]] = field(default_factory=list)
+    refused: list[dict[str, Any]] = field(default_factory=list)
+    missing: list[dict[str, Any]] = field(default_factory=list)
+    #: The months ("YYYY-MM") the saved rows and corrections touch.
+    months: set[str] = field(default_factory=set)
+
+    @property
+    def waiting(self) -> int:
+        """How many changed figures are listed and not saved."""
+        return len(self.changed) - self.changes_saved
+
+    def exit_code(self) -> int:
+        """1 some rows refused or unclear; else 3 changed figures wait; else 0."""
+        if self.refused or self.unclear:
+            return 1
+        return 3 if self.waiting else 0
+
+    def entries(self, name: str) -> list[dict[str, Any]]:
+        """One of :data:`LISTS`, every figure a plain string."""
+        items = [c.as_entry() for c in self.changed] if name == "changed" else getattr(self, name)
+        return [_plain_entry(item) for item in items]
+
+    def as_json(self) -> dict[str, Any]:
+        counts = {
+            "new": self.new,
+            "changed": len(self.changed),
+            "changes_saved": self.changes_saved,
+            "unchanged": self.unchanged,
+            "repeated": self.repeated,
+        }
+        counts.update({name: len(getattr(self, name)) for name in LISTS[1:]})
+        return {
+            "import": self.import_name,
+            "file": self.file_name,
+            "dry_run": self.dry_run,
+            "accept_changes": self.accept_changes,
+            "counts": counts,
+            **{name: self.entries(name) for name in LISTS},
+        }
+
+
+def save_changes(changes: list[Change], *, user, file_name: str):
+    """Correct each record in its own savepoint; returns ``(saved, months, refused)``.
+
+    A change that cannot be saved becomes a refused entry in plain words and the
+    others carry on. A saved one has ``saved`` set and carries its ``reason``.
+    """
+    from accounting.locks import PeriodFinalized, lock_error_message
+
+    saved = 0
+    months: set[str] = set()
+    refused: list[dict[str, Any]] = []
+    for change in changes:
+        reason = change_reason_for(file_name, change.old_text, change.new_text)
+        try:
+            with transaction.atomic():
+                touched = corrections.correct(
+                    change.record, user=user, reason=reason, changes=change.new
+                )
+        except (
+            corrections.AlreadyReplaced,
+            corrections.AlreadyVoided,
+            corrections.NotCorrectable,
+            PeriodFinalized,
+            ValueError,
+        ) as exc:
+            message = str(exc)
+        except ValidationError as exc:
+            message = "; ".join(exc.messages)
+        except DatabaseError as exc:
+            message = lock_error_message(exc) or (
+                "The database refused this change. Details: "
+                f"{type(exc).__name__}: {exc}"
+            )
+        else:
+            change.reason = reason
+            change.saved = True
+            saved += 1
+            months.update(touched)
+            continue
+        refused.append(entry(change.rows, change.label, change.old, change.new, message))
+    return saved, months, refused
+
+
+def apply_changes(comparison: Comparison, *, user) -> None:
+    """Save the comparison's changes when they were accepted and this is not a dry run.
+
+    A refused one leaves ``changed`` for ``refused``.
+    """
+    if comparison.dry_run or not comparison.accept_changes or not comparison.changed:
+        return
+    saved, months, refused = save_changes(
+        comparison.changed, user=user, file_name=comparison.file_name
+    )
+    comparison.changes_saved = saved
+    comparison.months |= months
+    comparison.refused.extend(refused)
+    comparison.changed = [change for change in comparison.changed if change.saved]
