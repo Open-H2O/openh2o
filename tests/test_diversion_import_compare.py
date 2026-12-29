@@ -414,3 +414,43 @@ def test_json_prints_one_object_and_nothing_else(tmp_path, point):
     assert report["file"] == "oct.csv"
     assert report["counts"]["changed"] == 1
     assert report["changed"][0]["new"] == {"volume_acre_feet": "40"}
+
+
+# -- a record dated after the first of its month ----------------------------------------------
+
+
+def _mid_month_record(point, day, volume):
+    return DiversionRecord.objects.create(
+        point_of_diversion=point, month=date(2031, 10, day), diversion_type="direct_use",
+        volume_acre_feet=Decimal(volume),
+    )
+
+
+def _october(point):
+    return list(
+        DiversionRecord.objects.current()
+        .filter(point_of_diversion=point, month__year=2031, month__month=10)
+        .values_list("volume_acre_feet", flat=True)
+    )
+
+
+def test_a_record_dated_mid_month_is_that_months_record(point):
+    _mid_month_record(point, 15, "20")
+
+    same = _import(MID_MONTH, point, accept=True)["comparison"]
+    later = _import(WHOLE_MONTH, point, accept=True)["comparison"]
+
+    assert (same.unchanged, same.new, same.missing) == (1, 0, [])
+    assert (later.new, later.changes_saved) == (0, 1)
+    assert _october(point) == [Decimal("40")]
+
+
+def test_two_records_in_one_month_with_neither_figure_are_unclear(point):
+    _mid_month_record(point, 1, "12")
+    _mid_month_record(point, 15, "9")
+
+    comparison = _import(WHOLE_MONTH, point, accept=True)["comparison"]
+
+    assert len(comparison.entries("unclear")) == 1
+    assert (comparison.new, comparison.changed, comparison.exit_code()) == (0, [], 1)
+    assert sorted(_october(point)) == [Decimal("9"), Decimal("12")]
