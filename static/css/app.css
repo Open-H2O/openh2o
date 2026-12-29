@@ -3483,6 +3483,11 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
     padding-right: var(--space-md);
     white-space: nowrap;
 }
+/* With no supplies on record there is no "How measured" heading: the title takes
+   the whole line, so the rows below start in the first column. */
+.budget-seg > .budget-breakdown-group.budget-breakdown-group--kinds:not(:has(> .kind-heading)) > .budget-breakdown-title {
+    grid-column: 1 / -1;
+}
 .budget-breakdown-group--kinds > .kind-heading {
     grid-column: 2 / 4;
     text-align: left;

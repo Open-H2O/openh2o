@@ -49,7 +49,7 @@
         {% comment %} A way of measuring gets a line and a pill; precipitation gets neither. "Effective" breaks before "precipitation" so the name track stays narrow. {% endcomment %}
         <div class="budget-breakdown-group budget-breakdown-group--kinds">
           <div class="budget-breakdown-title">Supplies by source</div>
-          {% if grand_surface_lines or grand_groundwater_lines %}<div class="kind-heading">How measured</div>{% else %}<div class="kind-heading"></div>{% endif %}
+          {% if grand_surface_lines or grand_groundwater_lines %}<div class="kind-heading">How measured</div>{% endif %}
           {% include "accounting/partials/_supply_kind_rows.html" with label="Surface" lines=grand_surface_lines total=grand_supply_surface %}
           {% include "accounting/partials/_supply_kind_rows.html" with label="Groundwater" lines=grand_groundwater_lines total=grand_supply_groundwater %}
           <div class="budget-breakdown-row"><span>Effective precipitation</span><span class="kind-cell"></span><b>{{ grand_supply_precip|floatformat:2|intcomma }}</b></div>
