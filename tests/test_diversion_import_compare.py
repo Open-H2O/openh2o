@@ -12,6 +12,7 @@ from decimal import Decimal
 import pytest
 from django.core.management import call_command
 from django.core.management.base import CommandError
+from django.db import DatabaseError
 
 from accounting.models import ReportingPeriod
 from core import corrections
@@ -338,11 +339,28 @@ def test_a_bad_row_exits_1_and_the_good_rows_are_saved(tmp_path, point):
     assert [e["rows"] for e in comparison.entries("refused")] == [[3]]
 
 
-def test_a_row_the_database_cannot_hold_is_refused_and_the_rest_are_saved(point):
+def test_a_figure_too_large_is_refused_in_the_preview_as_on_import(point):
     text = "date,acre_feet\n2031-10-05,10\n2031-11-05,1000000000\n"
+    assert _import(text, point, dry_run=True)["created"] == 1
     comparison = _import(text, point)["comparison"]
     assert [e["rows"] for e in comparison.entries("refused")] == [[3]]
     assert comparison.exit_code() == 1
+    assert _current(point) == [Decimal("10")]
+
+
+def test_a_record_the_database_refuses_leaves_the_others_saved(point, monkeypatch):
+    save = DiversionRecord.save
+
+    def refuse_nine(row, *args, **kwargs):
+        if row.volume_acre_feet == Decimal("9"):
+            raise DatabaseError("refused for the test")
+        return save(row, *args, **kwargs)
+
+    monkeypatch.setattr(DiversionRecord, "save", refuse_nine)
+
+    comparison = _import("date,acre_feet\n2031-10-05,10\n2031-11-05,9\n", point)["comparison"]
+
+    assert (comparison.new, [e["rows"] for e in comparison.entries("refused")]) == (1, [[3]])
     assert _current(point) == [Decimal("10")]
 
 

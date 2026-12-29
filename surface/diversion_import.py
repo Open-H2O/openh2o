@@ -59,13 +59,17 @@ Rules enforced here, in order:
 5. VALIDATION. Every candidate row is checked against
    ``DiversionRecord.clean()`` (returned cannot exceed the diverted volume)
    before anything is written.
-6. DEDUP (skip and count, never overwrite). A candidate whose
-   (point, month, diversion_type) already exists in the database is skipped
-   and counted -- re-importing the same file writes nothing the second time.
-7. COMMIT. One outer transaction; each surviving row gets its own savepoint,
-   so one row's unexpected failure does not lose every other row already
-   validated.  The reporting period covering each row's month is attached
-   the same way ``surface/views.py::diversion_record_create`` does.
+6. COMPARISON with what is on file (``core/import_compare.py`` states the
+   order). The key is (point, month, diversion_type); an identical earlier row
+   of the file is not counted again. The figures compared are the volume
+   always, the returned water only when the file has a ``returned`` column or
+   the USE rule made it from a USE row, and the peak flow only when the file
+   gave one. A changed figure is saved, as a correction, only when the caller
+   accepts the changes.
+7. COMMIT. One outer transaction; each new record and each correction gets its
+   own savepoint, so one row's unexpected failure does not lose every other row
+   already validated.  The reporting period covering each row's month is
+   attached the same way ``surface/views.py::diversion_record_create`` does.
 """
 from __future__ import annotations
 
@@ -79,8 +83,16 @@ from typing import Any
 from django.core.exceptions import ValidationError
 from django.db import transaction
 
-from accounting.locks import finalized_message
 from accounting.models import ReportingPeriod
+from core.import_compare import (
+    Change,
+    Comparison,
+    apply_changes,
+    corrected_by_a_person,
+    edited_fields,
+    entry,
+    past_states,
+)
 from core.models import SiteConfig
 from surface.importer import (
     NO_COLUMNS_MESSAGE,
@@ -681,9 +693,14 @@ def build_rows(columns, rows, layout, *, whole_file_point=None, method="",
     site_config = site_config or _default_site_config()
 
     use_rows_present = _count_use_rows(rows, layout)
-    groups, use_groups, errors, unresolved, conversions, notes = _group_rows(
+    has_returned = layout == "book" and any(
+        c.strip().lower() == "returned" for c in columns if c
+    )
+    groups, use_groups, errors, unresolved, conversions, notes, repeated = _group_rows(
         rows, layout, whole_file_point, site_config
     )
+    for group in groups.values():
+        group["carries_returned"] = has_returned
 
     # The USE rule (J3): drop, returned, or as_direct. An explicit `use_rule`
     # (the import screen's own question) overrides the
@@ -701,6 +718,7 @@ def build_rows(columns, rows, layout, *, whole_file_point=None, method="",
         "errors": errors,
         "conversions": conversions,
         "notes": notes,
+        "repeated": repeated,
         "use_rows_present": use_rows_present,
         "use_rows_dropped": use_rows_dropped,
         "rule_sentence": rule_sentence(site_config),
@@ -742,10 +760,12 @@ def _group_rows(
     list[dict[str, Any]],
     list[dict[str, Any]],
     list[dict[str, Any]],
+    int,
 ]:
     """Parse each row and group the good ones by point and month.
 
-    Returns ``(groups, use_groups, errors, unresolved, conversions, notes)``.
+    A row identical to an earlier one is counted and left out of the sums.
+    Returns ``(groups, use_groups, errors, unresolved, conversions, notes, repeated)``.
     """
     right_cache: dict[Any, Any] = {}
     right_points_cache: dict[Any, Any] = {}
@@ -755,6 +775,8 @@ def _group_rows(
     notes: list[dict[str, Any]] = []
     groups: dict[tuple[Any, ...], dict[str, Any]] = {}       # (point.pk, month, kind) -> group dict
     use_groups: dict[tuple[Any, ...], dict[str, Any]] = {}    # (point.pk, month) -> group dict
+    seen: set[tuple[tuple[str, str], ...]] = set()
+    repeated = 0
 
     for line_num, row in enumerate(rows, start=2):
         if layout == "state":
@@ -772,6 +794,12 @@ def _group_rows(
         if entry.get("errors"):
             errors.append({"line": line_num, "message": " ".join(entry["errors"])})
             continue
+
+        written = tuple(sorted(_lower_row(row).items()))
+        if written in seen:
+            repeated += 1
+            continue
+        seen.add(written)
 
         conversions.extend(entry["conversions"])
         if entry["note"]:
@@ -812,7 +840,7 @@ def _group_rows(
                 else max(g["max_flow"], entry["max_flow_cfs"])
             )
 
-    return groups, use_groups, errors, unresolved, conversions, notes
+    return groups, use_groups, errors, unresolved, conversions, notes, repeated
 
 
 def _apply_use_rule(
@@ -858,6 +886,7 @@ def _apply_use_rule(
         returned_amount = max(delta, Decimal("0"))
         returned_amount = min(returned_amount, direct_group["amount"])
         direct_group["returned"] += returned_amount
+        direct_group["carries_returned"] = True
         direct_group["lines"].extend(use_group["lines"])
     return use_rows_dropped
 
@@ -890,117 +919,226 @@ def _candidates_from_groups(
             "volume_acre_feet": volume,
             "returned_af": g["returned"].quantize(_FOUR_PLACES),
             "max_flow_rate_cfs": g["max_flow"],
+            "carries_returned": g.get("carries_returned", False),
             "source_lines": sorted(g["lines"]),
         })
     return combined_rows, candidates, total_af
 
 
 # ---------------------------------------------------------------------------
-# commit_rows -- dedup, validate, save
+# commit_rows -- compare, validate, save
 # ---------------------------------------------------------------------------
 
 
-def commit_rows(built, *, method="", data_state="provisional", dry_run=False):
-    """Dedup against the database, validate, and (unless dry_run) save.
+def commit_rows(built, *, method="", data_state="provisional", dry_run=False,
+                accept_changes=False, file_name="", user=None):
+    """Compare with the database, validate, and (unless dry_run) save.
 
-    Dedup is skip-and-count, never overwrite: a
-    candidate whose (point, month, diversion_type) already exists is skipped.
+    A month already on file is left alone when its figures match. A different
+    figure is listed, and saved as a correction only with ``accept_changes``.
     Validation runs in both modes, so a dry-run preview shows the same
-    errors a real commit would refuse -- only the ``.save()`` is skipped.
+    errors a real commit would refuse -- only the writes are skipped.
     """
     if method and method not in {code for code, _label in DiversionRecord.METHOD_CHOICES}:
         raise ValueError(f"method {method!r} is not one of DiversionRecord.METHOD_CHOICES")
     errors = list(built["errors"])
-    survivors, skipped_duplicates = _vet_candidates(
-        built["candidates"], errors, method, data_state
+    comparison = Comparison(
+        "diversions", file_name, dry_run=dry_run, accept_changes=accept_changes,
+        repeated=built["repeated"],
+    )
+    survivors = _compare_candidates(
+        built["candidates"], comparison, errors, method, data_state
     )
 
+    periods_attached: dict[str, int] = {}
+    months_created: set[str] = set()
     if dry_run:
-        return {
-            "created": len(survivors),
-            "skipped_duplicates": skipped_duplicates,
-            "periods_attached": {},
-            "months_created": [],
-            "errors": errors,
-        }
+        comparison.new = len(survivors)
+    else:
+        with transaction.atomic():
+            comparison.new, periods_attached, months_created = _save_survivors(
+                survivors, errors
+            )
+            comparison.months |= months_created
+            apply_changes(comparison, user=user)
 
-    created, periods_attached, months_created = _save_survivors(survivors, errors)
+    errors.extend(
+        {"line": ", ".join(str(n) for n in r["rows"]), "message": r["reason"]}
+        for r in comparison.refused
+    )
+    comparison.refused = [
+        entry(_line_numbers(e["line"]), reason=e["message"]) for e in errors
+    ] + [entry([u["line"]], reason=u["reason"]) for u in built["unresolved_rows"]]
 
     return {
-        "created": created,
-        "skipped_duplicates": skipped_duplicates,
+        "created": comparison.new,
+        "skipped_duplicates": comparison.unchanged,
         "periods_attached": periods_attached,
         "months_created": sorted(months_created),
         "errors": errors,
+        "comparison": comparison,
     }
 
 
-def _vet_candidates(
+def _line_numbers(line):
+    """``3`` or ``"3, 4"`` as a list of row numbers."""
+    return [int(part) for part in str(line).split(",")]
+
+
+_KEY_FIELDS = ("point_of_diversion", "month", "diversion_type")
+_FIGURE_FIELDS = ("volume_acre_feet", "returned_af", "max_flow_rate_cfs")
+
+
+def _file_figures(c):
+    """The figures the file carries for this month, at the columns' four places."""
+    figures = {"volume_acre_feet": c["volume_acre_feet"]}
+    if c["carries_returned"]:
+        figures["returned_af"] = c["returned_af"]
+    if c["max_flow_rate_cfs"] is not None:
+        figures["max_flow_rate_cfs"] = c["max_flow_rate_cfs"].quantize(_FOUR_PLACES)
+    return figures
+
+
+def _record_label(point, month, diversion_type):
+    kind = dict(DiversionRecord.DIVERSION_TYPE_CHOICES).get(diversion_type, diversion_type)
+    return f"{point.name}, {month:%Y-%m}, {kind}"
+
+
+def _on_file(point_ids):
+    """The points' records: ``(current by key, struck by key, history of the current)``."""
+    records = DiversionRecord.objects.filter(point_of_diversion_id__in=point_ids)
+    counting = set(records.current().values_list("pk", flat=True))
+    current, struck = {}, {}
+    for record in records.select_related("point_of_diversion"):
+        key = (record.point_of_diversion_id, record.month, record.diversion_type)
+        if record.pk in counting:
+            current[key] = record
+        else:
+            struck.setdefault(key, []).append(record)
+    states = past_states(list(current.values()), _KEY_FIELDS + _FIGURE_FIELDS)
+    return current, struck, states
+
+
+def _compare_candidates(
     candidates: list[dict[str, Any]],
+    comparison: Comparison,
     errors: list[dict[str, Any]],
     method: str,
     data_state: str,
-) -> tuple[list[tuple[dict[str, Any], DiversionRecord]], int]:
-    """Drop duplicates, locked months and invalid records; returns (survivors, duplicates skipped).
+) -> list[tuple[dict[str, Any], DiversionRecord]]:
+    """Put each month of the file in its place; returns the new records to save.
 
-    Refused rows are appended to ``errors``.
+    Fills ``comparison``'s lists and counts. Refused months are appended to ``errors``.
     """
-    skipped_duplicates = 0
+    current, struck, states = _on_file({c["point"].pk for c in candidates})
+    # What each key held at some time, on a record that still counts.
+    held: dict[tuple[Any, ...], list[dict[str, Any]]] = {}
+    for history in states.values():
+        for state in history:
+            key = tuple(state[name] for name in _KEY_FIELDS)
+            held.setdefault(key, []).append(state)
 
-    point_ids = {c["point"].pk for c in candidates}
-    existing = set()
-    if point_ids:
-        existing = set(
-            DiversionRecord.objects.current().filter(point_of_diversion_id__in=point_ids)
-            .values_list("point_of_diversion_id", "month", "diversion_type")
-        )
-
-    # A month inside a finalized water year is refused as a row error in
-    # plain words, in the preview as well as on commit, so the
-    # preview never counts a row the commit would refuse. The database lock
-    # (accounting/locks.py) refuses the same rows anyway.
+    # A month inside a finalized water year is listed, in the preview as well as
+    # on commit, so the preview never counts a row the commit would refuse. The
+    # database lock (accounting/locks.py) refuses the same rows anyway.
     finalized_spans = list(
         ReportingPeriod.objects.filter(is_finalized=True).values_list(
-            "start_date", "end_date", "name"
+            "start_date", "end_date"
         )
     )
 
     survivors = []
     for c in candidates:
         key = (c["point"].pk, c["month"], c["diversion_type"])
-        if key in existing:
-            skipped_duplicates += 1
+        figures = _file_figures(c)
+        record = current.get(key)
+        if record and all(getattr(record, n) == v for n, v in figures.items()):
+            comparison.unchanged += 1
             continue
-        locked = next(
-            (n for (start, end, n) in finalized_spans if start <= c["month"] <= end),
-            None,
-        )
-        if locked:
+
+        rows = c["source_lines"]
+        label = _record_label(c["point"], c["month"], c["diversion_type"])
+        old = {n: getattr(record, n) for n in figures} if record else {}
+        if any(start <= c["month"] <= end for start, end in finalized_spans):
+            comparison.finalized.append(entry(rows, label, old, figures))
+            continue
+        if any(
+            all(getattr(r, n) == v for n, v in figures.items()) for r in struck.get(key, [])
+        ) or any(
+            all(state[n] == v for n, v in figures.items()) for state in held.get(key, [])
+        ):
+            comparison.kept.append(entry(
+                rows, label, old, figures,
+                "A record with this figure was voided or replaced on this site.",
+            ))
+            continue
+        if record and (
+            corrected_by_a_person(record)
+            or edited_fields(
+                record, states.get(record.pk, []), [n for n in figures if old[n] != figures[n]]
+            )
+        ):
+            comparison.kept.append(entry(
+                rows, label, old, figures, "A person corrected this figure on this site.",
+            ))
+            continue
+
+        try:
+            # The figures the columns can hold, so the preview refuses what the save would.
+            for name, value in figures.items():
+                DiversionRecord._meta.get_field(name).run_validators(value)
+        except ValidationError as exc:
             errors.append({
-                "line": ", ".join(str(n) for n in c["source_lines"]),
-                "message": finalized_message(locked),
+                "line": ", ".join(str(n) for n in rows),
+                "message": "; ".join(exc.messages),
             })
             continue
-        record = DiversionRecord(
+        candidate = DiversionRecord(
             point_of_diversion=c["point"],
             month=c["month"],
             volume_acre_feet=c["volume_acre_feet"],
-            returned_af=c["returned_af"],
+            returned_af=figures.get("returned_af", record.returned_af if record else c["returned_af"]),
             max_flow_rate_cfs=c["max_flow_rate_cfs"],
             diversion_type=c["diversion_type"],
             method=method,
             data_state=data_state,
         )
         try:
-            record.clean()
+            candidate.clean()
         except ValidationError as exc:
             errors.append({
-                "line": ", ".join(str(n) for n in c["source_lines"]),
+                "line": ", ".join(str(n) for n in rows),
                 "message": "; ".join(exc.messages),
             })
             continue
-        survivors.append((c, record))
-    return survivors, skipped_duplicates
+        if record:
+            comparison.changed.append(Change(rows, label, record, old, figures))
+        else:
+            survivors.append((c, candidate))
+
+    _list_missing(candidates, current, comparison)
+    return survivors
+
+
+def _list_missing(candidates, current, comparison):
+    """Current records of the file's points and types, from its first month to its last,
+    that the file has no row for."""
+    if not candidates:
+        return
+    points = {c["point"].pk for c in candidates}
+    kinds = {c["diversion_type"] for c in candidates}
+    first = min(c["month"] for c in candidates)
+    last = max(c["month"] for c in candidates)
+    named = {(c["point"].pk, c["month"], c["diversion_type"]) for c in candidates}
+    for key, record in sorted(current.items(), key=lambda item: (item[0][1], item[0][0], item[0][2])):
+        point_pk, month, kind = key
+        if key in named or point_pk not in points or kind not in kinds:
+            continue
+        if first <= month <= last:
+            comparison.missing.append(entry(
+                [], _record_label(record.point_of_diversion, month, kind),
+                {"volume_acre_feet": record.volume_acre_feet},
+            ))
 
 
 def _save_survivors(
@@ -1053,15 +1191,19 @@ def _default_site_config():
 
 def import_diversion_rows(columns, rows, *, layout=None, whole_file_point=None,
                            method="", data_state="provisional", dry_run=False,
-                           site_config=None, use_rule=None):
+                           site_config=None, use_rule=None, accept_changes=False,
+                           file_name="", user=None):
     """Parse-to-commit in one call: what both the view and the command use.
 
     ``use_rule``, when given, overrides the deployment's remembered
     ``SiteConfig.diversion_use_type_rule`` for this file only; ``None`` (the default) uses the stored value, exactly as
     before.
 
-    Returns the full report dict: layout, created, skipped_duplicates,
-    combined_rows, unresolved_rows, errors, conversions, notes,
+    ``accept_changes`` saves a changed figure as a correction by ``user``, with
+    ``file_name`` in its reason.
+
+    Returns the full report dict: layout, created, skipped_duplicates (the
+    months already on file with the same figures), comparison, combined_rows, unresolved_rows, errors, conversions, notes,
     use_rows_present, use_rows_dropped, rule_sentence, settings,
     periods_attached, dry_run.
     """
@@ -1074,7 +1216,10 @@ def import_diversion_rows(columns, rows, *, layout=None, whole_file_point=None,
         method=method, data_state=data_state, site_config=site_config,
         use_rule=use_rule,
     )
-    committed = commit_rows(built, method=method, data_state=data_state, dry_run=dry_run)
+    committed = commit_rows(
+        built, method=method, data_state=data_state, dry_run=dry_run,
+        accept_changes=accept_changes, file_name=file_name, user=user,
+    )
 
     return {
         "layout": layout,
@@ -1083,6 +1228,7 @@ def import_diversion_rows(columns, rows, *, layout=None, whole_file_point=None,
         "combined_rows": built["combined_rows"],
         "unresolved_rows": built["unresolved_rows"],
         "errors": committed["errors"],
+        "comparison": committed["comparison"],
         "conversions": built["conversions"],
         "notes": built["notes"],
         "use_rows_present": built["use_rows_present"],

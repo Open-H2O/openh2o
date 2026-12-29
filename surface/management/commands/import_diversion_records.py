@@ -7,11 +7,23 @@ against a point of diversion. The rules -- layout recognition, unit
 conversions, the USE-type rule, dedup -- live in ``surface.diversion_import``,
 shared with the web upload (``/surface/diversion/import/``) so a file behaves
 identically through either door.
+
+A month already on file with a different figure is listed, and saved as a
+correction only with --accept-changes. The exit code is 0 when every row is on
+file or deliberately left, 1 when some rows were refused (the good ones are
+saved) and 3 when changed figures wait.
 """
+import io
 import os
 
-from django.core.management.base import BaseCommand, CommandError
+from django.core.management.base import BaseCommand, CommandError, OutputWrapper
 
+from core.import_commands import (
+    add_comparison_arguments,
+    finish,
+    write_comparison,
+    write_json,
+)
 from surface.diversion_import import import_diversion_rows, parse_csv
 from surface.models import DiversionRecord, PointOfDiversion
 
@@ -47,6 +59,7 @@ class Command(BaseCommand):
             help="What a USE row in this file means (drop, returned, or as_direct); "
                  "defaults to the deployment's remembered SiteConfig setting.",
         )
+        add_comparison_arguments(parser)
 
     def handle(self, *args, **options):
         file_path = options["file_path"]
@@ -54,6 +67,9 @@ class Command(BaseCommand):
         method = options["method"]
         data_state = options["data_state"]
         use_rule = options["use_rule"]
+        report = self.stdout
+        if options["json"]:
+            self.stdout = OutputWrapper(io.StringIO())
 
         if not os.path.exists(file_path):
             # A bare path only ever resolves inside the container --
@@ -91,6 +107,8 @@ class Command(BaseCommand):
                 data_state=data_state,
                 dry_run=dry_run,
                 use_rule=use_rule,
+                accept_changes=options["accept_changes"],
+                file_name=os.path.basename(file_path),
             )
         except ImportError as exc:
             raise CommandError(str(exc))
@@ -106,6 +124,8 @@ class Command(BaseCommand):
                 f"{len(result['unresolved_rows'])} row(s) unresolved"
             )
         )
+        comparison = result["comparison"]
+        write_comparison(self.stdout, comparison)
         not_in_a_water_year = result["periods_attached"].get(NO_WATER_YEAR, 0)
         if not dry_run and not_in_a_water_year:
             self.stdout.write(
@@ -144,3 +164,6 @@ class Command(BaseCommand):
             if period_name == NO_WATER_YEAR:
                 continue
             self.stdout.write(f"  {count} record(s) attached to '{period_name}'")
+        if options["json"]:
+            write_json(report, comparison)
+        finish(comparison)
