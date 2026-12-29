@@ -338,6 +338,14 @@ def test_a_bad_row_exits_1_and_the_good_rows_are_saved(tmp_path, point):
     assert [e["rows"] for e in comparison.entries("refused")] == [[3]]
 
 
+def test_a_row_the_database_cannot_hold_is_refused_and_the_rest_are_saved(point):
+    text = "date,acre_feet\n2031-10-05,10\n2031-11-05,1000000000\n"
+    comparison = _import(text, point)["comparison"]
+    assert [e["rows"] for e in comparison.entries("refused")] == [[3]]
+    assert comparison.exit_code() == 1
+    assert _current(point) == [Decimal("10")]
+
+
 def test_a_row_with_no_point_is_refused():
     comparison = _import("date,acre_feet\n2031-10-05,10\n", None)["comparison"]
     assert [e["rows"] for e in comparison.entries("refused")] == [[2]]
