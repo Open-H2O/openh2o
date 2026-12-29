@@ -171,9 +171,10 @@ class TestImportLedgerCsvIdempotency:
         second = ParcelLedger.objects.count()
         assert second == first  # ISS-029: stable on re-run, no silent doubling
 
-    def test_corrected_amount_reimport_lands_as_new_row(self, tmp_path):
-        # Dedup keys on amount too, so a re-import where the operator FIXED a
-        # value is a real correction that lands (not silently swallowed).
+    def test_corrected_amount_reimport_replaces_the_entry_when_accepted(self, tmp_path):
+        # A re-import where the operator FIXED a value is listed, and saved as a
+        # correction only when accepted: the water is never counted twice.
+        from django.core.management.base import CommandError
         from parcels.models import ParcelLedger
         from tests.factories import ParcelFactory
 
@@ -186,9 +187,17 @@ class TestImportLedgerCsvIdempotency:
             self.HEADER
             + f"{parcel.parcel_number},2024-06-01,99.0,meter_reading\n"
         )
-        call_command("import_ledger_csv", str(corrected), stdout=StringIO())
+        with pytest.raises(CommandError) as waiting:
+            call_command("import_ledger_csv", str(corrected), stdout=StringIO())
+        assert waiting.value.returncode == 3
+        assert ParcelLedger.objects.count() == 2
 
-        # original 2 rows + the corrected (different amount) row = 3
+        call_command("import_ledger_csv", str(corrected), "--accept-changes", stdout=StringIO())
+
+        # -99 replaces -12.5 beside the untouched -8; -12.5 stays, struck
+        assert sorted(
+            ParcelLedger.objects.current().values_list("amount_acre_feet", flat=True)
+        ) == [Decimal("-99.0000"), Decimal("-8.0000")]
         assert ParcelLedger.objects.count() == 3
         # Stored NEGATIVE: the CSV carries an unsigned meter magnitude and the
         # importer applies the ledger's sign rule (usage debits). A positive

@@ -596,8 +596,8 @@ class TestParseLedgerCsvSharedGuards:
         assert result["created_count"] == 1
         assert result["skipped_duplicate"] == 1
 
-    def test_corrected_amount_still_lands(self):
-        """Dedup keys on amount, so a real correction is not swallowed."""
+    def test_corrected_amount_is_listed_and_not_added(self):
+        """A revised figure is a change to the entry on file, never a second entry."""
         ParcelFactory(parcel_number="P-DUP-3")
         base = "parcel_number,effective_date,amount_acre_feet,source_type\n"
         parse_ledger_csv(
@@ -606,12 +606,17 @@ class TestParseLedgerCsvSharedGuards:
         corrected = parse_ledger_csv(
             self._csv_file(base + "P-DUP-3,2024-01-15,-12.5,meter_reading\n")
         )
-        assert corrected["created_count"] == 1
-        assert ParcelLedger.objects.filter(
-            parcel__parcel_number="P-DUP-3"
-        ).count() == 2
+        assert corrected["created_count"] == 0
+        [change] = corrected["comparison"].entries("changed")
+        assert (change["old"], change["new"]) == (
+            {"amount_acre_feet": "-10"}, {"amount_acre_feet": "-12.5"},
+        )
+        assert list(
+            ParcelLedger.objects.filter(parcel__parcel_number="P-DUP-3")
+            .values_list("amount_acre_feet", flat=True)
+        ) == [Decimal("-10")]
 
-    def test_row_inside_finalized_period_is_refused(self):
+    def test_row_inside_finalized_period_is_not_saved(self):
         from accounting.models import ReportingPeriod
 
         ParcelFactory(parcel_number="P-FIN-1")
@@ -627,8 +632,8 @@ class TestParseLedgerCsvSharedGuards:
         )
         result = parse_ledger_csv(self._csv_file(csv_text))
         assert result["created_count"] == 0
-        assert result["error_count"] == 1
-        assert "finalized" in result["errors"][0]["messages"][0]
+        assert result["error_count"] == 0
+        assert [row["rows"] for row in result["comparison"].entries("finalized")] == [[2]]
         assert ParcelLedger.objects.filter(
             parcel__parcel_number="P-FIN-1"
         ).count() == 0

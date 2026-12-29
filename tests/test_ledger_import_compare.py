@@ -12,6 +12,7 @@ from decimal import Decimal
 import pytest
 from django.core.management import call_command
 from django.core.management.base import CommandError
+from django.db import DatabaseError
 
 from accounting.ledger_import import import_ledger_rows
 from accounting.models import ReportingPeriod, WaterType
@@ -335,12 +336,33 @@ def test_an_unknown_use_area_exits_1_and_the_other_rows_are_saved(tmp_path, parc
     assert [e["rows"] for e in comparison.entries("refused")] == [[3]]
 
 
-def test_a_row_the_database_cannot_hold_is_refused_and_the_rest_are_saved(parcel):
+def test_a_figure_too_large_is_refused_in_the_preview_as_on_import(parcel):
     text = _file(("-5",), ("-1000000000", "csv_import", "", date(2031, 11, 30)))
+    assert _import(text, dry_run=True)["created_count"] == 1
     result = _import(text)
     assert result["created_count"] == 1
     assert [e["line"] for e in result["errors"]] == [3]
     assert result["comparison"].exit_code() == 1
+    assert _current(parcel) == [Decimal("-5")]
+
+
+def test_a_row_the_database_refuses_leaves_the_others_saved(parcel, monkeypatch):
+    save = ParcelLedger.save
+
+    def refuse_nine(row, *args, **kwargs):
+        if row.amount_acre_feet == Decimal("-9"):
+            raise DatabaseError("refused for the test")
+        return save(row, *args, **kwargs)
+
+    def refuse_batch(*args, **kwargs):
+        raise DatabaseError("refused for the test")
+
+    monkeypatch.setattr(ParcelLedger, "save", refuse_nine)
+    monkeypatch.setattr(ParcelLedger.objects, "bulk_create", refuse_batch)
+
+    result = _import(_file(("-5",), ("-9", "csv_import", "", date(2031, 11, 30))))
+
+    assert (result["created_count"], [e["line"] for e in result["errors"]]) == (1, [3])
     assert _current(parcel) == [Decimal("-5")]
 
 

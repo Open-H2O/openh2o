@@ -4,20 +4,30 @@
 An operator runs it to bulk-load supply and use entries against existing
 parcels; it validates each row, supports a ``--dry-run`` preview, refuses to
 write into a finalized (state-filed) reporting period, and is idempotent so
-re-importing the same CSV skips duplicate (parcel, date, source, amount) rows.
+re-importing the same CSV writes nothing. A figure the file revises is listed,
+and saved as a correction only with --accept-changes. The exit code is 0 when
+every row is on file or deliberately left, 1 when some rows were refused or
+unclear (the good ones are saved) and 3 when changed figures wait.
 
 The rules themselves live in ``accounting.ledger_import``, shared with the web
 upload so a file behaves identically through either door. This command owns only
 the CLI surface: arguments, the up-front refusal of an explicitly-named finalized
 period, and stdout formatting.
 """
+import io
 import os
 
-from django.core.management.base import BaseCommand, CommandError
+from django.core.management.base import BaseCommand, CommandError, OutputWrapper
 from django.urls import reverse
 
 from accounting.ledger_import import import_ledger_rows
 from accounting.models import ReportingPeriod
+from core.import_commands import (
+    add_comparison_arguments,
+    finish,
+    write_comparison,
+    write_json,
+)
 
 
 class Command(BaseCommand):
@@ -46,12 +56,16 @@ class Command(BaseCommand):
             default=",",
             help="CSV delimiter (default: comma).",
         )
+        add_comparison_arguments(parser)
 
     def handle(self, *args, **options):
         file_path = options["file_path"]
         dry_run = options["dry_run"]
         period_name = options["reporting_period"]
         delimiter = options["delimiter"]
+        report = self.stdout
+        if options["json"]:
+            self.stdout = OutputWrapper(io.StringIO())
 
         if not os.path.exists(file_path):
             raise CommandError(f"File not found: {file_path}")
@@ -109,8 +123,11 @@ class Command(BaseCommand):
                 reporting_period=reporting_period,
                 dry_run=dry_run,
                 delimiter=delimiter,
+                accept_changes=options["accept_changes"],
+                file_name=os.path.basename(file_path),
             )
 
+        comparison = result["comparison"]
         created_count = result["created_count"]
         skipped_count = result["error_count"]
         skipped_duplicate = result["skipped_duplicate"]
@@ -148,3 +165,7 @@ class Command(BaseCommand):
                     f"    Row {row['row']}: {row['source_type']} "
                     f"{row['before']} -> {row['after']}"
                 )
+        write_comparison(self.stdout, comparison)
+        if options["json"]:
+            write_json(report, comparison)
+        finish(comparison)
