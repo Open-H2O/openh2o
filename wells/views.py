@@ -524,8 +524,12 @@ def meter_reading_add(request, pk):
     if is_enabled("accounting"):
         from accounting.engine_run import recalculation_sentence, request_for_months
 
-        month = timezone.localtime(reading.reading_date).date().replace(day=1)
-        started = request_for_months("ledger_saved", [month], requested_by=request.user)
+        # The later reading's month moves too, when this one was entered late.
+        months = sorted({
+            timezone.localtime(r.reading_date).date().replace(day=1)
+            for r in (reading, form.following) if r is not None
+        })
+        started = request_for_months("ledger_saved", months, requested_by=request.user)
         covered = sorted({m for r in started for m in r.months})
         if covered:
             messages.success(request, recalculation_sentence(covered))

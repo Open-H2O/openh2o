@@ -32,6 +32,9 @@
          The description is rendered after the loop. {% endcomment %}
     <form method="post" class="form-grid">
       {% csrf_token %}
+      {% if form.non_field_errors %}
+      <div class="form-help text-furnace form-span-2">{{ form.non_field_errors|join:" " }}</div>
+      {% endif %}
 
       {% for field in form %}{% if field.name != "description" %}
       <div class="form-group{% if field.name == "parcel" or field.name == "source_type" %} form-span-2{% endif %}">

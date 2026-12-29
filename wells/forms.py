@@ -3,6 +3,7 @@
 import datetime as dt
 
 from django import forms
+from django.db import transaction
 from django.utils import timezone
 
 from accounting.locks import PeriodFinalized, refuse_if_finalized
@@ -92,6 +93,9 @@ class MeterReadingForm(forms.Form):
             earlier = earlier.exclude(pk=self.exclude_pk)
         previous = earlier.order_by("-reading_date").first()
         self.moment = moment
+        self.following = None
+        if not self.exclude_pk and not self._fits_the_later_reading(when, value):
+            return cleaned
         self.previous_value = previous.current_value if previous else None
         if self.meter.meter_type == "totalizer" and self.previous_value is not None:
             volume = value - self.previous_value
@@ -108,9 +112,40 @@ class MeterReadingForm(forms.Form):
             self.volume = value
         return cleaned
 
+    def _fits_the_later_reading(self, when, value):
+        """Whether a new reading can stand before the meter's next one; adds the error if not.
+
+        A slip entered late takes its place between two readings, and the later
+        one is figured again from it on save. A correction
+        (``core/corrections.py``) does its own refiguring and skips this.
+        """
+        current = MeterReading.objects.current().filter(meter=self.meter)
+        if current.filter(reading_date__date=when).exists():
+            self.add_error(
+                "reading_date", "This meter already has a reading for this date. Correct that reading instead."
+            )
+            return False
+        self.following = current.filter(reading_date__gt=self.moment).order_by("reading_date").first()
+        if self.following is None:
+            return True
+        try:
+            refuse_if_finalized(timezone.localtime(self.following.reading_date).date())
+        except PeriodFinalized as exc:
+            self.add_error("reading_date", str(exc))
+            return False
+        if self.meter.meter_type == "totalizer" and value > self.following.current_value:
+            self.add_error(
+                "current_value", f"The reading is above the next reading of {self.following.current_value:,.2f}."
+            )
+            return False
+        return True
+
+    @transaction.atomic
     def save(self, user=None):
+        from core.corrections import refigure_next_reading
+
         data = self.cleaned_data
-        return MeterReading.objects.create(
+        reading = MeterReading.objects.create(
             meter=self.meter,
             reading_date=self.moment,
             previous_value=self.previous_value,
@@ -120,6 +155,8 @@ class MeterReadingForm(forms.Form):
             notes=data.get("notes", ""),
             read_by=user if getattr(user, "is_authenticated", False) else None,
         )
+        refigure_next_reading(reading)
+        return reading
 
 
 def level_name(well):

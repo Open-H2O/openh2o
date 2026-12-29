@@ -378,7 +378,7 @@ def _nothing(row):
     return None
 
 
-def _meter_reading_on_void(row):
+def refigure_next_reading(row):
     """Figure the next current reading again from the last one still in use.
 
     A reading stores its ``previous_value`` and ``calculated_volume`` from the
@@ -452,7 +452,7 @@ def _meter_reading_on_correct(old, new):
     The new reading takes ``previous_value`` and ``calculated_volume`` from the
     last current reading before it, by the entry form's rule (``wells/forms.py``).
     Then the next current reading after the OLD reading's place and the one after
-    the NEW reading's place are figured again by :func:`_meter_reading_on_void`'s
+    the NEW reading's place are figured again by :func:`refigure_next_reading`'s
     rule, which are the same reading unless the date moved.
     """
     from measurements.models import MeterReading
@@ -476,8 +476,8 @@ def _meter_reading_on_correct(old, new):
     )
     new.previous_value = previous_value
     new.calculated_volume = volume
-    _meter_reading_on_void(old)
-    _meter_reading_on_void(new)
+    refigure_next_reading(old)
+    refigure_next_reading(new)
 
 
 def _recharge_event_on_correct(old, new):
@@ -731,7 +731,7 @@ KINDS = {
             "meter_reading", "measurements.MeterReading", "wells", "meter reading",
             summary=_meter_reading_summary, page_url=_meter_reading_url,
             date_of=_meter_reading_date, months=_meter_reading_months,
-            use_areas=_meter_reading_use_areas, on_void=_meter_reading_on_void,
+            use_areas=_meter_reading_use_areas, on_void=refigure_next_reading,
             correct_fields=("reading_date", "current_value", "quality", "notes"),
             on_correct=_meter_reading_on_correct, author=_author_meter_reading,
         ),
