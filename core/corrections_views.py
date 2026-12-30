@@ -70,6 +70,7 @@ TABLES = {
     "station_reading": "datasync.views.render_station_readings",
     "flood_diversion": "recharge.flood_views.render_record_menu",
     "flood_estimate": "recharge.flood_views.render_estimates",
+    "flood_file": "recharge.flood_views.render_files",
 }
 
 #: Kinds whose good void sends the browser to the record's page.

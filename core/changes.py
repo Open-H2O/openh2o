@@ -161,6 +161,7 @@ RELATED_RECORDS = {
         ("recharge.FloodRechargePoint", "diversion"),
         ("recharge.FloodRechargeParcel", "diversion"),
         ("recharge.FloodRechargeEstimate", "diversion"),
+        ("recharge.FloodRechargeFile", "diversion"),
     ),
 }
 

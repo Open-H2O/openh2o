@@ -1,0 +1,46 @@
+{% comment %}
+  The record's points and the outlines of its linked parcels, on the shared MapLibre toolkit.
+  Colors and marks come from map-core.js (the entity tokens).
+{% endcomment %}
+<div class="card-raised" style="padding: 0; overflow: hidden;">
+  <div id="flood-map" class="map-embed" style="height: 380px; position: relative; overflow: hidden; background: var(--color-base);"></div>
+</div>
+{% if map_points %}{{ map_points|json_script:"flood-map-points" }}{% endif %}
+{% if map_parcels %}{{ map_parcels|json_script:"flood-map-parcels" }}{% endif %}
+<script>
+/* The toolkit loads at the end of the page, after this body: wait for it. */
+(function () {
+  function read(id) {
+    var el = document.getElementById(id);
+    return el ? JSON.parse(el.textContent) : null;
+  }
+  function go() {
+    if (typeof maplibregl === 'undefined' || !window.OH2O || !OH2O.basemapStyle) return window.setTimeout(go, 50);
+    var points = read('flood-map-points');
+    var parcels = read('flood-map-parcels');
+    var both = { features: ((points || {}).features || []).concat((parcels || {}).features || []) };
+    var bounds = OH2O._geojsonBounds(both);
+    if (!bounds) return;
+    var map = new maplibregl.Map({
+      cooperativeGestures: true, container: 'flood-map', style: OH2O.basemapStyle('aerial'),
+      center: bounds[0], zoom: 13, fadeDuration: 0
+    });
+    map.on('load', function () {
+      map.addControl(new maplibregl.NavigationControl(), 'bottom-right');
+      OH2O.mountBasemapToggle(map, 'aerial');
+      if (parcels) {
+        map.addSource('flood-parcels', { type: 'geojson', data: parcels });
+        OH2O.addAreaLayers(map, 'flood-parcels', 'flood-parcels', 'parcel');
+        OH2O.addDetailLabel(map, 'flood-parcels', 'parcel', { id: 'flood-parcels-label' });
+      }
+      if (points) {
+        map.addSource('flood-points', { type: 'geojson', data: points });
+        OH2O.addMarkLayer(map, 'flood-points', 'flood-points', 'pod');
+        OH2O.addDetailLabel(map, 'flood-points', 'pod', { id: 'flood-points-label', offset: [0, 1.3] });
+      }
+      OH2O._frameBounds(map, bounds);
+    });
+  }
+  go();
+})();
+</script>

@@ -16,6 +16,8 @@ apart from all of that. It credits no account, adds nothing to a basin pool and
 is not in the Recharge totals, so none of its tables has a finalized-year lock.
 Its due dates and report states are in ``recharge/flood.py``.
 """
+import uuid
+
 from django.contrib.gis.db import models
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
@@ -384,3 +386,50 @@ class FloodRechargeEstimate(CorrectableRecord):
         # clean() already says it beside the field.
         exclude = set(exclude or ()) | {"acre_feet"}
         super().validate_constraints(exclude=exclude)
+
+
+#: The file types a flood record takes, with the extension each is stored under.
+FLOOD_FILE_EXTENSIONS = {"application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png"}
+
+
+def flood_file_path(instance, filename):
+    """``recharge/flood/<record>/<uuid>.<ext>``.
+
+    The extension comes from what the bytes are (``content_type``), never from
+    the uploaded name, which is kept only as a label on the row.
+    """
+    extension = FLOOD_FILE_EXTENSIONS[instance.content_type]
+    return f"recharge/flood/{instance.diversion_id}/{uuid.uuid4().hex}.{extension}"
+
+
+@track_changes()
+class FloodRechargeFile(CorrectableRecord):
+    """The map of the area under water, or the agency's notice. Voided, never deleted."""
+
+    KIND_CHOICES = [
+        ("map", "Map of area under water"),
+        ("notice", "Agency's notice"),
+    ]
+
+    current_through = ("diversion",)
+
+    diversion = models.ForeignKey(
+        FloodRechargeDiversion, on_delete=models.CASCADE, related_name="files",
+        verbose_name="flood recharge record",
+    )
+    kind = models.CharField("Kind", max_length=10, choices=KIND_CHOICES)
+    file = models.FileField("File", upload_to=flood_file_path, max_length=200)
+    original_name = models.CharField("File name", max_length=255, blank=True)
+    content_type = models.CharField("File type", max_length=50)
+    size = models.PositiveIntegerField("Size (bytes)")
+    uploaded_at = models.DateTimeField("Uploaded", auto_now_add=True)
+
+    class Meta:
+        ordering = ["uploaded_at", "pk"]
+        verbose_name = "flood recharge file"
+
+    def __str__(self):
+        return self.original_name or self.file.name
+
+    def get_absolute_url(self):
+        return reverse("recharge:flood_detail", args=[self.diversion_id])

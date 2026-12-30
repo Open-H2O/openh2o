@@ -50,6 +50,7 @@ from parcels.models import FallowPeriod, Parcel, ParcelLedger
 from recharge.models import (
     FloodRechargeDiversion,
     FloodRechargeEstimate,
+    FloodRechargeFile,
     RechargeMeasurement,
     RechargeSiteEvent,
 )
@@ -129,6 +130,11 @@ def make_row(key):
     if key == "flood_estimate":
         return FloodRechargeEstimate.objects.create(
             diversion=make_row("flood_diversion"), as_of=now.date(), acre_feet=D("50")
+        )
+    if key == "flood_file":
+        return FloodRechargeFile.objects.create(
+            diversion=make_row("flood_diversion"), kind="map", file=f"recharge/flood/{n}.pdf",
+            content_type="application/pdf", size=1,
         )
     raise AssertionError(key)
 
@@ -542,7 +548,10 @@ def test_voiding_a_station_reading_takes_its_published_copy_off_the_chart(person
 
 @pytest.mark.parametrize(
     "key",
-    ["water_level", "recharge_measurement", "lab_result", "production_record", "station_reading"],
+    [
+        "water_level", "recharge_measurement", "lab_result", "production_record", "station_reading",
+        "flood_diversion", "flood_estimate", "flood_file",
+    ],
 )
 def test_kinds_no_figure_reads_ask_for_no_recalculation(key, person):
     row = make_row(key)
@@ -554,6 +563,7 @@ def test_every_kind_has_the_entries_the_screens_read():
         "meter_reading", "water_level", "ledger_entry", "fallow_period", "use_area",
         "diversion_record", "recharge_event", "recharge_measurement", "lab_result",
         "production_record", "station_reading", "flood_diversion", "flood_estimate",
+        "flood_file",
     }
     for key, kind in KINDS.items():
         row = make_row(key)

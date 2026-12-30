@@ -13,7 +13,7 @@ from decimal import Decimal
 
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
-from django.http import Http404
+from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -24,6 +24,7 @@ from core.history import change_note
 from recharge import flood
 from recharge.flood_forms import (
     FloodEstimateForm,
+    FloodFileForm,
     FloodParcelEditForm,
     FloodParcelForm,
     FloodPointEditForm,
@@ -33,7 +34,11 @@ from recharge.flood_forms import (
     ReasonForm,
     SentForm,
 )
-from recharge.models import FloodRechargeDiversion
+from recharge.models import (
+    FLOOD_FILE_EXTENSIONS,
+    FloodRechargeDiversion,
+    FloodRechargeFile,
+)
 
 #: The names of the three reports and the two recipients, as the pages print them.
 REPORT_NAMES = {"notice": "Notice", "preliminary": "Preliminary report", "final": "Final report"}
@@ -172,6 +177,41 @@ def _estimate_rows(record, request, *, void_key=None):
     return rows
 
 
+def _file_groups(record, request, *, void_key=None):
+    """The record's files in the two kinds, each row marked for its menu."""
+    rows = list(record.files.select_related("diversion"))
+    mark_actions(
+        rows, can_write=request.user.can_write and not record.is_struck,
+        finalized=(), void_key=void_key,
+    )
+    return [
+        {"kind": kind, "name": name, "files": [f for f in rows if f.kind == kind]}
+        for kind, name in FloodRechargeFile.KIND_CHOICES
+    ]
+
+
+def _map_features(points, parcels):
+    """The points and the linked parcels' outlines, as the page's map draws them."""
+    def collection(features):
+        return {"type": "FeatureCollection", "features": features} if features else None
+
+    def feature(geometry, name):
+        return {
+            "type": "Feature",
+            "geometry": {"type": geometry.geom_type, "coordinates": geometry.coords},
+            "properties": {"name": name},
+        }
+
+    return (
+        collection([feature(p.location, p.name) for p in points]),
+        collection([
+            feature(row.parcel.geometry, row.apn)
+            for row in parcels
+            if row.parcel and row.parcel.geometry and not row.parcel.is_struck
+        ]),
+    )
+
+
 def _opened(request):
     """``("point_edit", 4)`` for ``?open=point_edit-4``, the row an Edit or Remove link opens."""
     kind, _, number = request.GET.get("open", "").partition("-")
@@ -195,8 +235,11 @@ def _record_context(request, record, *, forms=None, opened=None, sent_form=None)
         "parcels": parcels,
         "parcels_acres": _parcels_named_acres(parcels),
         "estimates": _estimate_rows(record, request),
-        "section_error": forms.get("error_section", ""),
+        "file_groups": _file_groups(record, request),
+        "file_error": forms.get("file", ("", ""))[1],
+        "file_error_kind": forms.get("file", ("", ""))[0],
     }
+    context["map_points"], context["map_parcels"] = _map_features(points, parcels)
     if editable:
         context["point_form"] = forms.get("point_add") or FloodPointForm(auto_id="point_%s")
         context["parcel_form"] = forms.get("parcel_add") or FloodParcelForm(
@@ -353,6 +396,49 @@ def flood_estimate_add(request, pk):
     return _add_row(request, record, form, "estimate_add", "flood-estimates")
 
 
+# -- the map and notice files ------------------------------------------------------
+
+
+@login_required
+@require_POST
+def flood_file_add(request, pk):
+    record = _open_record(pk)
+    form = FloodFileForm(request.POST, request.FILES)
+    if not form.is_valid():
+        errors = form.errors.get("file") or form.errors.get("kind")
+        return _record_page(request, record, forms={"file": (request.POST.get("kind", ""), errors[0])})
+    upload = form.cleaned_data["file"]
+    FloodRechargeFile.objects.create(
+        diversion=record,
+        kind=form.cleaned_data["kind"],
+        file=upload,
+        original_name=upload.name[:255],
+        content_type=form.content_type,
+        size=upload.size,
+    )
+    return _back(record, "flood-files")
+
+
+@login_required
+def flood_file_download(request, pk, file_pk):
+    """Stream one file as a download, never inline: there is no public address for it."""
+    row = get_object_or_404(FloodRechargeFile, pk=file_pk, diversion_id=pk)
+    try:
+        handle = row.file.open("rb")
+    except FileNotFoundError:
+        raise Http404("The file is no longer stored.") from None
+    # The name ends as the bytes are, whatever it ended in when it was uploaded.
+    stem = row.original_name.rsplit(".", 1)[0] or f"flood-file-{row.pk}"
+    response = FileResponse(
+        handle,
+        content_type=row.content_type,
+        as_attachment=True,
+        filename=f"{stem}.{FLOOD_FILE_EXTENSIONS[row.content_type]}",
+    )
+    response["X-Content-Type-Options"] = "nosniff"
+    return response
+
+
 # -- the shared void and correct screens (core.corrections_views.TABLES) ---------
 
 
@@ -380,6 +466,20 @@ def render_estimates(
         "editable": editable,
         "estimates": _estimate_rows(record, request, void_key=void_key),
         "estimate_form": FloodEstimateForm(auto_id="estimate_%s"),
+        "notice": notice or warning,
+        "void_reason": void_reason,
+        "void_error": void_error,
+    })
+
+
+def render_files(
+    request, row, *, void_key=None, void_reason="", void_error="", notice="", warning=""
+):
+    record = row.diversion
+    return render(request, "recharge/flood/partials/_files.html", {
+        "record": record,
+        "editable": request.user.can_write and not record.is_struck,
+        "file_groups": _file_groups(record, request, void_key=void_key),
         "notice": notice or warning,
         "void_reason": void_reason,
         "void_error": void_error,

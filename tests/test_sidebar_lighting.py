@@ -214,6 +214,9 @@ NOT_REQUESTED = {
         "has no code on file, has none, so it 404s"
     ),
     "/feedback/attachment/<int:pk>/": "streams an uploaded screenshot file to staff, never a page",
+    "/recharge/flood/<int:pk>/files/<int:file_pk>/": (
+        "streams a flood record's map or notice file, never a page; a record with no file 404s"
+    ),
     "/reporting/reports/<int:pk>/download/": (
         "streams a generated report file, never a page; a draft has no file, so it 404s"
     ),

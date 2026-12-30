@@ -155,6 +155,7 @@ CONTENT_LABELS = [
     "recharge.FloodRechargePoint",
     "recharge.FloodRechargeParcel",
     "recharge.FloodRechargeEstimate",
+    "recharge.FloodRechargeFile",
     "accounting.ReportingPeriod",
     "accounting.WaterAccount",
     "accounting.WaterAccountParcel",
@@ -285,6 +286,7 @@ SCREEN_NAMES = {
     "recharge.FloodRechargePoint": ("flood recharge point", "flood recharge points"),
     "recharge.FloodRechargeParcel": ("flood recharge parcel", "flood recharge parcels"),
     "recharge.FloodRechargeEstimate": ("flood recharge estimate", "flood recharge estimates"),
+    "recharge.FloodRechargeFile": ("flood recharge file", "flood recharge files"),
     "accounting.ReportingPeriod": ("water year", "water years"),
     "accounting.WaterAccount": ("water account", "water accounts"),
     "accounting.WaterAccountParcel": (

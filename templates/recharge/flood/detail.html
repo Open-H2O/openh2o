@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load record_marks placeholders %}
+{% load static record_marks placeholders %}
 
 {% block title %}{{ record.diverter_name }}, {{ record.waterbody }} · OpenH2O{% endblock %}
 {% block page_title %}{{ record.diverter_name }}{% endblock %}
@@ -13,6 +13,20 @@
     <span class="breadcrumb-current">{{ record.diverter_name }}</span>
   </nav>
 </div>
+{% endblock %}
+
+{% block map_styles %}
+{% if map_points or map_parcels %}
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'css/map-engine.css' %}">
+{% endif %}
+{% endblock %}
+
+{% block map_scripts %}
+{% if map_points or map_parcels %}
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="{% static 'js/map-core.js' %}"></script>
+{% endif %}
 {% endblock %}
 
 {% block content %}
@@ -50,10 +64,14 @@
   </div>
 
   {% include "recharge/flood/partials/_reports.html" %}
+  {% if map_points or map_parcels %}{% include "recharge/flood/partials/_map.html" %}{% endif %}
   {% include "recharge/flood/partials/_points.html" %}
   {% include "recharge/flood/partials/_parcels.html" %}
   <div class="card-raised" style="padding: 0;" id="flood-estimates">
     {% include "recharge/flood/partials/_estimates.html" %}
+  </div>
+  <div class="card-raised" style="padding: 0;" id="flood-files">
+    {% include "recharge/flood/partials/_files.html" %}
   </div>
 
 </div>

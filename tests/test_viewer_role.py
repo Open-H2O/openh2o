@@ -284,7 +284,7 @@ WRITE_PAGES = [
     "parcels:use_area_import", "parcels:use_area_import_commit",
     "parcels:use_area_import_preview", "recharge:event_create",
     "recharge:event_edit", "recharge:flood_add", "recharge:flood_edit",
-    "recharge:flood_estimate_add", "recharge:flood_parcel_add", "recharge:flood_parcel_edit",
+    "recharge:flood_estimate_add", "recharge:flood_file_add", "recharge:flood_parcel_add", "recharge:flood_parcel_edit",
     "recharge:flood_parcel_remove", "recharge:flood_point_add", "recharge:flood_point_edit",
     "recharge:flood_point_remove", "recharge:flood_sent_edit", "reporting:report_generate",
     "surface:device_add", "surface:device_edit", "surface:device_mark_removed",

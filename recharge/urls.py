@@ -50,4 +50,10 @@ urlpatterns = [
         flood_views.flood_estimate_add,
         name="flood_estimate_add",
     ),
+    path("flood/<int:pk>/files/add/", flood_views.flood_file_add, name="flood_file_add"),
+    path(
+        "flood/<int:pk>/files/<int:file_pk>/",
+        flood_views.flood_file_download,
+        name="flood_file_download",
+    ),
 ]

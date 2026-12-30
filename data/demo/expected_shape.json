@@ -509,6 +509,16 @@
       "tolerance": 0,
       "reason": "Change history of a flood recharge estimate. The demonstration holds no flood recharge estimate, so it holds no history of one either."
     },
+    "recharge.FloodRechargeFile": {
+      "expected": 0,
+      "tolerance": 0,
+      "reason": "No demonstration step uploads a flood recharge file; a person attaches a map or a notice to a record, and the demonstration ships no record."
+    },
+    "recharge.FloodRechargeFileEvent": {
+      "expected": 0,
+      "tolerance": 0,
+      "reason": "Change history of a flood recharge file. The demonstration holds no flood recharge file, so it holds no history of one either."
+    },
     "recharge.FloodRechargeParcel": {
       "expected": 0,
       "tolerance": 0,

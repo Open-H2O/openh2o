@@ -7,6 +7,7 @@ from parcels.models import Parcel
 from recharge.models import (
     FloodRechargeDiversion,
     FloodRechargeEstimate,
+    FloodRechargeFile,
     FloodRechargeParcel,
     FloodRechargePoint,
 )
@@ -217,6 +218,43 @@ class FloodEstimateForm(forms.ModelForm):
             "acre_feet": forms.NumberInput(attrs={"class": "form-input", "step": "0.0001"}),
             "note": _text(),
         }
+
+
+#: The largest file taken, and the two refusals.
+FILE_LIMIT = 10 * 1024 * 1024
+WRONG_TYPE = (
+    "OpenH2O takes PDF, JPEG and PNG files only. Save this file as one of those types and try again."
+)
+TOO_LARGE = "This file is larger than 10 MB. OpenH2O takes files up to 10 MB."
+
+#: The first bytes of each type taken. The name and the browser's type are not read.
+_SIGNATURES = (
+    (b"%PDF-", "application/pdf"),
+    (b"\xff\xd8\xff", "image/jpeg"),
+    (b"\x89PNG\r\n\x1a\n", "image/png"),
+)
+
+
+class FloodFileForm(forms.Form):
+    """One map or notice. A good file leaves its type, decided by its bytes, in ``content_type``."""
+
+    kind = forms.ChoiceField(choices=FloodRechargeFile.KIND_CHOICES)
+    file = forms.FileField(
+        label="File", allow_empty_file=True, error_messages={"required": "Choose a file."}
+    )
+
+    def clean_file(self):
+        upload = self.cleaned_data["file"]
+        if upload.size > FILE_LIMIT:
+            raise forms.ValidationError(TOO_LARGE)
+        upload.seek(0)
+        head = upload.read(8)
+        upload.seek(0)
+        found = next((kind for start, kind in _SIGNATURES if head.startswith(start)), None)
+        if found is None:
+            raise forms.ValidationError(WRONG_TYPE)
+        self.content_type = found
+        return upload
 
 
 class ReasonForm(forms.Form):

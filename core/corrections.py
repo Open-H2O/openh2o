@@ -226,6 +226,10 @@ def _flood_estimate_summary(row):
     return f"{_af(row.acre_feet)}, {_day_words(row.as_of)}"
 
 
+def _flood_file_summary(row):
+    return str(row)
+
+
 def _station_reading_summary(row):
     return f"{row.value:,.2f}, {_day_words(row.observation_date)}"
 
@@ -674,6 +678,12 @@ def _flood_estimate_url(row):
     )
 
 
+def _flood_file_url(row):
+    return _with_anchor(
+        "flood_file", row, reverse("recharge:flood_detail", args=[row.diversion_id])
+    )
+
+
 def _flood_child_can_void(row):
     """A row of a voided flood record stays as it is."""
     return row.diversion.voided_at is None
@@ -865,6 +875,13 @@ KINDS = {
             summary=_flood_estimate_summary, page_url=_flood_estimate_url,
             date_of=lambda row: None, in_figures=False, can_void=_flood_child_can_void,
             correct_fields=("as_of", "acre_feet", "note"),
+        ),
+        _kind(
+            "flood_file", "recharge.FloodRechargeFile", "recharge", "flood recharge file",
+            summary=_flood_file_summary, page_url=_flood_file_url,
+            date_of=lambda row: None, in_figures=False, can_void=_flood_child_can_void,
+            # A wrong file is voided and the right one uploaded.
+            can_correct=_never,
         ),
     )
 }

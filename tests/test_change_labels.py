@@ -256,6 +256,8 @@ PLAIN_WORDS = frozenset(
         "recharge.FloodRechargeDiversion.replaces",
         "recharge.FloodRechargeEstimate.voided_by",
         "recharge.FloodRechargeEstimate.replaces",
+        "recharge.FloodRechargeFile.voided_by",
+        "recharge.FloodRechargeFile.replaces",
         "recharge.RechargeEvent.recharge_site",
         "recharge.RechargeEvent.start_date",
         "recharge.RechargeEvent.end_date",
