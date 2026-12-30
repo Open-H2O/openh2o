@@ -54,6 +54,12 @@ Reason); the step then shows one sentence and no counts.
         hx-post="{% url 'wells:water_level_import_preview' %}"
         hx-target="#import-area"
         hx-include="closest form">Update preview</button>
+      {% if not planned %}
+      <button type="submit" class="btn-primary"
+        hx-post="{% url 'wells:water_level_import_commit' %}"
+        hx-target="#import-area"
+        hx-include="closest form">Import</button>
+      {% endif %}
     </div>
   </div>
 </div>
