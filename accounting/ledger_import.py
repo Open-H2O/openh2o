@@ -196,6 +196,9 @@ def _parse_amount(amount_raw: str, row_errors: list[str]) -> Decimal | None:
             amount = Decimal(amount_raw)
         except InvalidOperation:
             row_errors.append(f"invalid amount: {amount_raw}")
+        if amount is not None and not amount.is_finite():
+            row_errors.append(f"invalid amount: {amount_raw}")
+            amount = None
     return amount
 
 
