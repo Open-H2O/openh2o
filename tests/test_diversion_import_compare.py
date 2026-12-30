@@ -517,7 +517,7 @@ def test_a_dry_run_counts_what_import_does_and_writes_nothing(point):
 
     dry = _import(text, point, accept=True, dry_run=True)["comparison"]
 
-    assert (dry.new, len(dry.changed), dry.changes_saved, dry.exit_code()) == (1, 1, 0, 3)
+    assert (dry.new, len(dry.changed), dry.changes_saved, dry.exit_code()) == (1, 1, 1, 0)
     assert _total_rows() == 1
     real = _import(text, point, accept=True)["comparison"]
     assert (real.new, len(real.changed), real.changes_saved, real.exit_code()) == (1, 1, 1, 0)
@@ -679,6 +679,12 @@ def test_two_records_whose_sum_differs_are_unclear(point, text):
 # -- --json when the whole file fails -----------------------------------------------------------
 
 
+@pytest.fixture
+def keep_connection(monkeypatch):
+    """The command line closes every database connection as it leaves; a test keeps its own."""
+    monkeypatch.setattr("django.core.management.base.connections.close_all", lambda: None)
+
+
 def _failure(tmp_path, capsys, text, *args, name="oct.csv", write=True):
     """Run the command as the command line does; returns (exit code, stdout)."""
     from surface.management.commands.import_diversion_records import Command
@@ -704,7 +710,9 @@ def _failure(tmp_path, capsys, text, *args, name="oct.csv", write=True):
         (MID_MONTH, ("--no-such-option",), True),
     ],
 )
-def test_json_prints_one_object_when_the_whole_file_fails(tmp_path, capsys, text, args, write):
+def test_json_prints_one_object_when_the_whole_file_fails(
+    tmp_path, capsys, keep_connection, text, args, write,
+):
     code, out = _failure(tmp_path, capsys, text, *args, write=write)
 
     report = json.loads(out)

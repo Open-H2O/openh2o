@@ -27,6 +27,10 @@ and why.
     {% if skipped_duplicates %}OpenH2O skipped {{ skipped_duplicates }} row{{ skipped_duplicates|pluralize }} that matched record{{ skipped_duplicates|pluralize }} already on file and left those record{{ skipped_duplicates|pluralize }} unchanged.{% endif %}
   </p>
 
+  {% if tick_stale %}
+  <p class="text-base text-secondary mt-sm" role="status">No changed figure was saved, because the list changed after you checked the box. <a href="{% url 'surface:diversion_import' %}">Upload the file again</a> to see the list and save it.</p>
+  {% endif %}
+
   {% if recalculation_line %}
   <p class="text-base text-secondary mt-sm" role="status">{{ recalculation_line }}</p>
   {% endif %}

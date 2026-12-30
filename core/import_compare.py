@@ -9,10 +9,12 @@ A row lands in one place, decided in this order:
 3. **unchanged**: a current record has the same key and the same figure.
 4. **finalized**: it falls in a finalized year. Never saved.
 5. **kept**: the site's own figure stands (a voided or replaced record has the
-   file's figure, or a person corrected the record). Never saved.
+   file's figure, a person corrected or moved the record, or the key holds an
+   entry OpenH2O works out). Never saved.
 6. **unclear**: more than one row and record could pair up. Counts as refused.
 7. **changed**: saved only when the changes are accepted, through
-   :func:`core.corrections.correct`.
+   :func:`core.corrections.correct`. A screen accepts them with the token of the
+   list it showed, a command with ``--accept-changes``.
 8. **new**: saved.
 
 **missing** lists current records inside what the file covers that no row matched.
@@ -26,6 +28,8 @@ at module scope.
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
+import json
 from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any
@@ -91,23 +95,36 @@ def corrected_by_a_person(record) -> bool:
     return bool(reason) and not reason.startswith(IMPORT_REASON_PREFIX)
 
 
-def past_states(records: list, fields: tuple[str, ...]) -> dict[int, list[dict[str, Any]]]:
-    """``{record pk: [what each history entry says of fields]}`` for ``records``, in ONE query.
+def past_states(model, places: dict[str, Any], fields: tuple[str, ...]):
+    """``{record pk: [what each history entry says of fields]}`` for every record that
+    was ever in ``places`` (filters on the history, such as ``parcel__in``).
 
     An edit made on the record's own row (the Edit screen, the admin) leaves no
-    ``change_reason``, so the change history is what shows it. A foreign key is
-    read by its field name and holds the id.
+    ``change_reason``, so the change history is what shows it, a record since
+    moved somewhere else included. A foreign key is read by its field name and
+    holds the id.
     """
-    if not records:
-        return {}
-    model = type(records[0])
     events = apps.get_model(model._meta.app_label, f"{model.__name__}Event")
+    ever = events.objects.filter(**places).values_list("pgh_obj_id", flat=True)
     found: dict[int, list[dict[str, Any]]] = {}
-    for row in events.objects.filter(pgh_obj_id__in=[r.pk for r in records]).values(
-        "pgh_obj_id", *fields
-    ):
+    for row in events.objects.filter(pgh_obj_id__in=ever).values("pgh_obj_id", *fields):
         found.setdefault(row.pop("pgh_obj_id"), []).append(row)
     return found
+
+
+def moved_from(struck_record, successors: dict[int, Any], counting: set[int]):
+    """The record that counts now at the end of ``struck_record``'s chain of corrections,
+    when a person wrote one of them, else None.
+
+    ``successors`` maps a replaced record's pk to the record that replaced it.
+    The caller says whether the end of the chain holds another key.
+    """
+    record = struck_record
+    by_a_person = False
+    while record.pk in successors:
+        record = successors[record.pk]
+        by_a_person = by_a_person or corrected_by_a_person(record)
+    return record if by_a_person and record.pk in counting else None
 
 
 def edited_fields(record, states: list[dict[str, Any]], figures) -> set[str]:
@@ -189,6 +206,10 @@ class Comparison:
     unclear: list[dict[str, Any]] = field(default_factory=list)
     refused: list[dict[str, Any]] = field(default_factory=list)
     missing: list[dict[str, Any]] = field(default_factory=list)
+    #: The sentence when the whole file could not be read, else "".
+    error: str = ""
+    #: A tick was sent for a list that is no longer the list: no change was saved.
+    tick_stale: bool = False
     #: The months ("YYYY-MM") the saved rows and corrections touch.
     months: set[str] = field(default_factory=set)
 
@@ -196,6 +217,21 @@ class Comparison:
     def waiting(self) -> int:
         """How many changed figures are listed and not saved."""
         return len(self.changed) - self.changes_saved
+
+    @property
+    def token(self) -> str:
+        """A digest of the changes listed (each record, its old and new figures), or ""."""
+        if not self.changed:
+            return ""
+        listed = sorted(
+            (
+                change.record.pk,
+                sorted((name, plain(value)) for name, value in change.old.items()),
+                sorted((name, plain(value)) for name, value in change.new.items()),
+            )
+            for change in self.changed
+        )
+        return hashlib.sha256(json.dumps(listed).encode()).hexdigest()
 
     def exit_code(self) -> int:
         """1 some rows refused or unclear; else 3 changed figures wait; else 0."""
@@ -270,12 +306,23 @@ def save_changes(changes: list[Change], *, user, file_name: str):
     return saved, months, refused
 
 
-def apply_changes(comparison: Comparison, *, user) -> None:
-    """Save the comparison's changes when they were accepted and this is not a dry run.
+def apply_changes(comparison: Comparison, *, user, accept_token: str | None = None) -> None:
+    """Save the comparison's changes when they were accepted.
 
-    A refused one leaves ``changed`` for ``refused``.
+    A command accepts with ``comparison.accept_changes``; a screen sends the
+    token of the list it showed, which counts only while the list is the same.
+    A dry run counts what would be saved and writes nothing. A refused change
+    leaves ``changed`` for ``refused``.
     """
-    if comparison.dry_run or not comparison.accept_changes or not comparison.changed:
+    if accept_token:
+        if accept_token == comparison.token:
+            comparison.accept_changes = True
+        else:
+            comparison.tick_stale = True
+    if not comparison.accept_changes or not comparison.changed:
+        return
+    if comparison.dry_run:
+        comparison.changes_saved = len(comparison.changed)
         return
     saved, months, refused = save_changes(
         comparison.changed, user=user, file_name=comparison.file_name

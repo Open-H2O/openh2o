@@ -5,10 +5,12 @@ Each helper says one thing the same way in every command that uses it. The words
 a person reads in ``import_water_rights`` and ``import_infrastructure`` are
 approved word for word by the maintainer.
 """
+import io
 import json
 import os
+import sys
 
-from django.core.management.base import CommandError
+from django.core.management.base import BaseCommand, CommandError, OutputWrapper
 
 #: How many lines of one list a command prints before "and N more".
 LINES_PER_LIST = 50
@@ -79,20 +81,114 @@ def write_rows(stdout, results):
             stdout.write(f"Row {result['index'] + 2}: {sentence}")
 
 
-def add_comparison_arguments(parser):
-    """``--accept-changes`` and ``--json``, for every import that compares."""
-    parser.add_argument(
-        "--accept-changes", action="store_true",
-        help="Save the changed figures as corrections. Without it they are listed only.",
-    )
-    parser.add_argument(
-        "--json", action="store_true",
-        help="Print one JSON object with every row's place, and nothing else on stdout.",
-    )
+class ComparingImportCommand(BaseCommand):
+    """An import command that says where every row of its file went.
+
+    A subclass names ``import_name``, adds its own arguments in
+    ``add_import_arguments`` and does the work in ``import_file``, which writes
+    its report to ``self.stdout`` and returns the Comparison. This class adds
+    ``--accept-changes`` and ``--json``, keeps everything but the one JSON object
+    off stdout, and ends with the comparison's exit code. Under ``--json`` a
+    whole-file failure, a wrong option included, prints one object too.
+    """
+
+    import_name = ""
+
+    def add_arguments(self, parser):
+        parser.add_argument("file_path", type=str, help="Path to the CSV file.")
+        parser.add_argument(
+            "--dry-run", action="store_true",
+            help="Validate and report only; write nothing.",
+        )
+        self.add_import_arguments(parser)
+        parser.add_argument(
+            "--accept-changes", action="store_true",
+            help="Save the changed figures as corrections. Without it they are listed only.",
+        )
+        parser.add_argument(
+            "--json", action="store_true",
+            help="Print one JSON object with every row's place, and nothing else on stdout.",
+        )
+
+    def add_import_arguments(self, parser):
+        raise NotImplementedError
+
+    def import_file(self, options):
+        raise NotImplementedError
+
+    def _write_failure(self, stdout, file_path, message):
+        stdout.write(json.dumps({
+            "import": self.import_name,
+            "file": os.path.basename(file_path),
+            "error": message,
+        }))
+
+    def create_parser(self, prog_name, subcommand, **kwargs):
+        """A wrong option is refused before ``handle`` runs, so it is answered here."""
+        parser = super().create_parser(prog_name, subcommand, **kwargs)
+        read = parser.parse_args
+
+        def parse_args(args=None, namespace=None):
+            words = [str(word) for word in args or []]
+            if "--json" not in words:
+                return read(args, namespace)
+            command_line = parser.called_from_command_line
+            parser.called_from_command_line = False  # raise, not print and leave
+            try:
+                return read(args, namespace)
+            except CommandError as exc:
+                file_path = next((w for w in words if w.lower().endswith(".csv")), "")
+                self._write_failure(self.stdout, file_path, str(exc))
+                if not command_line:
+                    raise
+                self.stderr.write(f"CommandError: {exc}")
+                sys.exit(1)
+            finally:
+                parser.called_from_command_line = command_line
+
+        parser.parse_args = parse_args
+        return parser
+
+    def handle(self, *args, **options):
+        report = self.stdout
+        if options["json"]:
+            self.stdout = OutputWrapper(io.StringIO())
+        try:
+            comparison = self.import_file(options)
+        except Exception as exc:
+            if not options["json"]:
+                raise
+            known = isinstance(exc, CommandError)
+            message = str(exc) if known else f"{type(exc).__name__}: {exc}"
+            self._write_failure(report, options["file_path"], message)
+            if known:
+                raise
+            raise CommandError(message) from exc
+        if options["json"]:
+            report.write(json.dumps(comparison.as_json()))
+        finish(comparison)
 
 
-def write_json(stdout, comparison):
-    stdout.write(json.dumps(comparison.as_json()))
+def write_comparison(stdout, comparison):
+    """The changed, kept, finalized, unclear and missing lines, capped a list."""
+    saved = comparison.changes_saved
+    saved_words = "would be saved" if comparison.dry_run else "saved"
+    headings = {
+        "changed": f"Changed figures, {saved_words}:" if saved else "Changed figures, not saved:",
+        "kept": "Kept the figure on this site:",
+        "finalized": "In a finalized year, not saved:",
+        "unclear": "Could not pair with one record, not saved:",
+        "missing": "On this site and not in the file:",
+    }
+    for name, heading in headings.items():
+        entries = comparison.entries(name)
+        if not entries:
+            continue
+        stdout.write(f"  {heading}")
+        for item in entries[:LINES_PER_LIST]:
+            stdout.write(_comparison_line(item))
+        if len(entries) > LINES_PER_LIST:
+            stdout.write(f"    and {len(entries) - LINES_PER_LIST} more")
 
 
 def _comparison_line(item):
@@ -111,27 +207,6 @@ def _comparison_line(item):
     return f"    Row {rows}: {text}" if rows else f"    {text}"
 
 
-def write_comparison(stdout, comparison):
-    """The changed, kept, finalized, unclear and missing lines, capped a list."""
-    saved = comparison.changes_saved
-    headings = {
-        "changed": "Changed figures, saved:" if saved else "Changed figures, not saved:",
-        "kept": "Kept the figure on this site:",
-        "finalized": "In a finalized year, not saved:",
-        "unclear": "Could not pair with one record, not saved:",
-        "missing": "On this site and not in the file:",
-    }
-    for name, heading in headings.items():
-        entries = comparison.entries(name)
-        if not entries:
-            continue
-        stdout.write(f"  {heading}")
-        for item in entries[:LINES_PER_LIST]:
-            stdout.write(_comparison_line(item))
-        if len(entries) > LINES_PER_LIST:
-            stdout.write(f"    and {len(entries) - LINES_PER_LIST} more")
-
-
 def finish(comparison):
     """End the command with the comparison's exit code (1 or 3), saying what was saved."""
     code = comparison.exit_code()
@@ -142,7 +217,7 @@ def finish(comparison):
         refused = len(comparison.refused) + len(comparison.unclear)
         message = (
             f"{count(refused, 'row was', 'rows were')} refused or unclear. "
-            f"New records {would}: {comparison.new}. Changes saved: {comparison.changes_saved}."
+            f"New records {would}: {comparison.new}. Changes {would}: {comparison.changes_saved}."
         )
     else:
         message = (

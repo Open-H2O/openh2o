@@ -453,7 +453,7 @@ def test_a_dry_run_counts_what_import_does_and_writes_nothing(parcel):
 
     dry = _import(text, accept=True, dry_run=True)["comparison"]
 
-    assert (dry.new, len(dry.changed), dry.changes_saved, dry.exit_code()) == (1, 1, 0, 3)
+    assert (dry.new, len(dry.changed), dry.changes_saved, dry.exit_code()) == (1, 1, 1, 0)
     assert ParcelLedger.objects.count() == 1
     real = _import(text, accept=True)["comparison"]
     assert (real.new, len(real.changed), real.changes_saved, real.exit_code()) == (1, 1, 1, 0)
@@ -538,8 +538,13 @@ def test_rows_that_differ_in_any_column_are_two_entries(parcel, text):
         (HEADER, ("--no-such-option",), True),
     ],
 )
-def test_json_prints_one_object_when_the_whole_file_fails(tmp_path, capsys, text, args, write):
+def test_json_prints_one_object_when_the_whole_file_fails(
+    tmp_path, capsys, monkeypatch, text, args, write,
+):
     from accounting.management.commands.import_ledger_csv import Command
+
+    # The command line closes every database connection as it leaves; the test keeps its own.
+    monkeypatch.setattr("django.core.management.base.connections.close_all", lambda: None)
 
     path = tmp_path / "book.csv"
     if write:

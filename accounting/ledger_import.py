@@ -41,11 +41,12 @@ Rules enforced here, in order:
    source type), with water types that are equal or blank on either side:
    an entry with the same amount is unchanged, one row to one entry; an amount
    a voided or replaced entry held is kept out; of what is left, a row with no
-   entry is new, one row and one entry is a changed figure (kept when a person
+   entry is new (kept when a person moved the key's entry elsewhere, or the key
+   holds one OpenH2O calculates), one row and one entry is a changed figure (kept when a person
    corrected the entry), and anything else is unclear and saved nowhere. Only
    an entry a person or a file wrote can be changed or reported missing; the
    rows OpenH2O calculates never are. A repeat of a row inside the file (with
-   its water type) is counted once; it can still stand for a second identical
+   every column the import reads) is counted once; it can still stand for a second identical
    entry on file, which is then not missing. A changed figure is saved, as a correction,
    only when the caller accepts the changes.
 
@@ -64,6 +65,7 @@ from typing import Any, TextIO
 
 from django.core.exceptions import ValidationError
 from django.db import DatabaseError, transaction
+from django.db.models import Q
 
 from accounting.ledger_words import DEMONSTRATION_FILE_LINE, PAST_FILE_REFUSED, is_as_of_file_line
 from accounting.models import ReportingPeriod, WaterType
@@ -75,6 +77,7 @@ from core.import_compare import (
     corrected_by_a_person,
     edited_fields,
     entry,
+    moved_from,
     past_states,
     plain,
 )
@@ -104,6 +107,7 @@ def parse_date(date_str):
 
 
 def _fatal(message, comparison):
+    comparison.error = message
     comparison.refused = [entry([1], reason=message)]
     return {
         "comparison": comparison,
@@ -458,26 +462,101 @@ def _match_same_amounts(rows, current, taken=frozenset()) -> tuple[set[int], set
     return paired_rows, paired_entries
 
 
+def _calculated(row: ParcelLedger) -> bool:
+    """A current entry OpenH2O works out: a calculated row, or a share of a well's meter.
+
+    A canal split row is not one: a use area's own delivery may be added beside
+    it, and the recalculation then divides the canal again among the others.
+    """
+    return row.source_type == "calculated" or (
+        row.source_type == "meter_reading" and not corrections.can_correct(row)
+    )
+
+
+def _struck_entries(parcels, sources) -> list[ParcelLedger]:
+    """The voided and replaced entries of these use areas and source types.
+
+    Read around the rule on purpose: an import has to see them so that it does
+    not add them back.
+    """
+    return list(
+        ParcelLedger.objects.filter(
+            Q(voided_at__isnull=False) | Q(replaced_at__isnull=False),
+            parcel_id__in=parcels,
+            source_type__in=sources,
+        ).select_related("parcel", "water_type")
+    )
+
+
+def _history(everything, counting, rows):
+    """What the entries of the file's use areas and source types were before.
+
+    Returns ``(held, moved, states)``: the water types an entry that still counts
+    held each (use area, date, source type, amount) with; the water types of the
+    entries a person moved off each (use area, date, source type); and each
+    record's history.
+    """
+    parcels = {row.parcel_id for _n, row, _f in rows}
+    sources = {row.source_type for _n, row, _f in rows}
+    states = past_states(
+        ParcelLedger,
+        {"parcel__in": parcels, "source_type__in": sources},
+        ("parcel", "effective_date", "source_type", "amount_acre_feet", "water_type"),
+    )
+    now = {
+        row.pk: row
+        for row in ParcelLedger.objects.current().filter(pk__in=list(states))
+    }
+    held: dict[tuple[Any, ...], set[int | None]] = {}
+    moved: dict[tuple[Any, ...], set[int | None]] = {}
+
+    def moved_off(key, water, end):
+        if key != _key(end) or not _water_agrees(water, end.water_type_id):
+            moved.setdefault(key, set()).add(water)
+
+    for pk, history in states.items():
+        if pk not in now:
+            continue
+        for s in history:
+            key = (s["parcel"], s["effective_date"], s["source_type"])
+            held.setdefault((*key, s["amount_acre_feet"]), set()).add(s["water_type"])
+            moved_off(key, s["water_type"], now[pk])
+    # A correction writes a new row, so the old one's chain shows where it went.
+    successors = {row.replaces_id: row for row in everything if row.replaces_id}
+    for row in everything:
+        if row.pk not in counting and row.replaced_at is not None:
+            end = moved_from(row, successors, counting)
+            if end is not None:
+                moved_off(_key(row), row.water_type_id, end)
+    return held, moved, states
+
+
 def _compare_rows(
     rows: list[tuple[int, ParcelLedger, bool]],
     repeats: list[tuple[int, ParcelLedger, bool]],
     comparison: Comparison,
+    unreadable: set[tuple[int, date, str]],
 ) -> list[tuple[int, ParcelLedger]]:
     """Put each valid row of the file in its place; returns the new rows with their lines.
 
     ``rows`` holds ``(line number, unsaved entry, in a finalized year)``;
-    ``repeats`` holds the file's repeated rows in the same shape.
+    ``repeats`` holds the file's repeated rows in the same shape, and
+    ``unreadable`` the keys of rows that could not be read.
     """
     if not rows:
         return []
-    on_file = ParcelLedger.objects.filter(
-        parcel_id__in={row.parcel_id for _n, row, _f in rows},
-        source_type__in={row.source_type for _n, row, _f in rows},
+    parcels = {row.parcel_id for _n, row, _f in rows}
+    sources = {row.source_type for _n, row, _f in rows}
+    counted = list(
+        ParcelLedger.objects.current()
+        .filter(parcel_id__in=parcels, source_type__in=sources)
+        .select_related("parcel", "water_type")
     )
-    counting = set(on_file.current().values_list("pk", flat=True))
-    everything = list(on_file.select_related("parcel", "water_type"))
-    current = _by_key(e for e in everything if e.pk in counting)
-    struck = _by_key(e for e in everything if e.is_struck)
+    gone = _struck_entries(parcels, sources)
+    counting = {e.pk for e in counted}
+    everything = counted + gone
+    current = _by_key(counted)
+    struck = _by_key(gone)
 
     paired_rows, paired_entries = _match_same_amounts(rows, current)
     comparison.unchanged = len(paired_rows)
@@ -485,18 +564,7 @@ def _compare_rows(
     _, paired_entries = _match_same_amounts(repeats, current, paired_entries)
     left = [item for index, item in enumerate(rows) if index not in paired_rows]
 
-    # What a key held at some time, on an entry that still counts: an entry
-    # edited on its own row (the admin) leaves no struck row behind.
-    states = past_states(
-        [e for e in everything if e.pk in counting] if left else [],
-        ("parcel", "effective_date", "source_type", "amount_acre_feet", "water_type"),
-    )
-    held: dict[tuple[Any, ...], set[int | None]] = {}
-    for history in states.values():
-        for s in history:
-            held.setdefault(
-                (s["parcel"], s["effective_date"], s["source_type"], s["amount_acre_feet"]), set()
-            ).add(s["water_type"])
+    held, moved, states = _history(everything, counting, rows) if left else ({}, {}, {})
 
     def open_entries(row):
         """The current entries of the row's key a file may change, that no row has taken."""
@@ -543,7 +611,24 @@ def _compare_rows(
     for line, row in undecided:
         found = open_entries(row)
         if not found:
-            new.append((line, row))
+            figure = _amount(row.amount_acre_feet)
+            if any(_water_agrees(w, row.water_type_id) for w in moved.get(_key(row), ())):
+                comparison.kept.append(entry(
+                    [line], _label(row), {}, figure,
+                    "A person moved this entry to another date, type or use area on this site.",
+                ))
+                kept_keys.add(_key(row))
+            elif any(
+                _calculated(e) and _water_agrees(e.water_type_id, row.water_type_id)
+                for e in current.get(_key(row), [])
+            ):
+                comparison.kept.append(entry(
+                    [line], _label(row), {}, figure,
+                    "OpenH2O calculates an entry for this use area, date and source.",
+                ))
+                kept_keys.add(_key(row))
+            else:
+                new.append((line, row))
             continue
         named.update(e.pk for e in found)
         rivals = [
@@ -577,6 +662,7 @@ def _compare_rows(
             and found.pk not in paired_entries
             and found.pk not in named
             and _key(found) not in kept_keys
+            and _key(found) not in unreadable
             and first <= found.effective_date <= last
             and corrections.can_correct(found)
         ):
@@ -634,6 +720,7 @@ def import_ledger_rows(
     dry_run=False,
     delimiter=",",
     accept_changes=False,
+    accept_token=None,
     file_name="",
     user=None,
 ):
@@ -644,7 +731,8 @@ def import_ledger_rows(
     restricts the file: a row dated outside it is refused, and a finalized one
     refuses every row. The finalized-period guard also runs per row by date,
     either way. ``dry_run`` validates and reports without writing.
-    ``accept_changes`` saves a changed figure as a correction by ``user``, with
+    ``accept_changes`` (a command) or the ``accept_token`` of the list a screen
+    showed saves a changed figure as a correction by ``user``, with
     ``file_name`` in its reason.
 
     Returns a dict: created_count, error_count, errors (list of
@@ -661,6 +749,7 @@ def import_ledger_rows(
     rows: list[tuple[int, ParcelLedger, bool]] = []
     written: set[tuple[Any, ...]] = set()
     repeats: list[tuple[int, ParcelLedger, bool]] = []
+    unreadable: set[tuple[int, date, str]] = set()
     comparison = Comparison("ledger", file_name, dry_run=dry_run, accept_changes=accept_changes)
     preview = []
     # The count alone would not name which rows it touched. One entry
@@ -699,6 +788,10 @@ def import_ledger_rows(
         )
         if row_errors:
             errors.append({"line": line_num, "messages": row_errors})
+            if fields["parcel"] and fields["effective_date"] and fields["source_type"]:
+                unreadable.add(
+                    (fields["parcel"].pk, fields["effective_date"], fields["source_type"])
+                )
             continue
 
         ledger_row = _new_entry(
@@ -713,7 +806,11 @@ def import_ledger_rows(
                     "source_type": fields["source_type"],
                 }
             )
-        key = (*_key(ledger_row), ledger_row.amount_acre_feet, ledger_row.water_type_id)
+        # Identical means every column the import reads.
+        key = (
+            *_key(ledger_row), ledger_row.amount_acre_feet, ledger_row.water_type_id,
+            ledger_row.description, ledger_row.transaction_date,
+        )
         if key in written:
             comparison.repeated += 1
             repeats.append((line_num, ledger_row, fields["finalized"]))
@@ -721,16 +818,17 @@ def import_ledger_rows(
         written.add(key)
         rows.append((line_num, ledger_row, fields["finalized"]))
 
-    new = _compare_rows(rows, repeats, comparison)
+    new = _compare_rows(rows, repeats, comparison, unreadable)
 
     # One transaction so a mid-import failure can't leave a half-written ledger.
     if dry_run:
         created = [row for _line, row in new]
+        apply_changes(comparison, user=user, accept_token=accept_token)
     else:
         with transaction.atomic():
             created = _save_new(new, errors)
             comparison.months |= {f"{row.effective_date:%Y-%m}" for row in created}
-            apply_changes(comparison, user=user)
+            apply_changes(comparison, user=user, accept_token=accept_token)
     comparison.new = len(created)
 
     errors.extend(

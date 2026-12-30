@@ -1323,7 +1323,7 @@ def _posted_diversion_settings(data):
         "method": data.get("method", ""),
         "data_state": data.get("data_state", "") or "provisional",
         "use_rule": (data.get("use_rule") or "").strip(),
-        "accept_changes": bool(data.get("accept_changes")),
+        "accept_changes": (data.get("accept_changes") or "").strip(),
     }
 
 
@@ -1437,7 +1437,8 @@ def diversion_import_preview(request):
     context["token"] = pending.token
     context["row_count"] = len(rows)
     context["compared"] = pending_imports.comparison_for_screen(context.pop("comparison"))
-    context["accept_changes"] = page_settings["accept_changes"]
+    # The tick stays only while the list it was made on is the list.
+    context["accept_changes"] = page_settings["accept_changes"] == context["compared"]["token"]
     return render(request, "surface/partials/_diversion_import_preview.html", context)
 
 
@@ -1465,7 +1466,7 @@ def commit_stored_diversions(pending):
         method=pending.settings.get("method", ""),
         data_state=pending.settings.get("data_state") or "provisional",
         dry_run=False, site_config=site_config, use_rule=use_rule,
-        accept_changes=bool(pending.settings.get("accept_changes")),
+        accept_token=pending.settings.get("accept_changes") or None,
         file_name=pending.original_name, user=pending.user,
     )
     comparison = result["comparison"]
@@ -1497,6 +1498,7 @@ def commit_stored_diversions(pending):
     return {
         "created": result["created"],
         "changes_saved": comparison.changes_saved,
+        "tick_stale": comparison.tick_stale,
         "compared": pending_imports.comparison_for_screen(comparison),
         "total_af": result["total_af"],
         "skipped_duplicates": result["skipped_duplicates"],

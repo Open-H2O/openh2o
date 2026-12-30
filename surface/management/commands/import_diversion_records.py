@@ -13,17 +13,11 @@ correction only with --accept-changes. The exit code is 0 when every row is on
 file or deliberately left, 1 when some rows were refused (the good ones are
 saved) and 3 when changed figures wait.
 """
-import io
 import os
 
-from django.core.management.base import BaseCommand, CommandError, OutputWrapper
+from django.core.management.base import CommandError
 
-from core.import_commands import (
-    add_comparison_arguments,
-    finish,
-    write_comparison,
-    write_json,
-)
+from core.import_commands import ComparingImportCommand, write_comparison
 from surface.diversion_import import import_diversion_rows, parse_csv
 from surface.models import DiversionRecord, PointOfDiversion
 
@@ -31,15 +25,11 @@ from surface.models import DiversionRecord, PointOfDiversion
 NO_WATER_YEAR = "No water year assigned"
 
 
-class Command(BaseCommand):
+class Command(ComparingImportCommand):
+    import_name = "diversions"
     help = "Import diversion records (the state's Water Use Reported layout or a ditch tender's book) from a CSV file."
 
-    def add_arguments(self, parser):
-        parser.add_argument("file_path", type=str, help="Path to the CSV file.")
-        parser.add_argument(
-            "--dry-run", action="store_true",
-            help="Validate and report only; write nothing.",
-        )
+    def add_import_arguments(self, parser):
         parser.add_argument(
             "--point", type=int, default=None,
             help="Point of diversion pk to use for a row that has no other "
@@ -59,17 +49,13 @@ class Command(BaseCommand):
             help="What a USE row in this file means (drop, returned, or as_direct); "
                  "defaults to the deployment's remembered SiteConfig setting.",
         )
-        add_comparison_arguments(parser)
 
-    def handle(self, *args, **options):
+    def import_file(self, options):
         file_path = options["file_path"]
         dry_run = options["dry_run"]
         method = options["method"]
         data_state = options["data_state"]
         use_rule = options["use_rule"]
-        report = self.stdout
-        if options["json"]:
-            self.stdout = OutputWrapper(io.StringIO())
 
         if not os.path.exists(file_path):
             # A bare path only ever resolves inside the container --
@@ -164,6 +150,4 @@ class Command(BaseCommand):
             if period_name == NO_WATER_YEAR:
                 continue
             self.stdout.write(f"  {count} record(s) attached to '{period_name}'")
-        if options["json"]:
-            write_json(report, comparison)
-        finish(comparison)
+        return comparison

@@ -14,36 +14,21 @@ upload so a file behaves identically through either door. This command owns only
 the CLI surface: arguments, the up-front refusal of an explicitly-named finalized
 period, and stdout formatting.
 """
-import io
 import os
 
-from django.core.management.base import BaseCommand, CommandError, OutputWrapper
+from django.core.management.base import CommandError
 from django.urls import reverse
 
 from accounting.ledger_import import import_ledger_rows
 from accounting.models import ReportingPeriod
-from core.import_commands import (
-    add_comparison_arguments,
-    finish,
-    write_comparison,
-    write_json,
-)
+from core.import_commands import ComparingImportCommand, write_comparison
 
 
-class Command(BaseCommand):
+class Command(ComparingImportCommand):
+    import_name = "ledger"
     help = "Import ledger entries from a CSV file."
 
-    def add_arguments(self, parser):
-        parser.add_argument(
-            "file_path",
-            type=str,
-            help="Path to the CSV file.",
-        )
-        parser.add_argument(
-            "--dry-run",
-            action="store_true",
-            help="Validate only, do not create records.",
-        )
+    def add_import_arguments(self, parser):
         parser.add_argument(
             "--reporting-period",
             type=str,
@@ -56,16 +41,12 @@ class Command(BaseCommand):
             default=",",
             help="CSV delimiter (default: comma).",
         )
-        add_comparison_arguments(parser)
 
-    def handle(self, *args, **options):
+    def import_file(self, options):
         file_path = options["file_path"]
         dry_run = options["dry_run"]
         period_name = options["reporting_period"]
         delimiter = options["delimiter"]
-        report = self.stdout
-        if options["json"]:
-            self.stdout = OutputWrapper(io.StringIO())
 
         if not os.path.exists(file_path):
             raise CommandError(f"File not found: {file_path}")
@@ -128,6 +109,8 @@ class Command(BaseCommand):
             )
 
         comparison = result["comparison"]
+        if comparison.error and options["json"]:
+            raise CommandError(comparison.error)
         created_count = result["created_count"]
         skipped_count = result["error_count"]
         skipped_duplicate = result["skipped_duplicate"]
@@ -166,6 +149,4 @@ class Command(BaseCommand):
                     f"{row['before']} -> {row['after']}"
                 )
         write_comparison(self.stdout, comparison)
-        if options["json"]:
-            write_json(report, comparison)
-        finish(comparison)
+        return comparison

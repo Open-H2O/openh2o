@@ -95,6 +95,7 @@ from core.import_compare import (
     corrected_by_a_person,
     edited_fields,
     entry,
+    moved_from,
     past_states,
     plain,
 )
@@ -1029,11 +1030,12 @@ def _candidates_from_groups(
 
 
 def commit_rows(built, *, method="", data_state="provisional", dry_run=False,
-                accept_changes=False, file_name="", user=None):
+                accept_changes=False, accept_token=None, file_name="", user=None):
     """Compare with the database, validate, and (unless dry_run) save.
 
     A month already on file is left alone when its figures match. A different
-    figure is listed, and saved as a correction only with ``accept_changes``.
+    figure is listed, and saved as a correction only with ``accept_changes`` or
+    the ``accept_token`` of the same list.
     Validation runs in both modes, so a dry-run preview shows the same
     errors a real commit would refuse -- only the writes are skipped.
     """
@@ -1052,13 +1054,14 @@ def commit_rows(built, *, method="", data_state="provisional", dry_run=False,
     months_created: set[str] = set()
     if dry_run:
         comparison.new = len(survivors)
+        apply_changes(comparison, user=user, accept_token=accept_token)
     else:
         with transaction.atomic():
             comparison.new, periods_attached, months_created = _save_survivors(
                 survivors, errors
             )
             comparison.months |= months_created
-            apply_changes(comparison, user=user)
+            apply_changes(comparison, user=user, accept_token=accept_token)
 
     errors.extend(
         {"line": ", ".join(str(n) for n in r["rows"]), "message": r["reason"]}
@@ -1106,22 +1109,43 @@ def _month_of(day):
     return day.replace(day=1)
 
 
+def _key_of(record):
+    return (record.point_of_diversion_id, _month_of(record.month), record.diversion_type)
+
+
 def _on_file(point_ids):
-    """The points' records: ``(current by key, struck by key, history of the current)``.
+    """The points' records: ``(current by key, struck by key, keys moved from, history)``.
 
     A key's month is the first of it: a record may carry any day of its month.
-    A current key holds a list, in date order.
+    A current key holds a list, in date order. ``moved`` holds the keys a
+    person's correction took a record from; ``history`` what every record that
+    was ever at these points has said.
     """
     records = DiversionRecord.objects.filter(point_of_diversion_id__in=point_ids)
     counting = set(records.current().values_list("pk", flat=True))
+    everything = list(records.select_related("point_of_diversion").order_by("month", "pk"))
     current, struck = {}, {}
-    for record in records.select_related("point_of_diversion").order_by("month", "pk"):
-        key = (record.point_of_diversion_id, _month_of(record.month), record.diversion_type)
-        (current if record.pk in counting else struck).setdefault(key, []).append(record)
+    for record in everything:
+        (current if record.pk in counting else struck).setdefault(_key_of(record), []).append(record)
+    successors = {r.replaces_id: r for r in everything if r.replaces_id}
+    moved = set()
+    for key, gone in struck.items():
+        for record in gone:
+            end = moved_from(record, successors, counting)
+            if end is not None and _key_of(end) != key:
+                moved.add(key)
     states = past_states(
-        [r for found in current.values() for r in found], _KEY_FIELDS + _FIGURE_FIELDS
+        DiversionRecord, {"point_of_diversion__in": point_ids}, _KEY_FIELDS + _FIGURE_FIELDS
     )
-    return current, struck, states
+    return current, struck, moved, states
+
+
+def _on_record(found, name):
+    """What a month's records say of one figure: their sum, or the highest peak flow."""
+    values = [getattr(record, name) for record in found if getattr(record, name) is not None]
+    if not values:
+        return None
+    return max(values) if name == "max_flow_rate_cfs" else sum(values)
 
 
 def _compare_candidates(
@@ -1136,15 +1160,29 @@ def _compare_candidates(
 
     Fills ``comparison``'s lists and counts. Refused months are appended to ``errors``.
     """
-    current, struck, states = _on_file({c["point"].pk for c in candidates})
-    # What each key held at some time, on a record that still counts.
+    current, struck, moved, states = _on_file({c["point"].pk for c in candidates})
+    # What each key held at some time, on a record that still counts, and the
+    # keys such a record was edited away from.
+    now_at = {
+        pk: (point_pk, month, kind)
+        for pk, point_pk, month, kind in (
+            (pk, point_pk, _month_of(day), kind)
+            for pk, point_pk, day, kind in DiversionRecord.objects.current()
+            .filter(pk__in=list(states))
+            .values_list("pk", "point_of_diversion_id", "month", "diversion_type")
+        )
+    }
     held: dict[tuple[Any, ...], list[dict[str, Any]]] = {}
-    for history in states.values():
+    for pk, history in states.items():
+        if pk not in now_at:
+            continue
         for state in history:
             key = (
                 state["point_of_diversion"], _month_of(state["month"]), state["diversion_type"],
             )
             held.setdefault(key, []).append(state)
+            if key != now_at[pk]:
+                moved.add(key)
 
     # A month inside a finalized water year is listed, in the preview as well as
     # on commit, so the preview never counts a row the commit would refuse. The
@@ -1160,7 +1198,7 @@ def _compare_candidates(
         key = (c["point"].pk, c["month"], c["diversion_type"])
         figures = _file_figures(c)
         found = current.get(key, [])
-        if any(all(getattr(r, n) == v for n, v in figures.items()) for r in found):
+        if found and all(_on_record(found, n) == v for n, v in figures.items()):
             comparison.unchanged += 1
             continue
         record = found[0] if found else None
@@ -1168,14 +1206,14 @@ def _compare_candidates(
         rows = c["source_lines"]
         label = _record_label(c["point"], c["month"], c["diversion_type"])
         old = {n: getattr(record, n) for n in figures} if record else {}
+        if len(found) > 1:
+            old = {"volume_acre_feet": "; ".join(plain(r.volume_acre_feet) for r in found)}
         if any(start <= c["month"] <= end for start, end in finalized_spans):
             comparison.finalized.append(entry(rows, label, old, figures))
             continue
         if len(found) > 1:
             comparison.unclear.append(entry(
-                rows, label,
-                {"volume_acre_feet": "; ".join(plain(r.volume_acre_feet) for r in found)},
-                figures, "This month has more than one record on this site.",
+                rows, label, old, figures, "This month has more than one record on this site.",
             ))
             continue
         if any(
@@ -1186,6 +1224,12 @@ def _compare_candidates(
             comparison.kept.append(entry(
                 rows, label, old, figures,
                 "A record with this figure was voided or replaced on this site.",
+            ))
+            continue
+        if not record and key in moved:
+            comparison.kept.append(entry(
+                rows, label, old, figures,
+                "A person moved this record to another month, type or point on this site.",
             ))
             continue
         if record and (
@@ -1312,14 +1356,15 @@ def _default_site_config():
 def import_diversion_rows(columns, rows, *, layout=None, whole_file_point=None,
                            method="", data_state="provisional", dry_run=False,
                            site_config=None, use_rule=None, accept_changes=False,
-                           file_name="", user=None):
+                           accept_token=None, file_name="", user=None):
     """Parse-to-commit in one call: what both the view and the command use.
 
     ``use_rule``, when given, overrides the deployment's remembered
     ``SiteConfig.diversion_use_type_rule`` for this file only; ``None`` (the default) uses the stored value, exactly as
     before.
 
-    ``accept_changes`` saves a changed figure as a correction by ``user``, with
+    ``accept_changes`` (a command) or the ``accept_token`` of the list a screen
+    showed saves a changed figure as a correction by ``user``, with
     ``file_name`` in its reason.
 
     Returns the full report dict: layout, created, skipped_duplicates (the
@@ -1338,7 +1383,8 @@ def import_diversion_rows(columns, rows, *, layout=None, whole_file_point=None,
     )
     committed = commit_rows(
         built, method=method, data_state=data_state, dry_run=dry_run,
-        accept_changes=accept_changes, file_name=file_name, user=user,
+        accept_changes=accept_changes, accept_token=accept_token,
+        file_name=file_name, user=user,
     )
 
     return {

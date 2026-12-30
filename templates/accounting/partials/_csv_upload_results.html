@@ -22,6 +22,10 @@
   <p class="text-base m-0" role="status">OpenH2O saved {{ compared.changes_saved }} changed figure{{ compared.changes_saved|pluralize }} as correction{{ compared.changes_saved|pluralize }}.</p>
   {% endif %}
 
+  {% if compared.tick_stale %}
+  <p class="text-base text-secondary m-0" role="status">No changed figure was saved, because the list changed after you checked the box. Check the box below to save the list shown now.</p>
+  {% endif %}
+
   <!-- Summary row -->
   <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-md);">
     <div class="inset-card">
@@ -110,7 +114,7 @@
       </label>
     </div>
     <div class="row-start pt-sm">
-      <button type="submit" class="btn-primary" form="csv-upload-form">Save the ticked changes</button>
+      <button type="submit" class="btn-primary" form="csv-upload-form">Save the checked changes</button>
     </div>
   </div>
   {% endif %}

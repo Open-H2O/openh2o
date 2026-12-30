@@ -366,6 +366,8 @@ def comparison_for_screen(comparison):
     return {
         "changes_saved": comparison.changes_saved,
         "waiting": comparison.waiting,
+        "token": comparison.token,
+        "tick_stale": comparison.tick_stale,
         **{name: lines(name) for name in ("changed", "kept", "finalized", "unclear", "missing")},
     }
 

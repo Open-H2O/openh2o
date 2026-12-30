@@ -1,6 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """The parcel ledger: the filtered list, adding a row by hand, CSV upload, the CSV template and the export."""
-import hashlib
 from datetime import date
 from decimal import Decimal
 from urllib.parse import urlencode
@@ -673,14 +672,12 @@ def csv_upload(request):
         if form.is_valid():
             csv_file = request.FILES["file"]
             dry_run = form.cleaned_data.get("dry_run", False)
-            # A tick counts only for the file whose changes it was listed
-            # under, so the first upload of a file never saves a change.
-            digest = hashlib.sha256(csv_file.read()).hexdigest()
-            csv_file.seek(0)
+            # A tick carries the token of the list it was made on, so a first
+            # upload, which has none, never saves a change.
             results = parse_ledger_csv(
                 csv_file,
                 dry_run=dry_run,
-                accept_changes=form.cleaned_data.get("accept_changes") == digest,
+                accept_token=form.cleaned_data.get("accept_changes") or None,
                 file_name=csv_file.name,
                 user=request.user,
             )
@@ -690,7 +687,7 @@ def csv_upload(request):
                 "results": results,
                 "dry_run": dry_run,
                 "compared": pending_imports.comparison_for_screen(comparison),
-                "accept_value": digest if comparison.waiting and not dry_run else "",
+                "accept_value": comparison.token if comparison.waiting and not dry_run else "",
             }
             surface_months = results["surface_diversion_months"] if is_enabled("surface") else []
             # The months of the new deliveries and the corrections together, asked for once.

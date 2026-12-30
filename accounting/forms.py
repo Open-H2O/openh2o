@@ -319,7 +319,7 @@ class CsvUploadForm(forms.Form):
         widget=forms.ClearableFileInput(attrs={"accept": ".csv", "class": "file-picker-input"})
     )
     dry_run = forms.BooleanField(required=False, initial=False)
-    #: The tick box under a listed change: the digest of the file it was listed for.
+    #: The tick box under listed changes: the token of that list.
     accept_changes = forms.CharField(required=False)
 
 
