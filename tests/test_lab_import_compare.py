@@ -1050,3 +1050,13 @@ def test_a_correction_cannot_overwrite_a_detail_the_record_has(point, person, na
         )
 
     assert _details(_one()) == FILLED
+
+
+def test_the_command_prints_added_details_in_words(tmp_path, point):
+    _import(_plain_file())
+
+    code, printed = _command(tmp_path, _text(FULL, full_row()))
+
+    assert code == 3
+    assert "method none" in printed and "method EPA 200.8" in printed
+    assert "method  ->" not in printed

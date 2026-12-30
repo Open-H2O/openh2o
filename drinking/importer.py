@@ -1517,6 +1517,13 @@ class _LabChange(Change):
         ]
         return ", ".join(parts)
 
+    def as_entry(self):
+        item = super().as_entry()
+        # A change of the figure alone prints as every other import's does.
+        if set(self.differing()) - {"result_value", "less_than_rl"}:
+            item.update(old_text=self.old_text, new_text=self.new_text)
+        return item
+
     @property
     def old_text(self):
         return self._words(self.old)

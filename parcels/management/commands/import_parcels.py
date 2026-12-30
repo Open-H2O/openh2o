@@ -146,7 +146,7 @@ class Command(import_commands.ComparingImportCommand):
 
             # Clear this run's staging scratch so the table can't accumulate
             # across imports or bleed a leftover row into a later run. Duplicate/error
-            # diagnostics were already written to stdout above. Done for dry-run too —
+            # diagnostics were already written to stdout above. Done for dry-run too,
             # a dry-run that left `pending` rows behind would be promoted by the next
             # real import.
             if staged_ids:

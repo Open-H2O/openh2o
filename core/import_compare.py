@@ -368,6 +368,7 @@ def _plain_entry(item: dict[str, Any]) -> dict[str, Any]:
         "old": {name: plain(value) for name, value in item["old"].items()},
         "new": {name: plain(value) for name, value in item["new"].items()},
         "reason": item["reason"],
+        **{name: item[name] for name in ("old_text", "new_text") if name in item},
     }
 
 
