@@ -273,6 +273,7 @@ def compare_wells(rows: list[WellRow], comparison) -> list[WellRow]:
         ))
         if well is None and not refuse and listed[-1].group[1] in ("id", "wcr"):
             numbered.add(row.values.get("name", "").casefold())
+    _doubt_the_nameless(listed)
     for item in listed:
         if item.group[:2] == ("new", "name") and item.group[2] in numbered:
             item.unclear = (
@@ -287,6 +288,38 @@ def compare_wells(rows: list[WellRow], comparison) -> list[WellRow]:
         else:
             _compare(item.record, row, found_by, comparison)
     return new
+
+
+def _doubt_the_nameless(listed) -> None:
+    """A nameless row where another row names a well may be that same well.
+
+    It is unclear on a first import and on every later one, so a file read twice
+    says the same thing twice.
+    """
+    def nameless(item):
+        v = item.data[0].values
+        return not (v.get("name") or v.get("well_registration_id") or v.get("wcr_number"))
+
+    named_places: dict = {}
+    named_wells = set()
+    for item in listed:
+        row = item.data[0]
+        if nameless(item) or item.refuse:
+            continue
+        if item.record is not None:
+            named_wells.add(item.record.pk)
+        elif row.location is not None:
+            named_places.setdefault(_cell(row.location), []).append((row.location, item))
+    for item in listed:
+        row = item.data[0]
+        if item.refuse or not nameless(item) or row.location is None:
+            continue
+        on_named = item.record is not None and item.record.pk in named_wells
+        if on_named or (item.record is None and _near(named_places, row.location)):
+            item.unclear = (
+                "Another row of the file names a well at this place, so this row may be the "
+                "same well."
+            )
 
 
 def _one_well_an_id(items, comparison):

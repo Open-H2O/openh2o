@@ -9,6 +9,7 @@ with ``--accept-changes``.
 """
 import os
 
+from django.core.files import File
 from django.core.management.base import CommandError
 
 from core import import_commands
@@ -75,7 +76,8 @@ class Command(import_commands.ComparingImportCommand):
 
         try:
             with open(path, "rb") as handle:
-                parsed = importer.parse_upload(handle, os.path.basename(path))
+                name = os.path.basename(path)
+                parsed = importer.parse_upload(File(handle, name=name), name)
         except ImportError as exc:
             raise CommandError(str(exc))
 

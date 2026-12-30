@@ -54,7 +54,7 @@ import csv
 import os
 from decimal import Decimal, InvalidOperation
 
-from django.contrib.gis.gdal import DataSource
+from django.contrib.gis.gdal import DataSource, GDALException
 from django.contrib.gis.geos import Point
 from django.core.management.base import CommandError
 from django.db import transaction
@@ -335,6 +335,16 @@ class Command(import_commands.ComparingImportCommand):
             self.stdout.write(f"Columns that will be read: {', '.join(read_cols)}")
             self.stdout.write(f"Columns that will be ignored: {', '.join(ignored_cols)}")
 
+    def _point_of(self, shape):
+        """The point of a shapefile feature's geometry, in longitude and latitude."""
+        geom = shape.geos
+        point = geom if geom.geom_type == "Point" else geom.centroid
+        srid = shape.srid or 4326
+        location = Point(point.x, point.y, srid=srid)
+        if srid != 4326:
+            location.transform(4326)
+        return location
+
     def _load_records(self, file_path, fmt, name_field, lat_field, lon_field, reg_id_field):
         if fmt == "csv":
             with open(file_path, newline="", encoding="utf-8-sig") as f:
@@ -376,12 +386,16 @@ class Command(import_commands.ComparingImportCommand):
                 location = None
                 unreadable = False
                 try:
-                    geom = feature.geom.geos
-                    point = geom if geom.geom_type == "Point" else geom.centroid
-                    srid = feature.geom.srid or 4326
-                    location = Point(point.x, point.y, srid=srid)
-                    if srid != 4326:
-                        location.transform(4326)
+                    try:
+                        shape = feature.geom
+                    except GDALException as exc:
+                        # A feature with no geometry has a null pointer: a blank
+                        # location, not one that cannot be read.
+                        if "OGR_F_GetGeometryRef" not in str(exc):
+                            raise
+                        shape = None
+                    if shape is not None:
+                        location = self._point_of(shape)
                 except Exception:
                     unreadable = True
 
