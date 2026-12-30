@@ -388,10 +388,12 @@ def test_a_note_about_another_well_of_the_name_is_printed(tmp_path):
 def _shapefile(tmp_path, records, points):
     """A point shapefile with text columns, written by hand: .shp, .shx and .dbf."""
     fields = list(records[0])
-    bodies = [struct.pack("<idd", 1, x, y) for x, y in points]
+    bodies = [
+        struct.pack("<i", 0) if p is None else struct.pack("<idd", 1, *p) for p in points
+    ]
 
     def header(words):
-        xs, ys = [p[0] for p in points], [p[1] for p in points]
+        xs, ys = zip(*[p for p in points if p is not None])
         return (
             struct.pack(">i5ii", 9994, 0, 0, 0, 0, 0, words)
             + struct.pack("<ii8d", 1000, 1, min(xs), min(ys), max(xs), max(ys), 0, 0, 0, 0)
@@ -437,3 +439,37 @@ def test_a_shapefile_reads_its_points_and_leaves_a_blank_cell_blank(tmp_path):
 
     well.refresh_from_db()
     assert (Well.objects.count(), well.owner_name, well.wcr_number) == (1, "Ann", "W1")
+
+
+@pytest.mark.parametrize("nameless_first", [False, True])
+def test_a_nameless_row_at_a_named_rows_place_is_unclear_each_time(tmp_path, nameless_first):
+    rows = ["North,37.300000,-120.5,100\n", ",37.300004,-120.5,200\n"]
+    text = HEAD + "".join(reversed(rows) if nameless_first else rows)
+
+    code, body = _json(tmp_path, text)
+    again, again_body = _json(tmp_path, text)
+
+    assert (code, again, Well.objects.count()) == (1, 1, 1)
+    nameless = [2] if nameless_first else [3]
+    assert [line["rows"] for line in body["unclear"]] == [nameless]
+    assert [line["rows"] for line in again_body["unclear"]] == [nameless]
+    assert (again_body["counts"]["unchanged"], again_body["counts"]["new"]) == (1, 0)
+
+
+def test_a_shapefile_feature_with_no_geometry_is_a_blank_location(tmp_path):
+    well = _on_file(name="Probe")
+    path = _shapefile(
+        tmp_path,
+        [{"WELL_NAME": "Probe"}, {"WELL_NAME": "New"}, {"WELL_NAME": "Placed"}],
+        [None, None, (-120.6, 37.4)],
+    )
+    out = io.StringIO()
+
+    with pytest.raises(CommandError):
+        call_command("import_wells", str(path), "--json", stdout=out)
+
+    body = json.loads(out.getvalue())
+    assert body["counts"]["unchanged"] == 1
+    # The row for a new well needs a location, so it alone is refused.
+    assert [line["rows"] for line in body["refused"]] == [[2]]
+    assert sorted(Well.objects.values_list("name", flat=True)) == ["Placed", well.name]

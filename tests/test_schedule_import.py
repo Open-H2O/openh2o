@@ -737,3 +737,15 @@ def test_a_blank_date_in_a_newer_file_keeps_the_offices_own_date(system, analyte
     row = only_row()
     assert row.last_done == date(2024, 3, 5)
     assert row.frequency == "every_3_years"
+
+
+def test_two_rows_that_differ_only_in_the_group_are_a_repeat(system, analytes, tmp_path):
+    run_rows(tmp_path, [line(GROUP="Metals"), line(GROUP="Inorganics")])
+
+    assert only_row().sample_group == "Metals"
+
+
+def test_two_rows_that_differ_only_in_the_months_are_both_unclear(system, analytes, tmp_path):
+    run_rows(tmp_path, [line(**{"FREQ MONTHS": "5"}), line(**{"FREQ MONTHS": "7"})])
+
+    assert SamplingSchedule.objects.count() == 0

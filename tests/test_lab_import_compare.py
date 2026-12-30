@@ -1189,3 +1189,86 @@ def test_a_fuller_row_with_another_figure_in_a_closed_year_lists_both_sides(poin
     [line] = comparison.entries("finalized")
     assert line["old"]["result_value"] == "5" and line["new"]["result_value"] == "7"
     assert comparison.missing == []
+
+
+# -- a result whose details were filled: what stays new and what stays kept -------------------
+
+DETAILS = [*PLAIN, "Reporting Level", "Method", "Lab Name"]
+
+
+def _detail_file(result="5", method="", lab="", columns=DETAILS, extra=()):
+    return _text(columns, [*plain_row(result), "", method, lab, *extra])
+
+
+def _filled(result="5", **details):
+    """A bare result, then the fuller file that adds ``details`` to it."""
+    _import(_plain_file(result))
+    assert _import(_detail_file(result, **details), accept=True)["comparison"].changes_saved == 1
+
+
+@pytest.mark.parametrize(
+    "result,first,second",
+    [
+        ("5", {"method": "EPA 200.8"}, {"method": "EPA 300.0"}),
+        ("5", {"lab": "BSK"}, {"lab": "Eurofins"}),
+        ("<1", {"method": "EPA 200.8"}, {"method": "EPA 300.0"}),
+    ],
+    ids=["another-method", "another-laboratory", "two-non-detects-by-two-methods"],
+)
+def test_a_second_analysis_of_a_result_whose_details_were_filled_is_saved(
+    point, result, first, second
+):
+    _filled(result, **first)
+
+    comparison = _import(_detail_file(result, **second), accept=True)["comparison"]
+
+    assert (comparison.new, comparison.kept, comparison.changed) == (1, [], [])
+    assert SampleResult.objects.current().count() == 2
+
+
+def test_a_second_analysis_of_a_result_a_person_added_the_method_to_is_saved(point):
+    _import(_plain_file())
+    record = _one()
+    record.method = "EPA 200.8"
+    record.save()
+
+    comparison = _import(_detail_file(method="EPA 300.0"), accept=True)["comparison"]
+
+    assert (comparison.new, comparison.kept) == (1, [])
+
+
+def _move(record, person):
+    record.analyte = Analyte.objects.create(name="Another Invented Analyte")
+    record.save()
+
+
+def _void(record, person):
+    corrections.void(record, user=person, reason="not a sample of this point")
+
+
+def _correct_unit(record, person):
+    corrections.correct(record, user=person, reason="read again", changes={"unit": "ug/L"})
+
+
+def _import_another_figure(record, person):
+    corrections.correct(
+        record, user=person, reason="From the file later.csv: 5 became 6.",
+        changes={"result_value": Decimal("6")},
+    )
+
+
+@pytest.mark.parametrize(
+    "then", [_move, _void, _correct_unit, _import_another_figure],
+    ids=["moved", "voided", "unit-corrected", "an-import-changed-5-to-6"],
+)
+def test_a_filled_result_the_site_then_changed_is_still_kept(point, person, then):
+    mg = [*DETAILS, "Units"]
+    _import(_detail_file(columns=mg, extra=("mg/L",)))
+    _import(_detail_file(method="EPA 200.8", columns=mg, extra=("mg/L",)), accept=True)
+    then(_one(), person)
+
+    comparison = _import(
+        _detail_file(method="EPA 300.0", columns=mg, extra=("mg/L",)), accept=True
+    )["comparison"]
+
+    assert (comparison.new, len(comparison.kept)) == (0, 1)

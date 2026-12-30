@@ -247,3 +247,18 @@ def test_a_row_already_on_file_makes_no_note_about_its_sign(tmp_path):
 
     assert [note["rows"] for note in notes()] == [[2]]
     assert notes() == []
+
+
+def test_a_repeat_of_an_entry_on_file_makes_no_note_about_its_sign(tmp_path):
+    ParcelFactory(parcel_number="Q-2")
+    path = tmp_path / "ledger.csv"
+    head = "parcel_number,effective_date,amount_acre_feet,source_type\n"
+    row = "Q-2,2025-09-30,5,meter_reading\n"
+    path.write_text(head + row)
+    call_command("import_ledger_csv", str(path), stdout=io.StringIO())
+    path.write_text(head + row + row)
+    out = io.StringIO()
+
+    call_command("import_ledger_csv", str(path), "--json", stdout=out)
+
+    assert json.loads(out.getvalue())["notes"] == []

@@ -26,6 +26,8 @@ from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from surface.models import PointOfDiversionParcel
 from tests.factories import PointOfDiversionFactory
+from django.contrib.gis.geos import MultiPolygon, Polygon
+from django.contrib.auth import get_user_model
 
 pytestmark = pytest.mark.django_db
 
@@ -287,3 +289,53 @@ def test_the_queries_do_not_grow_with_the_use_areas_on_file(tmp_path):
         return len(seen)
 
     assert queries(25, 100) <= queries(5, 0) + 1
+
+
+def test_the_queries_for_a_headgate_column_do_not_grow_with_the_use_areas(tmp_path, headgate):
+    def queries(count, start):
+        def text(headgates):
+            features = [
+                _feature(f"H-{n}", "Ann", x=-120.5 + n * 0.01) for n in range(start, start + count)
+            ]
+            if headgates:
+                for feature in features:
+                    feature["properties"]["HEADGATE"] = "North Headgate"
+            return _text(*features)
+
+        _run(tmp_path, text(False))
+        seen = []
+        for _ in ("the links are made", "the links are on file"):
+            with CaptureQueriesContext(connection) as captured:
+                assert _run(tmp_path, text(True))[0] == 0
+            seen.append(len(captured))
+        return seen
+
+    few, many = queries(5, 0), queries(25, 100)
+
+    assert PointOfDiversionParcel.objects.count() == 30
+    assert many[0] <= few[0] + 1 and many[1] <= few[1] + 1
+
+
+def test_the_result_page_says_a_change_was_left(client):
+    client.force_login(get_user_model().objects.create_superuser(
+        username="clerk", email="clerk@example.com", password="x-testpass-1",
+    ))
+    Parcel.objects.create(
+        parcel_number="UA-1", owner_name="Ann",
+        geometry=MultiPolygon(Polygon(
+            ((-120.5, 37.3), (-120.496, 37.3), (-120.496, 37.304), (-120.5, 37.304), (-120.5, 37.3))
+        ), srid=4326),
+    )
+    upload = SimpleUploadedFile(
+        "areas.geojson",
+        _text(_feature("UA-1", "Bea"), _feature("UA-2", "Cal", x=-120.4)).encode(),
+    )
+    preview = client.post(reverse("parcels:use_area_import_preview"), {"file": upload})
+
+    done = import_and_read(
+        client, reverse("parcels:use_area_import_commit"), token_of(preview),
+        {"map:parcel_number": "APN", "map:owner_name": "OWNER"},
+    )
+
+    assert _owner() == "Ann"
+    assert "left 1 changed record" in " ".join(done.content.decode().split())

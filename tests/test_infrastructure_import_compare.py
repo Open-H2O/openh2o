@@ -28,6 +28,7 @@ from infrastructure import importer
 from django.utils import timezone
 from surface.models import PointOfDiversionParcel
 from tests.factories import WellFactory
+from pathlib import Path
 
 pytestmark = pytest.mark.django_db
 
@@ -41,6 +42,9 @@ FIELD = {"well": "owner_name", "diversion": "stream_name", "storage": "operator"
          "recharge_site": "operator"}
 MODEL = {"well": Well, "diversion": PointOfDiversion, "storage": RechargeSite,
          "recharge_site": RechargeSite}
+
+
+FIXTURES = Path(__file__).parent / "fixtures" / "real_map_files"
 
 
 def _text(infra_type, value):
@@ -329,3 +333,19 @@ def test_a_new_point_is_not_linked_to_a_voided_use_area(tmp_path):
     code, _ = _run(tmp_path, "diversion", "name,lat,lon,apn\nProbe,37.3,-120.5,UA-V\n")
 
     assert code == 0 and not PointOfDiversionParcel.objects.exists()
+
+
+@pytest.mark.parametrize(
+    "name,column",
+    [("sj_valley_subbasins_2227.zip", "Basin_Subb"), ("sj_valley_subbasins_names.kml", "Name")],
+)
+def test_the_command_reads_a_zipped_shapefile_and_a_kml(name, column):
+    out = io.StringIO()
+
+    call_command(
+        "import_infrastructure", str(FIXTURES / name), "--type", "storage",
+        "--column", f"name={column}", "--json", stdout=out,
+    )
+
+    assert json.loads(out.getvalue())["counts"]["new"] == 5
+    assert RechargeSite.objects.count() == 5
