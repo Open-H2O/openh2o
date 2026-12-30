@@ -269,3 +269,23 @@ def test_the_screen_partial_names_what_was_not_saved_and_the_notes():
 
     assert "Well Probe" in html and "refused for the test" in html
     assert "A note for the test." in html
+
+
+@pytest.mark.parametrize("lists", [True, False], ids=["lists", "figures"])
+@pytest.mark.parametrize(
+    "context,says,never",
+    [
+        ({"box_value": "token"}, "OpenH2O saves these only when you check the box", "did not save"),
+        ({}, "OpenH2O did not save these. To save them, upload the file again", "only when you"),
+        ({"dry_run": True}, "To save them, clear Dry run, upload the file again", "only when you"),
+    ],
+    ids=["box", "no-box", "after-a-dry-run"],
+)
+def test_a_page_mentions_the_box_only_where_there_is_one(lists, context, says, never):
+    compared = {"lists": lists, "changes_saved": 0, "changed": {"count": 1, "rows": []}}
+
+    html = render_to_string(
+        "core/partials/_import_changed.html", {"compared": compared, **context}
+    )
+
+    assert says in html and never not in html

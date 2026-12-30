@@ -100,10 +100,6 @@
 
   {% include "core/partials/_import_comparison.html" with box_value=accept_value box_form="csv-upload-form" box_button=True %}
 
-  {% if dry_run and compared.changed.count %}
-  <p class="text-base text-secondary m-0">To save the changed figures, clear Dry run and upload the file again. Then check the box and press Save changed figures.</p>
-  {% endif %}
-
   <!-- Errors table -->
   {% if results.errors %}
   <div class="card-raised">
