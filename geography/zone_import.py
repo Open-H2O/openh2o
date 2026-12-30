@@ -6,12 +6,14 @@ so a screen and a command give the same zones. The file is read as the Import us
 areas page reads one (``parcels/use_area_import.py``): a zipped shapefile, a KML or a
 GeoJSON, an outline that is not valid as drawn repaired with ``buffer(0)``. Outlines
 that share a name are joined into one zone. A name already used by a zone of the
-chosen type is listed and not loaded. Nothing is written before Import.
+chosen type, capital letters aside, is listed and not loaded, and nothing on that
+zone changes: an outline of another size is listed. Nothing is written before Import.
 """
 from django.contrib.gis.geos import MultiPolygon
-from django.db import transaction
+from django.db import DatabaseError, transaction
 
 from core import pending_imports
+from core.import_compare import Comparison, entry
 from geography.models import Boundary, Zone
 from parcels import use_area_import as map_file
 
@@ -68,41 +70,86 @@ def _name(feature, column):
     return "" if value is None else str(value).strip()
 
 
-def plan_zones(features, name_column, zone_type):
+OUTLINE_REASON = "OpenH2O does not change a zone's outline from a file."
+
+
+def plan_zones(features, name_column, zone_type, *, file_name="", dry_run=True):
     """What importing ``features`` would do. Writes nothing.
 
     Returns ``new`` (a list of ``{"name", "geometry"}`` in file order), ``used`` (names
     already taken by a zone of ``zone_type``), ``no_name`` and ``too_long`` (counts of
     outlines), ``unreadable`` (the names of outlines without a readable outline),
-    ``shared`` (``(name, outline count)`` for each name more than one outline carries)
-    and ``outline_count``.
+    ``shared`` (``(name, outline count)`` for each name more than one outline carries),
+    ``outline_count`` and ``comparison``, which says where every outline went.
     """
-    taken = set(Zone.objects.filter(zone_type=zone_type).values_list("name", flat=True))
+    comparison = Comparison(
+        "zones", file_name, dry_run=dry_run, accept_changes=False, lists=True
+    )
+    taken = {}
+    for zone in Zone.objects.filter(zone_type=zone_type).order_by("pk"):
+        taken.setdefault(zone.name.casefold(), []).append(zone)
     by_name = {}
     order = []
     no_name = too_long = 0
     unreadable = []
     used_outlines = {}
-    for feature in features:
+    on_file = {}
+    partly_read = set()
+
+    def refuse(line, label, reason):
+        comparison.refused.append(entry([line], label, reason=reason))
+
+    for line, feature in enumerate(features, start=1):
         name = _name(feature, name_column)
         if not name:
             no_name += 1
+            refuse(line, f"Outline {line}", "The outline has no name.")
             continue
         if len(name) > NAME_MAX_LENGTH:
             too_long += 1
+            refuse(line, f"Outline {line}", f"The name is over {NAME_MAX_LENGTH} characters.")
             continue
-        if name in taken:
-            used_outlines[name] = used_outlines.get(name, 0) + 1
-            continue
+        key = name.casefold()
         outline = map_file.outline_of(feature.get("geometry"))
+        if key in taken:
+            used_outlines[name] = used_outlines.get(name, 0) + 1
+            found = on_file.setdefault(key, {"name": name, "rows": [], "outlines": []})
+            found["rows"].append(line)
+            if outline is None:
+                partly_read.add(key)
+                refuse(line, f"Zone {name}", "Its outline cannot be read.")
+            else:
+                found["outlines"].append(outline)
+            continue
         if outline is None:
             unreadable.append(name)
+            refuse(line, f"Zone {name}", "Its outline cannot be read.")
             continue
         if name not in by_name:
             by_name[name] = []
             order.append(name)
         by_name[name].append(outline)
+    for key, found in on_file.items():
+        label = f"Zone {found['name']}"
+        if len(taken[key]) > 1:
+            comparison.unclear.append(entry(
+                found["rows"], label, reason="More than one zone on file has this name."
+            ))
+            continue
+        if key in partly_read:
+            continue
+        sides = map_file.outline_differs(
+            taken[key][0].geometry, map_file.joined(found["outlines"])
+        )
+        if sides:
+            comparison.kept.append(entry(
+                found["rows"], label, old={"outline": sides[0]}, new={"outline": sides[1]},
+                reason=OUTLINE_REASON, old_text=sides[0], new_text=sides[1],
+            ))
+        else:
+            comparison.unchanged += 1
     new = [{"name": name, "geometry": map_file.joined(by_name[name])} for name in order]
+    comparison.new = len(new)
     shared = [(name, len(by_name[name])) for name in order if len(by_name[name]) > 1]
     return {
         "new": new,
@@ -114,6 +161,7 @@ def plan_zones(features, name_column, zone_type):
         "shared": shared,
         "outline_count": len(features),
         "left_out": sum(used_outlines.values()) + no_name + too_long + len(unreadable),
+        "comparison": comparison,
     }
 
 
@@ -127,15 +175,25 @@ def write_zones(plan, zone_type):
     boundary = site_boundary_row()
     if boundary is None:
         raise ImportError(NO_BOUNDARY_MESSAGE)
+    created = 0
     with transaction.atomic():
         for item in plan["new"]:
             geometry = item["geometry"]
             if not isinstance(geometry, MultiPolygon):
                 geometry = MultiPolygon(geometry, srid=4326)
-            Zone.objects.create(
-                name=item["name"], zone_type=zone_type, boundary=boundary, geometry=geometry
-            )
-    return len(plan["new"])
+            try:
+                with transaction.atomic():
+                    Zone.objects.create(
+                        name=item["name"], zone_type=zone_type, boundary=boundary,
+                        geometry=geometry,
+                    )
+            except DatabaseError as exc:
+                plan["comparison"].refused.append(entry(
+                    [], f"Zone {item['name']}", reason=f"{type(exc).__name__}: {exc}"
+                ))
+            else:
+                created += 1
+    return created
 
 
 def result_context(created, left_out):
@@ -147,9 +205,17 @@ def commit_stored_zones(pending):
     with pending_imports.stored_file(pending) as file:
         read = read_file(file)
     zone_type = valid_zone_type(pending.settings.get("zone_type", ""))
-    plan = plan_zones(read["features"], pending.settings.get("name_column", ""), zone_type)
+    plan = plan_zones(
+        read["features"], pending.settings.get("name_column", ""), zone_type,
+        file_name=pending.original_name, dry_run=False,
+    )
     created = write_zones(plan, zone_type)
-    return result_context(created, plan["left_out"])
+    comparison = plan["comparison"]
+    comparison.new = created
+    return {
+        **result_context(created, plan["left_out"]),
+        "compared": pending_imports.comparison_for_screen(comparison),
+    }
 
 
 def preview_lines(plan):

@@ -8,7 +8,7 @@ rows. `saved` is true once the changes are written.
 {% if compared.kept.count %}
 <div class="card-raised">
   <h3 class="section-header-sm">{% if compared.lists %}Values OpenH2O keeps as they are{% else %}Figures OpenH2O keeps as they are{% endif %}</h3>
-  <p class="text-base text-secondary mt-sm">{% if compared.lists %}The file does not replace these. Change a record on its own page when the file is right about it.{% else %}The file does not replace these figures. Change a corrected figure with Correct this record in that record's menu when the file is right about it.{% endif %}</p>
+  <p class="text-base text-secondary mt-sm">{% if compared.lists %}OpenH2O does not save these values from a file. The reason for each one is beside it.{% else %}The file does not replace these figures. Change a corrected figure with Correct this record in that record's menu when the file is right about it.{% endif %}</p>
   <table class="data-table mt-md">
     <thead><tr><th>Record</th><th{% if not compared.lists %} class="th-right"{% endif %}>On file</th><th{% if not compared.lists %} class="th-right"{% endif %}>In the file</th><th>Reason</th></tr></thead>
     <tbody>
