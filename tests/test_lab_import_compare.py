@@ -783,15 +783,6 @@ def test_a_blank_method_cell_matches_a_result_with_a_method(point):
     assert (comparison.unchanged, comparison.new) == (1, 0)
 
 
-def test_a_row_that_gives_a_method_the_record_does_not_have_is_a_second_analysis(point):
-    _import(csv_of(row("5")))
-
-    comparison = _import(_text(WITH_METHOD, [*row("5"), "EPA 300.0"]), accept=True)["comparison"]
-
-    assert (comparison.unchanged, comparison.new, comparison.changed) == (0, 1, [])
-    assert SampleResult.objects.count() == 2
-
-
 def test_one_row_matches_one_result(point):
     _import(_text(WITH_METHOD, [*row("5"), "EPA 300.0"], [*row("5"), "EPA 353.2"]))
 
@@ -895,3 +886,167 @@ def test_a_code_too_long_to_store_is_noted_on_its_row(point):
 
     assert result["errors"] == []
     assert any("14797" in note for note in result["warnings"])
+
+
+# -- a fuller file over a simpler one -----------------------------------------------------------
+
+#: The least a lab file gives, and the same file with every detail.
+PLAIN = ["PS Code", "Sample Date", "Analyte Name", "Result"]
+FULL = [
+    *PLAIN, "Units", "Reporting Level", "Method", "Lab Name", "Analysis Date",
+]
+
+
+def plain_row(result="5"):
+    return [PS, "2031-03-05", "Nitrate", result]
+
+
+def full_row(result="5", *, method="EPA 200.8", lab="BSK", analysed="2031-03-08"):
+    return [*plain_row(result), "ug/L", "2", method, lab, analysed]
+
+
+def _plain_file(result="5"):
+    return _text(PLAIN, plain_row(result))
+
+
+def _details(record):
+    return (
+        record.unit, record.reporting_level, record.method, record.lab_name,
+        record.analysis_date,
+    )
+
+
+FILLED = ("ug/L", Decimal("2"), "EPA 200.8", "BSK", date(2031, 3, 8))
+
+
+def test_details_alone_are_listed_then_saved_and_the_same_file_is_then_unchanged(point):
+    _import(_plain_file())
+    text = _text(FULL, full_row())
+
+    listed = _compare(text)
+
+    [change] = listed.changed
+    assert (listed.new, listed.exit_code()) == (0, 3)
+    assert "method none" in change.old_text and "method EPA 200.8" in change.new_text
+    assert _one().method == ""
+
+    saved = _import(text, accept=True)["comparison"]
+
+    assert (saved.changes_saved, saved.exit_code()) == (1, 0)
+    record = _one()
+    assert _details(record) == FILLED and record.result_value == Decimal("5")
+    assert "method none" in record.change_reason and "EPA 200.8" in record.change_reason
+
+    again = _import(text, accept=True)["comparison"]
+    assert (again.unchanged, again.new, again.changed) == (1, 0, [])
+
+
+def test_a_bare_file_loaded_again_after_the_details_were_saved_is_unchanged(point):
+    _import(_plain_file())
+    _import(_text(FULL, full_row()), accept=True)
+
+    comparison = _import(_plain_file(), accept=True)["comparison"]
+
+    assert (comparison.unchanged, comparison.new, comparison.changed) == (1, 0, [])
+    assert _details(_one()) == FILLED
+
+
+def test_a_figure_and_details_are_saved_together(point):
+    _import(_plain_file())
+
+    comparison = _import(_text(FULL, full_row("7", analysed="")), accept=True)["comparison"]
+
+    assert (comparison.changes_saved, comparison.new) == (1, 0)
+    record = _one()
+    assert (record.result_value, record.method) == (Decimal("7"), "EPA 200.8")
+
+
+def test_another_figure_with_the_analysis_date_on_one_side_is_a_second_result(point):
+    _import(_plain_file())
+
+    comparison = _import(_text(FULL, full_row("7")), accept=True)["comparison"]
+
+    assert (comparison.new, comparison.changed) == (1, [])
+    assert _current() == [Decimal("5"), Decimal("7")]
+
+
+def test_two_methods_that_differ_stay_two_results(point):
+    _import(_text(FULL, full_row(method="EPA 300.0")))
+
+    comparison = _import(_text(FULL, full_row()), accept=True)["comparison"]
+
+    assert (comparison.new, comparison.changed) == (1, [])
+    assert SampleResult.objects.current().count() == 2
+
+
+def test_the_row_with_the_records_figure_is_paired_first_and_the_other_is_new(point):
+    _import(_plain_file())
+    text = _text(
+        FULL, full_row("9", method="EPA 353.2", analysed=""), full_row(analysed=""),
+    )
+
+    comparison = _import(text, accept=True)["comparison"]
+
+    assert (comparison.changes_saved, comparison.new) == (1, 1)
+    assert sorted(
+        SampleResult.objects.current().values_list("result_value", "method")
+    ) == [(Decimal("5"), "EPA 200.8"), (Decimal("9"), "EPA 353.2")]
+
+
+def test_two_rows_with_the_records_figure_are_unclear(point):
+    _import(_plain_file())
+    text = _text(FULL, full_row(), full_row(method="EPA 353.2"))
+
+    comparison = _import(text, accept=True)["comparison"]
+
+    assert (len(comparison.unclear), comparison.new) == (2, 0)
+    assert _one().method == ""
+
+
+@pytest.mark.parametrize("figure, kept, unchanged", [("6", 0, 1), ("5", 1, 0), ("9", 1, 0)])
+def test_a_persons_corrected_result_takes_no_details(point, person, figure, kept, unchanged):
+    _import(_plain_file())
+    corrections.correct(
+        _one(), user=person, reason="read the report again", changes={"result_value": Decimal("6")},
+    )
+
+    comparison = _import(_text(FULL, full_row(figure)), accept=True)["comparison"]
+
+    assert (len(comparison.kept), comparison.unchanged) == (kept, unchanged)
+    assert (comparison.new, comparison.changed) == (0, [])
+    record = _one()
+    assert (record.result_value, record.method) == (Decimal("6"), "")
+    assert record.change_reason == "read the report again"
+
+
+def test_the_same_figure_with_more_details_in_a_finalized_year_is_unchanged(point):
+    _import(_plain_file())
+    _finalize()
+
+    comparison = _import(_text(FULL, full_row()), accept=True)["comparison"]
+
+    assert (comparison.unchanged, comparison.finalized, comparison.changed) == (1, [], [])
+    assert _one().method == ""
+
+
+def test_a_voided_result_is_not_added_again_by_a_fuller_file(point, person):
+    _import(_plain_file())
+    corrections.void(_one(), user=person, reason="wrong sampling point")
+
+    comparison = _import(_text(FULL, full_row()), accept=True)["comparison"]
+
+    assert (len(comparison.kept), comparison.new) == (1, 0)
+    assert not SampleResult.objects.current().exists()
+
+
+@pytest.mark.parametrize("name", ["method", "lab_name", "analysis_date"])
+def test_a_correction_cannot_overwrite_a_detail_the_record_has(point, person, name):
+    _import(_text(FULL, full_row()))
+    other = date(2031, 4, 1) if name == "analysis_date" else "Other"
+
+    with pytest.raises(ValueError):
+        corrections.correct(
+            _one(), user=person, reason="read the report again", changes={name: other},
+        )
+
+    assert _details(_one()) == FILLED
