@@ -17,7 +17,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounting.models import ReportingPeriod
-from core import corrections
+from core import corrections, pending_imports
 from measurements.models import WaterMeasurement
 from standards.models import ObservedProperty
 from tests.factories import WellFactory
@@ -435,3 +435,160 @@ def test_a_tick_for_a_list_that_changed_saves_nothing(well, client_in):
     assert done.context["compared"]["changes_saved"] == 0
     assert _current() == [Decimal("85.4")]
     assert WaterMeasurement.objects.count() == 1
+
+
+# -- times of day -----------------------------------------------------------------------------------
+
+
+def _times():
+    return sorted(
+        (timezone.localtime(when).strftime("%H:%M"), value)
+        for when, value in WaterMeasurement.objects.current()
+        .values_list("measurement_date", "value")
+    )
+
+
+def test_a_level_is_not_its_own_history(well):
+    _level(well)
+
+    plan = _plan(("2031-03-05 09:00", "85.2"), ("2031-03-05 15:00", "85.2"))
+
+    assert plan["comparison"].unchanged == 1
+    assert plan["comparison"].kept == []
+    assert [level["moment"].hour for level in plan["new"]] == [15]
+
+
+def test_a_corrected_time_of_day_is_a_move(well, person):
+    corrections.correct(
+        _level(well, hour=9), user=person, reason="the time was written wrong",
+        changes={"measurement_date": timezone.make_aware(dt.datetime(2031, 3, 5, 10, 0))},
+    )
+
+    plan = _plan(("2031-03-05 09:00", "86.2"))
+
+    assert len(plan["comparison"].kept) == 1
+    assert plan["new"] == []
+
+
+def test_noon_on_file_and_another_time_with_the_same_depth_is_unchanged(well):
+    _level(well)
+
+    assert _compare(("2031-03-05 16:00", "85.2")).unchanged == 1
+
+
+def test_noon_on_file_and_another_time_with_another_depth_is_unclear(well):
+    _level(well)
+
+    plan = _plan(("2031-03-05 16:00", "92"))
+
+    assert len(plan["comparison"].unclear) == 1
+    assert plan["comparison"].changed == []
+    assert plan["new"] == []
+
+
+def test_a_row_at_noon_revises_a_level_at_noon(well):
+    _level(well)
+
+    assert len(_compare(("2031-03-05 12:00", "92")).changed) == 1
+
+
+@pytest.mark.parametrize(
+    "rows",
+    [["2031-03-05", "2031-03-05 16:00"], ["2031-03-05 16:00", "2031-03-05"]],
+    ids=["date-first", "time-first"],
+)
+def test_of_two_equal_rows_the_one_with_a_time_is_saved(well, rows):
+    plan = _plan(*[(when, "85.2") for when in rows])
+
+    assert [level["moment"].hour for level in plan["new"]] == [16]
+
+
+# -- kept, refused, rolled back ---------------------------------------------------------------------
+
+
+def test_a_day_with_a_kept_row_is_not_listed_missing(well, person):
+    corrections.void(_level(well, hour=9), user=person, reason="typed on the wrong record")
+    _level(well, "90", hour=15)
+
+    comparison = _compare(("2031-03-05 09:00", "85.2"))
+
+    assert len(comparison.kept) == 1
+    assert comparison.missing == []
+
+
+def _stored(person, *levels):
+    """A stored upload of these levels, as the page leaves one for the worker."""
+    upload = SimpleUploadedFile("levels.csv", csv_of(*levels).encode(), content_type="text/csv")
+    token = _plan(*levels)["comparison"].token
+    return pending_imports.save_upload(
+        person, "water_levels", upload, {"mapping": MAPPING, "accept_changes": token},
+    )
+
+
+def test_an_unexpected_failure_while_correcting_saves_nothing_of_the_file(
+    well, person, monkeypatch,
+):
+    _level(well)
+    pending = _stored(person, ("2031-03-05", "86.2"), ("2031-04-05", "70"))
+
+    def fail(*args, **kwargs):
+        raise RuntimeError("unexpected")
+
+    monkeypatch.setattr(corrections, "correct", fail)
+
+    with pytest.raises(RuntimeError):
+        water_level_import.commit_stored_water_levels(pending)
+
+    assert _current() == [Decimal("85.2")]
+
+
+def test_a_new_level_the_database_refuses_leaves_the_others_saved(well, person, monkeypatch):
+    pending = _stored(person, ("2031-03-05", "86.2"), ("2031-04-05", "70"))
+    real = WaterMeasurement.save
+
+    def save(self, *args, **kwargs):
+        if self.value == Decimal("70"):
+            raise DatabaseError("refused for the test")
+        return real(self, *args, **kwargs)
+
+    def batch(*args, **kwargs):
+        raise DatabaseError("refused for the test")
+
+    monkeypatch.setattr(WaterMeasurement, "save", save)
+    monkeypatch.setattr(type(WaterMeasurement.objects), "bulk_create", batch)
+
+    result = water_level_import.commit_stored_water_levels(pending)
+
+    assert (result["created"], result["error_count"]) == (1, 1)
+    assert _current() == [Decimal("86.2")]
+
+
+# -- the screen -------------------------------------------------------------------------------------
+
+
+def test_the_import_button_is_there_while_the_columns_are_not_matched(well, client_in):
+    first = _preview(client_in, csv_of(("2031-03-05", "86.2")))
+
+    html = client_in.post(
+        reverse("wells:water_level_import_preview"),
+        {"token": token_of(first), "map:well": "WELL_NAME"},
+    ).content.decode()
+
+    buttons = re.findall(r'<button[^>]*class="btn-primary"[^>]*>', html)
+    assert len(buttons) == 1
+    assert reverse("wells:water_level_import_commit") in buttons[0]
+
+
+def test_the_result_page_of_a_stale_tick_saves_nothing_and_counts_what_waits(well, client_in):
+    _level(well)
+    preview = _preview(client_in, csv_of(("2031-03-05", "86.2")))
+    value = _value_of(preview)
+    _run(client_in, ("2031-03-05", "85.4"), accept=True)
+
+    done = _press_import(client_in, preview, accept_changes=value)
+
+    assert done.context["compared"]["changes_saved"] == 0
+    assert done.context["compared"]["waiting"] == 1
+    assert _current() == [Decimal("85.4")]
+    # not wording: the badge's label beside the count that waits
+    assert "Changes not saved 1" in done.content.decode()

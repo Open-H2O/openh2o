@@ -547,3 +547,104 @@ def test_update_preview_keeps_the_tick_only_for_the_same_list(client_in, system)
 
     assert "checked" in _accept_boxes(same)[0]
     assert _accept_boxes(changed) == []
+
+
+# -- January and the whole year -------------------------------------------------------------------
+
+
+def test_january_alone_is_a_month_when_the_site_has_another_month(system):
+    _import(csv_of(("January", "100"), ("February", "90")), system)
+
+    result = _import(JAN_120, system, accept=True)
+
+    assert result["errors"] == []
+    assert result["comparison"].changes_saved == 1
+    assert _current(system) == [Decimal("120")]
+
+
+def test_a_new_january_beside_another_month_on_file_is_not_the_whole_year(system):
+    _import(csv_of(("February", "90")), system)
+
+    _import(JAN_100, system)
+
+    assert SystemProduction.objects.get(month=1).annual_in_january is False
+
+
+# -- kept before unclear, kept is not missing ------------------------------------------------------
+
+
+def test_a_voided_figure_is_kept_even_with_two_records_on_file(system, person):
+    corrections.void(_record(system, 2, "100"), user=person, reason="typed on the wrong record")
+    _record(system, 2, "80")
+    _record(system, 2, "90")
+
+    comparison = _import(csv_of(("February", "100")), system)["comparison"]
+
+    assert (len(comparison.kept), len(comparison.unclear)) == (1, 0)
+
+
+def test_a_month_with_a_kept_row_is_not_listed_missing(system, person):
+    _record(system, 2, "100")
+    _correct(_record(system, 3, "50"), person, volume_as_reported=Decimal("55"))
+
+    comparison = _import(csv_of(("February", "100"), ("March", "50")), system)["comparison"]
+
+    assert len(comparison.kept) == 1
+    assert comparison.missing == []
+
+
+# -- rows the database refuses, and rows that roll back --------------------------------------------
+
+
+def _refuse_saving_march(monkeypatch):
+    real = SystemProduction.save
+
+    def save(self, *args, **kwargs):
+        if self.month == 3:
+            raise DatabaseError("refused for the test")
+        return real(self, *args, **kwargs)
+
+    monkeypatch.setattr(SystemProduction, "save", save)
+
+
+def test_a_new_month_the_database_refuses_is_refused_and_the_others_saved(
+    tmp_path, system, monkeypatch,
+):
+    _refuse_saving_march(monkeypatch)
+
+    code, out = _command(tmp_path, FEB_100, system, "--json")
+
+    assert code == 1
+    assert json.loads(out)["counts"]["refused"] == 1
+    assert _current(system, 2) == [Decimal("100")]
+    assert _current(system, 3) == []
+
+
+def test_an_unexpected_failure_while_correcting_saves_nothing_of_the_file(system, monkeypatch):
+    _import(csv_of(("February", "100")), system)
+
+    def fail(*args, **kwargs):
+        raise RuntimeError("unexpected")
+
+    monkeypatch.setattr(corrections, "correct", fail)
+
+    with pytest.raises(RuntimeError):
+        _import(csv_of(("February", "120"), ("March", "50")), system, accept=True)
+
+    assert _current(system, 2) == [Decimal("100")]
+    assert _current(system, 3) == []
+
+
+def test_the_result_page_of_a_stale_tick_saves_nothing_and_counts_what_waits(client_in, system):
+    _import(JAN_100, system)
+    preview = _preview(client_in, JAN_120)
+    value = _value_of(preview)
+    _import(csv_of(("January", "110")), system, accept=True)
+
+    done = _press_import(client_in, preview, accept_changes=value)
+
+    assert done.context["compared"]["changes_saved"] == 0
+    assert done.context["compared"]["waiting"] == 1
+    assert _current(system) == [Decimal("110")]
+    # not wording: the badge's label beside the count that waits
+    assert "Changes not saved 1" in done.content.decode()

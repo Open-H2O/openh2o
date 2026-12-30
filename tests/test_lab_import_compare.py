@@ -157,13 +157,45 @@ def test_a_result_with_no_analysis_date_is_a_second_result(point):
     assert _current() == [Decimal("5"), Decimal("7")]
 
 
-def test_two_rows_of_one_file_that_differ_in_the_result_stay_two(point):
+def test_two_rows_with_nothing_unmatched_on_file_are_two_new_results(point):
     _import(csv_of(row("5")))
 
-    result = _import(csv_of(row("6"), row("7")), accept=True)
+    result = _import(csv_of(row("5"), row("6"), row("7")), accept=True)
 
     assert result["comparison"].changed == []
+    assert result["comparison"].unclear == []
     assert _current() == [Decimal("5"), Decimal("6"), Decimal("7")]
+
+
+@pytest.mark.parametrize(
+    "on_file,rows",
+    [(["5", "8"], ["6", "9"]), (["5"], ["6", "9"])],
+    ids=["two-and-two", "one-and-two"],
+)
+def test_rows_that_could_revise_or_add_are_unclear(point, on_file, rows):
+    _import(csv_of(*[row(value) for value in on_file]))
+
+    comparison = _import(csv_of(*[row(value) for value in rows]), accept=True)["comparison"]
+
+    assert [line["rows"] for line in comparison.entries("unclear")] == [[2], [3]]
+    assert _current() == [Decimal(value) for value in on_file]
+
+
+@pytest.mark.parametrize(
+    "rows",
+    [[{"result": "7", "analysed": ""}], [{"result": "7"}, {"result": "8"}]],
+    ids=["no-analysis-date", "two-rows"],
+)
+def test_a_corrected_result_holds_back_any_row_of_its_sample(point, person, rows):
+    _import(csv_of(row("5", analysed=rows[0].get("analysed", "2031-03-07"))))
+    corrections.correct(
+        _one(), user=person, reason="read the report again", changes={"result_value": Decimal("50")},
+    )
+
+    comparison = _import(csv_of(*[row(**cells) for cells in rows]), accept=True)["comparison"]
+
+    assert len(comparison.kept) == len(rows)
+    assert _current() == [Decimal("50")]
 
 
 def test_a_cumulative_file_adds_the_second_analysis_and_changes_nothing(point):
@@ -520,7 +552,7 @@ def test_a_tick_for_a_list_that_changed_saves_nothing(client_in, point):
     preview = _preview(client_in, csv_of(row("7")))
     value = _value_of(preview)
     record = _one()
-    record.lab_name = "Another lab"
+    record.result_value = Decimal("5.4")
     record.save()
 
     done = _press_import(client_in, preview, accept_changes=value)
@@ -528,3 +560,171 @@ def test_a_tick_for_a_list_that_changed_saves_nothing(client_in, point):
     assert done.context["compared"]["changes_saved"] == 0
     assert SampleResult.objects.count() == 1  # edited away since the list was shown: kept
     assert not SampleResult.objects.filter(replaces__isnull=False).exists()
+
+
+# -- only the columns the file has ----------------------------------------------------------------
+
+BARE = ["PS Code", "Sample Date", "Analyte Name", "Result", "Analysis Date"]
+WITH_METHOD = [*COLUMNS, "Method"]
+
+
+def _text(columns, *rows):
+    return "\n".join(",".join(cells) for cells in [columns, *rows]) + "\n"
+
+
+def bare(result, analysed="2031-03-07"):
+    return [PS, "2031-03-05", "Nitrate", result, analysed]
+
+
+def test_a_file_with_fewer_columns_matches_the_result_it_already_gave(point):
+    _import(_text(WITH_METHOD, [*row("5"), "EPA 300.0"]))
+
+    comparison = _import(_text(BARE, bare("5")), accept=True)["comparison"]
+
+    assert (comparison.unchanged, comparison.new) == (1, 0)
+    assert SampleResult.objects.count() == 1
+
+
+def test_a_file_with_fewer_columns_revises_and_keeps_the_rest_of_the_record(point):
+    _import(_text(WITH_METHOD, [*row("5"), "EPA 300.0"]))
+
+    comparison = _import(_text(BARE, bare("7")), accept=True)["comparison"]
+
+    assert comparison.changes_saved == 1
+    record = _one()
+    assert (record.result_value, record.method, record.unit) == (Decimal("7"), "EPA 300.0", "ug/L")
+
+
+def test_two_results_that_differ_in_a_column_the_file_lacks_are_unclear(point):
+    _import(_text(WITH_METHOD, [*row("5"), "EPA 300.0"], [*row("8"), "EPA 353.2"]))
+
+    comparison = _import(_text(BARE, bare("7")), accept=True)["comparison"]
+
+    assert len(comparison.unclear) == 1
+    assert _current() == [Decimal("5"), Decimal("8")]
+
+
+@pytest.mark.parametrize("level", ["", "2"], ids=["no-level-on-file", "another-level"])
+def test_a_level_read_from_the_result_cell_is_never_paired_with_another(point, level):
+    _import(csv_of(row("5", level=level)))
+
+    comparison = _import(_text(BARE, bare("<1")), accept=True)["comparison"]
+
+    assert len(comparison.unclear) == 1
+    assert comparison.changed == []
+    assert _current() == [Decimal("5")]
+
+
+def test_a_level_read_from_the_result_cell_revises_a_record_with_that_level(point):
+    _import(csv_of(row("5", level="1")))
+
+    comparison = _import(_text(BARE, bare("<1")), accept=True)["comparison"]
+
+    assert comparison.changes_saved == 1
+    assert _one().less_than_rl is True
+
+
+# -- rows the database refuses, and rows that roll back -----------------------------------------
+
+
+def _refuse_saving(monkeypatch, value):
+    real = SampleResult.save
+
+    def save(self, *args, **kwargs):
+        if self.result_value == Decimal(value):
+            raise DatabaseError("refused for the test")
+        return real(self, *args, **kwargs)
+
+    monkeypatch.setattr(SampleResult, "save", save)
+
+
+def test_a_new_result_the_database_refuses_is_refused_and_the_others_saved(point, monkeypatch):
+    _refuse_saving(monkeypatch, "9")
+
+    comparison = _compare(csv_of(row("3", day="2031-04-01"), row("9")))
+
+    assert [line["rows"] for line in comparison.entries("refused")] == [[3]]
+    assert comparison.exit_code() == 1
+    assert _current() == [Decimal("3")]
+
+
+def test_the_command_exits_1_on_a_new_result_the_database_refuses(tmp_path, point, monkeypatch):
+    _refuse_saving(monkeypatch, "9")
+
+    code, out = _command(tmp_path, csv_of(row("3", day="2031-04-01"), row("9")), "--json")
+
+    assert code == 1
+    assert json.loads(out)["counts"]["refused"] == 1
+    assert _current() == [Decimal("3")]
+
+
+@pytest.mark.parametrize(
+    "cells",
+    [{"unit": "micrograms per liter as N"}, {"analyte": "N" * 300}],
+    ids=["unit", "analyte-name"],
+)
+def test_a_value_too_long_for_its_column_is_a_row_error_before_import(point, cells):
+    parsed = importer.parse_upload(
+        io.BytesIO(csv_of(row("9", **cells), row("3", day="2031-04-01")).encode()), "lab.csv",
+    )
+
+    validated = importer.validate_rows(parsed["rows"], importer.auto_map_columns(parsed["columns"]))
+
+    assert [bool(item["errors"]) for item in validated] == [True, False]
+
+
+def test_an_unexpected_failure_while_correcting_saves_nothing_of_the_file(point, monkeypatch):
+    _import(csv_of(row("5")))
+
+    def fail(*args, **kwargs):
+        raise RuntimeError("unexpected")
+
+    monkeypatch.setattr(corrections, "correct", fail)
+
+    with pytest.raises(RuntimeError):
+        _import(csv_of(row("7"), row("3", day="2031-04-01")), accept=True)
+
+    assert _current() == [Decimal("5")]
+
+
+def test_a_day_with_a_kept_row_is_not_listed_missing(point, person):
+    _import(_text(WITH_METHOD, [*row("5"), "EPA 300.0"]))
+    corrections.void(_one(), user=person, reason="typed on the wrong record")
+    _import(_text(WITH_METHOD, [*row("8"), "EPA 353.2"]))
+
+    comparison = _compare(_text(WITH_METHOD, [*row("5"), "EPA 300.0"]))
+
+    assert len(comparison.kept) == 1
+    assert comparison.missing == []
+
+
+def test_the_result_page_of_a_stale_tick_saves_nothing_and_counts_what_waits(client_in, point):
+    _import(csv_of(row("5")))
+    preview = _preview(client_in, csv_of(row("7")))
+    value = _value_of(preview)
+    _import(csv_of(row("6")), accept=True)
+
+    done = _press_import(client_in, preview, accept_changes=value)
+
+    assert done.context["compared"]["changes_saved"] == 0
+    assert done.context["compared"]["waiting"] == 1
+    assert _current() == [Decimal("6")]
+    # not wording: the badge's label beside the count that waits
+    assert "Changes not saved 1" in done.content.decode()
+
+
+# -- the demonstration's loader -------------------------------------------------------------------
+
+
+def test_the_demonstration_loader_reports_rows_left_out_of_a_closed_year(point):
+    from drinking.management.commands import seed_merced_drinking
+
+    _finalize()
+    parsed = importer.parse_upload(io.BytesIO(csv_of(row("5")).encode()), "lab.csv")
+    out = io.StringIO()
+    command = seed_merced_drinking.Command(stdout=out)
+
+    command._seed_results(parsed["rows"], parsed["columns"])
+
+    assert "1 rows skipped" in out.getvalue()
+    assert "WY 2031" in out.getvalue()
