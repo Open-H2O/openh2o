@@ -563,6 +563,7 @@ def _compare_rows(
 
     paired_rows, paired_entries = _match_same_amounts(rows, current)
     comparison.unchanged = len(paired_rows)
+    comparison.unchanged_lines = {rows[index][0] for index in paired_rows}
     # A repeated row is counted once, and can stand for a second identical entry.
     _, paired_entries = _match_same_amounts(repeats, current, paired_entries)
     left = [item for index, item in enumerate(rows) if index not in paired_rows]

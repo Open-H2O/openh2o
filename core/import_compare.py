@@ -438,6 +438,8 @@ class Comparison:
     notes: list[dict[str, Any]] = field(default_factory=list)
     #: A list comparison: an accepted change updates the record itself.
     lists: bool = False
+    #: The file lines of the rows counted in ``unchanged``, where an import keeps them.
+    unchanged_lines: set[int] = field(default_factory=set)
     #: The refused entries the database or a check refused at saving.
     not_saved: list[dict[str, Any]] = field(default_factory=list)
     #: The notes the import does not list among its own row warnings.

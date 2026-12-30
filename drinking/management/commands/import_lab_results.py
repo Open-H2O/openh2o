@@ -129,8 +129,11 @@ class Command(import_commands.ComparingImportCommand):
             comparison = outcome["comparison"]
         import_commands.write_comparison(self.stdout, comparison)
         for item in validated:
+            # A row already on file makes no note.
+            if item["data"].get("is_duplicate"):
+                continue
             for warning in item["warnings"]:
-                comparison.note([item["index"] + 2], warning)
+                comparison.note([item["index"] + 2], warning, page_lists_it=True)
 
         import_commands.write_rows(
             self.stdout,

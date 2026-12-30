@@ -188,7 +188,9 @@ class Command(ComparingImportCommand):
         write_comparison(self.stdout, comparison)
         for row in result["skipped_rows"]:
             self.stdout.write(f"  Row {row['line']}: {row['label']!r} is not a month; skipped")
-            comparison.note([row["line"]], f"{row['label']!r} is not a month; skipped")
+            comparison.note(
+                [row["line"]], f"{row['label']!r} is not a month; skipped", page_lists_it=True
+            )
         for err in result["errors"]:
             self.stdout.write(self.style.ERROR(f"  Row {err['line']}: {err['message']}"))
         return comparison

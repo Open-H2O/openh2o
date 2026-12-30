@@ -21,11 +21,13 @@ from core.import_compare import (
     apply_changes,
     save_changes,
     save_list_changes,
+    entry,
 )
 from surface.models import DiversionRecord
 from tests.factories import PointOfDiversionFactory, WellFactory
 from wells.models import WellEvent
-from core import import_compare
+from core import import_compare, pending_imports
+from django.template.loader import render_to_string
 
 pytestmark = pytest.mark.django_db
 
@@ -253,3 +255,17 @@ def test_a_long_reason_leaves_whole_values_out_and_counts_them():
     shown = reason.count(" became ")
     assert f"and {9 - shown} more values" in reason
     assert reason.count("x" * 90) == reason.count("y" * 90) == shown - 1
+
+
+def test_the_screen_partial_names_what_was_not_saved_and_the_notes():
+    comparison = Comparison("wells", "w.csv", dry_run=False, accept_changes=True, lists=True)
+    comparison.refuse_at_saving(entry([2], "Well Probe", reason="refused for the test"))
+    comparison.note([3], "A note for the test.")
+
+    html = render_to_string(
+        "core/partials/_import_comparison.html",
+        {"compared": pending_imports.comparison_for_screen(comparison)},
+    )
+
+    assert "Well Probe" in html and "refused for the test" in html
+    assert "A note for the test." in html

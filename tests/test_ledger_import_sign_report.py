@@ -26,12 +26,14 @@ Three things pinned here:
    double-counted figure.
 """
 import io
+import json
 import re
 from decimal import Decimal
 from pathlib import Path
 
 import pytest
 from django.contrib.auth.hashers import make_password
+from django.core.management import call_command
 from django.test import Client
 from django.urls import reverse
 
@@ -228,3 +230,20 @@ def test_shape_6_ledger_page_footer_sums_debits_and_credits_separately():
     ) == 1
     assert "6,326.01" in body
     assert "+0.00" in body
+
+
+def test_a_row_already_on_file_makes_no_note_about_its_sign(tmp_path):
+    ParcelFactory(parcel_number="Q-1")
+    path = tmp_path / "ledger.csv"
+    path.write_text(
+        "parcel_number,effective_date,amount_acre_feet,source_type\n"
+        "Q-1,2025-09-30,5,meter_reading\n"
+    )
+
+    def notes():
+        out = io.StringIO()
+        call_command("import_ledger_csv", str(path), "--json", stdout=out)
+        return json.loads(out.getvalue())["notes"]
+
+    assert [note["rows"] for note in notes()] == [[2]]
+    assert notes() == []

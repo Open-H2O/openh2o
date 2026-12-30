@@ -146,6 +146,10 @@ class Command(ComparingImportCommand):
             for row in result["sign_normalized_rows"]:
                 changed_sign = f"{row['source_type']} {row['before']} -> {row['after']}"
                 self.stdout.write(f"    Row {row['row']}: {changed_sign}")
-                comparison.note([row["row"]], f"Sign normalized: {changed_sign}")
+                # A row already on file makes no note.
+                if row["row"] not in comparison.unchanged_lines:
+                    comparison.note(
+                        [row["row"]], f"Sign normalized: {changed_sign}", page_lists_it=True
+                    )
         write_comparison(self.stdout, comparison)
         return comparison
