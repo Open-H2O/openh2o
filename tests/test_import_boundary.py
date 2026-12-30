@@ -78,7 +78,7 @@ def test_creates_boundary_from_featurecollection(tmp_path):
 
 
 @pytest.mark.django_db
-def test_rerun_updates_in_place_not_duplicate(tmp_path):
+def test_rerun_of_the_same_file_writes_nothing_and_no_duplicate(tmp_path):
     path = _write_geojson(tmp_path, _feature({"areasqmi": 1484.9}))
 
     call_command("import_boundary", file_path=path, stdout=StringIO())
@@ -91,7 +91,22 @@ def test_rerun_updates_in_place_not_duplicate(tmp_path):
     call_command("import_boundary", file_path=path, stdout=out)
 
     assert Boundary.objects.count() == 1
-    assert "Updated" in out.getvalue()
+    assert "unchanged" in out.getvalue() and "Updated" not in out.getvalue()
+
+
+@pytest.mark.django_db
+def test_a_changed_fact_is_saved_at_once_and_reported_in_the_json(tmp_path):
+    call_command("import_boundary", file_path=_write_geojson(tmp_path, _feature({"areasqmi": 10})),
+                 name="Site", stdout=StringIO())
+
+    out = StringIO()
+    call_command("import_boundary", file_path=_write_geojson(tmp_path, _feature({"areasqmi": 12})),
+                 name="Site", json=True, stdout=out)
+
+    found = json.loads(out.getvalue())
+    assert (found["accept_changes"], found["counts"]["changes_saved"]) == (True, 1)
+    assert float(found["changed"][0]["new"]["area_sq_miles"]) == 12
+    assert Boundary.objects.get().area_sq_miles == 12
 
 
 # ---------------------------------------------------------------------------

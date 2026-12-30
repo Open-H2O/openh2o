@@ -39,8 +39,11 @@ import json
 import os
 
 from django.core.files import File
-from django.core.management.base import BaseCommand, CommandError
+from django.core.management.base import CommandError
+from django.db import DatabaseError, transaction
 
+from core import import_commands
+from core.import_compare import Comparison, ListChange, as_stored, entry, plain
 from geography.models import Boundary
 from setup.boundaries import boundary_from_geojson_text, boundary_from_upload
 
@@ -49,20 +52,29 @@ from setup.boundaries import boundary_from_geojson_text, boundary_from_upload
 MAP_FILE_EXTENSIONS = (".zip", ".kml")
 
 
-class Command(BaseCommand):
+#: Each fact a file can carry: the name a person knows it by and its unit.
+WORDS = {
+    "geometry": ("outline", ""),
+    "area_sq_miles": ("area", "sq mi"),
+    "huc": ("HUC", ""),
+    "basin_code": ("basin code", ""),
+}
+
+
+class Command(import_commands.ComparingImportCommand):
+    import_name = "boundary"
+    file_flags = ("--file",)
+    file_help = "The path of the boundary file inside the container."
+    dry_run_help = "Parse and report what would be created or updated; write nothing."
+    takes_accept_changes = False
+    saves_at_once = True
     help = (
         "Load a boundary from a GeoJSON file, a zipped shapefile or a KML file. "
         "The Setup Wizard's upload step reads the same files. When a boundary of "
         "the same name is already on the site, the command updates that boundary."
     )
 
-    def add_arguments(self, parser):
-        parser.add_argument(
-            "--file",
-            dest="file_path",
-            required=True,
-            help="The path of the boundary file inside the container.",
-        )
+    def add_import_arguments(self, parser):
         parser.add_argument(
             "--name",
             default=None,
@@ -72,13 +84,8 @@ class Command(BaseCommand):
                 "precedence the Setup Wizard uses."
             ),
         )
-        parser.add_argument(
-            "--dry-run",
-            action="store_true",
-            help="Parse and report what would be created or updated; write nothing.",
-        )
 
-    def handle(self, *args, **options):
+    def import_file(self, options):
         file_path = options["file_path"]
         name_override = options["name"]
         dry_run = options["dry_run"]
@@ -107,25 +114,74 @@ class Command(BaseCommand):
         if name_override:
             name = name_override
 
+        comparison = Comparison(
+            "boundary", os.path.basename(file_path), dry_run=dry_run, accept_changes=True,
+            lists=True,
+        )
+        existing = Boundary.objects.filter(name=name).first()
+        try:
+            attrs = {
+                key: as_stored(Boundary, key, value, WORDS.get(key, (key,))[0])
+                for key, value in attrs.items()
+            }
+            as_stored(Boundary, "name", name, "name")
+        except ValueError as exc:
+            comparison.refused.append(entry([], f"Boundary {name}", reason=str(exc)))
+            self.stdout.write(self.style.ERROR(str(exc)))
+            return comparison
+        change = self._change(existing, geom, attrs) if existing else None
+
         if dry_run:
-            existing = Boundary.objects.filter(name=name).exists()
-            verb = "update" if existing else "create"
+            verb = (
+                "create" if not existing else "update" if change else "leave unchanged"
+            )
             self.stdout.write(
                 self.style.WARNING(f"DRY RUN: would {verb} boundary '{name}'.")
             )
-            self._report(name, geom, attrs)
-            return
+        elif change or not existing:
+            try:
+                with transaction.atomic():
+                    Boundary.objects.update_or_create(
+                        name=name, defaults={"geometry": geom, **attrs},
+                    )
+            except DatabaseError as exc:
+                comparison.refused.append(entry(
+                    [], f"Boundary {name}", reason=f"{type(exc).__name__}: {exc}"
+                ))
+                self.stdout.write(self.style.ERROR(str(exc)))
+                return comparison
+            verb = "Updated existing" if existing else "Created"
+            self.stdout.write(self.style.SUCCESS(f"{verb} boundary: {name}"))
+        else:
+            self.stdout.write(f"Boundary {name} is on file and unchanged.")
 
-        boundary, created = Boundary.objects.update_or_create(
-            name=name, defaults={"geometry": geom, **attrs},
-        )
-        verb = "Created" if created else "Updated existing"
-        self.stdout.write(self.style.SUCCESS(f"{verb} boundary: {name}"))
+        if not existing:
+            comparison.new = 1
+        elif change:
+            change.saved = True
+            comparison.changed.append(change)
+            comparison.changes_saved = 1
+        else:
+            comparison.unchanged = 1
         self._report(name, geom, attrs)
 
-        self.stdout.write(
-            f"\nNext: python manage.py auto_populate --boundary \"{name}\""
-        )
+        if not dry_run:
+            self.stdout.write(
+                f"\nNext: python manage.py auto_populate --boundary \"{name}\""
+            )
+        return comparison
+
+    def _change(self, existing, geom, attrs):
+        """What the file has differently from the boundary on file, or None."""
+        old, new = {}, {}
+        if existing.geometry is None or not existing.geometry.equals_exact(geom, 1e-9):
+            old["geometry"], new["geometry"] = "on file", "from the file"
+        for key, value in attrs.items():
+            if getattr(existing, key) != value:
+                old[key], new[key] = plain(getattr(existing, key)), plain(value)
+        if not new:
+            return None
+        return ListChange([], f"Boundary {existing.name}", existing, old, new, words=WORDS)
 
     def _read_geojson(self, file_path, fallback_name):
         try:

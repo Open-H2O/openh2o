@@ -128,6 +128,9 @@ class Command(import_commands.ComparingImportCommand):
             validated = outcome["validated"]
             comparison = outcome["comparison"]
         import_commands.write_comparison(self.stdout, comparison)
+        for item in validated:
+            for warning in item["warnings"]:
+                comparison.note([item["index"] + 2], warning)
 
         import_commands.write_rows(
             self.stdout,

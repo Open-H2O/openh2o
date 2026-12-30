@@ -144,9 +144,8 @@ class Command(ComparingImportCommand):
             # Name every row the count above summarizes, one line
             # each, so "10 row(s)" is never the whole story a clerk gets.
             for row in result["sign_normalized_rows"]:
-                self.stdout.write(
-                    f"    Row {row['row']}: {row['source_type']} "
-                    f"{row['before']} -> {row['after']}"
-                )
+                changed_sign = f"{row['source_type']} {row['before']} -> {row['after']}"
+                self.stdout.write(f"    Row {row['row']}: {changed_sign}")
+                comparison.note([row["row"]], f"Sign normalized: {changed_sign}")
         write_comparison(self.stdout, comparison)
         return comparison

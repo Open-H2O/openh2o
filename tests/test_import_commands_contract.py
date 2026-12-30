@@ -89,12 +89,12 @@ def _infrastructure(tmp):
 
 def _lab(tmp):
     SamplingPointFactory(ps_code=PS)
-    head = "PS Code,Sample Date,Analyte Name,Result,Units\n"
+    head = "PS Code,Sample Date,Analyte Name,Result,Units,Analysis Date\n"
     return {
         "file": "lab.csv", "args": [],
-        "good": head + f"{PS},2031-03-05,Nitrate,5,ug/L\n",
-        "changed": head + f"{PS},2031-03-05,Nitrate,6,ug/L\n",
-        "bad": head + "CA0000000_000_000,2031-03-05,Nitrate,5,ug/L\n",
+        "good": head + f"{PS},2031-03-05,Nitrate,5,ug/L,2031-03-07\n",
+        "changed": head + f"{PS},2031-03-05,Nitrate,6,ug/L,2031-03-07\n",
+        "bad": head + "CA0000000_000_000,2031-03-05,Nitrate,5,ug/L,2031-03-07\n",
     }
 
 
@@ -183,7 +183,7 @@ SAMPLES = {
 def _arguments(tmp_path, sample, text, name=None):
     path = tmp_path / (name or sample["file"])
     if text is not None:
-        path.write_text(text)
+        path.write_bytes(text if isinstance(text, bytes) else text.encode())
     flag = [sample["flag"]] if "flag" in sample else []
     return [*flag, str(path), *sample["args"]]
 

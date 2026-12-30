@@ -7,7 +7,6 @@ counts and exit codes are asserted, not sentences.
 """
 import io
 import json
-from decimal import Decimal
 
 import pytest
 from django.contrib.auth import get_user_model

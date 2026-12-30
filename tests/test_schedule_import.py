@@ -157,8 +157,14 @@ def write_file(tmp_path, rows, headings=HEADINGS, name="schedule.csv"):
 
 
 def run(*args):
+    """The command's lines. A run that refused a row ends with 1 and is read too."""
     out = io.StringIO()
-    call_command("import_schedule", *args, stdout=out, stderr=io.StringIO())
+    try:
+        call_command("import_schedule", *args, stdout=out, stderr=io.StringIO())
+    except CommandError as exc:
+        if "could not be matched" not in str(exc):
+            raise
+        assert exc.returncode == 1
     return [ln.rstrip() for ln in out.getvalue().splitlines() if ln.strip()]
 
 
