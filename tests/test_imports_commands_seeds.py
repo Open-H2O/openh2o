@@ -8,7 +8,7 @@ from io import StringIO
 from pathlib import Path
 
 import pytest
-from django.core.management import call_command
+from django.core.management import CommandError, call_command
 
 from accounting.models import ReportingPeriod
 from core.history import command_context
@@ -93,7 +93,11 @@ def _write(tmp_path, features):
 
 def _run(path, *args):
     out = StringIO()
-    call_command("import_parcels", str(path), *args, stdout=out)
+    try:
+        call_command("import_parcels", str(path), *args, stdout=out)
+    except CommandError as exc:
+        # A row that was not saved ends the command with code 1.
+        assert exc.returncode == 1
     return out.getvalue()
 
 
@@ -127,7 +131,7 @@ def test_a_clean_file_imports_every_row(tmp_path):
     path = _write(tmp_path, [_feature("ID-A", -119.5), _feature("ID-B", -119.4)])
     output = _run(path)
     assert Parcel.objects.filter(parcel_number__startswith="ID-").count() == 2
-    assert "Imported 2 parcels, 0 duplicates skipped, 0 errors" in output
+    assert "Imported 2 parcels, 0 already on file, 0 errors" in output
 
 
 @pytest.mark.django_db

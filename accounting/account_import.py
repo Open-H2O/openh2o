@@ -309,7 +309,7 @@ def plan_accounts(rows, mapping, *, file_name="", dry_run=True, accept_changes=F
             continue
         if number not in on_file and number not in new_accounts:
             buckets["no_name"].append(number)
-            refuse(row, label, f"Account {number} is new and the file gives it no name.")
+            refuse(row, label, f"Account {number} is new and the file does not give it a name.")
             continue
         key = normalize(raw_parcel)
         if key in two_accounts_keys:

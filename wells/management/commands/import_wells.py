@@ -237,7 +237,7 @@ class Command(import_commands.ComparingImportCommand):
         wanted = [names["name"], names["lat"], names["lon"]]
         if not set(wanted) & set(header):
             raise CommandError(
-                f"The file has none of the columns {', '.join(wanted)}. Its columns are: "
+                f"The file does not have any of the columns {', '.join(wanted)}. Its columns are: "
                 f"{', '.join(header) or 'none'}. Rename them, or name your columns with "
                 "--name-field, --lat-field and --lon-field."
             )

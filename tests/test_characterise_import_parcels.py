@@ -194,6 +194,9 @@ class TestFormatsAndJoining:
         }))
         lines = _run(str(path)).splitlines()
         assert lines[-1] == "Imported 0 parcels, 1 already on file, 0 errors"
+        assert list(
+            Parcel.objects.filter(parcel_number="CHAR-JOIN").values_list("owner_name", flat=True)
+        ) == ["A"]
 
     def test_coordinates_that_are_not_longitude_and_latitude_are_refused(self, tmp_path):
         feature = _feature("CHAR-FEET", "Feet", 0)
