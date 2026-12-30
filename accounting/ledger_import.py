@@ -521,12 +521,16 @@ def _history(everything, counting, rows):
         if pk not in now:
             continue
         current = now[pk]
-        now_says = (*_key(current), current.amount_acre_feet, current.water_type_id)
         for s in history:
             key = (s["parcel"], s["effective_date"], s["source_type"])
             # What the entry says now is not its history: the row it pairs with
             # takes it, and another row with its figure is another entry.
-            if (*key, s["amount_acre_feet"], s["water_type"]) == now_says:
+            # A water type filled in since leaves it the same entry.
+            if (
+                key == _key(current)
+                and s["amount_acre_feet"] == current.amount_acre_feet
+                and s["water_type"] in (None, current.water_type_id)
+            ):
                 continue
             held.setdefault((*key, s["amount_acre_feet"]), set()).add(s["water_type"])
             moved_off(key, s["water_type"], now[pk])

@@ -738,17 +738,19 @@ def _conflicts_in_nothing(data, values):
     return True
 
 
-def _only_filled_since(data, old, now, sample):
-    """Whether ``old`` is the current result ``now`` before a detail was filled in.
+def _filled_since(data, old, now, sample):
+    """What the past state ``old`` says about the row, given that it became ``now``.
 
-    ``now`` is the same sample, analyte and figure, and the row differs from it
-    only in details ``old`` left blank. Such a past state says nothing about the
-    row, which is then another analysis.
+    "another" when ``now`` is the same sample, analyte and figure and the row
+    differs from it only in details ``old`` left blank: the row is another
+    analysis. "unit" when one of those details is the unit, so the figures may
+    not be the same amount. "" when ``old`` holds the row back.
     """
     if now is None or (now["event_id"], now["analyte_id"]) != sample:
-        return False
+        return ""
     if now["result_kind"] != data["result_kind"] or not _same_figure(data, now):
-        return False
+        return ""
+    verdict = "another"
     for field in _DETAIL_WORDS:
         if field == "reporting_level" and data.get("level_from_cell"):
             continue
@@ -757,8 +759,10 @@ def _only_filled_since(data, old, now, sample):
         if _blank(given) or _blank(held) or given == held:
             continue
         if not _blank(_identity_value(field, old.get(field))):
-            return False
-    return True
+            return ""
+        if field == "unit":
+            verdict = "unit"
+    return verdict
 
 
 def _adds_to(data, values):
@@ -1293,21 +1297,17 @@ def _list_row(data, outcome, found, reason=None):
 
 
 def _what_was_said(open_rows, lookups):
-    """``(said, moved_from_here, states, became)`` for the rows' samples.
+    """``(moved_from_here, states, became)`` for the rows' samples.
 
-    ``said`` holds, by (event, analyte), what a voided, replaced or edited result
-    said before. ``moved_from_here`` holds, by the same, a pair (what it said,
-    what counts now) for each result a person's correction or edit changed.
-    ``states`` is the change history of the current results, by pk. ``became``
-    holds, for everything in ``said``, a pair (what it said, the current result
-    it became or None).
+    ``became`` holds, by (event, analyte), what each voided, replaced or edited
+    result said before, as a pair (what it said, the current result it became or
+    None). ``moved_from_here`` holds, by the same, a pair (what it said, what
+    counts now) for each result a person's correction or edit changed.
+    ``states`` is the change history of the current results, by pk.
     """
     records = lookups["records"]
     gone = lookups["gone"]
-    said: dict = {}
     pairs: dict = {}
-    for old in gone:
-        said.setdefault((old["event_id"], old["analyte_id"]), []).append(old)
     # A correction writes a new row, so the old one's chain shows where it went.
     everything = {
         r["pk"]: _Record(r["pk"], r["change_reason"]) for r in [*records.values(), *gone]
@@ -1344,15 +1344,14 @@ def _what_was_said(open_rows, lookups):
             if _result_identity(state["event"], state["analyte"], state) == now_says:
                 continue
             sample = (state["event"], state["analyte"])
-            said.setdefault(sample, []).append(state)
             pairs.setdefault(sample, []).append((state, now))
             became.setdefault(sample, []).append((state, now))
-    return said, pairs, states, became
+    return pairs, states, became
 
 
 def _compare_open_rows(open_rows, lookups, taken):
     """Rows for a result on file's sample that no current result already says."""
-    said, pairs, states, became = _what_was_said(open_rows, lookups)
+    pairs, states, became = _what_was_said(open_rows, lookups)
 
     def by_a_person(record):
         return corrected_by_a_person(
@@ -1376,11 +1375,19 @@ def _compare_open_rows(open_rows, lookups, taken):
             if record["pk"] not in taken and could_be(data, record)
         ]
         same = [r for r in unmatched if r["analysis_date"] == data.get("analysis_date")]
-        if any(could_be(data, old) and _same_figure(data, old) for old in said.get(sample, [])):
+        since = [
+            (_filled_since(data, old, now, sample), now)
+            for old, now in became.get(sample, [])
+            if could_be(data, old) and _same_figure(data, old)
+        ]
+        other_unit = [now for verdict, now in since if verdict == "unit"]
+        if any(not verdict for verdict, _now in since):
             _list_row(
                 data, "kept", same or unmatched,
                 "A result with this figure was voided, replaced or edited in OpenH2O.",
             )
+        elif other_unit and not unmatched:
+            _list_row(data, "unclear", other_unit[:1], _CANNOT_TELL)
         elif not unmatched and any(
             could_be(data, old)
             and not (
@@ -1459,12 +1466,17 @@ def _match_fuller(open_rows, lookups, taken, became, states):
         # A figure the site voided, replaced, corrected, edited or moved is
         # asked about here as it is above, a blank being no conflict.
         sample = (event_pk, data["analyte_id"])
-        was_said = any(
-            _conflicts_in_nothing(data, old) and _same_figure(data, old)
-            and not _only_filled_since(data, old, now, sample)
+        since = [
+            (_filled_since(data, old, now, sample), now)
             for old, now in became.get(sample, [])
-        )
-        if was_said and not any(_same_figure(data, r) for r in found):
+            if _conflicts_in_nothing(data, old) and _same_figure(data, old)
+        ]
+        other_unit = [now for verdict, now in since if verdict == "unit"]
+        on_file = any(_same_figure(data, r) for r in found)
+        if other_unit and not on_file and all(verdict for verdict, _now in since):
+            _list_row(data, "unclear", other_unit[:1], _CANNOT_TELL)
+            continue
+        if any(not verdict for verdict, _now in since) and not on_file:
             _list_row(
                 data, "kept", found,
                 "A result with this figure was voided, replaced or edited in OpenH2O.",
