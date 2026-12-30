@@ -397,19 +397,27 @@ def test_a_row_the_database_refuses_leaves_the_others_saved(parcel, monkeypatch)
     assert _current(parcel) == [Decimal("-5")]
 
 
+_SHARE = {"description": "From the well's meter: share of 10 AF"}
+
+
 @pytest.mark.parametrize(
-    "source, extra",
-    [("calculated", {}), ("surface_diversion", {"divided_from_headgate": True})],
+    "source, extra, new, kept",
+    [
+        ("calculated", {}, 1, 1),
+        ("meter_reading", _SHARE, 1, 1),
+        ("surface_diversion", {"divided_from_headgate": True}, 2, 0),
+    ],
 )
-def test_an_entry_openh2o_wrote_is_never_changed_or_missing(parcel, source, extra):
+def test_an_entry_openh2o_wrote_is_never_changed_or_missing(parcel, source, extra, new, kept):
     _entry(parcel, "-5", source=source, **extra)
     _entry(parcel, "-2", source=source, day=date(2031, 11, 15), **extra)
     text = _file(("-7", source), ("-1", source, "", date(2031, 11, 30)))
 
     comparison = _import(text, accept=True)["comparison"]
 
-    assert (comparison.new, len(comparison.changed), len(comparison.missing)) == (2, 0, 0)
-    assert _current(parcel) == [Decimal("-7"), Decimal("-5")]
+    assert (comparison.new, len(comparison.changed), len(comparison.missing)) == (new, 0, 0)
+    assert len(comparison.kept) == kept
+    assert _current(parcel) == ([Decimal("-5")] if kept else [Decimal("-7"), Decimal("-5")])
 
 
 def test_an_entry_on_file_and_not_in_the_file_is_listed_missing(parcel):
@@ -462,3 +470,151 @@ def test_json_prints_one_object_and_nothing_else(tmp_path, parcel):
     assert report["file"] == "book.csv"
     assert report["counts"]["changed"] == 1
     assert report["changed"][0]["new"] == {"amount_acre_feet": "-7"}
+
+
+# -- a dry run that would accept ----------------------------------------------------------------
+
+
+def test_a_dry_run_with_accept_changes_ends_as_the_real_run_would(tmp_path, parcel):
+    _import(_file(("-5",)))
+
+    dry = _import(_file(("-7",)), accept=True, dry_run=True)["comparison"]
+    code, out = _command(tmp_path, _file(("-7",)), "--accept-changes", "--dry-run", "--json")
+
+    assert (dry.exit_code(), dry.changes_saved) == (0, 1)
+    assert (code, json.loads(out)["counts"]["changes_saved"]) == (0, 1)
+    assert _current(parcel) == [Decimal("-5")]
+
+
+def test_changes_are_saved_only_for_the_token_of_the_list_that_was_shown(parcel):
+    _import(_file(("-5",)))
+    shown = _import(_file(("-7",)), dry_run=True)["comparison"].token
+
+    def with_token(text):
+        return import_ledger_rows(io.StringIO(text), accept_token=shown)["comparison"]
+
+    stale = with_token(_file(("-9",)))
+    assert (stale.changes_saved, stale.tick_stale, _current(parcel)) == (0, True, [Decimal("-5")])
+    fresh = with_token(_file(("-7",)))
+    assert (fresh.changes_saved, fresh.tick_stale, _current(parcel)) == (1, False, [Decimal("-7")])
+
+
+# -- identical means every column -------------------------------------------------------------
+
+
+def _described(*rows):
+    """Each row is ``(amount, description, transaction_date)``."""
+    header = "parcel_number,effective_date,amount_acre_feet,source_type,description,transaction_date\n"
+    return header + "".join(f"UA-1,2031-10-31,{a},csv_import,{d},{t}\n" for a, d, t in rows)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        _described(("-5", "morning run", ""), ("-5", "evening run", "")),
+        _described(("-5", "", "2031-11-01"), ("-5", "", "2031-11-02")),
+    ],
+)
+def test_rows_that_differ_in_any_column_are_two_entries(parcel, text):
+    first = _import(text)
+    assert (first["created_count"], first["comparison"].repeated) == (2, 0)
+    assert _current(parcel) == [Decimal("-5"), Decimal("-5")]
+
+    again = _import(text, accept=True)["comparison"]
+
+    assert (again.unchanged, again.new, again.missing) == (2, 0, [])
+    assert ParcelLedger.objects.count() == 2
+
+
+# -- --json when the whole file fails -----------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "text, args, write",
+    [
+        ("a,b\n1,2\n", (), True),
+        ("", (), False),
+        (HEADER, ("--reporting-period", "no such year"), True),
+        (HEADER, ("--no-such-option",), True),
+    ],
+)
+def test_json_prints_one_object_when_the_whole_file_fails(tmp_path, capsys, text, args, write):
+    from accounting.management.commands.import_ledger_csv import Command
+
+    path = tmp_path / "book.csv"
+    if write:
+        path.write_text(text)
+    capsys.readouterr()
+
+    with pytest.raises(SystemExit) as ended:
+        Command().run_from_argv(["manage.py", "import_ledger_csv", str(path), *args, "--json"])
+
+    report = json.loads(capsys.readouterr().out)
+    assert ended.value.code == 1
+    assert set(report) == {"import", "file", "error"}
+    assert (report["import"], report["file"]) == ("ledger", "book.csv")
+    assert report["error"]
+
+
+# -- moved by a person --------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("accept", [False, True])
+@pytest.mark.parametrize("moved", ["date", "water type"])
+def test_a_revised_figure_for_an_entry_a_person_moved_is_kept(parcel, water_types, accept, moved):
+    ground, surface = water_types
+    row = _entry(parcel, "-5", water=ground)
+    changes = (
+        {"effective_date": date(2031, 11, 30)} if moved == "date" else {"water_type": surface}
+    )
+    corrections.correct(row, user=None, reason="Entered against the wrong one.", changes=changes)
+
+    comparison = _import(_file(("-7", "csv_import", "T-GW")), accept=accept)["comparison"]
+
+    assert _sides(comparison, "kept") == [(None, "-7")]
+    assert (comparison.new, comparison.changed) == (0, [])
+    assert ParcelLedger.objects.count() == 2
+
+
+@pytest.mark.parametrize("field", ["effective_date", "parcel"])
+def test_a_revised_figure_for_an_entry_edited_elsewhere_is_kept(parcel, field):
+    row = _entry(parcel, "-5")
+    if field == "parcel":
+        row.parcel = ParcelFactory(parcel_number="UA-2")
+    else:
+        row.effective_date = date(2031, 11, 30)
+    row.save()  # as the admin saves it
+
+    comparison = _import(_file(("-7",)), accept=True)["comparison"]
+
+    assert _sides(comparison, "kept") == [(None, "-7")]
+    assert comparison.new == 0
+    assert ParcelLedger.objects.count() == 1
+
+
+def test_a_voided_entry_with_another_figure_in_the_file_is_new(parcel):
+    row = _entry(parcel, "-5")
+    corrections.void(row, user=None, reason="The wrong file was loaded")
+
+    comparison = _import(_file(("-7",)))["comparison"]
+
+    assert (comparison.new, comparison.kept) == (1, [])
+    assert _current(parcel) == [Decimal("-7")]
+
+
+# -- a row that cannot be read --------------------------------------------------------------
+
+
+def test_the_entry_of_a_row_that_cannot_be_read_is_not_missing(parcel):
+    for day in (1, 2, 3):
+        _entry(parcel, "-1", day=date(2031, 10, day))
+    text = _file(
+        ("-1", "csv_import", "", date(2031, 10, 1)),
+        ("oops", "csv_import", "", date(2031, 10, 2)),
+        ("-1", "csv_import", "", date(2031, 10, 3)),
+    )
+
+    comparison = _import(text)["comparison"]
+
+    assert comparison.missing == []
+    assert [e["rows"] for e in comparison.entries("refused")] == [[3]]

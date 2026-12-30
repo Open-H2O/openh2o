@@ -601,3 +601,166 @@ def test_a_written_zero_returned_is_compared(point):
 def test_a_new_record_from_a_blank_returned_holds_zero(point):
     _import("date,acre_feet,returned\n2031-10-05,20,\n", point)
     assert DiversionRecord.objects.current().get(point_of_diversion=point).returned_af == 0
+
+
+# -- a dry run that would accept ----------------------------------------------------------------
+
+
+def test_a_dry_run_with_accept_changes_ends_as_the_real_run_would(tmp_path, point):
+    _import(MID_MONTH, point)
+
+    dry = _import(WHOLE_MONTH, point, accept=True, dry_run=True)["comparison"]
+    code, out = _command(tmp_path, WHOLE_MONTH, point, "--accept-changes", "--dry-run", "--json")
+
+    assert (dry.exit_code(), dry.changes_saved) == (0, 1)
+    assert (code, json.loads(out)["counts"]["changes_saved"]) == (0, 1)
+    assert _current(point) == [Decimal("20")]
+    assert _total_rows() == 1
+
+
+# -- the token of a shown list ------------------------------------------------------------------
+
+
+def _with_token(text, point, token):
+    columns, rows = diversion_import.parse_csv(io.StringIO(text))
+    return diversion_import.import_diversion_rows(
+        columns, rows, whole_file_point=point, accept_token=token, file_name="oct.csv",
+    )["comparison"]
+
+
+def test_changes_are_saved_only_for_the_token_of_the_list_that_was_shown(point):
+    _import(MID_MONTH, point)
+    shown = _import(WHOLE_MONTH, point, dry_run=True)["comparison"].token
+
+    stale = _with_token(WHOLE_MONTH.replace("28,10", "28,11"), point, shown)
+    assert (stale.changes_saved, stale.tick_stale, _current(point)) == (0, True, [Decimal("20")])
+
+    fresh = _with_token(WHOLE_MONTH, point, shown)
+    assert (fresh.changes_saved, fresh.tick_stale, _current(point)) == (1, False, [Decimal("40")])
+
+
+# -- a month with two records on file -------------------------------------------------------------
+
+
+def _two_records(point, returned=("0", "0"), peaks=(None, None)):
+    for day, back, peak in zip((1, 15), returned, peaks):
+        DiversionRecord.objects.create(
+            point_of_diversion=point, month=date(2031, 10, day), diversion_type="direct_use",
+            volume_acre_feet=Decimal("10"), returned_af=Decimal(back),
+            max_flow_rate_cfs=Decimal(peak) if peak else None,
+        )
+
+
+def test_two_records_whose_sum_is_the_files_sum_are_unchanged(point):
+    _two_records(point, returned=("1", "2"), peaks=("3", "5"))
+    text = "date,acre_feet,returned,flow_cfs\n2031-10-01,10,1,5\n2031-10-15,10,2,4\n"
+
+    comparison = _import(text, point, accept=True)["comparison"]
+
+    assert (comparison.unchanged, comparison.unclear, comparison.new) == (1, [], 0)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "date,acre_feet\n2031-10-01,10\n",
+        "date,acre_feet,returned\n2031-10-01,20,1\n",
+        "date,acre_feet,flow_cfs\n2031-10-01,20,4\n",
+    ],
+)
+def test_two_records_whose_sum_differs_are_unclear(point, text):
+    _two_records(point, returned=("1", "2"), peaks=("3", "5"))
+
+    comparison = _import(text, point, accept=True)["comparison"]
+
+    assert (len(comparison.unclear), comparison.unchanged, comparison.changed) == (1, 0, [])
+
+
+# -- --json when the whole file fails -----------------------------------------------------------
+
+
+def _failure(tmp_path, capsys, text, *args, name="oct.csv", write=True):
+    """Run the command as the command line does; returns (exit code, stdout)."""
+    from surface.management.commands.import_diversion_records import Command
+
+    path = tmp_path / name
+    if write:
+        path.write_text(text)
+    capsys.readouterr()
+    with pytest.raises(SystemExit) as ended:
+        Command().run_from_argv(
+            ["manage.py", "import_diversion_records", str(path), *args, "--json"]
+        )
+    return ended.value.code, capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    "text, args, write",
+    [
+        ("a,b\n1,2\n", (), True),
+        ("", (), False),
+        (MID_MONTH, ("--method", "bogus"), True),
+        (MID_MONTH, ("--point", "999999"), True),
+        (MID_MONTH, ("--no-such-option",), True),
+    ],
+)
+def test_json_prints_one_object_when_the_whole_file_fails(tmp_path, capsys, text, args, write):
+    code, out = _failure(tmp_path, capsys, text, *args, write=write)
+
+    report = json.loads(out)
+    assert code == 1
+    assert set(report) == {"import", "file", "error"}
+    assert (report["import"], report["file"]) == ("diversions", "oct.csv")
+    assert report["error"]
+    assert _total_rows() == 0
+
+
+# -- moved by a person --------------------------------------------------------------------------
+
+
+def _moved_by_correction(point, **changes):
+    _import(MID_MONTH, point)
+    row = DiversionRecord.objects.current().get(point_of_diversion=point)
+    corrections.correct(row, user=None, reason="Entered against the wrong one.", changes=changes)
+
+
+@pytest.mark.parametrize("accept", [False, True])
+@pytest.mark.parametrize(
+    "changes", [{"month": date(2031, 11, 1)}, {"diversion_type": "to_storage"}]
+)
+def test_a_revised_figure_for_a_record_a_person_moved_is_kept(point, accept, changes):
+    _moved_by_correction(point, **changes)
+
+    comparison = _import(WHOLE_MONTH, point, accept=accept)["comparison"]
+
+    assert [e["new"]["volume_acre_feet"] for e in comparison.entries("kept")] == ["40"]
+    assert (comparison.new, comparison.changed) == (0, [])
+    assert _total_rows() == 2
+
+
+@pytest.mark.parametrize("field", ["month", "point"])
+def test_a_revised_figure_for_a_record_edited_elsewhere_is_kept(point, field):
+    _import(MID_MONTH, point)
+    row = DiversionRecord.objects.current().get(point_of_diversion=point)
+    if field == "month":
+        row.month = date(2031, 11, 1)
+    else:
+        row.point_of_diversion = PointOfDiversionFactory()
+    row.save()  # as the Edit screen or the admin saves it
+
+    comparison = _import(WHOLE_MONTH, point, accept=True)["comparison"]
+
+    assert len(comparison.entries("kept")) == 1
+    assert comparison.new == 0
+    assert _total_rows() == 1
+
+
+def test_a_voided_record_with_another_figure_in_the_file_is_new(point):
+    _import(MID_MONTH, point)
+    row = DiversionRecord.objects.current().get(point_of_diversion=point)
+    corrections.void(row, user=None, reason="The wrong file was loaded")
+
+    comparison = _import(WHOLE_MONTH, point)["comparison"]
+
+    assert (comparison.new, comparison.kept) == (1, [])
+    assert _current(point) == [Decimal("40")]
