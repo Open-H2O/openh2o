@@ -907,6 +907,11 @@ def _match_analyte(
                 f"No analyte on file is named {analyte_name}. OpenH2O will "
                 f"add {analyte_name} as a new analyte."
             )
+            if ddw_code and _storable_code(data) is None:
+                warnings.append(
+                    f"OpenH2O adds the analyte without the code {ddw_code}, because the code "
+                    "is too long to store."
+                )
     return analyte_name
 
 
@@ -1280,7 +1285,11 @@ def _compare_open_rows(open_rows, lookups, taken):
             )
         elif not unmatched and any(
             could_be(data, old)
-            and not ((now["event_id"], now["analyte_id"]) == sample and could_be(data, now))
+            and not (
+                (now["event_id"], now["analyte_id"]) == sample and _agrees(data, now)
+                # Giving a date to a result that had none is not a move.
+                and (_dates_agree(data, now) or old["analysis_date"] is None)
+            )
             for old, now in pairs.get(sample, [])
         ):
             _list_row(
@@ -1296,9 +1305,10 @@ def _compare_open_rows(open_rows, lookups, taken):
             return found
         return [r for r in found if _level(r) == _level(data)]
 
+    # A row whose own level differs still speaks of the result.
     rows_for: dict = {}
     for result, _unmatched, same in waiting:
-        for record in of_this_level(result["data"], same):
+        for record in same:
             rows_for[record["pk"]] = rows_for.get(record["pk"], 0) + 1
 
     for result, unmatched, same in waiting:
