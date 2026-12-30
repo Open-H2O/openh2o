@@ -632,3 +632,41 @@ def test_an_amount_that_is_not_a_number_is_refused_as_such(parcel, written, sour
 
     assert [e["messages"] for e in result["errors"]] == [[f"invalid amount: {written}"]]
     assert ParcelLedger.objects.count() == 0
+
+
+# -- rows that differ only in what does not pair them -------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "column,first,second",
+    [("description", "A", "B"), ("transaction_date", "2031-10-01", "2031-10-02")],
+)
+def test_the_second_of_two_rows_with_one_figure_is_new_and_then_unchanged(
+    parcel, column, first, second
+):
+    head = f"parcel_number,effective_date,amount_acre_feet,source_type,{column}\n"
+    one = f"UA-1,{DAY},-5,csv_import,{first}\n"
+    two = f"UA-1,{DAY},-5,csv_import,{second}\n"
+    _import(head + one)
+
+    added = _import(head + one + two)["comparison"]
+    again = _import(head + one + two)["comparison"]
+
+    assert (added.unchanged, added.new, added.kept) == (1, 1, [])
+    assert (again.unchanged, again.new, again.kept) == (2, 0, [])
+    assert _current(parcel) == [Decimal("-5"), Decimal("-5")]
+
+
+@pytest.mark.parametrize("dry_run", [(), ("--dry-run",)], ids=["real", "dry-run"])
+def test_a_finalized_named_period_is_refused_by_a_dry_run_as_by_a_real_run(
+    tmp_path, parcel, dry_run
+):
+    ReportingPeriod.objects.create(
+        name="WY closed", start_date=date(2031, 10, 1), end_date=date(2032, 9, 30),
+        is_finalized=True,
+    )
+
+    code, _ = _command(tmp_path, _file(("-5",)), "--reporting-period", "WY closed", *dry_run)
+
+    assert code == 1
+    assert _current(parcel) == []
