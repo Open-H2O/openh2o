@@ -8,6 +8,10 @@ all of them. Stages each parcel into ParcelStaging (normalising geometry to
 SRID 4326 and flagging duplicates), then promotes this run's pending rows into
 the Parcel table. Run it to load a county/agency parcel layer; use --dry-run to
 preview without writing Parcel rows. The dry run counts what a real run does.
+
+A use area already on file is compared with the file's: its owner is saved only
+with ``--accept-changes``, and an outline of another size is listed and never
+saved (``parcels/use_area_import.py``).
 """
 from __future__ import annotations
 
@@ -16,11 +20,12 @@ from typing import Any
 
 from django.apps import apps as django_apps
 from django.contrib.gis.gdal import GDALException
-from django.core.management.base import BaseCommand, CommandError
+from django.core.management.base import CommandError
 from django.db import transaction
 from django.utils import timezone
 
-from core import geofiles
+from core import geofiles, import_commands
+from core.import_compare import apply_changes, entry
 from parcels import use_area_import
 from parcels.models import Parcel, ParcelStaging
 
@@ -29,15 +34,18 @@ class _PromotionRefused(Exception):
     """Raised inside the promotion transaction to roll every row back."""
 
 
-class Command(BaseCommand):
+class Command(import_commands.ComparingImportCommand):
+    import_name = "use_areas"
     help = "Import parcels from a GeoJSON, zipped shapefile, KML or shapefile into the staging table, then promote to Parcel."
+    file_help = "Path to the input file (GeoJSON, zipped shapefile, KML or Shapefile)."
+    dry_run_help = "Stage records but do not promote to Parcel table. Reports what would happen."
+    accept_changes_help = (
+        "Save the owners that differ from the use areas on file. The command saves new use "
+        "areas and only lists the differences when run without this option. It never changes "
+        "an outline."
+    )
 
-    def add_arguments(self, parser):
-        parser.add_argument(
-            "file_path",
-            type=str,
-            help="Path to the input file (GeoJSON, zipped shapefile, KML or Shapefile).",
-        )
+    def add_import_arguments(self, parser):
         parser.add_argument(
             "--format",
             choices=["geojson", "shapefile"],
@@ -63,13 +71,7 @@ class Command(BaseCommand):
                 "of diversion on the site. A point's name works too."
             ),
         )
-        parser.add_argument(
-            "--dry-run",
-            action="store_true",
-            help="Stage records but do not promote to Parcel table. Reports what would happen.",
-        )
-
-    def handle(self, *args, **options):
+    def import_file(self, options):
         file_path = options["file_path"]
         fmt = options["format"]
         parcel_number_field = options["parcel_number_field"]
@@ -86,6 +88,11 @@ class Command(BaseCommand):
         if dry_run:
             self.stdout.write(self.style.WARNING("[DRY RUN] No records will be promoted."))
 
+        comparison = use_area_import.new_comparison(
+            os.path.basename(file_path), dry_run=dry_run,
+            accept_changes=options["accept_changes"],
+        )
+        self._comparison = comparison
         self._promotion_refused = False
         features = self._read_features(file_path)
 
@@ -111,33 +118,39 @@ class Command(BaseCommand):
                 "OPENH2O_MODULES in .env to link use areas to headgates."
             )
 
-        staged_ids, staged_pending, staged_duplicate, staged_error = self._stage_features(
-            features, parcel_number_field
-        )
-        staged_error_outline = self._outline_refusals
+        with transaction.atomic():
+            staged_ids, staged_pending, staged_duplicate, staged_error = self._stage_features(
+                features, parcel_number_field, owner_field
+            )
+            staged_error_outline = self._outline_refusals
 
-        # Promote pending staging records to Parcel table
-        imported_count = 0
-        if not dry_run:
-            if staged_error_outline:
-                # One unreadable outline stops the whole import: nothing is
-                # promoted, and every refused feature has been named above.
-                imported_count = 0
+            # Promote pending staging records to Parcel table
+            imported_count = 0
+            if not dry_run:
+                if staged_error_outline:
+                    # One unreadable outline stops the whole import: nothing is
+                    # promoted, and every refused feature has been named above.
+                    imported_count = 0
+                else:
+                    promoted, failed = self._promote_staged(staged_ids, owner_field)
+                    imported_count += promoted
+                    staged_error += failed
             else:
-                promoted, failed = self._promote_staged(staged_ids, owner_field)
-                imported_count += promoted
-                staged_error += failed
-        else:
-            # Would-be count: a real run with a refused outline imports none.
-            imported_count = 0 if staged_error_outline else staged_pending
+                # Would-be count: a real run with a refused outline imports none.
+                imported_count = 0 if staged_error_outline else staged_pending
+            comparison.new = imported_count
 
-        # Clear this run's staging scratch so the table can't accumulate
-        # across imports or bleed a leftover row into a later run. Duplicate/error
-        # diagnostics were already written to stdout above. Done for dry-run too —
-        # a dry-run that left `pending` rows behind would be promoted by the next
-        # real import.
-        if staged_ids:
-            ParcelStaging.objects.filter(id__in=staged_ids).delete()
+            # A refused outline or a refused promotion saves no change either.
+            if not staged_error_outline and not self._promotion_refused:
+                apply_changes(comparison, user=None)
+
+            # Clear this run's staging scratch so the table can't accumulate
+            # across imports or bleed a leftover row into a later run. Duplicate/error
+            # diagnostics were already written to stdout above. Done for dry-run too —
+            # a dry-run that left `pending` rows behind would be promoted by the next
+            # real import.
+            if staged_ids:
+                ParcelStaging.objects.filter(id__in=staged_ids).delete()
 
         # A refused outline or a refused promotion imported nothing, so no
         # link is made and no linking line is printed.
@@ -150,13 +163,15 @@ class Command(BaseCommand):
         if linking:
             linked, already = self._link_headgates(headgates, dry_run)
 
+        import_commands.write_comparison(self.stdout, comparison)
         self.stdout.write(
             self.style.SUCCESS(
-                f"Imported {imported_count} parcels, {staged_duplicate} duplicates skipped, {staged_error} errors"
+                f"Imported {imported_count} parcels, {staged_duplicate} already on file, {staged_error} errors"
             )
         )
         if linking:
             self.stdout.write(self._linking_line(linked, already))
+        return comparison
 
     def _detect_format(self, file_path: str, fmt: str | None) -> str:
         """Return the explicit format, or the one the file extension implies."""
@@ -194,7 +209,7 @@ class Command(BaseCommand):
         return features
 
     def _stage_features(
-        self, features: list[dict[str, Any]], parcel_number_field: str
+        self, features: list[dict[str, Any]], parcel_number_field: str, owner_field: str
     ) -> tuple[list[int], int, int, int]:
         """Stage every parcel; return (staged ids, pending, duplicate, error counts).
 
@@ -225,6 +240,7 @@ class Command(BaseCommand):
                     )
                 )
                 staged_error += 1
+                self._refuse(line, "Feature", f"The '{parcel_number_field}' field is missing or empty.")
                 continue
 
             outline = use_area_import.outline_of(feature.get("geometry"))
@@ -237,18 +253,44 @@ class Command(BaseCommand):
                 )
                 staged_error += 1
                 self._outline_refusals += 1
+                self._refuse(line, f"Use area {parcel_number}", "Its outline cannot be read.")
                 continue
 
             parcel = parcels.get(parcel_number)
             if parcel is None:
-                parcels[parcel_number] = {"properties": properties, "outlines": [outline]}
-            else:
-                parcel["outlines"].append(outline)
+                parcel = parcels[parcel_number] = {
+                    "properties": properties, "outlines": [], "owners": [], "rows": []
+                }
+            parcel["outlines"].append(outline)
+            parcel["rows"].append(line)
+            owner = str(properties.get(owner_field) or "").strip()
+            if owner and owner not in parcel["owners"]:
+                parcel["owners"].append(owner)
+
+        on_file = use_area_import.parcels_on_file(parcels)
+        partly_read = {
+            str((f.get("properties") or {}).get(parcel_number_field)).strip()
+            for f in features if use_area_import.outline_of(f.get("geometry")) is None
+        }
+        use_area_import.compare_on_file(
+            {
+                number: {
+                    **parcel,
+                    "outline": (
+                        None if number in partly_read
+                        else use_area_import.joined(parcel["outlines"])
+                    ),
+                }
+                for number, parcel in parcels.items() if number in on_file
+            },
+            on_file,
+            self._comparison,
+        )
 
         for parcel_number, parcel in parcels.items():
             try:
                 # Duplicate detection
-                is_duplicate = Parcel.objects.filter(parcel_number=parcel_number).exists()
+                is_duplicate = parcel_number in on_file
                 status = "duplicate" if is_duplicate else "pending"
 
                 staging_row = ParcelStaging.objects.create(
@@ -271,8 +313,14 @@ class Command(BaseCommand):
                     )
                 )
                 staged_error += 1
+                self._refuse(parcel["rows"][0], f"Use area {parcel_number}", str(exc))
 
         return staged_ids, staged_pending, staged_duplicate, staged_error
+
+    def _refuse(self, line, label, reason):
+        self._comparison.refused.append(
+            entry([] if line is None else [line], label, reason=reason)
+        )
 
     def _promote_staged(self, staged_ids: list[int], owner_field: str) -> tuple[int, int]:
         """Create a Parcel for each pending row this run staged; return (imported, failed) counts."""
@@ -301,6 +349,7 @@ class Command(BaseCommand):
                     except Exception as exc:
                         failed_count += 1
                         refused.append(staging.parcel_number)
+                        self._refuse(None, f"Use area {staging.parcel_number}", str(exc))
                         self.stdout.write(
                             self.style.ERROR(
                                 f"  Refused {staging.parcel_number}: {exc}"

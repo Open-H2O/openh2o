@@ -350,7 +350,12 @@ def comparison_for_screen(comparison):
             sides = [(c.rows, c.label, c.old_text, c.new_text, c.reason) for c in comparison.changed]
         else:
             sides = [
-                (i["rows"], i["record"], figures_text(i["old"]), figures_text(i["new"]), i["reason"])
+                (
+                    i["rows"], i["record"],
+                    i.get("old_text") or figures_text(i["old"]),
+                    i.get("new_text") or figures_text(i["new"]),
+                    i["reason"],
+                )
                 for i in getattr(comparison, name)
             ]
         shown, not_listed = cap_error_rows(sides)
@@ -364,6 +369,8 @@ def comparison_for_screen(comparison):
         }
 
     return {
+        # A list record is updated, not corrected, so the partials word it so.
+        "lists": comparison.lists,
         # A dry run saves nothing, so its page never says a change was saved.
         "changes_saved": 0 if comparison.dry_run else comparison.changes_saved,
         "waiting": comparison.waiting,

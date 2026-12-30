@@ -1,32 +1,33 @@
 {% comment %}
 The figures a file has differently from the records on file, and the box that
 saves them. Its own partial because the diversion preview shows it inside the
-form, above the Import button.
+form, above the Import button. `compared.lists` words it for a list record,
+which is updated where it is and struck nowhere.
 {% endcomment %}
 {% if compared.changed.count %}
 <div class="card-raised">
-  <h3 class="section-header-sm">{% if compared.changes_saved %}Changed figures saved as corrections{% else %}Figures that differ from the records on file{% endif %}</h3>
-  {% if not compared.changes_saved %}<p class="text-base text-secondary mt-sm">OpenH2O saves these only when you check the box, each as a correction that leaves the old figure on its page, struck through.{% if adds_months %} When a diversion file holds only part of a month, this list shows a lower total for that month.{% endif %}</p>{% endif %}
+  <h3 class="section-header-sm">{% if compared.lists %}{% if compared.changes_saved %}Changes saved{% else %}Values that differ from the records on file{% endif %}{% elif compared.changes_saved %}Changed figures saved as corrections{% else %}Figures that differ from the records on file{% endif %}</h3>
+  {% if not compared.changes_saved %}<p class="text-base text-secondary mt-sm">{% if compared.lists %}OpenH2O saves these only when you check the box. Each record is updated, and its change history keeps the old value.{% else %}OpenH2O saves these only when you check the box, each as a correction that leaves the old figure on its page, struck through.{% if adds_months %} When a diversion file holds only part of a month, this list shows a lower total for that month.{% endif %}{% endif %}</p>{% endif %}
   <table class="data-table mt-md">
-    <thead><tr><th>Record</th><th class="th-right">On file</th><th class="th-right">In the file</th></tr></thead>
+    <thead><tr><th>Record</th><th{% if not compared.lists %} class="th-right"{% endif %}>On file</th><th{% if not compared.lists %} class="th-right"{% endif %}>In the file</th></tr></thead>
     <tbody>
       {% for line in compared.changed.rows %}
-      <tr><td>{{ line.record }}</td><td class="td-num">{{ line.old }}</td><td class="td-num">{{ line.new }}</td></tr>
+      <tr><td>{{ line.record }}</td><td{% if not compared.lists %} class="td-num"{% endif %}>{{ line.old }}</td><td{% if not compared.lists %} class="td-num"{% endif %}>{{ line.new }}</td></tr>
       {% endfor %}
     </tbody>
   </table>
-  {% include "core/partials/_rows_not_listed.html" with count=compared.changed.not_listed what="changed figures" %}
+  {% if compared.lists %}{% include "core/partials/_rows_not_listed.html" with count=compared.changed.not_listed what="changed records" %}{% else %}{% include "core/partials/_rows_not_listed.html" with count=compared.changed.not_listed what="changed figures" %}{% endif %}
   {% comment %} The box sits under the list it saves. `box_form` names the form it belongs to when it is outside it. {% endcomment %}
   {% if box_value %}
   <div class="row-start mt-md">
     <input type="checkbox" id="import-accept" name="accept_changes" value="{{ box_value }}"{% if box_form %} form="{{ box_form }}"{% endif %}{% if accept_changes %} checked{% endif %}>
     <label for="import-accept" class="text-secondary text-base label-pointer">
-      Save {{ compared.changed.count }} changed figure{{ compared.changed.count|pluralize }} as {{ compared.changed.count|pluralize:'a correction,corrections' }}
+      {% if compared.lists %}Save {{ compared.changed.count }} changed record{{ compared.changed.count|pluralize }}{% else %}Save {{ compared.changed.count }} changed figure{{ compared.changed.count|pluralize }} as {{ compared.changed.count|pluralize:'a correction,corrections' }}{% endif %}
     </label>
   </div>
   {% if box_button %}
   <div class="row-start pt-sm">
-    <button type="submit" class="btn-primary" form="{{ box_form }}">Save changed figures</button>
+    <button type="submit" class="btn-primary" form="{{ box_form }}">{% if compared.lists %}Save changed records{% else %}Save changed figures{% endif %}</button>
   </div>
   {% endif %}
   {% endif %}

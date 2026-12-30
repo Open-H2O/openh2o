@@ -1381,7 +1381,7 @@ def _stored_use_areas(pending):
         return use_area_file.read_file(file)
 
 
-def _use_area_preview_context(pending, read, mapping):
+def _use_area_preview_context(pending, read, mapping, ticked=""):
     """What the matching step shows for a stored file and a set of column matches.
 
     The counts come from the same ``plan_features`` Import runs.
@@ -1389,6 +1389,7 @@ def _use_area_preview_context(pending, read, mapping):
     features = read["features"]
     columns = read["columns"]
     plan = use_area_file.plan_features(features, mapping, use_area_file.site_boundary())
+    compared = pending_imports.comparison_for_screen(plan["comparison"])
     unreadable, not_listed = pending_imports.cap_error_rows(plan["unreadable_numbers"])
     return {
         "token": pending.token,
@@ -1421,6 +1422,8 @@ def _use_area_preview_context(pending, read, mapping):
         "no_number_count": plan["no_number"],
         "too_long_count": plan["too_long"],
         "number_max_length": use_area_file.NUMBER_MAX_LENGTH,
+        "compared": compared,
+        "accept_changes": bool(ticked) and ticked == compared["token"],
     }
 
 
@@ -1452,7 +1455,9 @@ def use_area_import_preview(request):
         return render(
             request, USE_AREA_RESULT_TEMPLATE, {"error": use_area_file.NO_FILE_MESSAGE}
         )
-    context = _use_area_preview_context(pending, read, mapping)
+    context = _use_area_preview_context(
+        pending, read, mapping, request.POST.get("accept_changes", "").strip()
+    )
     return render(request, USE_AREA_PREVIEW_TEMPLATE, context)
 
 
@@ -1464,4 +1469,7 @@ def use_area_import_commit(request):
         "parcel_number": request.POST.get("map:parcel_number", ""),
         "owner_name": request.POST.get("map:owner_name", ""),
     }
-    return pending_imports.start_import(request, "use_areas", {"mapping": mapping})
+    return pending_imports.start_import(
+        request, "use_areas",
+        {"mapping": mapping, "accept_changes": request.POST.get("accept_changes", "").strip()},
+    )
