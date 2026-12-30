@@ -320,7 +320,7 @@ def _finalized_year(periods):
     return closed
 
 
-def test_a_water_level_in_a_finalized_year_is_a_row_error_in_the_preview_and_on_commit(periods):
+def test_a_water_level_in_a_finalized_year_is_listed_in_the_preview_and_left_on_commit(periods):
     from measurements.models import WaterMeasurement
     from tests.factories import WellFactory
     from tests.import_flow import csv_text_of
@@ -336,13 +336,14 @@ def test_a_water_level_in_a_finalized_year_is_a_row_error_in_the_preview_and_on_
     mapping = {"well": "WELL_NAME", "date": "MSMT_DATE", "depth": "GSE_GWE"}
 
     plan = water_level_import.plan_rows(rows, mapping)
-    assert [(e["line"], e["message"]) for e in plan["errors"]] == [(2, REFUSAL)]
+    assert plan["errors"] == []
+    assert [line["rows"] for line in plan["comparison"].finalized] == [[2]]
     assert len(plan["new"]) == 1
 
     _preview, result = _run_import(
         _client(_user("importer")), _csv_upload(csv_text_of(rows)), FIELD_COLUMNS
     )
-    assert REFUSAL in unescape(result)
+    assert "2025-03-07" in unescape(result)
     assert list(WaterMeasurement.objects.values_list("value", flat=True)) == [Decimal("41.5000")]
 
     with override(REASON):

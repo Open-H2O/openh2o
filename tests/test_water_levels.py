@@ -453,7 +453,7 @@ def test_the_preview_maps_dwrs_columns_and_names_the_well_it_cannot_find():
     prop = _depth_property()
     WaterMeasurement.objects.create(
         name="224 depth to water", measurement_type="groundwater_level", observed_property=prop,
-        value=Decimal("105.33"), unit="ft", measurement_date=_local(2025, 3, 7, 9, 0),
+        value=Decimal("105.33"), unit="ft", measurement_date=_local(2025, 3, 7, 14, 2),
         well=wells["224"], source="manual",
     )
 
@@ -483,7 +483,7 @@ def test_importing_the_dwr_file_saves_depths_and_no_measurement_rows():
     prop = _depth_property()
     WaterMeasurement.objects.create(
         name="224 depth to water", measurement_type="groundwater_level", observed_property=prop,
-        value=Decimal("105.33"), unit="ft", measurement_date=_local(2025, 3, 7, 9, 0),
+        value=Decimal("105.33"), unit="ft", measurement_date=_local(2025, 3, 7, 14, 2),
         well=wells["224"], source="manual",
     )
     importer = _user("importer")

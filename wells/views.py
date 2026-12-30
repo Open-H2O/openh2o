@@ -572,7 +572,7 @@ def _stored_water_levels(pending):
         return water_level_file.parse_csv(file, pending.original_name)
 
 
-def _water_level_preview_context(pending, columns, rows, mapping, error=""):
+def _water_level_preview_context(pending, columns, rows, mapping, error="", accepted=""):
     """What the matching step shows for a stored file and a set of column matches.
 
     The counts come from the same ``plan_rows`` Import runs. A match that
@@ -603,7 +603,10 @@ def _water_level_preview_context(pending, columns, rows, mapping, error=""):
             error_count=len(plan["errors"]),
             error_groups=groups,
             error_groups_not_listed=not_listed,
+            compared=pending_imports.comparison_for_screen(plan["comparison"]),
         )
+        # The tick stays only while the list it was made on is the list.
+        context["accept_changes"] = accepted == context["compared"]["token"]
     return context
 
 
@@ -639,7 +642,8 @@ def water_level_import_preview(request):
         )
 
     context = _water_level_preview_context(
-        pending, columns, rows, mapping, error=water_level_file.mapping_refusal(mapping)
+        pending, columns, rows, mapping, error=water_level_file.mapping_refusal(mapping),
+        accepted=(request.POST.get("accept_changes") or "").strip(),
     )
     return render(request, "wells/partials/_water_level_import_preview.html", context)
 
@@ -660,7 +664,10 @@ def water_level_import_commit(request):
             return pending_imports.refused(request, "water_levels")
         context = _water_level_preview_context(pending, columns, rows, mapping, error=refusal)
         return render(request, "wells/partials/_water_level_import_preview.html", context)
-    return pending_imports.start_import(request, "water_levels", {"mapping": mapping})
+    return pending_imports.start_import(
+        request, "water_levels",
+        {"mapping": mapping, "accept_changes": (request.POST.get("accept_changes") or "").strip()},
+    )
 
 
 @login_required

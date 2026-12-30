@@ -93,6 +93,15 @@ def figures_text(values: dict[str, Any], only: list[str] | None = None) -> str:
             else:
                 shown = plain(values["result_value"]) or "none"
             parts.append(f"{shown} {values.get('unit', '')}".strip())
+    if "no_measurement_reason" in values:
+        # A water level is a depth in feet or the reason none was read.
+        handled.update(("value", "no_measurement_reason"))
+        if only is None or {"value", "no_measurement_reason"} & set(only):
+            depth = values.get("value")
+            parts.append(
+                values["no_measurement_reason"] if depth in (None, "") else
+                depth if isinstance(depth, str) else f"{plain(depth)} ft"
+            )
     for name, value in values.items():
         if name in handled or (only is not None and name not in only):
             continue

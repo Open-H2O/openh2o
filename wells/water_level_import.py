@@ -6,10 +6,16 @@ The page (``wells/views.py``) saves the upload through ``core/pending_imports.py
 
 * ``parse_csv`` and ``auto_map`` read the file and guess which column holds
   which field, from DWR's column names and a few plain ones;
-* ``plan_rows`` decides, for every row, whether it is a new level, a level
-  already on file, or an error with a sentence, and ``commit_stored_water_levels``
-  writes the new ones. The preview and the commit run the same ``plan_rows``,
-  so what the preview counts is what Import writes.
+* ``plan_rows`` puts every row in one place (``core/import_compare.py``): a new
+  level, one already on file, a revision of one, or an error with a sentence;
+  ``commit_stored_water_levels`` writes the new ones and the accepted
+  revisions. The preview and the commit run the same ``plan_rows``, so what the
+  preview counts is what Import writes.
+
+A well can be measured twice in one day, so a row is paired with the levels of
+its well and local date: an equal depth or reason first, and where both carry a
+time of day, a different time is another measurement. One row and one level
+left over is a revision.
 
 A row is one of two things, like the well page's form: a depth, or a visit
 where no depth could be read and a reason says why. DWR's quality column is a
@@ -22,12 +28,23 @@ import io
 import re
 from decimal import Decimal, InvalidOperation
 
-from django.db import transaction
+from django.db import DatabaseError, transaction
 from django.db.models import Q
 from django.utils import timezone
 
 from accounting.locks import finalized_span_message, finalized_spans
 from core import pending_imports
+from core.import_compare import (
+    Change,
+    Comparison,
+    apply_changes,
+    corrected_by_a_person,
+    edited_fields,
+    entry,
+    figures_text,
+    moved_from,
+    past_states,
+)
 from core.geofiles import MAX_UPLOAD_BYTES, too_large_message
 from measurements.models import (
     NO_MEASUREMENT_REASONS,
@@ -209,70 +226,305 @@ def _well_lookup():
     return by_key, labels
 
 
+_DEPTH_LEVELS = Q(observed_property__key=DEPTH_PROPERTY_KEY) | Q(
+    measurement_type="groundwater_level"
+)
+_NOON = dt.time(12, 0)
+
+
+def _figure(value, reason):
+    """What a level says: its depth, or the reason none was read."""
+    if value is not None:
+        return ("depth", value.quantize(_FOUR_PLACES))
+    return ("reason", reason)
+
+
+def _day_of(moment):
+    return timezone.localtime(moment).date()
+
+
+def _time_of(moment):
+    """The time of day a level on file carries, or None: noon is what a date alone is given."""
+    local = timezone.localtime(moment).time()
+    return None if local == _NOON else local
+
+
+def _same_time(row_time, on_file_time):
+    """A different time is another measurement only when both carry one."""
+    return row_time is None or on_file_time is None or row_time == on_file_time
+
+
 def _on_file(well_ids):
-    """The keys of the levels already on these wells: well, local date, depth or reason."""
-    keys = set()
-    rows = (
-        WaterMeasurement.objects.current().filter(well_id__in=well_ids)
-        .filter(
-            Q(observed_property__key=DEPTH_PROPERTY_KEY)
-            | Q(measurement_type="groundwater_level")
-        )
-        .values_list("well_id", "measurement_date", "value", "no_measurement_reason")
+    """The wells' depth levels: ``(current, struck, held, moved, states)``.
+
+    ``current`` and ``struck`` are records by (well, local date); ``held`` what
+    each level that still counts has said at some time, by the same key;
+    ``moved`` the keys a person's correction or edit took a level from.
+    """
+    records = WaterMeasurement.objects.filter(well_id__in=well_ids)
+    depth = records.filter(_DEPTH_LEVELS)
+    counting = set(depth.current().values_list("pk", flat=True))
+    everything = list(depth.order_by("measurement_date", "pk"))
+
+    def key_of(record):
+        return (record.well_id, _day_of(record.measurement_date))
+
+    current, struck = {}, {}
+    for record in everything:
+        (current if record.pk in counting else struck).setdefault(key_of(record), []).append(record)
+    successors = {r.replaces_id: r for r in everything if r.replaces_id}
+    moved = set()
+    for key, gone in struck.items():
+        for record in gone:
+            end = moved_from(record, successors, counting)
+            if end is not None and key_of(end) != key:
+                moved.add(key)
+    states = past_states(
+        WaterMeasurement, {"well__in": well_ids},
+        ("well", "measurement_date", "value", "no_measurement_reason"),
     )
-    for well_id, when, value, reason in rows:
-        day = timezone.localtime(when).date()
-        if value is not None:
-            keys.add((well_id, day, "depth", value.quantize(_FOUR_PLACES)))
-        elif reason:
-            keys.add((well_id, day, "reason", reason))
-    return keys
+    now_at = {r.pk: key_of(r) for r in everything if r.pk in counting}
+    held = {}
+    for pk, history in states.items():
+        if pk not in now_at:
+            continue
+        for state in history:
+            key = (state["well"], _day_of(state["measurement_date"]))
+            held.setdefault(key, []).append((
+                _figure(state["value"], state["no_measurement_reason"]),
+                _time_of(state["measurement_date"]),
+            ))
+            if key != now_at[pk]:
+                moved.add(key)
+    return current, struck, held, moved, states
 
 
-def plan_rows(rows, mapping):
+def _sides(value, reason):
+    return {"value": value, "no_measurement_reason": reason}
+
+
+def _listed(records):
+    """What is on file for a list line: one level, or each of several."""
+    if len(records) == 1:
+        return _sides(records[0].value, records[0].no_measurement_reason)
+    if not records:
+        return {}
+    texts = [figures_text(_sides(r.value, r.no_measurement_reason)) for r in records]
+    return _sides("; ".join(texts), "")
+
+
+def plan_rows(rows, mapping, *, file_name="", accept_changes=False, dry_run=True):
     """What importing ``rows`` with ``mapping`` would do, row by row.
 
-    Returns ``{"new": [...], "duplicates": n, "errors": [...]}``. Each new
-    level is a dict ready to save; each error is ``{"line", "message"}`` with
-    ``line`` the row's number as a spreadsheet counts it (the header is row 1).
-    A level whose well, local date and depth (or reason) are already on file,
-    or repeat an earlier row of the same file, is counted in ``duplicates``
-    and left out of ``new``.
+    Returns ``{"new": [...], "duplicates": n, "errors": [...], "comparison"}``.
+    Each new level is a dict ready to save; each error is ``{"line", "message"}``
+    with ``line`` the row's number as a spreadsheet counts it (the header is row
+    1). ``duplicates`` counts the levels already on file or repeated in the file.
+    ``comparison`` (core.import_compare.Comparison) lists the revisions and the
+    levels left alone; nothing is written here.
     """
     by_key, labels = _well_lookup()
-    # A level dated inside a finalized water year is a row error in plain
-    # words, in the preview as on commit (the database lock refuses the same rows).
-    spans = finalized_spans()
     parsed = []
     errors = []
+    unreadable = set()
     for index, row in enumerate(rows):
         line = index + 2
-        outcome = _read_row(row, mapping, by_key, spans)
+        outcome = _read_row(row, mapping, by_key)
         if isinstance(outcome, str):
             errors.append({"line": line, "message": outcome})
+            day = _day_named(row, mapping, by_key)
+            if day:
+                unreadable.add(day)
         else:
             outcome["line"] = line
+            outcome["name"] = labels[outcome["well_id"]]
             parsed.append(outcome)
 
-    seen = _on_file({level["well_id"] for level in parsed})
-    new = []
-    duplicates = 0
+    comparison = Comparison(
+        "water_levels", file_name, dry_run=dry_run, accept_changes=accept_changes,
+    )
+    new = _compare_levels(parsed, comparison, unreadable)
+    comparison.new = len(new)
+    comparison.refused = [entry([e["line"]], reason=e["message"]) for e in errors]
+    return {
+        "new": new,
+        "duplicates": comparison.unchanged + comparison.repeated,
+        "errors": errors,
+        "comparison": comparison,
+    }
+
+
+def _day_named(row, mapping, by_key):
+    """The (well id, date) a row that could not be read names, or None."""
+    wells = by_key.get(_cell(row, mapping, "well").casefold(), set())
+    try:
+        moment = parse_moment(_cell(row, mapping, "date"))
+    except ValueError:
+        return None
+    if len(wells) != 1:
+        return None
+    return (next(iter(wells)), _day_of(moment))
+
+
+def _split_repeats(parsed):
+    """``(rows, repeats)``. Rows of one date with one depth or reason are one
+    level for each time of day they give; a row with no time adds none where
+    another gives one."""
+    groups = {}
     for level in parsed:
-        day = timezone.localtime(level["moment"]).date()
-        if level["value"] is not None:
-            key = (level["well_id"], day, "depth", level["value"])
+        groups.setdefault((*level["key"], level["figure"]), []).append(level)
+    kept = set()
+    for group in groups.values():
+        times = {}
+        for level in group:
+            if level["time"] is not None:
+                times.setdefault(level["time"], level)
+        chosen = [group[0]] if len(times) < 2 else list(times.values())
+        kept.update(level["line"] for level in chosen)
+    return (
+        [level for level in parsed if level["line"] in kept],
+        [level for level in parsed if level["line"] not in kept],
+    )
+
+
+def _compare_levels(parsed, comparison, unreadable):
+    """Put each readable row in its place; returns the new levels."""
+    if not parsed:
+        return []
+    current, struck, held, moved, states = _on_file({level["well_id"] for level in parsed})
+    spans = finalized_spans()
+
+    for level in parsed:
+        level["day"] = _day_of(level["moment"])
+        level["key"] = (level["well_id"], level["day"])
+        level["time"] = timezone.localtime(level["moment"]).time() if level["timed"] else None
+        level["figure"] = _figure(level["value"], level["reason"])
+
+    # An equal depth or reason is paired first, one level to one row, a repeated
+    # row included: it can stand for a second identical level.
+    rows, repeats = _split_repeats(parsed)
+    taken = set()
+
+    def pair(level):
+        for exact in (True, False):
+            for record in current.get(level["key"], []):
+                when = _time_of(record.measurement_date)
+                if (
+                    record.pk not in taken
+                    and _figure(record.value, record.no_measurement_reason) == level["figure"]
+                    and (when == level["time"] if exact else _same_time(level["time"], when))
+                ):
+                    taken.add(record.pk)
+                    return True
+        return False
+
+    left = []
+    for level in rows:
+        if pair(level):
+            comparison.unchanged += 1
         else:
-            key = (level["well_id"], day, "reason", level["reason"])
-        if key in seen:
-            duplicates += 1
+            left.append(level)
+    comparison.repeated = len(repeats)
+    for level in repeats:
+        pair(level)
+
+    def open_levels(level):
+        return [
+            r for r in current.get(level["key"], [])
+            if r.pk not in taken and _same_time(level["time"], _time_of(r.measurement_date))
+        ]
+
+    named = set()
+    kept_keys = set()
+    undecided = []
+    for level in left:
+        found = open_levels(level)
+        label = f"{level['name']}, {level['day'].isoformat()}"
+        figure = _sides(level["value"], level["reason"])
+        if finalized_span_message(level["day"], spans):
+            comparison.finalized.append(entry([level["line"]], label, _listed(found), figure))
+            named.update(r.pk for r in found)
+        elif any(
+            _figure(r.value, r.no_measurement_reason) == level["figure"]
+            and _same_time(level["time"], _time_of(r.measurement_date))
+            for r in struck.get(level["key"], [])
+        ) or any(
+            said == level["figure"] and _same_time(level["time"], when)
+            for said, when in held.get(level["key"], [])
+        ):
+            comparison.kept.append(entry(
+                [level["line"]], label, _listed(found), figure,
+                "A level with this depth or reason was voided, replaced or edited in OpenH2O.",
+            ))
+            kept_keys.add(level["key"])
+        else:
+            undecided.append(level)
+
+    rows_of = {}
+    for level in undecided:
+        rows_of.setdefault(level["key"], []).append(level)
+    new = []
+    for level in undecided:
+        found = open_levels(level)
+        label = f"{level['name']}, {level['day'].isoformat()}"
+        figure = _sides(level["value"], level["reason"])
+        if not found:
+            if level["key"] in moved:
+                comparison.kept.append(entry(
+                    [level["line"]], label, {}, figure,
+                    "A person moved this level in OpenH2O; saving it would count one visit twice.",
+                ))
+                kept_keys.add(level["key"])
+            else:
+                new.append(level)
             continue
-        seen.add(key)
-        level["name"] = labels[level["well_id"]]
-        new.append(level)
-    return {"new": new, "duplicates": duplicates, "errors": errors}
+        named.update(r.pk for r in found)
+        rivals = [
+            other for other in rows_of[level["key"]]
+            if _same_time(other["time"], _time_of(found[0].measurement_date))
+        ]
+        if len(found) > 1 or len(rivals) > 1:
+            comparison.unclear.append(entry(
+                [level["line"]], label, _listed(found), figure,
+                "OpenH2O cannot tell which water level this row revises.",
+            ))
+            continue
+        [record] = found
+        old = _sides(record.value, record.no_measurement_reason)
+        if corrected_by_a_person(record) or edited_fields(
+            record, states.get(record.pk, []), ["value", "no_measurement_reason"]
+        ):
+            comparison.kept.append(entry(
+                [level["line"]], label, old, figure, "A person corrected this level in OpenH2O.",
+            ))
+            kept_keys.add(level["key"])
+        else:
+            comparison.changed.append(Change([level["line"]], label, record, old, figure))
+
+    _list_missing(parsed, current, comparison, taken | named, kept_keys | unreadable)
+    return new
 
 
-def _read_row(row, mapping, by_key, spans=()):
+def _list_missing(parsed, current, comparison, matched, held_keys):
+    """Current levels of the file's wells, from its first date to its last, that no
+    row matched. A date with a kept or unreadable row is not missing."""
+    wells = {level["well_id"] for level in parsed}
+    names = {level["well_id"]: level["name"] for level in parsed}
+    first = min(level["day"] for level in parsed)
+    last = max(level["day"] for level in parsed)
+    for (well_id, day), found in sorted(current.items(), key=lambda item: (item[0][1], item[0][0])):
+        if well_id not in wells or not first <= day <= last or (well_id, day) in held_keys:
+            continue
+        comparison.missing.extend(
+            entry(
+                [], f"{names[well_id]}, {day.isoformat()}",
+                _sides(record.value, record.no_measurement_reason),
+            )
+            for record in found if record.pk not in matched
+        )
+
+
+def _read_row(row, mapping, by_key):
     """A level dict for a good row, or the sentence that says what is wrong with it."""
     well_text = _cell(row, mapping, "well")
     if not well_text:
@@ -291,9 +543,6 @@ def _read_row(row, mapping, by_key, spans=()):
         moment = parse_moment(date_text)
     except ValueError:
         return f"{date_text} is not a date OpenH2O can read."
-    locked = finalized_span_message(timezone.localtime(moment).date(), spans)
-    if locked:
-        return locked
 
     depth_text = _cell(row, mapping, "depth")
     reason_text = _cell(row, mapping, "reason")
@@ -328,6 +577,8 @@ def _read_row(row, mapping, by_key, spans=()):
     return {
         "well_id": well_id,
         "moment": moment,
+        # Whether the file gave a time of day, not only a date.
+        "timed": ":" in date_text,
         "value": value,
         "reason": reason,
         "method": method,
@@ -361,7 +612,8 @@ def group_errors(errors):
 
 
 def commit_stored_water_levels(pending):
-    """Write the new levels of the stored file with the confirmed column matches.
+    """Write the new levels of the stored file with the confirmed column matches,
+    and the revisions that were ticked.
 
     Runs in the import worker (``core/pending_imports.py``); returns the
     context the result block shows.
@@ -369,10 +621,11 @@ def commit_stored_water_levels(pending):
     with pending_imports.stored_file(pending) as file:
         _columns, rows = parse_csv(file, pending.original_name)
     mapping = pending.settings.get("mapping", {})
-    plan = plan_rows(rows, mapping)
+    plan = plan_rows(rows, mapping, file_name=pending.original_name, dry_run=False)
+    comparison, errors = plan["comparison"], list(plan["errors"])
     prop = ObservedProperty.objects.filter(key=DEPTH_PROPERTY_KEY).first()
     levels = [
-        WaterMeasurement(
+        (level["line"], WaterMeasurement(
             name=level["name"],
             measurement_type="groundwater_level",
             observed_property=prop,
@@ -385,16 +638,54 @@ def commit_stored_water_levels(pending):
             notes=level["notes"],
             method=level["method"],
             no_measurement_reason=level["reason"],
-        )
+        ))
         for level in plan["new"]
     ]
+    # New levels and revisions of one file are saved together.
     with transaction.atomic():
-        WaterMeasurement.objects.bulk_create(levels, batch_size=1000)
-    groups, not_listed = pending_imports.cap_error_rows(group_errors(plan["errors"]))
+        comparison.new = _save_new(levels, errors)
+        before = len(comparison.refused)
+        apply_changes(
+            comparison, user=pending.user,
+            accept_token=pending.settings.get("accept_changes") or None,
+        )
+    errors.extend(
+        {"line": item["rows"][0], "message": item["reason"]}
+        for item in comparison.refused[before:]
+    )
+    groups, not_listed = pending_imports.cap_error_rows(group_errors(errors))
     return {
-        "created": len(levels),
+        "created": comparison.new,
         "skipped_duplicates": plan["duplicates"],
-        "error_count": len(plan["errors"]),
+        "tick_stale": comparison.tick_stale,
+        "compared": pending_imports.comparison_for_screen(comparison),
+        "error_count": len(errors),
         "error_groups": groups,
         "error_groups_not_listed": not_listed,
     }
+
+
+def _save_new(levels, errors):
+    """Write the new levels in one batch, or one by one when the batch fails, so a
+    level the database refuses leaves the others saved. Returns how many."""
+    try:
+        with transaction.atomic():
+            WaterMeasurement.objects.bulk_create(
+                [level for _line, level in levels], batch_size=1000
+            )
+        return len(levels)
+    except DatabaseError:
+        pass
+    saved = 0
+    for line, level in levels:
+        try:
+            with transaction.atomic():
+                level.pk = None
+                level.save(force_insert=True)
+            saved += 1
+        except DatabaseError as exc:
+            errors.append({"line": line, "message": (
+                "An unexpected error stopped OpenH2O from saving this water level. "
+                f"Details: {type(exc).__name__}: {exc}"
+            )})
+    return saved

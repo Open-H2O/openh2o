@@ -249,6 +249,12 @@ def test_an_identical_row_is_repeated_and_two_times_are_not(well):
     assert (len(plan["new"]), plan["comparison"].repeated) == (2, 0)
 
 
+def test_a_row_with_no_time_beside_a_timed_row_of_the_same_depth_is_one_level(well):
+    plan = _plan(("2031-03-05", "86.2"), ("2031-03-05 14:00", "86.2"))
+
+    assert (len(plan["new"]), plan["duplicates"]) == (1, 1)
+
+
 # -- finalized ----------------------------------------------------------------------------------
 
 
