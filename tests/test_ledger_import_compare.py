@@ -670,3 +670,18 @@ def test_a_finalized_named_period_is_refused_by_a_dry_run_as_by_a_real_run(
 
     assert code == 1
     assert _current(parcel) == []
+
+
+def test_a_water_type_filled_on_file_does_not_hold_a_second_entry_back(parcel, water_types):
+    ground, _ = water_types
+    head = "parcel_number,effective_date,amount_acre_feet,source_type,water_type_code,description\n"
+    a = f"UA-1,{DAY},10,csv_import,T-GW,a\n"
+    b = f"UA-1,{DAY},10,csv_import,T-GW,b\n"
+    _import(head + a.replace("T-GW", ""))
+    row = ParcelLedger.objects.get()
+    row.water_type = ground
+    row.save()
+
+    comparison = _import(head + a + b)["comparison"]
+
+    assert (comparison.unchanged, comparison.new, comparison.kept) == (1, 1, [])

@@ -1272,3 +1272,83 @@ def test_a_filled_result_the_site_then_changed_is_still_kept(point, person, then
     )["comparison"]
 
     assert (comparison.new, len(comparison.kept)) == (0, 1)
+
+
+def _dated_file(analysed="2031-03-09", columns=(), extra=()):
+    return _text(
+        [*PLAIN, "Analysis Date", *columns], [*plain_row("5"), analysed, *extra]
+    )
+
+
+def test_a_later_analysis_date_after_the_details_were_filled_is_a_second_result(point):
+    _import(_plain_file())
+    filled = _text([*PLAIN, "Method", "Analysis Date"], [*plain_row("5"), "EPA 200.8", "2031-03-07"])
+    _import(filled, accept=True)
+
+    comparison = _import(_dated_file(), accept=True)["comparison"]
+
+    assert (comparison.new, comparison.kept, comparison.changed) == (1, [], [])
+    assert SampleResult.objects.current().count() == 2
+
+
+@pytest.mark.parametrize(
+    "then", [_move, _void, _correct_unit], ids=["moved", "voided", "unit-corrected"]
+)
+def test_a_dated_row_of_a_filled_result_the_site_then_changed_is_kept(point, person, then):
+    mg = {"columns": ("Units",), "extra": ("mg/L",)}
+    _import(_text([*PLAIN, "Units"], [*plain_row("5"), "mg/L"]))
+    filled = _text(
+        [*PLAIN, "Method", "Analysis Date", "Units"],
+        [*plain_row("5"), "EPA 200.8", "2031-03-07", "mg/L"],
+    )
+    _import(filled, accept=True)
+    then(_one(), person)
+
+    comparison = _import(_dated_file(**mg), accept=True)["comparison"]
+
+    assert (comparison.new, len(comparison.kept)) == (0, 1)
+
+
+def _add_on_the_row(record, person, field, value):
+    setattr(record, field, value)
+    record.save()
+
+
+def _add_by_correction(record, person, field, value):
+    corrections.correct(record, user=person, reason="read again", changes={field: value})
+
+
+@pytest.mark.parametrize("add", [_add_on_the_row, _add_by_correction], ids=["row", "correction"])
+@pytest.mark.parametrize(
+    "columns,extra", [(["Units"], ["mg/L"]), (["Units", "Method"], ["mg/L", "EPA 300.0"])],
+    ids=["bare", "with-a-method"],
+)
+def test_the_same_figure_in_another_unit_than_a_person_filled_is_unclear(
+    point, person, add, columns, extra
+):
+    _import(_plain_file())
+    add(_one(), person, "unit", "ug/L")
+
+    comparison = _import(
+        _text([*PLAIN, *columns], [*plain_row("5"), *extra]), accept=True
+    )["comparison"]
+
+    assert [line["rows"] for line in comparison.entries("unclear")] == [[2]]
+    assert (comparison.new, SampleResult.objects.current().count()) == (0, 1)
+
+
+@pytest.mark.parametrize(
+    "field,filled,column,given",
+    [("reporting_level", Decimal("1"), "Reporting Level", "2"),
+     ("lab_cert_no", "1001", "ELAP Cert No", "2002")],
+    ids=["level", "certificate"],
+)
+def test_another_detail_than_a_person_filled_is_a_second_analysis(
+    point, person, field, filled, column, given
+):
+    _import(_plain_file())
+    _add_on_the_row(_one(), person, field, filled)
+
+    comparison = _import(_text([*PLAIN, column], [*plain_row("5"), given]))["comparison"]
+
+    assert (comparison.new, comparison.kept, comparison.entries("unclear")) == (1, [], [])
