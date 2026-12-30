@@ -1576,6 +1576,48 @@ checked_at = "59b5fce9"
 
 [[section]]
 document = "docs/DATA-IMPORT.md"
+heading = "When you import a file again"
+files = ["core/import_compare.py", "accounting/ledger_import.py", "surface/diversion_import.py", "drinking/production_import.py", "drinking/importer.py", "wells/water_level_import.py", "drinking/schedule_import.py", "setup/management/commands/import_boundary.py"]
+labels = []
+checked_at = "811b738a"
+
+[[section]]
+document = "docs/DATA-IMPORT.md"
+heading = "Accept the changes"
+files = ["core/import_compare.py", "core/import_commands.py", "accounting/views/ledger.py", "templates/core/partials/_import_changed.html", "parcels/use_area_import.py", "geography/zone_import.py", "accounting/ledger_import.py", "surface/diversion_import.py", "drinking/production_import.py", "drinking/importer.py", "wells/water_level_import.py"]
+labels = []
+checked_at = "811b738a"
+
+[[section]]
+document = "docs/DATA-IMPORT.md"
+heading = "Bring back a voided figure or undo a change"
+files = ["core/corrections.py", "core/correction_forms.py", "wells/views.py", "recharge/forms.py", "surface/forms.py", "accounting/ledger_import.py", "surface/diversion_import.py", "drinking/production_import.py", "drinking/importer.py", "wells/water_level_import.py"]
+labels = []
+checked_at = "811b738a"
+
+[[section]]
+document = "docs/DATA-IMPORT.md"
+heading = "Rows in a finalized water year"
+files = ["accounting/ledger_import.py", "surface/diversion_import.py", "drinking/production_import.py", "drinking/importer.py", "wells/water_level_import.py"]
+labels = []
+checked_at = "811b738a"
+
+[[section]]
+document = "docs/DATA-IMPORT.md"
+heading = "Records the file does not have"
+files = ["accounting/ledger_import.py", "surface/diversion_import.py", "drinking/production_import.py", "drinking/importer.py", "wells/water_level_import.py", "drinking/management/commands/import_schedule.py", "core/import_commands.py"]
+labels = []
+checked_at = "811b738a"
+
+[[section]]
+document = "docs/DATA-IMPORT.md"
+heading = "Run a command"
+files = ["core/import_commands.py", "core/import_compare.py", "parcels/management/commands/import_parcels.py", "geography/management/commands/import_zones.py", "drinking/management/commands/import_schedule.py", "setup/management/commands/import_boundary.py"]
+labels = []
+checked_at = "811b738a"
+
+[[section]]
+document = "docs/DATA-IMPORT.md"
 heading = "5. Zones and water accounts"
 files = ["geography/zone_import.py", "geography/zone_assign.py", "geography/views_bulk.py", "geography/urls.py", "geography/management/commands/import_zones.py", "geography/management/commands/assign_zones.py", "accounting/account_import.py", "accounting/views/account_import.py", "accounting/urls.py", "accounting/management/commands/import_accounts.py"]
 labels = [
