@@ -623,3 +623,12 @@ def test_the_entry_of_a_row_that_cannot_be_read_is_not_missing(parcel):
 
     assert comparison.missing == []
     assert [e["rows"] for e in comparison.entries("refused")] == [[3]]
+
+
+@pytest.mark.parametrize("written", ["NaN", "Infinity"])
+@pytest.mark.parametrize("source", ["csv_import", "meter_reading"])
+def test_an_amount_that_is_not_a_number_is_refused_as_such(parcel, written, source):
+    result = _import(_file((written, source)))
+
+    assert [e["messages"] for e in result["errors"]] == [[f"invalid amount: {written}"]]
+    assert ParcelLedger.objects.count() == 0
