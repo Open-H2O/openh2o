@@ -861,3 +861,37 @@ def test_a_new_analyte_with_a_code_too_long_is_saved_without_it(tmp_path, point,
     assert (code, counts["new"], counts["refused"]) == (0, 2, 0)
     assert SampleResult.objects.count() == (0 if flags else 2)
     assert not Analyte.objects.filter(ddw_code="14797").exists()
+
+
+def test_two_rows_for_one_result_are_unclear_when_one_reads_its_level_from_the_cell(point):
+    _import(_text(BARE, bare("5")))
+
+    comparison = _import(_text(BARE, bare("7"), bare("<1")), accept=True)["comparison"]
+
+    assert [line["rows"] for line in comparison.entries("unclear")] == [[2], [3]]
+    assert comparison.changed == []
+    assert _current() == [Decimal("5")]
+
+
+def test_filling_in_an_analysis_date_does_not_hold_back_a_later_analysis(point):
+    _import(csv_of(row("5", analysed="")))
+    record = _one()
+    record.analysis_date = date(2031, 3, 7)
+    record.save()
+
+    comparison = _import(csv_of(row("9", analysed="2031-03-20")))["comparison"]
+
+    assert (comparison.new, comparison.kept) == (1, [])
+    assert sorted(_current()) == [Decimal("5"), Decimal("9")]
+
+
+def test_a_code_too_long_to_store_is_noted_on_its_row(point):
+    parsed = importer.parse_upload(io.BytesIO(_text(
+        [*COLUMNS, "Analyte Code"], [*row("5", analyte="Brand New Thing"), "14797"],
+    ).encode()), "lab.csv")
+    mapping = importer.auto_map_columns(parsed["columns"])
+
+    [result] = importer.validate_rows(parsed["rows"], mapping)
+
+    assert result["errors"] == []
+    assert any("14797" in note for note in result["warnings"])
