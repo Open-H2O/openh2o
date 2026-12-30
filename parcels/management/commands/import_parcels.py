@@ -383,12 +383,13 @@ class Command(import_commands.ComparingImportCommand):
 
     def _refuse_unknown_headgates(self, headgates: dict[str, list[str]]) -> None:
         """Name every value no point holds, then stop before anything is saved."""
-        from surface.points import point_named
+        from surface.points import points_named
 
         missing = False
+        self._points = points_named(v for values in headgates.values() for v in values)
         for number, values in headgates.items():
             for value in values:
-                if point_named(value) is None:
+                if value not in self._points:
                     missing = True
                     self.stdout.write(
                         self.style.ERROR(
@@ -409,7 +410,6 @@ class Command(import_commands.ComparingImportCommand):
         history shows was removed is listed and not made again.
         """
         from surface.models import PointOfDiversionParcel
-        from surface.points import point_named
 
         on_site = {
             p.parcel_number: p
@@ -424,7 +424,7 @@ class Command(import_commands.ComparingImportCommand):
         ever = set(
             events.objects.filter(parcel__in=ids).values_list("point_of_diversion", "parcel")
         )
-        points = {value: point_named(value) for values in headgates.values() for value in values}
+        made = []
         linked = already = 0
         for number, values in headgates.items():
             parcel = on_site.get(number)
@@ -432,7 +432,7 @@ class Command(import_commands.ComparingImportCommand):
                 continue
             added = held = False
             for value in values:
-                pair = (points[value].pk, parcel.pk)
+                pair = (self._points[value].pk, parcel.pk)
                 if pair in links:
                     held = True
                 elif pair in ever:
@@ -444,9 +444,9 @@ class Command(import_commands.ComparingImportCommand):
                         ),
                     ))
                 else:
-                    PointOfDiversionParcel.objects.create(
-                        point_of_diversion=points[value], parcel=parcel
-                    )
+                    made.append(PointOfDiversionParcel(
+                        point_of_diversion=self._points[value], parcel=parcel
+                    ))
                     links.add(pair)
                     added = True
                     self._comparison.note(
@@ -458,6 +458,8 @@ class Command(import_commands.ComparingImportCommand):
                 linked += 1
             elif held:
                 already += 1
+        # The change history is written by the database, so one insert records each link.
+        PointOfDiversionParcel.objects.bulk_create(made, batch_size=2000)
         return linked, already
 
     def _linking_line(self, linked: int, already: int) -> str:
