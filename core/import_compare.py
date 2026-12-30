@@ -52,6 +52,10 @@ _FIGURE_WORDS = {
     "amount_acre_feet": "{} AF",
 }
 
+#: A production volume's unit is its record's own, so it prints with the figure.
+_VOLUME_UNITS = {"G": "gal", "MG": "MG", "AF": "AF", "CCF": "CCF"}
+_WITH_A_VOLUME = ("volume_as_reported", "unit_as_reported")
+
 #: The lists a :class:`Comparison` carries, in the order a report prints them.
 LISTS = ("changed", "kept", "finalized", "unclear", "refused", "missing")
 
@@ -73,8 +77,13 @@ def plain(value: Any) -> str:
 def figures_text(values: dict[str, Any], only: list[str] | None = None) -> str:
     """``values`` (field name to figure) in words; ``only`` names the fields to print."""
     parts = []
+    if "volume_as_reported" in values and (only is None or set(_WITH_A_VOLUME) & set(only)):
+        unit = values.get("unit_as_reported", "")
+        parts.append(
+            f"{plain(values['volume_as_reported'])} {_VOLUME_UNITS.get(unit, unit)}".strip()
+        )
     for name, value in values.items():
-        if only is not None and name not in only:
+        if name in _WITH_A_VOLUME or (only is not None and name not in only):
             continue
         shown = plain(value) or "none"
         parts.append(_FIGURE_WORDS.get(name, "{}").format(shown))

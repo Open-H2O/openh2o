@@ -435,7 +435,7 @@ class TestTheProductionImport:
         body = auth_client.get(reverse("drinking:production_import")).content.decode()
         assert "This page imports monthly production figures from a CSV file" in body
         assert "OpenH2O saves nothing until you press Import on the preview." in body
-        assert "OpenH2O skips a row whose month and type of water are already on file." in body
+        assert "OpenH2O leaves a matching figure as it is. A different figure is saved only when you check the box." in body
         assert "OpenH2O imports a CSV file of up to 25 MB, any number of rows." in body
         assert "Production file" in body
 

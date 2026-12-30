@@ -40,7 +40,7 @@ rows. `saved` is true once the changes are written.
 {% if compared.unclear.count %}
 <div class="card-raised">
   <h3 class="section-header-sm">Rows OpenH2O could not match to one record</h3>
-  <p class="text-base text-secondary mt-sm">OpenH2O does not save these rows. {% if adds_months %}Void the extra diversion record when a month has two, and import the file again.{% else %}Correct the right ledger entry with Correct this record.{% endif %}</p>
+  <p class="text-base text-secondary mt-sm">OpenH2O does not save these rows. {% if adds_months %}Void the extra diversion record when a month has two, and import the file again.{% elif production %}Give each month one figure in the file, or void the extra record when a month has two, and import the file again.{% else %}Correct the right ledger entry with Correct this record.{% endif %}</p>
   <table class="data-table mt-md">
     <thead><tr><th style="width: 6rem;">Row</th><th>Record</th><th class="th-right">On file</th><th class="th-right">In the file</th></tr></thead>
     <tbody>

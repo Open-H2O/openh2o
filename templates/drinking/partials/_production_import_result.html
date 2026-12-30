@@ -9,12 +9,15 @@ and why.
   <p>{{ error }}</p>
 </div>
 {% else %}
+<div class="page-stack">
 <div class="card-raised">
   <h2 class="card-header-ruled">Import complete</h2>
 
   <div class="row-start" style="gap: var(--space-sm); margin-top: var(--space-md); flex-wrap: wrap;">
     <span class="badge badge-count badge-green">{{ created }} imported</span>
     {% if skipped_duplicates %}<span class="badge badge-count badge-orange">{{ skipped_duplicates }} already on file</span>{% endif %}
+    {% if compared.changes_saved %}<span class="badge badge-count badge-green">Changes saved {{ compared.changes_saved }}</span>{% endif %}
+    {% if compared.waiting %}<span class="badge badge-count badge-orange">Changes not saved {{ compared.waiting }}</span>{% endif %}
     {% if duplicate_rows_in_file %}<span class="badge badge-count badge-orange">{{ duplicate_rows_in_file }} repeated in this file</span>{% endif %}
     {% if skipped_rows %}<span class="badge badge-count badge-grey">{{ skipped_rows|length }} not a month</span>{% endif %}
     {% if error_count %}<span class="badge badge-count badge-orange">{{ error_count }} with errors</span>{% endif %}
@@ -24,7 +27,11 @@ and why.
     One line with the counts, or "Nothing to import." when the
     file gave nothing to create, skip or report; each arm its own <p>.
   {% endcomment %}
-  <p class="text-base text-secondary mt-md">{% if created %}OpenH2O imported {{ created }} production record{{ created|pluralize }}.{% else %}OpenH2O did not import any production records.{% endif %}</p>
+  <p class="text-base text-secondary mt-md">{% if created %}OpenH2O imported {{ created }} production record{{ created|pluralize }}.{% else %}OpenH2O did not import any production records.{% endif %}{% if compared.changes_saved %} OpenH2O saved {{ compared.changes_saved }} changed figure{{ compared.changes_saved|pluralize }} as {{ compared.changes_saved|pluralize:"a correction,corrections" }}.{% endif %}</p>
+
+  {% if tick_stale %}
+  <p class="text-base text-secondary mt-sm" role="status">No changed figure was saved, because a setting or record changed after the list was shown. <a href="{% url 'drinking:production_import' %}">Upload the file again</a> to see the list as it is now.</p>
+  {% endif %}
 
   {% if skipped_rows %}
   <h3 class="section-header-sm mt-lg">Rows that are not monthly figures</h3>
@@ -56,5 +63,8 @@ and why.
     <a href="{% url 'drinking:production' %}" class="btn-primary">View Production</a>
     <a href="{% url 'drinking:production_import' %}" class="btn-secondary">Import another file</a>
   </div>
+</div>
+
+{% include "core/partials/_import_comparison.html" with production=True %}
 </div>
 {% endif %}

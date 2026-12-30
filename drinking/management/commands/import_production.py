@@ -7,12 +7,23 @@ against a water system. The rules -- layout recognition, unit conversions,
 dedup -- live in ``drinking.production_import``, shared with the web upload
 (``/drinking/production/import/``) so a file behaves identically through
 either door.
+
+A month already on file with a different volume is listed, and saved as a
+correction only with --accept-changes. The exit code is 0 when every row is on
+file or deliberately left, 1 when some rows were refused or unclear (the good
+ones are saved) and 3 when changed figures wait.
 """
 import os
 
-from django.core.management.base import BaseCommand, CommandError
+from django.core.management.base import CommandError
 
-from core.import_commands import check_columns, column_overrides, write_columns
+from core.import_commands import (
+    ComparingImportCommand,
+    check_columns,
+    column_overrides,
+    write_columns,
+    write_comparison,
+)
 from drinking.models import WaterSystem
 from drinking.production_import import (
     import_production_rows,
@@ -33,18 +44,14 @@ COLUMN_TYPES = {
 COLUMN_NAMES = ["month", *COLUMN_TYPES]
 
 
-class Command(BaseCommand):
+class Command(ComparingImportCommand):
+    import_name = "production"
     help = (
         "Import production by month and source (the state's eAR export or "
         "the operator's own monthly log) from a CSV file."
     )
 
-    def add_arguments(self, parser):
-        parser.add_argument("file_path", type=str, help="Path to the CSV file.")
-        parser.add_argument(
-            "--dry-run", action="store_true",
-            help="Validate and report only; write nothing.",
-        )
+    def add_import_arguments(self, parser):
         parser.add_argument(
             "--pwsid", type=str, default=None,
             help="The water system's PWSID. Defaults to the deployment's "
@@ -76,7 +83,7 @@ class Command(BaseCommand):
                  "sold, non_potable, recycled and non_potable_sold.",
         )
 
-    def handle(self, *args, **options):
+    def import_file(self, options):
         file_path = options["file_path"]
         dry_run = options["dry_run"]
 
@@ -146,6 +153,8 @@ class Command(BaseCommand):
                 operator_unit=options["operator_unit"],
                 mapping=mapping,
                 dry_run=dry_run,
+                accept_changes=options["accept_changes"],
+                file_name=os.path.basename(file_path),
             )
         except ImportError as exc:
             raise CommandError(str(exc))
@@ -175,7 +184,10 @@ class Command(BaseCommand):
                 f"{result['duplicate_rows_in_file']} duplicate row(s) within the file"
             )
         )
+        comparison = result["comparison"]
+        write_comparison(self.stdout, comparison)
         for row in result["skipped_rows"]:
             self.stdout.write(f"  Row {row['line']}: {row['label']!r} is not a month; skipped")
         for err in result["errors"]:
             self.stdout.write(self.style.ERROR(f"  Row {err['line']}: {err['message']}"))
+        return comparison

@@ -409,7 +409,7 @@ def test_a_lab_result_already_on_file_in_a_finalized_year_is_skipped_not_rewritt
     assert SampleResult.objects.count() == 1
 
 
-def test_a_production_month_in_a_finalized_year_is_a_row_error_in_the_preview_and_on_commit(periods):
+def test_a_production_month_in_a_finalized_year_is_listed_in_the_preview_and_on_commit(periods):
     from drinking import production_import
     from drinking.models import SystemProduction
     from tests.factories import WaterSystemFactory
@@ -430,12 +430,13 @@ def test_a_production_month_in_a_finalized_year_is_a_row_error_in_the_preview_an
     }
     preview = production_import.commit_rows(built, system=system, provenance="typed", dry_run=True)
     assert preview["created"] == 1
-    assert preview["errors"] == [{"line": "2", "message": REFUSAL}]
+    assert preview["errors"] == []
+    assert [line["rows"] for line in preview["comparison"].finalized] == [[2]]
     assert SystemProduction.objects.count() == 0
 
     result = production_import.commit_rows(built, system=system, provenance="typed")
     assert result["created"] == 1
-    assert result["errors"] == [{"line": "2", "message": REFUSAL}]
+    assert [line["rows"] for line in result["comparison"].finalized] == [[2]]
     assert list(SystemProduction.objects.values_list("year", "month")) == [(2026, 3)]
 
     SystemProduction.objects.all().delete()

@@ -545,6 +545,7 @@ def _posted_production_settings(data):
         "operator_unit": data.get("operator_unit", "").strip(),
         "month_column": data.get("month_column", "").strip(),
         "column_types": column_types,
+        "accept_changes": data.get("accept_changes", "").strip(),
     }
 
 
@@ -683,8 +684,15 @@ def production_import_preview(request):
 
     if layout == "operator_log" and not page_settings["operator_unit"]:
         page_settings = {**page_settings, "operator_unit": "G"}
-    context = _production_import_settings_context(**page_settings)
+    context = _production_import_settings_context(
+        **{k: v for k, v in page_settings.items() if k != "accept_changes"}
+    )
     context.update(_capped_errors(result))
+    context["compared"] = pending_imports.comparison_for_screen(context.pop("comparison"))
+    # The tick stays only while the list it was made on is the list.
+    context["accept_changes"] = (
+        page_settings["accept_changes"] == context["compared"]["token"]
+    )
     if layout == "mapped":
         month = page_settings["month_column"]
         context["mapped_columns"] = [
@@ -730,10 +738,17 @@ def commit_stored_production(pending):
             columns, rows, system=system, layout=layout,
             **_production_run_settings(pending.settings),
             dry_run=False,
+            accept_token=pending.settings.get("accept_changes") or None,
+            file_name=pending.original_name, user=pending.user,
         )
     except ImportError as exc:
         return {"error": str(exc)}
-    return _capped_errors(result)
+    comparison = result.pop("comparison")
+    return {
+        **_capped_errors(result),
+        "tick_stale": comparison.tick_stale,
+        "compared": pending_imports.comparison_for_screen(comparison),
+    }
 
 
 @login_required

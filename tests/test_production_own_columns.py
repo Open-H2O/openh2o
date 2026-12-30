@@ -274,9 +274,12 @@ def test_command_reports_a_month_it_cannot_read_and_saves_nothing_for_that_row(
     tmp_path, system
 ):
     path = _file(tmp_path, "Month,Figure\n2024-01,100\nSmarch 2024,200\n")
-    output = _run(path, "--column", "month=Month", "--column", "groundwater=Figure",
-                  "--operator-unit", "G")
-    assert ROW_77_CELL in output
+    out = io.StringIO()
+    with pytest.raises(CommandError) as raised:
+        call_command("import_production", str(path), "--column", "month=Month",
+                     "--column", "groundwater=Figure", "--operator-unit", "G", stdout=out)
+    assert raised.value.returncode == 1
+    assert ROW_77_CELL in out.getvalue()
     assert [(row.year, row.month) for row in SystemProduction.objects.all()] == [(2024, 1)]
 
 
