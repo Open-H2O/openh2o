@@ -19,11 +19,11 @@
   {% endif %}
 
   {% if compared.changes_saved %}
-  <p class="text-base m-0" role="status">OpenH2O saved {{ compared.changes_saved }} changed figure{{ compared.changes_saved|pluralize }} as correction{{ compared.changes_saved|pluralize }}.</p>
+  <p class="text-base m-0" role="status">OpenH2O saved {{ compared.changes_saved }} changed figure{{ compared.changes_saved|pluralize }} as {{ compared.changes_saved|pluralize:"a correction,corrections" }}.</p>
   {% endif %}
 
   {% if compared.tick_stale %}
-  <p class="text-base text-secondary m-0" role="status">No changed figure was saved, because the list changed after you checked the box. Check the box below to save the list shown now.</p>
+  <p class="text-base text-secondary m-0" role="status">No changed figure was saved, because a setting or record changed after the list was shown.{% if accept_value %} The list as it is now is below; check its box to save it.{% endif %}</p>
   {% endif %}
 
   <!-- Summary row -->
@@ -101,7 +101,7 @@
   {% include "core/partials/_import_comparison.html" %}
 
   {% if dry_run and compared.changed.count %}
-  <p class="text-base text-secondary m-0">To save changed figures, clear Dry run and upload the file again.</p>
+  <p class="text-base text-secondary m-0">To save the changed figures, clear Dry run and upload the file again. Then check the box and press Save changed figures.</p>
   {% endif %}
 
   {% comment %} The box and its button belong to the upload form above, where the file stays chosen. {% endcomment %}
@@ -110,11 +110,11 @@
     <div class="row-start">
       <input type="checkbox" id="ledger-import-accept" name="accept_changes" value="{{ accept_value }}" form="csv-upload-form">
       <label for="ledger-import-accept" class="text-secondary text-base label-pointer">
-        Save the {{ compared.changed.count }} changed figure{{ compared.changed.count|pluralize }} as corrections
+        Save {{ compared.changed.count }} changed figure{{ compared.changed.count|pluralize }} as {{ compared.changed.count|pluralize:'a correction,corrections' }}
       </label>
     </div>
     <div class="row-start pt-sm">
-      <button type="submit" class="btn-primary" form="csv-upload-form">Save the checked changes</button>
+      <button type="submit" class="btn-primary" form="csv-upload-form">Save changed figures</button>
     </div>
   </div>
   {% endif %}

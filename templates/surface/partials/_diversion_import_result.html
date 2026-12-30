@@ -24,11 +24,12 @@ and why.
 
   <p class="text-base text-secondary mt-md">
     OpenH2O created {{ created }} diversion record{{ created|pluralize }}.
-    {% if skipped_duplicates %}OpenH2O skipped {{ skipped_duplicates }} row{{ skipped_duplicates|pluralize }} that matched record{{ skipped_duplicates|pluralize }} already on file and left those record{{ skipped_duplicates|pluralize }} unchanged.{% endif %}
+    {% if compared.changes_saved %}OpenH2O saved {{ compared.changes_saved }} changed figure{{ compared.changes_saved|pluralize }} as {{ compared.changes_saved|pluralize:"a correction,corrections" }}.{% endif %}
+    {% if skipped_duplicates %}{{ skipped_duplicates }} record{{ skipped_duplicates|pluralize }} {{ skipped_duplicates|pluralize:"matches,match" }} the file and {{ skipped_duplicates|pluralize:"is left as it is,are left as they are" }}.{% endif %}
   </p>
 
   {% if tick_stale %}
-  <p class="text-base text-secondary mt-sm" role="status">No changed figure was saved, because the list changed after you checked the box. <a href="{% url 'surface:diversion_import' %}">Upload the file again</a> to see the list and save it.</p>
+  <p class="text-base text-secondary mt-sm" role="status">No changed figure was saved, because a setting or record changed after the list was shown. <a href="{% url 'surface:diversion_import' %}">Upload the file again</a> to see the list as it is now.</p>
   {% endif %}
 
   {% if recalculation_line %}
@@ -100,5 +101,5 @@ and why.
   </div>
 </div>
 
-{% include "core/partials/_import_comparison.html" %}
+{% include "core/partials/_import_comparison.html" with adds_months=True %}
 {% endif %}

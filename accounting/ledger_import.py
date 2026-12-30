@@ -591,7 +591,7 @@ def _compare_rows(
             named.update(e.pk for e in found)
         elif row.parcel.voided_at is not None:
             comparison.kept.append(entry(
-                [line], _label(row), {}, figure, "This use area is voided on this site.",
+                [line], _label(row), {}, figure, "This row's use area is voided in OpenH2O.",
             ))
         elif any(
             e.amount_acre_feet == row.amount_acre_feet
@@ -603,7 +603,7 @@ def _compare_rows(
         ):
             comparison.kept.append(entry(
                 [line], _label(row), _amounts(found), figure,
-                "An entry with this figure was voided or replaced on this site.",
+                "A record with this figure was voided, replaced or edited in OpenH2O.",
             ))
             kept_keys.add(_key(row))
         else:
@@ -618,7 +618,7 @@ def _compare_rows(
             if any(_water_agrees(w, row.water_type_id) for w in moved.get(_key(row), ())):
                 comparison.kept.append(entry(
                     [line], _label(row), {}, figure,
-                    "A person moved this entry to another date, type or use area on this site.",
+                    "A person moved this record in OpenH2O; saving it would count the water twice.",
                 ))
                 kept_keys.add(_key(row))
             elif any(
@@ -627,7 +627,7 @@ def _compare_rows(
             ):
                 comparison.kept.append(entry(
                     [line], _label(row), {}, figure,
-                    "OpenH2O calculates an entry for this use area, date and source.",
+                    "OpenH2O calculates this figure itself, so the file's figure is not saved.",
                 ))
                 kept_keys.add(_key(row))
             else:
@@ -642,7 +642,7 @@ def _compare_rows(
         if len(found) > 1 or len(rivals) > 1:
             comparison.unclear.append(entry(
                 [line], _label(row), _amounts(found), figure,
-                "OpenH2O cannot tell which entry this row revises.",
+                "OpenH2O cannot tell which ledger entry this row revises.",
             ))
             continue
         [target] = found
@@ -651,7 +651,7 @@ def _compare_rows(
             target, states.get(target.pk, []), ["amount_acre_feet"]
         ):
             comparison.kept.append(entry(
-                [line], _label(target), old, figure, "A person corrected this figure on this site.",
+                [line], _label(target), old, figure, "A person corrected this record in OpenH2O.",
             ))
             kept_keys.add(_key(row))
         else:

@@ -364,7 +364,8 @@ def comparison_for_screen(comparison):
         }
 
     return {
-        "changes_saved": comparison.changes_saved,
+        # A dry run saves nothing, so its page never says a change was saved.
+        "changes_saved": 0 if comparison.dry_run else comparison.changes_saved,
         "waiting": comparison.waiting,
         "token": comparison.token,
         "tick_stale": comparison.tick_stale,

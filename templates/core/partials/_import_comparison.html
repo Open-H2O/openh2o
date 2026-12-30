@@ -5,7 +5,8 @@ rows. `saved` is true once the changes are written.
 {% endcomment %}
 {% if compared.changed.count %}
 <div class="card-raised">
-  <h3 class="section-header-sm">{% if compared.changes_saved %}Changed figures, saved{% else %}Changed figures, not saved{% endif %}</h3>
+  <h3 class="section-header-sm">{% if compared.changes_saved %}Changed figures saved as corrections{% else %}Figures that differ from the records on file{% endif %}</h3>
+  {% if not compared.changes_saved %}<p class="text-base text-secondary mt-sm">OpenH2O saves these only when you check the box, each as a correction that leaves the old figure on its page, struck through.{% if adds_months %} A diversion file that holds only part of a month shows a lower total for that month here.{% endif %}</p>{% endif %}
   <table class="data-table mt-md">
     <thead><tr><th>Record</th><th class="th-right">On file</th><th class="th-right">In the file</th></tr></thead>
     <tbody>
@@ -20,7 +21,8 @@ rows. `saved` is true once the changes are written.
 
 {% if compared.kept.count %}
 <div class="card-raised">
-  <h3 class="section-header-sm">Figures corrected or voided on this site</h3>
+  <h3 class="section-header-sm">Figures OpenH2O keeps as they are</h3>
+  <p class="text-base text-secondary mt-sm">The file does not replace these figures. Change a corrected figure with Correct this record in that record's menu when the file is right about it.</p>
   <table class="data-table mt-md">
     <thead><tr><th>Record</th><th class="th-right">On file</th><th class="th-right">In the file</th><th>Reason</th></tr></thead>
     <tbody>
@@ -35,7 +37,8 @@ rows. `saved` is true once the changes are written.
 
 {% if compared.finalized.count %}
 <div class="card-raised">
-  <h3 class="section-header-sm">Rows in a finalized water year, not saved</h3>
+  <h3 class="section-header-sm">Rows in a finalized water year</h3>
+  <p class="text-base text-secondary mt-sm">An administrator has closed this water year, so OpenH2O does not save these rows. Rows in the year that match records on file are not listed.</p>
   <table class="data-table mt-md">
     <thead><tr><th>Record</th><th class="th-right">On file</th><th class="th-right">In the file</th></tr></thead>
     <tbody>
@@ -50,7 +53,8 @@ rows. `saved` is true once the changes are written.
 
 {% if compared.unclear.count %}
 <div class="card-raised">
-  <h3 class="section-header-sm">Rows OpenH2O could not pair, not saved</h3>
+  <h3 class="section-header-sm">Rows OpenH2O could not match to one record</h3>
+  <p class="text-base text-secondary mt-sm">OpenH2O does not save these rows. {% if adds_months %}Void the extra diversion record when a month has two, and import the file again.{% else %}Correct the right ledger entry with Correct this record.{% endif %}</p>
   <table class="data-table mt-md">
     <thead><tr><th style="width: 6rem;">Row</th><th>Record</th><th class="th-right">On file</th><th class="th-right">In the file</th></tr></thead>
     <tbody>
@@ -65,7 +69,8 @@ rows. `saved` is true once the changes are written.
 
 {% if compared.missing.count %}
 <div class="card-raised">
-  <h3 class="section-header-sm">Records the file does not have</h3>
+  <h3 class="section-header-sm">Records on file that no row matches</h3>
+  <p class="text-base text-secondary mt-sm">Each falls between the file's first and last dates, for a place and kind of record the file has. OpenH2O leaves them as they are, so do nothing unless one is wrong.</p>
   <table class="data-table mt-md">
     <thead><tr><th>Record</th><th class="th-right">On file</th></tr></thead>
     <tbody>

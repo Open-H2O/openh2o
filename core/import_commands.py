@@ -103,11 +103,13 @@ class ComparingImportCommand(BaseCommand):
         self.add_import_arguments(parser)
         parser.add_argument(
             "--accept-changes", action="store_true",
-            help="Save the changed figures as corrections. Without it they are listed only.",
+            help="Save the changed figures as corrections. The command saves new records and "
+             "only lists changed figures when run without this option.",
         )
         parser.add_argument(
             "--json", action="store_true",
-            help="Print one JSON object with every row's place, and nothing else on stdout.",
+            help="Print one JSON object and nothing else on standard output. It has a count for "
+             "each kind of row and lists the changed figures and the rows not saved.",
         )
 
     def add_import_arguments(self, parser):
@@ -172,13 +174,16 @@ class ComparingImportCommand(BaseCommand):
 def write_comparison(stdout, comparison):
     """The changed, kept, finalized, unclear and missing lines, capped a list."""
     saved = comparison.changes_saved
-    saved_words = "would be saved" if comparison.dry_run else "saved"
     headings = {
-        "changed": f"Changed figures, {saved_words}:" if saved else "Changed figures, not saved:",
-        "kept": "Kept the figure on this site:",
-        "finalized": "In a finalized year, not saved:",
-        "unclear": "Could not pair with one record, not saved:",
-        "missing": "On this site and not in the file:",
+        "changed": (
+            "Changed figures that would be saved as corrections:" if saved and comparison.dry_run
+            else "Changed figures saved as corrections:" if saved
+            else "Figures that differ from the records on file:"
+        ),
+        "kept": "Figures OpenH2O keeps as they are:",
+        "finalized": "Rows in a finalized water year:",
+        "unclear": "Rows OpenH2O could not match to one record:",
+        "missing": "Records on file that no row matches:",
     }
     for name, heading in headings.items():
         entries = comparison.entries(name)
@@ -212,18 +217,24 @@ def finish(comparison):
     code = comparison.exit_code()
     if not code:
         return
-    would = "would be saved" if comparison.dry_run else "saved"
+    saved = "Would save" if comparison.dry_run else "Saved"
+    new = count(comparison.new, "new record", "new records")
     if code == 1:
-        refused = len(comparison.refused) + len(comparison.unclear)
+        # A refused month holds several rows of the file in one entry.
+        refused = sum(
+            max(len(item["rows"]), 1) for item in comparison.refused + comparison.unclear
+        )
+        changed = count(comparison.changes_saved, "changed figure", "changed figures")
         message = (
-            f"{count(refused, 'row was', 'rows were')} refused or unclear. "
-            f"New records {would}: {comparison.new}. Changes {would}: {comparison.changes_saved}."
+            f"{count(refused, 'row not saved because it has', 'rows not saved because they have')} "
+            f"errors or could not be matched. {saved} {new} and {changed}."
         )
     else:
+        corrections = "it as a correction" if comparison.waiting == 1 else "them as corrections"
         message = (
-            f"{count(comparison.waiting, 'changed figure was', 'changed figures were')} not saved. "
-            f"New records {would}: {comparison.new}. Run again with --accept-changes "
-            "to save the changed figures."
+            f"{count(comparison.waiting, 'changed figure', 'changed figures')} waiting; "
+            f"{saved.lower()} {new}. Run the command again with --accept-changes to save "
+            f"{corrections}; records already saved are left as they are."
         )
     raise CommandError(message, returncode=code)
 

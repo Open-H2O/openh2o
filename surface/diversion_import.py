@@ -141,6 +141,15 @@ ACRE_FEET_PER_CFS_DAY = Decimal("1.9835")
 
 _FOUR_PLACES = Decimal("0.0001")
 
+
+def _figure(written: str) -> Decimal:
+    """``written`` as a Decimal; raises InvalidOperation for Infinity and NaN too."""
+    value = Decimal(written)
+    if not value.is_finite():
+        raise InvalidOperation(written)
+    return value
+
+
 #: Whole-file problems (bad extension, no headers, unrecognised layout) raise
 #: the plain builtin ``ImportError`` -- the same convention ``surface/importer.py``
 #: already uses for the same purpose, so both importers' views catch it the
@@ -470,7 +479,7 @@ def _process_state_row(line_num, row, *, whole_file_point, right_cache,
         errors.append("AMOUNT is blank.")
     else:
         try:
-            amount = Decimal(amount_raw)
+            amount = _figure(amount_raw)
         except InvalidOperation:
             errors.append(f"AMOUNT '{amount_raw}' is not a number.")
 
@@ -543,7 +552,7 @@ def _process_book_row(line_num, row, *, whole_file_point, right_cache, right_poi
     returned_raw = row_l.get("returned", "")
     if returned_raw:
         try:
-            returned = Decimal(returned_raw)
+            returned = _figure(returned_raw)
         except InvalidOperation:
             errors.append(f"The returned value '{returned_raw}' is not a number.")
 
@@ -628,12 +637,12 @@ def _book_amount(
 
     if acre_feet_raw:
         try:
-            amount = Decimal(acre_feet_raw)
+            amount = _figure(acre_feet_raw)
         except InvalidOperation:
             errors.append(f"The {acre_feet_col} value '{acre_feet_raw}' is not a number.")
     elif volume_raw:
         try:
-            raw_amount = Decimal(volume_raw)
+            raw_amount = _figure(volume_raw)
         except InvalidOperation:
             raw_amount = None
             errors.append(f"The volume value '{volume_raw}' is not a number.")
@@ -649,11 +658,11 @@ def _book_amount(
     elif flow_cfs_raw and hours_raw:
         flow_cfs = hours = None
         try:
-            flow_cfs = Decimal(flow_cfs_raw)
+            flow_cfs = _figure(flow_cfs_raw)
         except InvalidOperation:
             errors.append(f"The flow_cfs value '{flow_cfs_raw}' is not a number.")
         try:
-            hours = Decimal(hours_raw)
+            hours = _figure(hours_raw)
         except InvalidOperation:
             errors.append(f"The hours value '{hours_raw}' is not a number.")
         if flow_cfs is not None and hours is not None:
@@ -680,7 +689,7 @@ def _book_max_flow(row_l: dict[str, str]) -> Decimal | None:
     flow_cfs_raw = row_l.get("flow_cfs", "")
     if flow_cfs_raw:
         try:
-            max_flow_cfs = Decimal(flow_cfs_raw)
+            max_flow_cfs = _figure(flow_cfs_raw)
         except InvalidOperation:
             max_flow_cfs = None
     return max_flow_cfs
@@ -934,8 +943,8 @@ def _refuse_short_months(
         errors.append({
             "line": ", ".join(str(n) for n in sorted(lines)),
             "message": (
-                f"OpenH2O saved nothing for {_record_label(point, month, kind)}, because "
-                f"its sum would be short. {said}"
+                f"{_record_label(point, month, kind)}: at least one row cannot be read, so the "
+                f"month's total would be short. None of its rows was saved. {said}"
             ),
         })
     return set(short)
@@ -1213,7 +1222,7 @@ def _compare_candidates(
             continue
         if len(found) > 1:
             comparison.unclear.append(entry(
-                rows, label, old, figures, "This month has more than one record on this site.",
+                rows, label, old, figures, "This month has more than one diversion record on file.",
             ))
             continue
         if any(
@@ -1223,13 +1232,13 @@ def _compare_candidates(
         ):
             comparison.kept.append(entry(
                 rows, label, old, figures,
-                "A record with this figure was voided or replaced on this site.",
+                "A record with this figure was voided, replaced or edited in OpenH2O.",
             ))
             continue
         if not record and key in moved:
             comparison.kept.append(entry(
                 rows, label, old, figures,
-                "A person moved this record to another month, type or point on this site.",
+                "A person moved this record in OpenH2O; saving it would count the water twice.",
             ))
             continue
         if record and (
@@ -1239,7 +1248,7 @@ def _compare_candidates(
             )
         ):
             comparison.kept.append(entry(
-                rows, label, old, figures, "A person corrected this figure on this site.",
+                rows, label, old, figures, "A person corrected this record in OpenH2O.",
             ))
             continue
 
