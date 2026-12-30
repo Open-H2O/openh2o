@@ -17,6 +17,7 @@ from core.import_compare import (
     ListChange,
     ListRow,
     as_stored,
+    entry,
     one_row_a_record,
 )
 from wells.models import MEASUREMENT_METHOD_CHOICES, PUMP_TYPE_CHOICES, Well
@@ -65,6 +66,9 @@ class WellRow:
     location: Any = None
     refuse: list[str] = field(default_factory=list)
     new_refuse: list[str] = field(default_factory=list)
+    #: The name came from the WCR number's column, so it is not the file's name
+    #: for the well and is not compared with the name on file.
+    name_is_default: bool = False
     #: Set by :func:`compare_wells`: a well on file is this row's well.
     found: bool = False
 
@@ -77,8 +81,23 @@ class WellRow:
         )
 
 
+def on_earth(point) -> bool:
+    """Whether ``point`` is a place: finite numbers inside longitude and latitude."""
+    return (
+        point is not None and not point.empty
+        and math.isfinite(point.x) and math.isfinite(point.y)
+        and -180 <= point.x <= 180 and -90 <= point.y <= 90
+    )
+
+
 def metres_between(a, b) -> float:
-    """The distance on the ground between two longitude and latitude points."""
+    """The distance on the ground between two longitude and latitude points.
+
+    Infinite when either is not a place, so a bad location on file is never near
+    a row's and a row's own location reads as another one.
+    """
+    if not (on_earth(a) and on_earth(b)):
+        return math.inf
     lon1, lat1, lon2, lat2 = map(math.radians, (a.x, a.y, b.x, b.y))
     h = (
         math.sin((lat2 - lat1) / 2) ** 2
@@ -88,6 +107,8 @@ def metres_between(a, b) -> float:
 
 
 def place_text(point) -> str:
+    if not on_earth(point):
+        return "no location"
     return f"{point.y:.6f}, {point.x:.6f}"
 
 
@@ -102,23 +123,28 @@ class _OnFile:
             if well.wcr_number:
                 self.by_wcr.setdefault(well.wcr_number, []).append(well)
             self.by_name.setdefault(well.name.casefold(), []).append(well)
-            if with_places:
-                self.by_cell.setdefault(_cell(well.location), []).append(well)
+            if with_places and on_earth(well.location):
+                self.by_cell.setdefault(_cell(well.location), []).append((well.location, well))
 
     def near(self, point):
-        x, y = _cell(point)
-        return [
-            well
-            for dx in range(-3, 4)
-            for dy in (-1, 0, 1)
-            for well in self.by_cell.get((x + dx, y + dy), [])
-            if metres_between(point, well.location) <= SAME_PLACE_METRES
-        ]
+        return _near(self.by_cell, point)
 
 
 def _cell(point):
     """A square about a metre tall, to find the wells near a point."""
     return math.floor(point.x * 1e5), math.floor(point.y * 1e5)
+
+
+def _near(by_cell, point):
+    """What is within a metre of ``point``, from ``{cell: [(its point, it)]}``."""
+    x, y = _cell(point)
+    return [
+        item
+        for dx in range(-3, 4)
+        for dy in (-1, 0, 1)
+        for other, item in by_cell.get((x + dx, y + dy), [])
+        if metres_between(point, other) <= SAME_PLACE_METRES
+    ]
 
 
 def _differs(row_values, well, name):
@@ -198,9 +224,15 @@ def _new_key(row: WellRow):
         return ("new", "wcr", v["wcr_number"])
     if v.get("name"):
         return ("new", "name", v["name"].casefold())
-    if row.location is not None:
-        return ("new", "place", _cell(row.location))
     return ("new", "row", row.line)
+
+
+def _place_key(row: WellRow, places: dict):
+    """The key shared by new rows that name no well and lie within a metre."""
+    near = _near(places, row.location)
+    key = near[0] if near else ("new", "place", row.line)
+    places.setdefault(_cell(row.location), []).append((row.location, key))
+    return key
 
 
 def compare_wells(rows: list[WellRow], comparison) -> list[WellRow]:
@@ -214,18 +246,29 @@ def compare_wells(rows: list[WellRow], comparison) -> list[WellRow]:
     listed = []
     #: The names that new rows carry with a registration ID or WCR number.
     numbered = set()
+    places: dict = {}
     for row in rows:
         row.values = _stored(row)
+        if row.location is not None and not on_earth(row.location):
+            row.refuse.append("The coordinates cannot be read.")
+            row.location = None
+            row.new_refuse = []
         well, unclear, found_by = _find(row, on_file, comparison)
         row.found = well is not None
         refuse = row.refuse + ([] if well or unclear else row.new_refuse)
+        group = ("record", well.pk) if well else _new_key(row)
+        place = row.location.coords if row.location is not None else None
+        # Within a metre is the same place, so it does not tell rows apart.
+        if found_by == "location":
+            place = group
+        elif group[:2] == ("new", "row") and place is not None and not refuse:
+            group = place = _place_key(row, places)
         same = (
             tuple(sorted((k, str(getattr(v, "pk", v))) for k, v in row.values.items())),
-            row.location.coords if row.location is not None else None,
+            place,
         )
         listed.append(ListRow(
-            line=row.line, label=row.label, same=same,
-            group=("record", well.pk) if well else _new_key(row),
+            line=row.line, label=row.label, same=same, group=group,
             record=well, refuse=refuse, unclear=unclear, data=(row, found_by),
         ))
         if well is None and not refuse and listed[-1].group[1] in ("id", "wcr"):
@@ -237,7 +280,7 @@ def compare_wells(rows: list[WellRow], comparison) -> list[WellRow]:
                 "number, so this row may be the same well."
             )
     new = []
-    for item in one_row_a_record(listed, comparison):
+    for item in _one_well_an_id(one_row_a_record(listed, comparison), comparison):
         row, found_by = item.data
         if item.record is None:
             new.append(row)
@@ -246,11 +289,34 @@ def compare_wells(rows: list[WellRow], comparison) -> list[WellRow]:
     return new
 
 
+def _one_well_an_id(items, comparison):
+    """The rows that go on: two that give two wells one registration ID are unclear.
+
+    A registration ID belongs to one well, so saving would refuse the second.
+    """
+    taking: dict = {}
+    for item in items:
+        reg = item.data[0].values.get("well_registration_id")
+        if reg and (item.record is None or item.record.well_registration_id != reg):
+            taking.setdefault(reg, []).append(item)
+    clash = set()
+    for reg, group in taking.items():
+        if len(group) < 2:
+            continue
+        for item in group:
+            clash.add(item.line)
+            comparison.unclear.append(entry(
+                [item.line], item.label,
+                reason=f"Two or more rows of the file give the Local registration ID {reg}.",
+            ))
+    return [item for item in items if item.line not in clash]
+
+
 def _compare(well, row: WellRow, found_by: str, comparison) -> None:
     old, new, values = {}, {}, {}
     for name, value in row.values.items():
         # A name matched capital letters aside is the name on file.
-        if name == "name" and found_by == "name":
+        if name == "name" and (found_by == "name" or row.name_is_default):
             continue
         held = getattr(well, name)
         if name == "well_type":

@@ -60,7 +60,7 @@ from django.core.management.base import CommandError
 from django.db import transaction
 
 from core import import_commands
-from core.import_compare import Comparison, apply_changes, entry
+from core.import_compare import Comparison, apply_changes, cell, entry, rolled_back
 from wells import well_compare
 from wells.models import Well, WellType
 
@@ -180,7 +180,7 @@ class Command(import_commands.ComparingImportCommand):
         type_by_name = {t.name.lower(): t for t in WellType.objects.all()}
 
         comparison = Comparison(
-            "wells", os.path.basename(file_path), dry_run=dry_run,
+            "wells", os.path.basename(file_path), dry_run=False,
             accept_changes=options["accept_changes"], lists=True,
         )
         records = self._load_records(
@@ -192,20 +192,25 @@ class Command(import_commands.ComparingImportCommand):
             self._row(line, rec, type_by_name, comparison)
             for line, rec in enumerate(records, start=first)
         ]
-        with transaction.atomic():
+        for row in rows:
+            row.name_is_default = names["name"] == EXTRA_COLUMNS["wcr_number"]
+        with rolled_back(dry_run):
             new = well_compare.compare_wells(rows, comparison)
-            self._save_new(new, first, comparison, dry_run)
+            self._save_new(new, first, comparison)
             apply_changes(comparison, user=None)
+        comparison.dry_run = dry_run
 
         for note in comparison.notes:
             self.stdout.write(
                 self.style.WARNING(f"  Row {note['rows'][0]}: {note['reason']}")
             )
         for refused in comparison.refused:
+            if refused in comparison.not_saved:
+                continue
             self.stdout.write(
                 self.style.ERROR(f"  Row {refused['rows'][0]}: {refused['reason']}")
             )
-        import_commands.write_comparison(self.stdout, comparison)
+        import_commands.write_comparison(self.stdout, comparison, notes=False)
         verb = "Would import" if dry_run else "Imported"
         self.stdout.write(
             self.style.SUCCESS(
@@ -287,7 +292,7 @@ class Command(import_commands.ComparingImportCommand):
             new_refuse=[] if location is not None else ["The coordinates are missing."],
         )
 
-    def _save_new(self, rows, first, comparison, dry_run):
+    def _save_new(self, rows, first, comparison):
         """Create the new wells, one savepoint each."""
         for row in rows:
             values = dict(row.values)
@@ -295,9 +300,6 @@ class Command(import_commands.ComparingImportCommand):
                 "name",
                 values.get("well_registration_id") or f"Well {row.line - first + 1}",
             )
-            if dry_run:
-                comparison.new += 1
-                continue
             try:
                 with transaction.atomic():
                     Well.objects.create(location=row.location, **values)
@@ -338,25 +340,24 @@ class Command(import_commands.ComparingImportCommand):
             with open(file_path, newline="", encoding="utf-8-sig") as f:
                 reader = csv.DictReader(f)
                 for row in reader:
-                    name = row.get(name_field, "").strip()
-                    reg_id = row.get(reg_id_field, "").strip() or None
                     location = None
                     unreadable = False
-                    try:
-                        lat_raw = (row.get(lat_field) or "").strip()
-                        lon_raw = (row.get(lon_field) or "").strip()
-                        if lat_raw and lon_raw:
+                    # A short row has None for the cells it lacks.
+                    lat_raw = cell(row.get(lat_field))
+                    lon_raw = cell(row.get(lon_field))
+                    if lat_raw and lon_raw:
+                        try:
                             location = Point(float(lon_raw), float(lat_raw), srid=4326)
-                    except (ValueError, TypeError):
-                        unreadable = True
+                        except (ValueError, TypeError):
+                            unreadable = True
 
                     rec = {
-                        "name": name, "reg_id": reg_id, "location": location,
-                        "unreadable": unreadable,
+                        "name": cell(row.get(name_field)),
+                        "reg_id": cell(row.get(reg_id_field)) or None,
+                        "location": location, "unreadable": unreadable,
                     }
                     for well_field, column in EXTRA_COLUMNS.items():
-                        raw = row.get(column, "")
-                        rec[well_field] = raw.strip() if raw else ""
+                        rec[well_field] = cell(row.get(column))
                     yield rec
 
         elif fmt == "shapefile":
@@ -366,41 +367,29 @@ class Command(import_commands.ComparingImportCommand):
                 raise CommandError(f"Failed to open shapefile with GDAL: {exc}")
 
             layer = ds[0]
+            fields = set(layer.fields)
+
+            def value_of(feature, column):
+                return cell(feature[column].value) if column in fields else ""
+
             for feature in layer:
-                name_val = ""
-                reg_id_val = None
-                try:
-                    name_val = str(feature[name_field].value).strip()
-                except Exception:
-                    pass
-                try:
-                    reg_id_val = str(feature[reg_id_field].value).strip() or None
-                except Exception:
-                    pass
-
                 location = None
+                unreadable = False
                 try:
-                    geom = feature.geom
-                    if geom is not None:
-                        # Use centroid if not already a point
-                        if geom.geom_type.upper() == "POINT":
-                            lon, lat = geom.coords[0], geom.coords[1]
-                        else:
-                            centroid = geom.centroid
-                            lon, lat = centroid.coords[0], centroid.coords[1]
-                        srid = geom.srid or 4326
-                        pt = Point(lon, lat, srid=srid)
-                        if srid != 4326:
-                            pt.transform(4326)
-                        location = pt
+                    geom = feature.geom.geos
+                    point = geom if geom.geom_type == "Point" else geom.centroid
+                    srid = feature.geom.srid or 4326
+                    location = Point(point.x, point.y, srid=srid)
+                    if srid != 4326:
+                        location.transform(4326)
                 except Exception:
-                    pass
+                    unreadable = True
 
-                rec = {"name": name_val, "reg_id": reg_id_val, "location": location}
+                rec = {
+                    "name": value_of(feature, name_field),
+                    "reg_id": value_of(feature, reg_id_field) or None,
+                    "location": location, "unreadable": unreadable,
+                }
                 for well_field, column in EXTRA_COLUMNS.items():
-                    try:
-                        raw = str(feature[column].value).strip()
-                    except Exception:
-                        raw = ""
-                    rec[well_field] = raw
+                    rec[well_field] = value_of(feature, column)
                 yield rec
