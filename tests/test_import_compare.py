@@ -17,10 +17,14 @@ from core.import_compare import (
     Comparison,
     change_reason_for,
     corrected_by_a_person,
+    ListChange,
+    apply_changes,
     save_changes,
+    save_list_changes,
 )
 from surface.models import DiversionRecord
-from tests.factories import PointOfDiversionFactory
+from tests.factories import PointOfDiversionFactory, WellFactory
+from wells.models import WellEvent
 
 pytestmark = pytest.mark.django_db
 
@@ -123,7 +127,7 @@ def test_json_round_trip_prints_figures_as_strings_and_dates_as_iso():
     assert out["missing"][0]["old"] == {"month": "2031-09-01"}
     assert set(out) == {
         "import", "file", "dry_run", "accept_changes", "counts",
-        "changed", "kept", "finalized", "unclear", "refused", "missing",
+        "changed", "kept", "finalized", "unclear", "refused", "missing", "notes",
     }
 
 
@@ -145,3 +149,76 @@ def test_a_refused_correction_leaves_the_other_corrections_saved():
     current = DiversionRecord.objects.current().filter(point_of_diversion=point).order_by("month")
     assert [r.volume_acre_feet for r in current] == [Decimal("40"), Decimal("70")]
     assert current[0].change_reason == "From the file oct.csv: 20 AF became 40 AF."
+
+
+# -- a list record is updated on its own row ----------------------------------------------------
+
+
+def _depth_change(well, depth, rows=(2,)):
+    return ListChange(
+        rows=list(rows), label=well.name, record=well,
+        old={"depth_ft": well.depth_ft}, new={"depth_ft": depth},
+        words={"depth_ft": ("depth", "ft")},
+    )
+
+
+def test_a_saved_list_change_keeps_the_old_value_and_the_reason_in_the_history():
+    well = WellFactory(name="Probe", depth_ft=Decimal("120"))
+    change = _depth_change(well, Decimal("140"))
+
+    saved, months, refused = save_list_changes([change], file_name="wells.csv")
+
+    assert (saved, months, refused) == (1, set(), [])
+    well.refresh_from_db()
+    assert well.depth_ft == Decimal("140")
+    events = WellEvent.objects.filter(pgh_obj_id=well.pk, pgh_label="before_update")
+    assert [e.depth_ft for e in events] == [Decimal("120")]
+    after = WellEvent.objects.filter(pgh_obj_id=well.pk).order_by("pgh_id").last()
+    assert after.pgh_context.metadata["note"] == (
+        "From the file wells.csv: depth 120 ft became 140 ft."
+    )
+    assert change.saved
+
+
+def test_only_the_changed_fields_are_written():
+    well = WellFactory(name="Probe", depth_ft=Decimal("120"), owner_name="Ann")
+    change = _depth_change(well, Decimal("140"))
+    well.owner_name = "set on this object only"  # a blank cell is not in the change
+
+    save_list_changes([change], file_name="wells.csv")
+
+    well.refresh_from_db()
+    assert well.owner_name == "Ann"
+
+
+def test_one_invalid_value_is_refused_and_the_others_are_saved():
+    first = WellFactory(name="A", depth_ft=Decimal("1"))
+    second = WellFactory(name="B", depth_ft=Decimal("2"))
+    third = WellFactory(name="C", depth_ft=Decimal("3"))
+    changes = [
+        _depth_change(first, Decimal("10")),
+        _depth_change(second, Decimal("99999999"), rows=(3,)),  # over the column's digits
+        _depth_change(third, Decimal("30")),
+    ]
+
+    saved, _months, refused = save_list_changes(changes, file_name="wells.csv")
+
+    assert saved == 2
+    assert [entry["rows"] for entry in refused] == [[3]]
+    assert "depth" in refused[0]["reason"]
+    second.refresh_from_db()
+    assert second.depth_ft == Decimal("2")
+
+
+def test_a_comparison_of_lists_saves_through_the_same_accept_token():
+    well = WellFactory(name="Probe", depth_ft=Decimal("120"))
+    comparison = Comparison("wells", "w.csv", dry_run=False, accept_changes=False, lists=True)
+    comparison.changed = [_depth_change(well, Decimal("140"))]
+    apply_changes(comparison, user=None, accept_token="not the token")
+    assert comparison.tick_stale and comparison.changes_saved == 0
+
+    apply_changes(comparison, user=None, accept_token=comparison.token)
+
+    assert comparison.changes_saved == 1
+    well.refresh_from_db()
+    assert well.depth_ft == Decimal("140")
