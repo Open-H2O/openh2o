@@ -46,26 +46,41 @@ class RechargeMeasurementAdmin(admin.ModelAdmin):
     raw_id_fields = ["recharge_site"]
 
 
-class FloodRechargePointInline(admin.TabularInline):
+class _NoDelete:
+    """A flood record and its rows are voided or removed on the pages, never here."""
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+class FloodRechargePointInline(_NoDelete, admin.TabularInline):
     model = FloodRechargePoint
     extra = 0
     raw_id_fields = ["point_of_diversion"]
 
 
-class FloodRechargeParcelInline(admin.TabularInline):
+class FloodRechargeParcelInline(_NoDelete, admin.TabularInline):
     model = FloodRechargeParcel
     extra = 0
     raw_id_fields = ["parcel"]
 
 
-class FloodRechargeEstimateInline(admin.TabularInline):
+class FloodRechargeEstimateInline(_NoDelete, admin.TabularInline):
+    """Read only: an estimate is added and corrected on the record's page."""
+
     model = FloodRechargeEstimate
     extra = 0
     fields = ["as_of", "acre_feet", "note"]
 
+    def has_add_permission(self, request, obj=None):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
 
 @admin.register(FloodRechargeDiversion)
-class FloodRechargeDiversionAdmin(admin.ModelAdmin):
+class FloodRechargeDiversionAdmin(_NoDelete, admin.ModelAdmin):
     list_display = ["diverter_name", "waterbody", "county", "started_at", "ended_at"]
     search_fields = ["diverter_name", "facility_name", "waterbody"]
     raw_id_fields = ["recharge_site"]

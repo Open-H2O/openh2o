@@ -26,7 +26,7 @@
 {% block content %}
 <div class="page-stack page-medium flood-sheet">
   <div class="card-raised">
-    <p class="text-secondary text-sm">Copy each section of this sheet onto the State Water Board's form, which lists the preliminary report as the Initial report. This sheet is dated {{ sheet_date|date:"M j, Y" }}, the day it was opened, and prints the latest estimate on or before that date in section 4 of the notice or section 10 of a report.</p>
+    <p class="text-secondary text-sm flood-prose">Copy each section of this sheet onto the State Water Board's form, which lists the preliminary report as the Initial report. This sheet is dated {{ sheet_date|date:"M j, Y" }}, the day it was opened, and prints the latest estimate on or before that date in section 4 of the notice or section 10 of a report.</p>
 
     <section id="sheet-1">
       <h2 class="section-header">1. Diverter information</h2>
@@ -42,7 +42,7 @@
         <dt>Local or regional agency identifying risk of flooding downstream</dt><dd>{{ record.notice_agency|blank }}</dd>
         <dt>Flood threshold or indicator</dt><dd>{{ record.flood_threshold|blank }}</dd>
         <dt>How and where the flood notice was given</dt><dd>{{ record.notice_method|blank }}</dd>
-        <dt>Link to the flood notice</dt><dd>{{ record.notice_link|blank }}</dd>
+        <dt>Link to the flood notice</dt><dd><span class="sheet-link">{{ record.notice_link|blank }}</span></dd>
       </dl>
     </section>
     <section id="sheet-4">
@@ -56,7 +56,7 @@
     <section id="sheet-6">
       <h2 class="section-header">6. GPS coordinates of each point of diversion</h2>
       {% if points %}
-      <table class="data-table text-sm">
+      <table class="data-table text-sm sheet-points">
         <thead><tr><th><span class="sr-only">Point</span></th><th class="th-right">Latitude</th><th class="th-right">Longitude</th></tr></thead>
         <tbody>
           {% for point in points %}
@@ -81,7 +81,7 @@
       <h2 class="section-header">9. Dates diversion began and ended</h2>
       <dl class="sheet-list">
         <dt>Began</dt><dd>{{ record.started_at|date:"M j, Y" }}</dd>
-        <dt>Ended</dt><dd>{% if report == "final" and record.ended_at %}{{ record.ended_at|date:"M j, Y" }}{% endif %}</dd>
+        <dt>Ended</dt><dd>{% if report == "final" and record.ended_at %}{{ record.ended_at|date:"M j, Y" }}{% else %}&mdash;{% endif %}</dd>
       </dl>
     </section>
     <section id="sheet-10">
@@ -103,13 +103,13 @@
       {% else %}
       <dl class="sheet-list">
         <dt>GSAs</dt><dd>{{ record.gsas|blank }}</dd>
-        <dt>Sent</dt><dd>{% if gsa_sent_at %}{{ gsa_sent_at|date:"M j, Y" }}{% else %}&mdash;{% endif %}</dd>
+        <dt>Date of notification</dt><dd>{% if gsa_sent_at %}{{ gsa_sent_at|date:"M j, Y" }}{% else %}&mdash;{% endif %}</dd>
       </dl>
       {% endif %}
     </section>
     <section id="sheet-14">
       <h2 class="section-header">14. Self-certification</h2>
-      <p class="text-secondary text-sm">OpenH2O prints these statements unchecked. Check each statement that applies on the Board's form.</p>
+      <p class="text-secondary text-sm flood-prose">OpenH2O prints these statements unchecked. Check each statement that applies on the Board's form.</p>
       {% for heading, boxes in statements %}
       <h3 class="field-label">{{ heading }}</h3>
       <ul class="sheet-boxes">
@@ -119,7 +119,7 @@
     </section>
     {% endif %}
 
-    <p class="text-secondary text-sm">OpenH2O does not submit reports to the state. The form and its instructions are on <a href="https://www.waterboards.ca.gov/waterrights/water_issues/programs/groundwater-recharge/recharge-diversions.html" class="prose-link" rel="noopener">the State Water Board's page for section 1242.1 diversions</a>.</p>
+    <p class="text-secondary text-sm flood-prose">OpenH2O does not submit reports to the state. The form and its instructions are on <a href="https://www.waterboards.ca.gov/waterrights/water_issues/programs/groundwater-recharge/recharge-diversions.html" class="prose-link" rel="noopener">the State Water Board's page for section 1242.1 diversions</a>.</p>
   </div>
 </div>
 {% endblock %}

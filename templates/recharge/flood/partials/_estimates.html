@@ -5,7 +5,7 @@
 {% endcomment %}
 <div class="ledger-card-head">
   <h2 class="section-header-flush" style="margin-bottom: var(--space-xs);">Estimates of amount diverted</h2>
-  <div class="text-secondary text-base">Each sheet prints the latest estimate dated on or before the sheet's date, which is the day the sheet is opened. The notice sheet prints it as the amount to be diverted in section 4, and the report sheets print it as the amount diverted in section 10.</div>
+  <div class="text-secondary text-base flood-prose">Each sheet prints the latest estimate dated on or before the sheet's date, which is the day the sheet is opened. The notice sheet prints it as the amount to be diverted in section 4, and the report sheets print it as the amount diverted in section 10.</div>
 </div>
 {% if notice %}<p class="text-tertiary text-sm mb-sm" style="padding: 0 var(--space-lg);">{{ notice }}</p>{% endif %}
 {% if estimates %}
@@ -16,7 +16,7 @@
       <th>As of</th>
       <th class="th-right">Acre-feet</th>
       <th>Note</th>
-      {% if editable %}<th><span class="sr-only">Actions</span></th>{% endif %}
+      {% if editable %}<th class="row-actions"><span class="sr-only">Actions</span></th>{% endif %}
     </tr>
   </thead>
   <tbody>
@@ -35,7 +35,7 @@
 </div>
 {% endif %}
 {% if editable %}
-<div style="padding: var(--space-sm) var(--space-lg) var(--space-lg);">
+<div class="card-inset flood-add">
   {% url 'recharge:flood_estimate_add' record.pk as action %}
   {% include "recharge/flood/partials/_row_form.html" with form=estimate_form action=action button="Add" %}
 </div>

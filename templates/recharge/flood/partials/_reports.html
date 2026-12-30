@@ -5,10 +5,10 @@
 {% endcomment %}
 <div class="card-raised" style="padding: 0;" id="reports">
   <div class="table-scroll">
-  <table class="data-table text-sm">
+  <table class="data-table text-sm flood-filings">
     <thead>
       <tr>
-        <th><span class="sr-only">Report</span></th>
+        <th>Filing</th>
         <th>State Water Board</th>
         {% if show_gsa %}<th>GSA</th>{% endif %}
       </tr>
@@ -23,10 +23,10 @@
           {% if row.no_date %}<div class="text-tertiary text-xs">Due 15 days after diversion ends. OpenH2O shows the date once the end time is entered.</div>{% endif %}
         </td>
         {% for cell in row.cells %}
-        <td id="report-{{ row.report }}-{{ cell.recipient }}" data-state="{{ cell.state.state }}">
+        <td id="report-{{ row.report }}-{{ cell.recipient }}" data-state="{{ cell.state.state }}" data-label="{% if cell.recipient == "board" %}State Water Board{% else %}GSA{% endif %}">
           {% if cell.state.state == "sent" %}<div>Sent {{ cell.state.sent_at|date:"M j, Y, g:i A T" }}</div>
           {% elif cell.state.state == "due" %}<div>Due {% if row.report == "notice" %}{{ cell.state.due|date:"M j, Y, g:i A T" }}{% else %}{{ cell.state.due|date:"M j, Y" }}{% endif %}</div>
-          {% elif cell.state.state == "past" %}<div>Not sent. The due date was {% if row.report == "notice" %}{{ cell.state.due|date:"M j, Y, g:i A T" }}{% else %}{{ cell.state.due|date:"M j, Y" }}{% endif %}.</div>
+          {% elif cell.state.state == "past" %}<div class="text-deficit">Not sent. The due date was {% if row.report == "notice" %}{{ cell.state.due|date:"M j, Y, g:i A T" }}{% else %}{{ cell.state.due|date:"M j, Y" }}{% endif %}.</div>
           {% else %}<div>&mdash;</div>{% endif %}
           {% if editable %}
           {% if cell.state.state == "sent" %}<details class="mt-xs"{% if cell.open %} open{% endif %}><summary class="text-link">Edit</summary>{% endif %}
@@ -53,5 +53,5 @@
     </tbody>
   </table>
   </div>
-  {% if editable %}<p class="text-tertiary text-xs" style="padding: var(--space-sm) var(--space-lg) var(--space-lg);">OpenH2O does not send anything to the State Water Board or the GSA. Mark a filing sent for each recipient after you send it.</p>{% endif %}
+  <p class="text-tertiary text-xs flood-note flood-prose">OpenH2O does not send anything to the State Water Board or the GSA. Mark a filing sent for each recipient after you send it.</p>
 </div>

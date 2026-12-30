@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Forms of the flood recharge record and its rows."""
 from django import forms
+from django.utils import timezone
 
 from core.reasons import ReasonField
 from parcels.models import Parcel
@@ -92,6 +93,8 @@ class SentForm(forms.Form):
 
     def clean(self):
         cleaned = super().clean()
+        if cleaned.get("sent_at") and cleaned["sent_at"] > timezone.now():
+            self.add_error("sent_at", "This time is later than now.")
         if self.errors:
             return cleaned
         if self.stored is None:

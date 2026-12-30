@@ -8,7 +8,7 @@
 </div>
 {% if notice %}<p class="text-tertiary text-sm mb-sm" style="padding: 0 var(--space-lg);">{{ notice }}</p>{% endif %}
 {% for group in file_groups %}
-<div style="padding: var(--space-sm) var(--space-lg);">
+<div style="padding: var(--space-sm) 0;">
   <div class="field-label">{{ group.name }}</div>
   {% if group.kind == "map" %}<div class="text-tertiary text-xs">The notice sheet names this file in section 5.</div>{% endif %}
   {% for file in group.files %}

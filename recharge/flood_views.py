@@ -163,8 +163,9 @@ def _parcel_rows(record, opened):
 
 
 def _parcels_named_acres(parcels):
-    """The acres of the linked parcels, or None when none is linked with an area."""
-    acres = [p.parcel.area_acres for p in parcels if p.parcel and p.parcel.area_acres is not None]
+    """The acres of the linked parcels the map draws, each counted once, or None."""
+    linked = {p.parcel.pk: p.parcel for p in parcels if p.parcel and not p.parcel.is_struck}
+    acres = [parcel.area_acres for parcel in linked.values() if parcel.area_acres is not None]
     return sum(acres, Decimal("0")) if acres else None
 
 
