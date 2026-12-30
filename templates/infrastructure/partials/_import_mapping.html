@@ -3,6 +3,7 @@ Column-mapping step. Renders one row per model field with a <select> of the
 uploaded file's columns (pre-set to the auto-detected guess), plus a sample of
 the first rows, and a button that posts the confirmed mapping to import/commit/.
 The stored upload rides along as a hidden token so commit needs no re-upload.
+The same form holds what Create would do; changing a match re-posts the preview.
 
 `error`: set only when Create found no column matched to the name or the
 location; the step comes back with one sentence saying why.
@@ -12,19 +13,20 @@ location; the step comes back with one sentence saying why.
   <p>{{ error }}</p>
 </div>
 {% endif %}
+<div class="page-stack">
+<form class="page-stack"
+  hx-post="{% url 'infrastructure:import_commit' %}"
+  hx-target="#import-area"
+  hx-indicator="#commit-spinner">
+{% csrf_token %}
+<input type="hidden" name="infra_type" value="{{ infra_type }}">
+<input type="hidden" name="token" value="{{ token }}">
 <div class="card-raised">
   {% comment %} The heading and "Not imported" reuse the water rights step's words. {% endcomment %}
   <h2 class="card-header-ruled">Match the file's columns</h2>
   <p class="text-base text-secondary mt-md">OpenH2O found <strong>{{ row_count }}</strong> {% if map_file %}map feature{{ row_count|pluralize }}{% else %}row{{ row_count|pluralize }}{% endif %} and <strong>{{ columns|length }}</strong> column{{ columns|pluralize }}, and matched the fields below to the file's columns by name. Change any match that is wrong, then press Create.</p>
 
-  <form class="mt-lg"
-    hx-post="{% url 'infrastructure:import_commit' %}"
-    hx-target="#import-area"
-    hx-indicator="#commit-spinner">
-    {% csrf_token %}
-    <input type="hidden" name="infra_type" value="{{ infra_type }}">
-    <input type="hidden" name="token" value="{{ token }}">
-
+  <div class="mt-lg">
     <table class="data-table">
       <thead>
         <tr>
@@ -37,7 +39,9 @@ location; the step comes back with one sentence saying why.
         <tr>
           <td>{{ fr.label }}</td>
           <td>
-            <select name="map:{{ fr.field }}" class="form-select">
+            <select name="map:{{ fr.field }}" class="form-select"
+              hx-post="{% url 'infrastructure:import_preview' %}"
+              hx-trigger="change" hx-target="#import-area" hx-include="closest form">
               <option value="">Not imported</option>
               {% for col in columns %}
               <option value="{{ col }}"{% if fr.guess == col %} selected{% endif %}>{% if col == "__geometry__" %}The file's geometry{% else %}{{ col }}{% endif %}</option>
@@ -48,13 +52,56 @@ location; the step comes back with one sentence saying why.
         {% endfor %}
       </tbody>
     </table>
-
-    <div class="row-start pt-sm mt-lg">
-      <button type="submit" class="btn-primary">Create {{ row_count }} record{{ row_count|pluralize }}</button>
-      <span id="commit-spinner" class="htmx-indicator text-tertiary text-sm">Creating&hellip;</span>
-    </div>
-  </form>
+  </div>
+  {% if not compared %}
+  <div class="row-start pt-sm mt-lg">
+    <button type="submit" class="btn-primary">Create {{ row_count }} record{{ row_count|pluralize }}</button>
+    <span id="commit-spinner" class="htmx-indicator text-tertiary text-sm">Creating&hellip;</span>
+  </div>
+  {% endif %}
 </div>
+
+{% if compared %}
+<div class="card-raised">
+  <h3 class="section-header-sm">What the import would do</h3>
+  <div class="row-start" style="gap: var(--space-sm); margin-top: var(--space-md);">
+    <span class="badge badge-count badge-green">New records {{ new_count }}</span>
+    {% if unchanged_count %}<span class="badge badge-count badge-grey">Unchanged {{ unchanged_count }}</span>{% endif %}
+    {% if skipped_count %}<span class="badge badge-count badge-orange">Errors {{ skipped_count }}</span>{% endif %}
+  </div>
+
+  {% if compared.changed.count %}
+  <div class="mt-lg">{% include "core/partials/_import_changed.html" with box_value=compared.token %}</div>
+  {% endif %}
+
+  {% if new_count or compared.changed.count %}
+  <div class="row-start pt-sm mt-lg">
+    <button type="submit" class="btn-primary">{% if new_count %}Create {{ new_count }} record{{ new_count|pluralize }}{% else %}Save changed records{% endif %}</button>
+    <span id="commit-spinner" class="htmx-indicator text-tertiary text-sm">Creating&hellip;</span>
+  </div>
+  {% else %}
+  <p class="text-base text-secondary mt-lg">OpenH2O has nothing to import from this file.</p>
+  {% endif %}
+</div>
+{% endif %}
+</form>
+
+{% if compared %}{% include "core/partials/_import_comparison.html" with changed_above=True %}{% endif %}
+
+{% if skipped %}
+<div class="card-raised">
+  <h3 class="section-header-sm">Row errors</h3>
+  <table class="data-table mt-md">
+    <thead><tr><th style="width: 6rem;">{% if map_file %}Feature{% else %}Row{% endif %}</th><th>Problem</th></tr></thead>
+    <tbody>
+      {% for row in skipped %}
+      <tr><td class="text-mono">{% if map_file %}{{ row.index|add:1 }}{% else %}{{ row.index|add:2 }}{% endif %}</td><td>{% for err in row.errors %}<div class="text-furnace">{{ err }}</div>{% endfor %}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% include "core/partials/_rows_not_listed.html" with count=skipped_not_listed what="rows with errors" %}
+</div>
+{% endif %}
 
 <div class="card-raised">
   <h3 class="section-header-sm">The file's first {{ sample_count }} {% if map_file %}map feature{{ sample_count|pluralize }}{% else %}row{{ sample_count|pluralize }}{% endif %}</h3>
@@ -74,4 +121,5 @@ location; the step comes back with one sentence saying why.
       </tbody>
     </table>
   </div>
+</div>
 </div>

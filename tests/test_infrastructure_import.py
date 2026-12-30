@@ -6,7 +6,7 @@ The importer is four pure-ish functions that the import UI is thin glue over:
 
   parse_upload(file, filename)         -> {"columns": [...], "rows": [...]}
   auto_map_columns(columns, infra_type)-> {model_field: source_column}
-  validate_rows(rows, mapping, type, existing_reg_ids)
+  validate_rows(rows, mapping, type)
                                        -> [{index, data, errors, warnings}]
   commit_rows(valid_results, infra_type) -> int (number created)
 
@@ -26,6 +26,7 @@ from django.urls import reverse
 
 from infrastructure import importer
 from tests.import_flow import infrastructure_import_rows
+from tests.factories import WellFactory
 from wells.models import Well
 
 
@@ -173,38 +174,40 @@ class TestValidateRows:
 
     def test_missing_name_is_error(self):
         rows = [{"name": "", "lat": "37.2", "lon": "-119.5", "reg_id": "", "casing": "", "pump": ""}]
-        results = importer.validate_rows(rows, self._mapping(), "well", set())
+        results = importer.validate_rows(rows, self._mapping(), "well")
         assert results[0]["errors"]
         assert any("name" in e.lower() for e in results[0]["errors"])
 
     def test_good_row_has_no_errors(self):
         rows = [{"name": "Good Well", "lat": "37.2", "lon": "-119.5", "reg_id": "", "casing": "", "pump": ""}]
-        results = importer.validate_rows(rows, self._mapping(), "well", set())
+        results = importer.validate_rows(rows, self._mapping(), "well")
         assert results[0]["errors"] == []
 
-    def test_existing_registration_id_is_duplicate_error(self):
+    def test_a_registration_id_on_file_is_that_well_and_no_second_one(self):
+        WellFactory(well_registration_id="EXIST-1")
         rows = [{"name": "Dup Well", "lat": "37.2", "lon": "-119.5", "reg_id": "EXIST-1", "casing": "", "pump": ""}]
-        results = importer.validate_rows(rows, self._mapping(), "well", {"EXIST-1"})
-        assert "Registration ID EXIST-1 is already on file." in results[0]["errors"]
+        results, created, comparison = importer.import_infrastructure(rows, self._mapping(), "well")
+        assert (created, results[0]["errors"]) == (0, [])
+        assert len(comparison.changed) == 1
 
-    def test_within_batch_duplicate_registration_id_is_error(self):
+    def test_two_different_rows_with_one_registration_id_are_unclear(self):
         rows = [
             {"name": "A", "lat": "37.2", "lon": "-119.5", "reg_id": "BATCH-1", "casing": "", "pump": ""},
             {"name": "B", "lat": "37.3", "lon": "-119.6", "reg_id": "BATCH-1", "casing": "", "pump": ""},
         ]
-        results = importer.validate_rows(rows, self._mapping(), "well", set())
-        assert results[0]["errors"] == []
-        assert "Registration ID BATCH-1 appears earlier in this file." in results[1]["errors"]
+        _results, created, comparison = importer.import_infrastructure(rows, self._mapping(), "well")
+        assert created == 0
+        assert [item["rows"] for item in comparison.unclear] == [[2], [3]]
 
     def test_non_numeric_value_names_the_field(self):
         rows = [{"name": "Bad Casing", "lat": "37.2", "lon": "-119.5", "reg_id": "", "casing": "abc", "pump": ""}]
-        results = importer.validate_rows(rows, self._mapping(), "well", set())
+        results = importer.validate_rows(rows, self._mapping(), "well")
         # The field in plain words.
         assert "The casing diameter is 'abc', which is not a number." in results[0]["errors"]
 
     def test_missing_location_is_error(self):
         rows = [{"name": "No Loc", "lat": "", "lon": "", "reg_id": "", "casing": "", "pump": ""}]
-        results = importer.validate_rows(rows, self._mapping(), "well", set())
+        results = importer.validate_rows(rows, self._mapping(), "well")
         assert (
             "This row has no location. Fill in the latitude and longitude."
             in results[0]["errors"]
@@ -214,7 +217,7 @@ class TestValidateRows:
         """An off-list pump type was saved
         as written, an invalid choice; now the well imports without it."""
         rows = [{"name": "Odd Pump", "lat": "37.2", "lon": "-119.5", "reg_id": "", "casing": "", "pump": "rocket"}]
-        results = importer.validate_rows(rows, self._mapping(), "well", set())
+        results = importer.validate_rows(rows, self._mapping(), "well")
         assert results[0]["errors"] == []
         assert results[0]["warnings"] == [
             "OpenH2O imported this well without a pump type. The file gives 'rocket'; "
@@ -226,7 +229,7 @@ class TestValidateRows:
         from django.contrib.gis.geos import Point
 
         rows = [{"name": "Coerce", "lat": "37.2", "lon": "-119.5", "reg_id": "", "casing": "8.5", "pump": "submersible"}]
-        results = importer.validate_rows(rows, self._mapping(), "well", set())
+        results = importer.validate_rows(rows, self._mapping(), "well")
         data = results[0]["data"]
         assert data["casing_diameter_in"] == Decimal("8.5")
         assert isinstance(data["location"], Point)
@@ -251,7 +254,7 @@ class TestCommitRows:
 
     def test_commit_creates_all_valid_rows(self):
         rows = self._well_rows(3)
-        results = importer.validate_rows(rows, self._mapping(), "well", set())
+        results = importer.validate_rows(rows, self._mapping(), "well")
         before = Well.objects.count()
         created = importer.commit_rows(results, "well")
         assert created == 3
@@ -260,7 +263,7 @@ class TestCommitRows:
     def test_commit_skips_errored_rows(self):
         rows = self._well_rows(2)
         rows.append({"name": "", "lat": "37.2", "lon": "-119.5", "reg_id": "", "casing": "", "pump": ""})  # bad: no name
-        results = importer.validate_rows(rows, self._mapping(), "well", set())
+        results = importer.validate_rows(rows, self._mapping(), "well")
         before = Well.objects.count()
         created = importer.commit_rows(results, "well")
         assert created == 2
@@ -359,7 +362,7 @@ class TestImportFlowViews:
         whole job is an honest count, so the badges must never disagree."""
         rows = [
             {"name": "", "LAT": "37.2", "LON": "-119.5", "reg_id": "R-1"},          # bad: no name
-            {"name": "Dup", "LAT": "37.3", "LON": "-119.6", "reg_id": "DUP-IT"},    # bad: dup (below)
+            {"name": "Dup", "LAT": "bad", "LON": "-119.6", "reg_id": "DUP-IT"},     # bad: latitude
             {"name": "Fine", "LAT": "37.4", "LON": "-119.7", "reg_id": "R-3"},      # good
         ]
         # Seed an existing well so row 2's reg id is a true duplicate.

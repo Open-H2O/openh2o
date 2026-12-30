@@ -29,7 +29,7 @@
     {% comment %} The heading is the type alone, the remainder after the title "Import ... records" (copy rule 13). {% endcomment %}
     <h2 class="card-header-ruled">{{ infra_label }}</h2>
     <p class="text-base text-secondary mt-md">OpenH2O saves nothing until you press Create.</p>
-    <p class="text-base text-secondary mt-sm">{% if infra_type == "well" %}OpenH2O skips a row whose name or registration ID is already on file or appears earlier in the file.{% else %}OpenH2O skips a row whose name is already on file or appears earlier in the file.{% endif %}</p>
+    <p class="text-base text-secondary mt-sm">{% if infra_type == "well" %}OpenH2O compares a row with the well on file that has its registration ID, WCR number or name, and saves a changed value only when you check the box.{% else %}OpenH2O compares a row with the record on file of the same name, and saves a changed value only when you check the box. It skips a name that appears earlier in the file.{% endif %}</p>
     <p class="text-secondary text-sm mt-sm">To enter one {{ record_noun }} record by hand, use <a href="{% url 'infrastructure:add' %}?type={{ infra_type }}">Add {{ infra_label|lower }}</a>.</p>
     {% comment %}One row per field the type's file can carry, required ones first. The rows come
     from infrastructure/importer.py (import_fields and FIELD_HOLDS), the same list the matching

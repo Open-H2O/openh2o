@@ -4,10 +4,12 @@
     python manage.py import_infrastructure FILE --type TYPE [--column FIELD=COLUMN ...] [--dry-run]
 
 The screen's worker calls ``infrastructure.importer.import_infrastructure``; so does this.
+A record already on file is compared with the row, and a changed value is saved only
+with ``--accept-changes``.
 """
 import os
 
-from django.core.management.base import BaseCommand, CommandError
+from django.core.management.base import CommandError
 
 from core import import_commands
 from infrastructure import importer
@@ -21,15 +23,25 @@ NOUNS = {
 }
 
 
-class Command(BaseCommand):
+class Command(import_commands.ComparingImportCommand):
+    import_name = "infrastructure"
+    file_argument = "file"
+    file_help = "The path of the file inside the container."
+    dry_run_help = (
+        "Report what the import would do. "
+        "The command does not save any record during a dry run."
+    )
+    accept_changes_help = (
+        "Save the values that differ from the records on file. The command saves new "
+        "records and only lists the differences when run without this option."
+    )
     help = (
         "Import wells, points of diversion, storage ponds or recharge sites from a CSV file, "
         "a GeoJSON file, a zipped shapefile or a KML file. "
         "The Import screen reads the same files."
     )
 
-    def add_arguments(self, parser):
-        parser.add_argument("file", help="The path of the file inside the container.")
+    def add_import_arguments(self, parser):
         parser.add_argument(
             "--type",
             dest="infra_type",
@@ -49,16 +61,8 @@ class Command(BaseCommand):
                 "the command reads for it."
             ),
         )
-        parser.add_argument(
-            "--dry-run",
-            action="store_true",
-            help=(
-                "Report what the import would do. "
-                "The command does not save any record during a dry run."
-            ),
-        )
 
-    def handle(self, *args, **options):
+    def import_file(self, options):
         path = options["file"]
         infra_type = options["infra_type"]
         dry_run = options["dry_run"]
@@ -85,8 +89,9 @@ class Command(BaseCommand):
             self.stdout.write("[DRY RUN] The command does not save any record.")
         import_commands.write_columns(self.stdout, fields, mapping)
 
-        results, created = importer.import_infrastructure(
-            parsed["rows"], mapping, infra_type, dry_run=dry_run
+        results, created, comparison = importer.import_infrastructure(
+            parsed["rows"], mapping, infra_type, dry_run=dry_run,
+            accept_changes=options["accept_changes"], file_name=os.path.basename(path),
         )
         skipped = [
             {"index": r["index"], "errors": r["errors"]} for r in results if r["errors"]
@@ -98,12 +103,17 @@ class Command(BaseCommand):
         ]
         import_commands.write_rows(self.stdout, skipped)
         import_commands.write_rows(self.stdout, noted)
+        import_commands.write_comparison(self.stdout, comparison)
+        import_commands.write_unchanged(self.stdout, comparison)
 
         singular, plural = NOUNS[infra_type]
-        skipped_text = import_commands.count(len(skipped), "row", "rows")
+        skipped_text = import_commands.count(
+            len(skipped) + len(comparison.unclear), "row", "rows"
+        )
         if dry_run:
-            would = import_commands.count(len(results) - len(skipped), singular, plural)
+            would = import_commands.count(comparison.new, singular, plural)
             self.stdout.write(f"OpenH2O would create {would} and skip {skipped_text}.")
         else:
             made = import_commands.count(created, singular, plural)
             self.stdout.write(f"OpenH2O created {made} and skipped {skipped_text}.")
+        return comparison

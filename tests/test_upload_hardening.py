@@ -90,7 +90,7 @@ class TestGeometryValidation:
 
     def test_nan_coords_are_a_row_error_not_a_500(self):
         rows = [{"name": "NaN Well", "geom": '{"type":"Point","coordinates":[NaN,36.5]}'}]
-        results = importer.validate_rows(rows, self._mapping(), "well", set())
+        results = importer.validate_rows(rows, self._mapping(), "well")
         assert any("geometry" in e.lower() for e in results[0]["errors"])
         assert "location" not in results[0]["data"]
 
@@ -98,7 +98,7 @@ class TestGeometryValidation:
         rows = [
             {"name": "Inf Well", "geom": '{"type":"Point","coordinates":[Infinity,36.5]}'}
         ]
-        results = importer.validate_rows(rows, self._mapping(), "well", set())
+        results = importer.validate_rows(rows, self._mapping(), "well")
         assert results[0]["errors"]
         assert "location" not in results[0]["data"]
 
@@ -106,7 +106,7 @@ class TestGeometryValidation:
         rows = [
             {"name": "Off World", "geom": '{"type":"Point","coordinates":[999,999]}'}
         ]
-        results = importer.validate_rows(rows, self._mapping(), "well", set())
+        results = importer.validate_rows(rows, self._mapping(), "well")
         assert results[0]["errors"]
 
     def test_self_intersecting_polygon_made_valid_not_degenerate(self):
@@ -122,7 +122,7 @@ class TestGeometryValidation:
             {"name": "Good", "geom": '{"type":"Point","coordinates":[-119.5,36.5]}'},
             {"name": "Bad", "geom": '{"type":"Point","coordinates":[NaN,36.5]}'},
         ]
-        results = importer.validate_rows(rows, self._mapping(), "well", set())
+        results = importer.validate_rows(rows, self._mapping(), "well")
         before = Well.objects.count()
         created = importer.commit_rows(results, "well")
         assert created == 1

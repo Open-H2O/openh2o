@@ -65,6 +65,8 @@ class WellRow:
     location: Any = None
     refuse: list[str] = field(default_factory=list)
     new_refuse: list[str] = field(default_factory=list)
+    #: Set by :func:`compare_wells`: a well on file is this row's well.
+    found: bool = False
 
     @property
     def label(self) -> str:
@@ -215,6 +217,7 @@ def compare_wells(rows: list[WellRow], comparison) -> list[WellRow]:
     for row in rows:
         row.values = _stored(row)
         well, unclear, found_by = _find(row, on_file, comparison)
+        row.found = well is not None
         refuse = row.refuse + ([] if well or unclear else row.new_refuse)
         same = (
             tuple(sorted((k, str(getattr(v, "pk", v))) for k, v in row.values.items())),
