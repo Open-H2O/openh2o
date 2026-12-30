@@ -18,6 +18,7 @@ urlpatterns = [
     path("flood/add/", flood_views.flood_add, name="flood_add"),
     path("flood/<int:pk>/", flood_views.flood_detail, name="flood_detail"),
     path("flood/<int:pk>/edit/", flood_views.flood_edit, name="flood_edit"),
+    path("flood/<int:pk>/sheet/", flood_views.flood_sheet, name="flood_sheet"),
     path(
         "flood/<int:pk>/sent/<str:report>/<str:recipient>/",
         flood_views.flood_sent_edit,

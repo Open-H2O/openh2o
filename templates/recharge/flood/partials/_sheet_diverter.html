@@ -1,0 +1,6 @@
+{% load placeholders %}<dl class="sheet-list">
+  <dt>Diverter name</dt><dd>{{ record.diverter_name }}</dd>
+  <dt>Facility name</dt><dd>{{ record.facility_name|blank }}</dd>
+  <dt>Waterbody</dt><dd>{{ record.waterbody }}</dd>
+  <dt>County</dt><dd>{{ record.county|blank }}</dd>
+</dl>

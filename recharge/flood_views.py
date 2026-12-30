@@ -21,7 +21,7 @@ from django.views.decorators.http import require_POST
 
 from core.corrections_views import mark_actions
 from core.history import change_note
-from recharge import flood
+from recharge import flood, flood_form
 from recharge.flood_forms import (
     FloodEstimateForm,
     FloodFileForm,
@@ -279,6 +279,38 @@ def flood_detail(request, pk):
 
 def _back(record, anchor):
     return redirect(f"{reverse('recharge:flood_detail', args=[record.pk])}#{anchor}")
+
+
+# -- the sheet -------------------------------------------------------------------
+
+
+@login_required
+def flood_sheet(request, pk):
+    """One report's figures in the order of the Board's form, to copy from.
+
+    The sheet's date is the day it is opened, and its estimate the latest on or
+    before that day. The notice prints sections 1 to 7; a preliminary or final
+    report prints 1 to 14. Section 15, the signature, is left to the form.
+    """
+    record = _open_record(pk)
+    report = request.GET.get("report") or "notice"
+    if report not in flood.REPORTS:
+        raise Http404
+    today = timezone.localdate()
+    parcels = list(record.parcels.all())
+    return render(request, "recharge/flood/sheet.html", {
+        "record": record,
+        "report": report,
+        "report_name": REPORT_NAMES[report],
+        "sheet_title": f"{REPORT_NAMES[report]}: flood diversion under section 1242.1",
+        "sheet_date": today,
+        "estimate": flood.estimate_as_of(record.estimates.all(), today),
+        "map_files": record.files.current().filter(kind="map"),
+        "points": record.points.all(),
+        "apns": ", ".join(p.apn for p in parcels),
+        "gsa_sent_at": getattr(record, f"{report}_sent_gsa_at"),
+        "statements": flood_form.SELF_CERTIFICATION,
+    })
 
 
 # -- sent times ------------------------------------------------------------------

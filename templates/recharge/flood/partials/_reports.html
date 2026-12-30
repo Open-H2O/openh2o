@@ -18,6 +18,7 @@
       <tr>
         <td>
           <div>{{ row.name }}</div>
+          {% if not record.is_struck %}<a href="{% url 'recharge:flood_sheet' record.pk %}?report={{ row.report }}" class="text-link text-xs">Sheet</a>{% endif %}
           {% if row.notice_open %}<div class="text-tertiary text-xs">The notice is due by {{ row.window_to|date:"M j, Y, g:i A T" }}. Send it by {{ row.window_from|date:"M j, Y, g:i A T" }} whenever feasible.</div>{% endif %}
           {% if row.no_date %}<div class="text-tertiary text-xs">Due 15 days after diversion ends. OpenH2O shows the date once the end time is entered.</div>{% endif %}
         </td>

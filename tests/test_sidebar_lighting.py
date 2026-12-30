@@ -144,6 +144,7 @@ EXPECTED_LIT = {
     "/recharge/flood/add/": "Flood Diversions",
     "/recharge/flood/<int:pk>/": "Flood Diversions",
     "/recharge/flood/<int:pk>/edit/": "Flood Diversions",
+    "/recharge/flood/<int:pk>/sheet/": "Flood Diversions",
     "/reporting/reports/": "Reports",
     "/reporting/reports/<int:pk>/": "Reports",
     "/reporting/reports/<int:pk>/calwatrs-worksheet/": "Reports",
