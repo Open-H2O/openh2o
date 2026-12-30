@@ -136,11 +136,132 @@ def test_the_same_file_again_writes_nothing(tmp_path, point):
     assert _total_rows() == 1
 
 
-def test_an_identical_row_repeated_in_the_file_counts_once(point):
-    text = "date,acre_feet\n2031-10-05,10\n2031-10-05,10\n2031-10-12,10\n"
+def test_equal_deliveries_in_a_book_all_count(point):
+    text = "date,acre_feet\n2031-10-05,10\n2031-10-05,10\n2031-10-05,10\n"
+
+    first = _import(text, point)["comparison"]
+
+    assert (first.new, first.repeated) == (1, 0)
+    assert _current(point) == [Decimal("30")]
+    again = _import(text, point, accept=True)["comparison"]
+    assert (again.unchanged, again.changed, again.new) == (1, [], 0)
+    assert _total_rows() == 1
+
+
+_STATE_HEADER = "APPL_ID,YEAR,MONTH,DIVERSION_TYPE,AMOUNT,calendar_month\n"
+
+
+def _state(*rows):
+    """``(diversion_type, amount)`` rows of October 2031, or with a month as a third item."""
+    out = _STATE_HEADER
+    for kind, amount, *month in rows:
+        calendar = month[0] if month else "2031-10"
+        out += f"A1,2032,{int(calendar[5:])},{kind},{amount},{calendar}\n"
+    return out
+
+
+def test_equal_rows_of_the_state_layout_all_count(point):
+    text = _state(("DIRECT", "10"), ("DIRECT", "10"), ("DIRECT", "10"))
+
+    first = _import(text, point)["comparison"]
+
+    assert (first.new, first.repeated) == (1, 0)
+    assert _current(point) == [Decimal("30")]
+    assert _import(text, point, accept=True)["comparison"].unchanged == 1
+
+
+# -- a month with a row that cannot be read -----------------------------------------------
+
+SHORT_MONTH = "date,acre_feet\n2031-10-05,10\n2031-10-12,10\n2031-10-20,abc\n"
+
+
+def _october_on_file(point, volume="40"):
+    DiversionRecord.objects.create(
+        point_of_diversion=point, month=OCT, diversion_type="direct_use",
+        volume_acre_feet=Decimal(volume),
+    )
+
+
+def _refused_rows(comparison):
+    return [e["rows"] for e in comparison.entries("refused")]
+
+
+@pytest.mark.parametrize("accept", [False, True])
+def test_a_month_with_an_unreadable_row_is_not_changed(point, accept):
+    _october_on_file(point)
+
+    comparison = _import(SHORT_MONTH, point, accept=accept)["comparison"]
+
+    assert _current(point) == [Decimal("40")]
+    assert (comparison.changed, comparison.new, comparison.missing) == ([], 0, [])
+    assert _refused_rows(comparison) == [[2, 3, 4]]
+    assert comparison.exit_code() == 1
+
+
+def test_a_month_with_an_unreadable_row_is_not_saved_and_other_months_are(point):
+    result = _import(SHORT_MONTH + "2031-11-05,7\n", point, accept=True)
+
+    assert result["comparison"].new == 1
+    assert _current(point) == []
+    assert _current(point, date(2031, 11, 1)) == [Decimal("7")]
+    assert _refused_rows(result["comparison"]) == [[2, 3, 4]]
+
+
+def test_a_refused_month_inside_the_files_months_is_not_missing(point):
+    _october_on_file(point)
+    text = "date,acre_feet\n2031-09-05,3\n2031-10-05,abc\n2031-11-05,7\n"
+
     comparison = _import(text, point)["comparison"]
-    assert comparison.repeated == 1
-    assert _current(point) == [Decimal("20")]
+
+    assert comparison.missing == []
+    assert _refused_rows(comparison) == [[3]]
+
+
+def test_a_row_whose_month_cannot_be_read_is_refused_alone(point):
+    comparison = _import("date,acre_feet\n2031-10-05,10\nsomeday,5\n", point)["comparison"]
+    assert _refused_rows(comparison) == [[3]]
+    assert _current(point) == [Decimal("10")]
+
+
+def test_a_state_layout_month_with_an_unreadable_row_is_not_changed(point):
+    _october_on_file(point)
+    text = _state(("DIRECT", "10"), ("DIRECT", "abc"), ("STORAGE", "6"))
+
+    comparison = _import(text, point, accept=True)["comparison"]
+
+    assert _refused_rows(comparison) == [[2, 3]]
+    assert comparison.new == 1  # the storage month is another record
+    assert comparison.changed == []
+
+
+def _import_state(text, point, use_rule):
+    columns, rows = diversion_import.parse_csv(io.StringIO(text))
+    return diversion_import.import_diversion_rows(
+        columns, rows, whole_file_point=point, use_rule=use_rule, accept_changes=True,
+    )["comparison"]
+
+
+def test_an_unreadable_use_row_the_rule_drops_refuses_only_itself(point):
+    comparison = _import_state(_state(("DIRECT", "10"), ("USE", "abc")), point, "drop")
+    assert _refused_rows(comparison) == [[3]]
+    assert _current(point) == [Decimal("10")]
+
+
+@pytest.mark.parametrize("use_rule", ["returned", "as_direct"])
+def test_an_unreadable_use_row_the_rule_uses_refuses_the_month(point, use_rule):
+    _october_on_file(point)
+
+    comparison = _import_state(_state(("DIRECT", "10"), ("USE", "abc")), point, use_rule)
+
+    assert _refused_rows(comparison) == [[2, 3]]
+    assert comparison.changed == []
+    assert _current(point) == [Decimal("40")]
+
+
+def test_an_unreadable_direct_row_refuses_the_use_row_with_it(point):
+    comparison = _import_state(_state(("DIRECT", "abc"), ("USE", "12")), point, "returned")
+    assert _refused_rows(comparison) == [[2, 3]]
+    assert _total_rows() == 0
 
 
 # -- kept -------------------------------------------------------------------------
@@ -454,3 +575,29 @@ def test_two_records_in_one_month_with_neither_figure_are_unclear(point):
     assert len(comparison.entries("unclear")) == 1
     assert (comparison.new, comparison.changed, comparison.exit_code()) == (0, [], 1)
     assert sorted(_october(point)) == [Decimal("9"), Decimal("12")]
+
+
+# -- a returned column left blank --------------------------------------------------------------
+
+
+def test_a_returned_column_blank_in_every_row_leaves_returned_alone(point):
+    _with_returned(point, "20", "5")
+    text = "date,acre_feet,returned\n2031-10-05,20,\n2031-10-12,20,\n"
+
+    [change] = _import(text, point, accept=True)["comparison"].entries("changed")
+
+    assert change["new"] == {"volume_acre_feet": "40"}
+    row = DiversionRecord.objects.current().get(point_of_diversion=point)
+    assert (row.volume_acre_feet, row.returned_af) == (Decimal("40"), Decimal("5"))
+
+
+def test_a_written_zero_returned_is_compared(point):
+    _with_returned(point, "20", "5")
+    text = "date,acre_feet,returned\n2031-10-05,20,0\n"
+    [change] = _import(text, point)["comparison"].entries("changed")
+    assert (change["old"]["returned_af"], change["new"]["returned_af"]) == ("5", "0")
+
+
+def test_a_new_record_from_a_blank_returned_holds_zero(point):
+    _import("date,acre_feet,returned\n2031-10-05,20,\n", point)
+    assert DiversionRecord.objects.current().get(point_of_diversion=point).returned_af == 0

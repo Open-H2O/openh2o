@@ -14,6 +14,7 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.db import DatabaseError
 
+from accounting import ledger_import
 from accounting.ledger_import import import_ledger_rows
 from accounting.models import ReportingPeriod, WaterType
 from core import corrections
@@ -141,6 +142,36 @@ def test_an_identical_row_repeated_in_the_file_counts_once(parcel):
     assert result["comparison"].repeated == 1
     assert result["skipped_duplicate"] == 1
     assert _current(parcel) == [Decimal("-5")]
+
+
+def test_a_repeated_row_speaks_for_a_second_identical_entry(parcel):
+    _entry(parcel, "-5")
+    _entry(parcel, "-5")
+
+    comparison = _import(_file(("-5",), ("-5",)), accept=True)["comparison"]
+
+    assert comparison.missing == []
+    assert (comparison.unchanged, comparison.repeated, comparison.new) == (1, 1, 0)
+    assert _current(parcel) == [Decimal("-5"), Decimal("-5")]
+
+
+def test_the_history_is_looked_up_by_key_not_read_through_for_every_row(parcel, monkeypatch):
+    days = [date(2031, 10, n) for n in range(1, 21)]
+    for day in days:
+        _entry(parcel, "-5", day=day)
+    calls = []
+    agrees = ledger_import._water_agrees
+
+    def counted(one, other):
+        calls.append(None)
+        return agrees(one, other)
+
+    monkeypatch.setattr(ledger_import, "_water_agrees", counted)
+
+    _import(_file(*[("-7", "csv_import", "", day) for day in days]), dry_run=True)
+
+    # 20 changed rows: a handful of comparisons each, not 20 history entries each
+    assert len(calls) <= 200
 
 
 def test_groundwater_and_surface_rows_of_one_amount_both_land(parcel, water_types):
