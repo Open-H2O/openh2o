@@ -254,6 +254,13 @@ def _same_time(row_time, on_file_time):
     return row_time is None or on_file_time is None or row_time == on_file_time
 
 
+def _is_a_move(before, now):
+    """Whether a level left the (date key, time of day) ``before``. Giving a time
+    to a level that had none is not a move."""
+    (key, when), (key_now, when_now) = before, now
+    return key != key_now or (when is not None and when != when_now)
+
+
 def _on_file(well_ids):
     """The wells' depth levels: ``(current, struck, held, moved, states)``.
 
@@ -281,7 +288,7 @@ def _on_file(well_ids):
     for key, gone in struck.items():
         for record in gone:
             end = moved_from(record, successors, counting)
-            if end is not None and place(end) != place(record):
+            if end is not None and _is_a_move(place(record), place(end)):
                 moved.setdefault(key, set()).add(_time_of(record.measurement_date))
     states = past_states(
         WaterMeasurement, {"well__in": well_ids},
@@ -302,7 +309,7 @@ def _on_file(well_ids):
             # What the level says now is not its history.
             if (key, when, figure) != now_at[pk]:
                 held.setdefault(key, []).append((figure, when))
-            if (key, when) != now_at[pk][:2]:
+            if _is_a_move((key, when), now_at[pk][:2]):
                 moved.setdefault(key, set()).add(when)
     return current, struck, held, moved, states
 

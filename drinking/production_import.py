@@ -728,6 +728,10 @@ def _compare_candidates(built, system, comparison, errors):
         (year, type_code) for year, month, type_code, _facility in current
         if month not in (None, 1)
     }
+    # And those for which the file or the site holds one.
+    known_months = other_months | {
+        (c["year"], c["type_code"]) for c in candidates if c["month"] not in (None, 1)
+    }
     survivors = []
     for c in candidates:
         year, month, type_code = c["year"], c["month"], c["type_code"]
@@ -795,7 +799,21 @@ def _compare_candidates(built, system, comparison, errors):
                     "it would count the same water twice."
                 ),
             })
-        elif record and record.annual_in_january != c.get("annual_in_january", False):
+        # A figure typed for the whole year, with no month, already counts.
+        elif month and (year, None, type_code, None) in current:
+            when = datetime(2000, month, 1).strftime("%B") + f" {year}"
+            errors.append({
+                "line": ", ".join(str(n) for n in lines),
+                "message": (
+                    f"{_type_label(type_code)} for {when} is already on file as one figure for "
+                    "the whole year. A figure from a file is for one month, so this one was not "
+                    "saved: it would count the same water twice."
+                ),
+            })
+        # With another month known, January is one month, whatever its record says.
+        elif record and (year, type_code) not in known_months and (
+            record.annual_in_january != c.get("annual_in_january", False)
+        ):
             errors.append({
                 "line": ", ".join(str(n) for n in lines),
                 "message": (
