@@ -7557,7 +7557,7 @@ footer > span + .theme-switch { margin-left: var(--space-md); }
     .flood-filings td:first-child > :not(:first-child) { font-weight: 400; }
     .flood-filings td[data-label]::before { content: attr(data-label); display: block; font-size: var(--fs-xs); font-weight: 600; color: var(--color-text-tertiary); }
 }
-#flood-map .maplibregl-ctrl-attrib a { text-decoration: underline; }
+#flood-map a { text-decoration: underline; }
 
 @media print {
     html:has(.flood-sheet),

@@ -301,7 +301,8 @@ def test_parcels_named_adds_each_linked_parcel_once_and_leaves_out_a_voided_one(
     for apn, parcel in (("1", first), ("2", first), ("3", second), ("4", gone)):
         FloodRechargeParcel.objects.create(diversion=record, apn=apn, parcel=parcel)
     type(gone).objects.filter(pk=gone.pk).update(voided_at=at(2026, 1, 7, 8, 0), void_reason=REASON)
-    assert "Parcels named: 65.50 acres." in words(page(client, record))
+    named = re.search(r"Parcels named: ([\d,.]+) acres", words(page(client, record))).group(1)
+    assert named == "65.50"
 
 
 @pytest.mark.parametrize("voided", [False, True])
