@@ -709,6 +709,9 @@ def _kind(key, model, module, label, **hooks):
         # a correction does, who is named on the replacing row, and whether the
         # row can be corrected at all.
         "correct_fields": (),
+        # Fields a correction may fill while the record's own value is blank, and
+        # never change. No correction page offers them; the lab import uses them.
+        "fill_fields": (),
         "on_correct": _nothing_after,
         "can_correct": _default_can_correct,
         "author": _no_author,
@@ -800,6 +803,9 @@ KINDS = {
             summary=_lab_result_summary, page_url=_lab_result_url,
             date_of=_lab_result_date,
             correct_fields=("result_value", "less_than_rl", "reporting_level", "unit"),
+            fill_fields=(
+                "counting_error", "analysis_date", "method", "lab_name", "lab_cert_no",
+            ),
         ),
         _kind(
             "production_record", "drinking.SystemProduction", "drinking", "production record",
@@ -1018,10 +1024,12 @@ def _copy_of(row, kind):
 
 
 def _set_changes(new, kind, changes):
-    """Apply ``changes`` (field name to new value) to ``new``; only the kind's figure fields."""
+    """Apply ``changes`` (field name to new value) to ``new``; only the kind's figure
+    fields, and its fill fields while the record's own value is blank."""
     allowed = set(kind["correct_fields"])
     for name, value in (changes or {}).items():
-        if name not in allowed:
+        blank = name in kind["fill_fields"] and getattr(new, name) in (None, "")
+        if name not in allowed and not blank:
             raise ValueError(
                 f"{name!r} cannot be changed by a correction of a {kind['label']}."
             )
@@ -1049,7 +1057,8 @@ def correct(row, *, user, reason, changes):
     """Replace ``row`` with a corrected record: write the new row, mark the old, return the months.
 
     ``changes`` maps field names to new values, only names in the kind's
-    ``correct_fields``; anything else is a ``ValueError``. Raises
+    ``correct_fields``, or in its ``fill_fields`` while the record's value is
+    blank; anything else is a ``ValueError``. Raises
     :class:`AlreadyVoided`, :class:`AlreadyReplaced`, :class:`NotCorrectable`,
     ``ValueError`` (the reason sentence, or a field that cannot change) or
     ``accounting.locks.PeriodFinalized`` (for the old row's date and the new

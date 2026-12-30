@@ -102,6 +102,7 @@ from core.import_compare import (
     edited_fields,
     entry as list_entry,
     figures_text,
+    plain,
     moved_from,
     past_states,
 )
@@ -679,6 +680,16 @@ _FIGURE_FIELDS = ("result_value", "less_than_rl", "presence")
 _ANALYSIS_FIELDS = (
     "unit", "reporting_level", "counting_error", "method", "lab_name", "lab_cert_no",
 )
+#: What a fuller file can add to a result, and the words for each.
+_DETAIL_WORDS = {
+    "unit": "unit",
+    "reporting_level": "reporting level",
+    "counting_error": "counting error",
+    "method": "method",
+    "lab_name": "laboratory",
+    "lab_cert_no": "certificate number",
+    "analysis_date": "analysis date",
+}
 
 
 def _level(values):
@@ -707,6 +718,34 @@ def _dates_agree(data, values):
     )
 
 
+def _blank(value):
+    return value in (None, "")
+
+
+def _conflicts_in_nothing(data, values):
+    """Whether no detail the row and ``values`` both give differs. A level read
+    from the result cell is part of the figure, but a record that holds another
+    level cannot take it."""
+    if values["result_kind"] != data["result_kind"]:
+        return False
+    for field in _DETAIL_WORDS:
+        given = _identity_value(field, data.get(field))
+        held = _identity_value(field, values.get(field))
+        if not _blank(given) and not _blank(held) and given != held:
+            return False
+    return True
+
+
+def _adds_to(data, values):
+    """Whether the row gives a detail that ``values`` leaves blank. An analysis
+    date alone adds nothing."""
+    return any(
+        not _blank(_identity_value(f, data.get(f)))
+        and _blank(_identity_value(f, values.get(f)))
+        for f in _ANALYSIS_FIELDS
+    )
+
+
 def _same_figure(data, values):
     """Whether ``values`` has the row's own result."""
     if data.get("level_from_cell") and _level(values) != _level(data):
@@ -725,7 +764,8 @@ class _Record(NamedTuple):
 
 
 _RECORD_COLUMNS = (
-    "pk", "event_id", "analyte_id", "replaces_id", "change_reason", *_IDENTITY_FIELDS,
+    "pk", "event_id", "analyte_id", "replaces_id", "change_reason", "voided_at",
+    *_IDENTITY_FIELDS,
 )
 
 
@@ -1186,16 +1226,34 @@ def _compare_with_file(results, lookups, compare):
         if data.get("is_duplicate"):
             continue
         if finalized_span_message(data["sample_date"], lookups["finalized_spans"]):
-            found = [
+            on_file = [
                 record for record in _on_file_of(data, event_pk, lookups)
-                if record["pk"] not in taken and _agrees(data, record)
-                and _dates_agree(data, record)
+                if record["pk"] not in taken
             ]
-            _list_row(data, "finalized", found)
+            found = [r for r in on_file if _agrees(data, r) and _dates_agree(data, r)]
+            fuller = [
+                r for r in on_file
+                if _conflicts_in_nothing(data, r) and _adds_to(data, r)
+                and _same_figure(data, r)
+            ]
+            if fuller:
+                # The figure as filed is on file; a closed year takes no details.
+                _already_on_file(result, fuller[0], taken)
+            else:
+                _list_row(data, "finalized", found)
         elif compare and event_pk is not None and data.get("analyte_id") is not None:
             open_rows.append((result, event_pk))
     if open_rows:
         _compare_open_rows(open_rows, lookups, taken)
+
+
+def _already_on_file(result, record, taken):
+    """Mark a row as said by ``record``."""
+    data = result["data"]
+    data["is_duplicate"] = True
+    data["matched_pks"] = [record["pk"]]
+    result["warnings"].append(_ON_FILE_WARNING)
+    taken.add(record["pk"])
 
 
 def _list_row(data, outcome, found, reason=None):
@@ -1333,6 +1391,139 @@ def _compare_open_rows(open_rows, lookups, taken):
                 data, "unclear", unmatched,
                 _CANNOT_TELL,
             )
+
+    _match_fuller(open_rows, lookups, taken, said, states)
+
+
+def _match_fuller(open_rows, lookups, taken, said, states):
+    """Pair a row that would be saved as new with a result that has fewer details.
+
+    Only results no other row matched or named, that conflict in nothing and
+    lack a detail the row gives. Rows with the result's own figure are paired
+    first, and add only their details. A row with another figure revises the
+    figure too, unless only one side gives an analysis date.
+    """
+    used = set(taken)
+    for result, _event_pk in open_rows:
+        used.update(result["data"].get("named_pks", ()))
+    waiting = []
+    for result, event_pk in open_rows:
+        data = result["data"]
+        if result["errors"] or data.get("is_duplicate") or data.get("outcome"):
+            continue
+        found = [
+            record for record in _on_file_of(data, event_pk, lookups)
+            if record["pk"] not in used and _conflicts_in_nothing(data, record)
+            and _adds_to(data, record)
+        ]
+        # A voided result with the row's figure is not added back.
+        voided = [
+            old for old in said.get((event_pk, data["analyte_id"]), [])
+            if old.get("voided_at") and _conflicts_in_nothing(data, old)
+            and _adds_to(data, old) and _same_figure(data, old)
+        ]
+        if voided and not any(_same_figure(data, r) for r in found):
+            _list_row(
+                data, "kept", found,
+                "A result with this figure was voided, replaced or edited in OpenH2O.",
+            )
+        elif found:
+            waiting.append((result, found))
+
+    def by_a_person(record):
+        return corrected_by_a_person(
+            _Record(record["pk"], record["change_reason"])
+        ) or edited_fields(
+            SimpleNamespace(**record), states.get(record["pk"], []),
+            [*_FIGURE_FIELDS, *_DETAIL_WORDS],
+        )
+
+    def one_side_dated(data, record):
+        return (data.get("analysis_date") is None) != (record["analysis_date"] is None)
+
+    claimed: set = set()
+    for same_figure in (True, False):
+        pairs = []
+        for result, found in waiting:
+            data = result["data"]
+            if data.get("is_duplicate") or data.get("outcome"):
+                continue
+            could = [
+                r for r in found
+                if r["pk"] not in claimed and _same_figure(data, r) == same_figure
+                and (same_figure or by_a_person(r) or not one_side_dated(data, r))
+            ]
+            if could:
+                pairs.append((result, could))
+        rows_for: dict = {}
+        for _result, could in pairs:
+            for record in could:
+                rows_for[record["pk"]] = rows_for.get(record["pk"], 0) + 1
+        for result, could in pairs:
+            data = result["data"]
+            record = could[0]
+            claimed.update(r["pk"] for r in could)
+            if len(could) > 1 or rows_for[record["pk"]] > 1:
+                _list_row(data, "unclear", could, _CANNOT_TELL)
+            elif by_a_person(record):
+                # Details saved now would put an import's reason over the person's.
+                if same_figure:
+                    _already_on_file(result, record, taken)
+                else:
+                    _list_row(data, "kept", could, "A person corrected this result in OpenH2O.")
+            else:
+                _fill(result, record, revises=not same_figure)
+
+
+def _fill(result, record, *, revises):
+    """List the row as a change that adds its details to ``record``, and its figure
+    when ``revises``."""
+    data = result["data"]
+    if revises and data["result_kind"] == RESULT_KIND_PRESENCE_ABSENCE:
+        _revise(result, record)
+        return
+    filled = {
+        field: data[field] for field in _DETAIL_WORDS
+        if not _blank(data.get(field)) and _blank(record[field])
+    }
+    old = {field: record[field] for field in filled}
+    new = dict(filled)
+    if revises:
+        for field in ("result_value", "less_than_rl", "reporting_level", "unit"):
+            old.setdefault(field, record[field])
+            new.setdefault(field, record[field])
+        new["result_value"] = data["result_value"]
+        new["less_than_rl"] = data["less_than_rl"]
+    _list_row(data, "changed", [record])
+    data["listed"] = (old, new, None)
+
+
+class _LabChange(Change):
+    """A lab result's change, its added details in words."""
+
+    def _words(self, values):
+        differing = self.differing()
+        parts = []
+        said = set()
+        if {"result_value", "less_than_rl"} & set(differing):
+            parts.append(figures_text(values, differing))
+            said.add("unit")
+            if values.get("less_than_rl"):
+                said.add("reporting_level")
+        parts += [
+            f"{words} {plain(values[field]) or 'none'}"
+            for field, words in _DETAIL_WORDS.items()
+            if field in differing and field not in said
+        ]
+        return ", ".join(parts)
+
+    @property
+    def old_text(self):
+        return self._words(self.old)
+
+    @property
+    def new_text(self):
+        return self._words(self.new)
 
 
 def _revise(result, record):
@@ -1704,7 +1895,7 @@ def compare_lab_rows(validated, *, file_name="", dry_run=False, accept_changes=F
         old, new, reason = data["listed"]
         if outcome == "changed":
             record = changing[data["named_pks"][0]]
-            comparison.changed.append(Change([line], label, record, old, new))
+            comparison.changed.append(_LabChange([line], label, record, old, new))
         else:
             getattr(comparison, outcome).append(list_entry([line], label, old, new, reason))
     _list_missing(validated, comparison)
