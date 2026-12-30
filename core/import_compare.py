@@ -20,9 +20,15 @@ A row lands in one place, decided in this order:
 **missing** lists current records inside what the file covers that no row matched.
 Only the figures the file carries are compared and changed.
 
+Lists (wells, use areas, accounts, water rights, points and zones) differ in three
+ways. A record is updated on its own row under a change history note, so nothing
+is struck. A person's edit holds no row back, and the change history keeps the
+old value. ``missing`` is always empty, because a list file does not say it is the
+whole list.
+
 Each import decides its own keys and matching; this module holds the result, the
 reason a saved change carries, what the change history says about a record, and
-the one way the accepted changes are saved. Nothing here imports a project model
+the ways the accepted changes are saved. Nothing here imports a project model
 at module scope.
 """
 from __future__ import annotations
@@ -31,7 +37,7 @@ import datetime as dt
 import hashlib
 import json
 from dataclasses import dataclass, field
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any
 
 from django.apps import apps
@@ -39,6 +45,7 @@ from django.core.exceptions import ValidationError
 from django.db import DatabaseError, transaction
 
 from core import corrections
+from core.history import change_note
 
 #: A correction an import saved carries a reason that starts with this. A current
 #: record whose reason does not is a person's correction.
@@ -112,8 +119,12 @@ def figures_text(values: dict[str, Any], only: list[str] | None = None) -> str:
 
 def change_reason_for(file_name: str, old_text: str, new_text: str) -> str:
     """The reason a correction from a file carries. A long file name is clipped, never a figure."""
+    return _reason(file_name, f"{old_text} became {new_text}")
+
+
+def _reason(file_name: str, what: str) -> str:
     name = file_name or "uploaded"
-    tail = f": {old_text} became {new_text}."
+    tail = f": {what}."
     room = corrections.REASON_MAX_LENGTH - len(IMPORT_REASON_PREFIX) - len(tail)
     return f"{IMPORT_REASON_PREFIX}{name[:max(room, 0)]}{tail}"
 
@@ -165,14 +176,19 @@ def edited_fields(record, states: list[dict[str, Any]], figures) -> set[str]:
     }
 
 
-def entry(rows=(), record="", old=None, new=None, reason=None) -> dict[str, Any]:
-    """One line of a list: the file rows, the record in words, both sides and why."""
+def entry(rows=(), record="", old=None, new=None, reason=None, **words) -> dict[str, Any]:
+    """One line of a list: the file rows, the record in words, both sides and why.
+
+    A list record also gives ``old_text`` and ``new_text``, the two sides as a
+    screen prints them.
+    """
     return {
         "rows": list(rows),
         "record": record,
         "old": old or {},
         "new": new or {},
         "reason": reason,
+        **words,
     }
 
 
@@ -205,6 +221,88 @@ class Change:
 
     def as_entry(self) -> dict[str, Any]:
         return entry(self.rows, self.label, self.old, self.new, self.reason)
+
+
+@dataclass(eq=False)
+class ListChange(Change):
+    """A list record the file gives another value for, updated on its own row.
+
+    ``old`` and ``new`` hold only the fields that differ, as figures or words.
+    ``words`` gives each field the name a person knows and its unit.
+    ``values`` gives what to set when that differs from ``new``: a point, a related
+    record, or a function that makes one when the change is saved.
+    """
+
+    words: dict[str, tuple[str, str]] = field(default_factory=dict)
+    values: dict[str, Any] = field(default_factory=dict)
+
+    def differing(self) -> list[str]:
+        return list(self.new)
+
+    def shown(self, name: str, value) -> str:
+        unit = self.words[name][1]
+        text = plain(value)
+        if not text:
+            return "none"
+        return f"{text} {unit}".rstrip()
+
+    def side(self, values: dict[str, Any]) -> str:
+        return ", ".join(
+            f"{self.words[name][0]} {self.shown(name, values[name])}" for name in self.new
+        )
+
+    @property
+    def old_text(self) -> str:
+        return self.side(self.old)
+
+    @property
+    def new_text(self) -> str:
+        return self.side(self.new)
+
+    def reason_for(self, file_name: str) -> str:
+        what = ", ".join(
+            f"{self.words[name][0]} {self.shown(name, self.old[name])} became "
+            f"{self.shown(name, self.new[name])}"
+            for name in self.new
+        )
+        return _reason(file_name, what)
+
+    def as_entry(self) -> dict[str, Any]:
+        return entry(
+            self.rows, self.label, self.old, self.new, self.reason,
+            old_text=self.old_text, new_text=self.new_text,
+        )
+
+
+def as_stored(model, name: str, value, word: str):
+    """``value`` as ``model``'s column would hold it, so a saved file is unchanged next time.
+
+    A number is rounded to the column's decimal places. Raises ValueError with a
+    sentence that names ``word`` when saving would refuse the value.
+    """
+    column = model._meta.get_field(name)
+    kind = column.get_internal_type()
+    if kind == "DecimalField":
+        try:
+            number = Decimal(str(value)).quantize(
+                Decimal(1).scaleb(-column.decimal_places), rounding=ROUND_HALF_UP
+            )
+        except InvalidOperation:
+            raise ValueError(f"The {word} {value} is too large or is not a number.") from None
+        if not number.is_finite() or (
+            number and number.adjusted() >= column.max_digits - column.decimal_places
+        ):
+            raise ValueError(f"The {word} {value} is too large or is not a number.")
+        return number
+    if kind in ("IntegerField", "PositiveSmallIntegerField"):
+        low = 0 if kind == "PositiveSmallIntegerField" else -(2**31)
+        high = 32767 if kind == "PositiveSmallIntegerField" else 2**31 - 1
+        if not low <= int(value) <= high:
+            raise ValueError(f"The {word} {value} is too large or too small.")
+        return int(value)
+    if column.max_length and isinstance(value, str) and len(value) > column.max_length:
+        raise ValueError(f"The {word} is over {column.max_length} characters.")
+    return value
 
 
 def _plain_entry(item: dict[str, Any]) -> dict[str, Any]:
@@ -241,6 +339,13 @@ class Comparison:
     tick_stale: bool = False
     #: The months ("YYYY-MM") the saved rows and corrections touch.
     months: set[str] = field(default_factory=set)
+    #: Rows saved or compared without one of their values: ``rows`` and ``reason``.
+    notes: list[dict[str, Any]] = field(default_factory=list)
+    #: A list comparison: an accepted change updates the record itself.
+    lists: bool = False
+
+    def note(self, rows, reason: str) -> None:
+        self.notes.append({"rows": list(rows), "reason": reason})
 
     @property
     def waiting(self) -> int:
@@ -289,6 +394,7 @@ class Comparison:
             "accept_changes": self.accept_changes,
             "counts": counts,
             **{name: self.entries(name) for name in LISTS},
+            "notes": self.notes,
         }
 
 
@@ -335,6 +441,50 @@ def save_changes(changes: list[Change], *, user, file_name: str):
     return saved, months, refused
 
 
+def save_list_changes(changes: list[ListChange], *, file_name: str, user=None):
+    """Update each record in its own savepoint; returns ``(saved, months, refused)``.
+
+    Only the changed fields are validated and written, under a change history note
+    that carries the reason. ``months`` is always empty: a list record has none.
+    """
+    saved = 0
+    refused: list[dict[str, Any]] = []
+    for change in changes:
+        reason = change.reason_for(file_name)
+        record = change.record
+        meta = record._meta
+        names = [meta.get_field(name).name for name in change.new]
+        try:
+            with transaction.atomic():
+                for name, value in change.new.items():
+                    value = change.values.get(name, value)
+                    setattr(record, name, value() if callable(value) else value)
+                record.full_clean(
+                    exclude=[f.name for f in meta.fields if f.name not in names]
+                )
+                stamps = [f.name for f in meta.fields if getattr(f, "auto_now", False)]
+                with change_note(reason):
+                    record.save(update_fields=names + stamps)
+        except ValidationError as exc:
+            words = {meta.get_field(n).name: w[0] for n, w in change.words.items()}
+            message = " ".join(
+                f"The {words.get(name, name)} was refused: {' '.join(messages)}"
+                for name, messages in exc.message_dict.items()
+            )
+        except (DatabaseError, ValueError) as exc:
+            message = (
+                "The database refused this change. Details: "
+                f"{type(exc).__name__}: {exc}"
+            )
+        else:
+            change.reason = reason
+            change.saved = True
+            saved += 1
+            continue
+        refused.append(entry(change.rows, change.label, change.old, change.new, message))
+    return saved, set(), refused
+
+
 def apply_changes(comparison: Comparison, *, user, accept_token: str | None = None) -> None:
     """Save the comparison's changes when they were accepted.
 
@@ -353,7 +503,8 @@ def apply_changes(comparison: Comparison, *, user, accept_token: str | None = No
     if comparison.dry_run:
         comparison.changes_saved = len(comparison.changed)
         return
-    saved, months, refused = save_changes(
+    save = save_list_changes if comparison.lists else save_changes
+    saved, months, refused = save(
         comparison.changed, user=user, file_name=comparison.file_name
     )
     comparison.changes_saved = saved
