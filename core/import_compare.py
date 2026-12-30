@@ -36,6 +36,7 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import json
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any
@@ -117,16 +118,50 @@ def figures_text(values: dict[str, Any], only: list[str] | None = None) -> str:
     return ", ".join(parts)
 
 
+#: Cells that say there is no value, compared in any capitals.
+BLANK_WORDS = {"", "na", "n/a", "nan", "none", "null", "-"}
+
+
+def cell(value) -> str:
+    """A list file's cell as text, "" for an empty cell or a blank word."""
+    text = "" if value is None else str(value).strip()
+    return "" if text.casefold() in BLANK_WORDS else text
+
+
+#: How much of a file name a reason keeps before a value is left out for it.
+_NAME_KEPT = 60
+
+
 def change_reason_for(file_name: str, old_text: str, new_text: str) -> str:
     """The reason a correction from a file carries. A long file name is clipped, never a figure."""
-    return _reason(file_name, f"{old_text} became {new_text}")
+    return fitted_reason(file_name, [f"{old_text} became {new_text}"])
 
 
-def _reason(file_name: str, what: str) -> str:
+def fitted_reason(file_name: str, parts: list[str]) -> str:
+    """``From the file <name>: <part>, <part>.`` within the reason's length.
+
+    Each part is one value's change. A part that does not fit is left out whole and
+    counted, never cut, so put the part that must be kept first.
+    """
     name = file_name or "uploaded"
-    tail = f": {what}."
-    room = corrections.REASON_MAX_LENGTH - len(IMPORT_REASON_PREFIX) - len(tail)
-    return f"{IMPORT_REASON_PREFIX}{name[:max(room, 0)]}{tail}"
+    room = corrections.REASON_MAX_LENGTH - len(IMPORT_REASON_PREFIX) - len(": .")
+    what = ", ".join(parts)
+    if len(what) > room:
+        kept: list[str] = []
+        what = _counted(kept, len(parts))
+        for part in parts:
+            trial = _counted([*kept, part], len(parts))
+            if len(trial) <= room - min(len(name), _NAME_KEPT):
+                kept, what = [*kept, part], trial
+    return f"{IMPORT_REASON_PREFIX}{name[:max(room - len(what), 0)]}: {what}."
+
+
+def _counted(kept: list[str], total: int) -> str:
+    left = total - len(kept)
+    values = "value" if left == 1 else "values"
+    if not kept:
+        return f"{left} {values} changed"
+    return ", ".join(kept) + (f", and {left} more {values}" if left else "")
 
 
 def corrected_by_a_person(record) -> bool:
@@ -211,6 +246,9 @@ class Change:
     def differing(self) -> list[str]:
         return [name for name in self.new if self.new[name] != self.old.get(name)]
 
+    def reason_for(self, file_name: str) -> str:
+        return change_reason_for(file_name, self.old_text, self.new_text)
+
     @property
     def old_text(self) -> str:
         return figures_text(self.old, self.differing())
@@ -237,7 +275,8 @@ class ListChange(Change):
     values: dict[str, Any] = field(default_factory=dict)
 
     def differing(self) -> list[str]:
-        return list(self.new)
+        # A location goes first: the change history does not keep the old one.
+        return sorted(self.new, key=lambda name: name != "location")
 
     def shown(self, name: str, value) -> str:
         unit = self.words[name][1]
@@ -248,7 +287,7 @@ class ListChange(Change):
 
     def side(self, values: dict[str, Any]) -> str:
         return ", ".join(
-            f"{self.words[name][0]} {self.shown(name, values[name])}" for name in self.new
+            f"{self.words[name][0]} {self.shown(name, values[name])}" for name in self.differing()
         )
 
     @property
@@ -260,12 +299,11 @@ class ListChange(Change):
         return self.side(self.new)
 
     def reason_for(self, file_name: str) -> str:
-        what = ", ".join(
+        return fitted_reason(file_name, [
             f"{self.words[name][0]} {self.shown(name, self.old[name])} became "
             f"{self.shown(name, self.new[name])}"
-            for name in self.new
-        )
-        return _reason(file_name, what)
+            for name in self.differing()
+        ])
 
     def as_entry(self) -> dict[str, Any]:
         return entry(
@@ -400,9 +438,21 @@ class Comparison:
     notes: list[dict[str, Any]] = field(default_factory=list)
     #: A list comparison: an accepted change updates the record itself.
     lists: bool = False
+    #: The refused entries the database or a check refused at saving.
+    not_saved: list[dict[str, Any]] = field(default_factory=list)
+    #: The notes the import does not list among its own row warnings.
+    unlisted_notes: list[dict[str, Any]] = field(default_factory=list)
 
-    def note(self, rows, reason: str) -> None:
-        self.notes.append({"rows": list(rows), "reason": reason})
+    def note(self, rows, reason: str, *, page_lists_it: bool = False) -> None:
+        note = {"rows": list(rows), "reason": reason}
+        self.notes.append(note)
+        if not page_lists_it:
+            self.unlisted_notes.append(note)
+
+    def refuse_at_saving(self, item: dict[str, Any]) -> None:
+        """A record that was not saved, to be named wherever the result is shown."""
+        self.refused.append(item)
+        self.not_saved.append(item)
 
     @property
     def waiting(self) -> int:
@@ -467,7 +517,7 @@ def save_changes(changes: list[Change], *, user, file_name: str):
     months: set[str] = set()
     refused: list[dict[str, Any]] = []
     for change in changes:
-        reason = change_reason_for(file_name, change.old_text, change.new_text)
+        reason = change.reason_for(file_name)
         try:
             with transaction.atomic():
                 touched = corrections.correct(
@@ -538,7 +588,10 @@ def save_list_changes(changes: list[ListChange], *, file_name: str, user=None):
             change.saved = True
             saved += 1
             continue
-        refused.append(entry(change.rows, change.label, change.old, change.new, message))
+        refused.append(entry(
+            change.rows, change.label, change.old, change.new, message,
+            old_text=change.old_text, new_text=change.new_text,
+        ))
     return saved, set(), refused
 
 
@@ -567,4 +620,19 @@ def apply_changes(comparison: Comparison, *, user, accept_token: str | None = No
     comparison.changes_saved = saved
     comparison.months |= months
     comparison.refused.extend(refused)
+    if comparison.lists:
+        comparison.not_saved.extend(refused)
     comparison.changed = [change for change in comparison.changed if change.saved]
+
+
+@contextmanager
+def rolled_back(dry_run: bool):
+    """One transaction for a list command's writes, undone when ``dry_run``.
+
+    A dry run takes the path a real run takes, so the two cannot end differently.
+    Nothing outside the database happens on that path.
+    """
+    with transaction.atomic():
+        yield
+        if dry_run:
+            transaction.set_rollback(True)

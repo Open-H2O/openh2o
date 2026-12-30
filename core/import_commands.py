@@ -202,10 +202,12 @@ class ComparingImportCommand(BaseCommand):
         finish(comparison)
 
 
-def write_comparison(stdout, comparison, names=None):
-    """The changed, kept, finalized, unclear and missing lines, capped a list.
+def write_comparison(stdout, comparison, names=None, *, notes=True):
+    """The changed, kept, finalized, unclear and missing lines, capped a list,
+    then the records not saved and the notes the command has not printed.
 
-    ``names`` limits them to those lists, for a command that prints the others itself.
+    ``names`` limits the first lists, for a command that prints the others itself.
+    ``notes`` False leaves the notes to the command.
     """
     saved = comparison.changes_saved
     lists = comparison.lists
@@ -237,13 +239,27 @@ def write_comparison(stdout, comparison, names=None):
             else getattr(comparison, name) if lists
             else comparison.entries(name)
         )
-        if not entries:
-            continue
-        stdout.write(f"  {heading}")
-        for item in entries[:LINES_PER_LIST]:
-            stdout.write(_comparison_line(item))
-        if len(entries) > LINES_PER_LIST:
-            stdout.write(f"    and {len(entries) - LINES_PER_LIST} more")
+        _write_list(stdout, heading, entries, _comparison_line)
+    _write_list(stdout, "Records OpenH2O did not save:", comparison.not_saved, _reason_line)
+    if notes:
+        _write_list(stdout, "Notes on rows:", comparison.unlisted_notes, _reason_line)
+
+
+def _write_list(stdout, heading, entries, line):
+    if not entries:
+        return
+    stdout.write(f"  {heading}")
+    for item in entries[:LINES_PER_LIST]:
+        stdout.write(line(item))
+    if len(entries) > LINES_PER_LIST:
+        stdout.write(f"    and {len(entries) - LINES_PER_LIST} more")
+
+
+def _reason_line(item):
+    record = item.get("record")
+    text = f"{record}; {item['reason']}" if record else item["reason"]
+    rows = ", ".join(str(n) for n in item["rows"])
+    return f"    Row {rows}: {text}" if rows else f"    {text}"
 
 
 def _comparison_line(item):

@@ -5,6 +5,8 @@ rows. `saved` is true once the changes are written.
 {% endcomment %}
 {% if not changed_above %}{% include "core/partials/_import_changed.html" %}{% endif %}
 
+{% include "core/partials/_import_notices.html" %}
+
 {% if compared.kept.count %}
 <div class="card-raised">
   <h3 class="section-header-sm">{% if compared.lists %}Values OpenH2O keeps as they are{% else %}Figures OpenH2O keeps as they are{% endif %}</h3>

@@ -342,8 +342,9 @@ def comparison_for_screen(comparison):
     """A comparison's lists as ``core/partials/_import_comparison.html`` prints them.
 
     Each list is capped, with the count of the rest; both sides are words. Plain
-    data, so a finished import can store it. Refused rows are not here: each page
-    lists them among its row errors.
+    data, so a finished import can store it. Refused rows are listed by each page
+    among its row errors. ``not_saved`` are those refused at saving, and
+    ``notes`` the row notes the page does not list itself.
     """
     def lines(name):
         if name == "changed":
@@ -368,6 +369,17 @@ def comparison_for_screen(comparison):
             "not_listed": not_listed,
         }
 
+    def plain_lines(items):
+        shown, not_listed = cap_error_rows(items)
+        return {
+            "rows": [
+                {"file_rows": i["rows"], "record": i.get("record", ""), "reason": i["reason"]}
+                for i in shown
+            ],
+            "count": len(items),
+            "not_listed": not_listed,
+        }
+
     return {
         # A list record is updated, not corrected, so the partials word it so.
         "lists": comparison.lists,
@@ -377,6 +389,8 @@ def comparison_for_screen(comparison):
         "token": comparison.token,
         "tick_stale": comparison.tick_stale,
         **{name: lines(name) for name in ("changed", "kept", "finalized", "unclear", "missing")},
+        "not_saved": plain_lines(comparison.not_saved),
+        "notes": plain_lines(comparison.unlisted_notes),
     }
 
 
