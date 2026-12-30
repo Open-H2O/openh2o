@@ -21,7 +21,7 @@
   {% if file.void_open %}{% include "partials/_void_form.html" with row=file target="#flood-files" %}{% endif %}
   {% endfor %}
   {% if editable %}
-  <form method="post" action="{% url 'recharge:flood_file_add' record.pk %}" enctype="multipart/form-data" class="row-start mt-sm" style="gap: var(--space-sm); flex-wrap: wrap;">
+  <form method="post" action="{% url 'recharge:flood_file_add' record.pk %}" enctype="multipart/form-data" class="row-start mt-sm flood-upload" style="gap: var(--space-sm); flex-wrap: wrap;">
     {% csrf_token %}
     <input type="hidden" name="kind" value="{{ group.kind }}">
     <label class="sr-only" for="file-{{ group.kind }}">{{ group.name }}</label>

@@ -4,7 +4,7 @@
   </div>
   {% if points %}
   <div class="table-scroll">
-  <table class="data-table text-sm flood-rows">
+  <table class="data-table text-sm flood-short">
     <thead>
       <tr>
         <th>Name</th>
@@ -21,7 +21,7 @@
         <td class="td-num">{{ point.location.y|floatformat:5 }}</td>
         <td class="td-num">{{ point.location.x|floatformat:5 }}{% if point.positive_longitude %}<div class="form-help text-furnace" data-positive-longitude>This longitude is positive, and longitudes west of 0 degrees are negative. The sheet prints the value as saved, so correct it on this page if the minus sign is missing.</div>{% endif %}</td>
         <td class="text-secondary flood-col-optional">{% if point.point_of_diversion %}<a href="{% url 'surface:pod_detail' point.point_of_diversion.pk %}" class="data-table-link">{{ point.point_of_diversion.name }}</a>{% else %}&mdash;{% endif %}</td>
-        {% if editable %}<td class="row-actions"><a href="?open=point_edit-{{ point.pk }}#points" class="text-link">Edit</a> <a href="?open=point_remove-{{ point.pk }}#points" class="text-link">Remove</a></td>{% endif %}
+        {% if editable %}<td class="row-actions">{% with number=point.pk|stringformat:"d" %}{% include "recharge/flood/partials/_point_parcel_menu.html" with menu_id="flood-point-"|add:number label=point.name opens="point" row_pk=point.pk anchor="points" %}{% endwith %}</td>{% endif %}
       </tr>
       {% if editable and point.editing %}
       <tr class="row-editing"><td colspan="5">

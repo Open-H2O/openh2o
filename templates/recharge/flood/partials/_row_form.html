@@ -2,7 +2,7 @@
   One short form under a table: its fields in a row, their help and refusals, one button and, when
   it was opened from a row, a Cancel link back to the section (`cancel` is the section's anchor).
 {% endcomment %}
-<form method="post" action="{{ action }}" class="form-grid form-grid--four" style="margin: 0;">
+<form method="post" action="{{ action }}" class="form-grid" style="margin: 0;">
   {% csrf_token %}
   {% for field in form %}
   <div class="form-group">

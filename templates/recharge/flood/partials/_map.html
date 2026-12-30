@@ -3,6 +3,7 @@
   Colors and marks come from map-core.js (the entity tokens).
 {% endcomment %}
 <div class="card-raised" style="padding: 0; overflow: hidden;">
+  <div class="map-card-head"><h2 class="section-header-flush">Map</h2></div>
   <div id="flood-map" class="map-embed" style="height: 380px; position: relative; overflow: hidden; background: var(--color-base);"></div>
 </div>
 {% if map_points %}{{ map_points|json_script:"flood-map-points" }}{% endif %}

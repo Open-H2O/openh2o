@@ -1,0 +1,9 @@
+{% comment %}
+  A point or parcel row's "..." menu, in the look and behaviour of partials/_row_menu.html.
+  These rows are removed with a reason, not voided, so their two items are plain links.
+{% endcomment %}<button type="button" class="row-actions-btn" aria-haspopup="menu" aria-expanded="false" aria-label="Actions for {{ label }}" popovertarget="menu-{{ menu_id }}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
+<div id="menu-{{ menu_id }}" class="row-menu" popover="auto" role="menu" aria-label="Actions for {{ label }}">
+  <a role="menuitem" class="row-menu-item" href="?open={{ opens }}_edit-{{ row_pk }}#{{ anchor }}">Edit</a>
+  <div class="row-menu-sep" role="separator"></div>
+  <a role="menuitem" class="row-menu-item row-menu-item--void" href="?open={{ opens }}_remove-{{ row_pk }}#{{ anchor }}">Remove</a>
+</div>

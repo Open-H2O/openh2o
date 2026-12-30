@@ -6958,7 +6958,7 @@ summary > .text-tertiary {
    row's bottom edge with its right edge on the button's, dressed as the global search dropdown is
    (.global-search-results, .search-result). A browser without anchor positioning gets its place
    from static/js/row-menu.js. */
-.row-menu[popover] { position: fixed; inset: auto; top: calc(anchor(--row-cell-anchor bottom) + var(--space-xs)); right: anchor(--row-menu-anchor right); margin: 0; min-width: 13rem; padding: 4px; background-color: var(--color-float); color: var(--color-text-primary); border: 1px solid var(--color-border-hover); border-radius: var(--radius-md); overflow: visible; }
+.row-menu[popover] { position: fixed; position-anchor: --row-cell-anchor; inset: auto; top: calc(anchor(--row-cell-anchor bottom) + var(--space-xs)); right: anchor(--row-menu-anchor right); margin: 0; min-width: 13rem; padding: 4px; background-color: var(--color-float); color: var(--color-text-primary); border: 1px solid var(--color-border-hover); border-radius: var(--radius-md); overflow: visible; }
 .row-menu-item { display: flex; align-items: center; width: 100%; box-sizing: border-box; height: 28px; text-align: left; background: none; border: none; font: inherit; font-size: var(--fs-sm); font-weight: 500; padding: 0 8px; border-radius: var(--radius-sm); color: var(--color-text-primary); text-decoration: none; cursor: pointer; white-space: nowrap; }
 .row-menu-item:hover { background-color: var(--color-hover); text-decoration: none; }
 .row-menu-item:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
@@ -7210,14 +7210,24 @@ summary > .text-tertiary {
     border-radius: var(--radius-md);
     overflow: hidden;
 }
-.openet-field-facts {
+.openet-field-facts,
+.record-facts {
     display: grid;
     grid-template-columns: max-content minmax(0, 1fr);
     gap: var(--space-xs) var(--space-md);
     margin: 0;
 }
-.openet-field-facts dt { padding-top: 2px; }
-.openet-field-facts dd { margin: 0; }
+.openet-field-facts dt,
+.record-facts dt { padding-top: 2px; }
+.openet-field-facts dd,
+.record-facts dd { margin: 0; }
+/* The same facts list on a record whose labels are sentences: they wrap in their own column. */
+.record-facts { grid-template-columns: minmax(10rem, 18rem) minmax(0, 1fr); }
+.record-facts dd { overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+    .record-facts { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    .record-facts dd { margin-bottom: var(--space-sm); }
+}
 .openet-field-source { margin-top: var(--space-md); }
 .openet-field-years {
     display: grid;
@@ -7524,7 +7534,9 @@ footer > span + .theme-switch { margin-left: var(--space-md); }
 .flood-sheet .sheet-list dt { color: var(--color-text-tertiary); }
 .flood-sheet .sheet-list dd { margin: 0; overflow-wrap: break-word; min-width: 0; }
 .flood-sheet .sheet-link { word-break: break-all; }
-.flood-sheet .card-raised { padding: var(--space-md) var(--space-lg) var(--space-lg); }
+.flood-sheet .card-raised { padding: var(--space-md) 0 var(--space-lg); }
+/* The dark panel is drawn 8px past its box; here its edge lines up with the title. */
+html:not([data-theme="light"]) .flood-sheet .card-raised { margin-inline: var(--space-sm); padding-inline: var(--space-md); }
 .flood-sheet .card-raised > p:first-child { margin-top: 0; }
 .flood-sheet .sheet-points { width: auto; }
 .flood-sheet .sheet-points :is(th, td):first-child { padding-left: 0; padding-right: var(--space-lg); }
@@ -7542,15 +7554,19 @@ footer > span + .theme-switch { margin-left: var(--space-md); }
 /* The add form is its own panel under its table, its words on the table's left edge. */
 .flood-add { margin: var(--space-md) calc(-1 * var(--space-sm)) 0; padding: 12px var(--space-sm); }
 .flood-filings :is(th, td):first-child { width: 30%; }
+.flood-filings td { vertical-align: top; }
+/* A table of a few short columns keeps them together, as the zone's water-year table does. */
+.data-table.flood-short { width: auto; min-width: min(32rem, 100%); }
+/* A percentage width on the menu column would stretch an auto table to its container. */
+.data-table.flood-short :is(th, td).row-actions { width: auto; }
+.flood-upload .form-input { width: auto; max-width: 100%; }
 @media (min-width: 641px) {
     .flood-list :is(th, td):not(.flood-col-wrap) { white-space: nowrap; }
-    .flood-list th.th-right { white-space: normal; }
 }
 @media (max-width: 640px) {
     .flood-col-optional { display: none; }
     /* One filing under another, each recipient named above its own cell. */
     .flood-filings, .flood-filings tbody, .flood-filings tr, .flood-filings td { display: block; height: auto; }
-    .flood-rows .row-actions a { display: block; }
     .flood-filings thead { display: none; }
     .flood-filings td { padding-left: 0; padding-right: 0; }
     .flood-filings td:first-child { width: auto; font-weight: 600; }
