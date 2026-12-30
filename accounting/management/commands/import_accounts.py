@@ -20,6 +20,7 @@ from django.core.management.base import CommandError
 from accounting import account_import
 from accounting.models import UNIT_KIND_CHOICES
 from core import import_commands
+from core.import_compare import rolled_back
 
 
 class Command(import_commands.ComparingImportCommand):
@@ -56,7 +57,7 @@ class Command(import_commands.ComparingImportCommand):
             mapping[field] = heading
         plan = account_import.plan_accounts(
             read["rows"], mapping, file_name=os.path.basename(path),
-            dry_run=options["dry_run"], accept_changes=options["accept_changes"],
+            dry_run=False, accept_changes=options["accept_changes"],
         )
         comparison = plan["comparison"]
         for count, what, action in account_import.account_lines(plan):
@@ -68,9 +69,11 @@ class Command(import_commands.ComparingImportCommand):
             for item in items:
                 self.stdout.write(f"  {item}")
         try:
-            made, assigned = account_import.import_accounts(plan, options["account_type"])
+            with rolled_back(options["dry_run"]):
+                made, assigned = account_import.import_accounts(plan, options["account_type"])
         except ImportError as exc:
             raise CommandError(str(exc))
+        comparison.dry_run = options["dry_run"]
         import_commands.write_comparison(self.stdout, comparison, names=("changed",))
         if options["dry_run"]:
             self.stdout.write("Dry run: OpenH2O did not save anything.")

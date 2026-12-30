@@ -234,7 +234,7 @@ def test_notes_about_an_account_on_file_are_printed_and_on_the_screen(tmp_path):
         [{"parcel": "UA-1", "account": "PA-1", "email": "not-an-address", "__line__": 2}],
         {"parcel_number": "parcel", "account_number": "account", "contact_email": "email"},
     )
-    assert len(pending_imports.comparison_for_screen(plan["comparison"])["notes"]) == 1
+    assert pending_imports.comparison_for_screen(plan["comparison"])["notes"]["count"] == 1
 
 
 def test_a_contact_name_too_long_is_cut_with_a_note(tmp_path):

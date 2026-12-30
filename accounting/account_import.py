@@ -18,7 +18,8 @@ The rules:
   writes: no water year (``reporting_period`` empty). Every balance reads a link by its
   removed date only (``accounting.services.account_parcel_ids``), and no finalized
   year's lock is opened, because a link with no year belongs to no finalized year.
-* A use area in another account is listed and not moved. A parcel number not on file,
+* A use area in another account is listed and not moved, and one a person removed
+  from the account the file names is listed and not put back. A parcel number not on file,
   a row without a parcel number or an account number, a new account without a name, a
   use area the file puts in two accounts and a value longer than its field are listed
   and not imported. A row that repeats an earlier one changes nothing.
@@ -30,13 +31,14 @@ import csv
 import io
 from collections import OrderedDict
 
+from django.apps import apps
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.db import DatabaseError, transaction
 
 from accounting.models import UNIT_KIND_CHOICES, WaterAccount, WaterAccountParcel
 from core import pending_imports
-from core.import_compare import Comparison, ListChange, apply_changes, entry
+from core.import_compare import Comparison, ListChange, apply_changes, cell, entry
 from parcels.models import Parcel
 from parcels.parcel_list import NOT_TEXT_EXTENSIONS, normalize
 
@@ -153,7 +155,7 @@ def first_values(rows, column, limit=5):
 
 def _value(row, mapping, field):
     column = mapping.get(field)
-    return row.get(column, "").strip() if column else ""
+    return cell(row.get(column)) if column else ""
 
 
 def _valid_email(value):
@@ -173,11 +175,14 @@ def _account_values(rows, mapping):
             continue
         values = found.setdefault(number, {
             "name": [], "contact_name": [], "contact_email": [],
-            "long_name": [], "bad_email": [], "rows": [],
+            "long_name": [], "long_contact": [], "bad_email": [], "rows": [],
         })
         values["rows"].append(row[_LINE])
         name = _value(row, mapping, "account_name")
-        contact = _value(row, mapping, "contact_name")[:CONTACT_MAX_LENGTH]
+        contact = _value(row, mapping, "contact_name")
+        if len(contact) > CONTACT_MAX_LENGTH:
+            values["long_contact"].append(row[_LINE])
+            contact = contact[:CONTACT_MAX_LENGTH]
         email = _value(row, mapping, "contact_email")
         if len(name) > NAME_MAX_LENGTH:
             values["long_name"].append(row[_LINE])
@@ -229,6 +234,12 @@ def plan_accounts(rows, mapping, *, file_name="", dry_run=True, accept_changes=F
         number for number, found in values.items()
         if any(len(found[field]) > 1 for field in WORDS)
     }
+    for found in values.values():
+        if found["long_contact"]:
+            comparison.note(found["long_contact"], (
+                f"The contact name is over {CONTACT_MAX_LENGTH} characters. OpenH2O keeps the "
+                f"first {CONTACT_MAX_LENGTH}."
+            ))
     new_accounts = OrderedDict()
     for number, found in values.items():
         if number in conflicted:
@@ -250,7 +261,7 @@ def plan_accounts(rows, mapping, *, file_name="", dry_run=True, accept_changes=F
     for number in bad_email:
         comparison.note(values[number]["bad_email"], (
             "OpenH2O imports the account without its contact email, which is not a valid address."
-        ))
+        ), page_lists_it=True)
 
     # Use areas on file, by their normalized number.
     parcels = {}
@@ -273,8 +284,15 @@ def plan_accounts(rows, mapping, *, file_name="", dry_run=True, accept_changes=F
     ).values_list("parcel_id", "water_account__account_number"):
         open_links.setdefault(parcel_id, set()).add(account_number)
 
+    # Every account a use area was ever in, from the change history, so a link a
+    # person removed is not made again.
+    events = apps.get_model("accounting", "WaterAccountParcelEvent")
+    was_in = set(events.objects.filter(
+        water_account__in=[account.pk for account in on_file.values()]
+    ).values_list("parcel", "water_account"))
+
     buckets = {k: [] for k in ("assign", "already", "repeat", "not_on_file", "other_account",
-                               "two_accounts", "conflict", "no_parcel", "no_account", "no_name",
+                               "removed", "two_accounts", "conflict", "no_parcel", "no_account", "no_name",
                                "number_too_long", "name_too_long")}
 
     def refuse(row, label, reason):
@@ -338,6 +356,12 @@ def plan_accounts(rows, mapping, *, file_name="", dry_run=True, accept_changes=F
                 [row[_LINE]], f"Use area {parcel_number}",
                 reason=f"It is in account {other}. OpenH2O does not move a use area.",
             ))
+        elif number in on_file and (parcel_id, on_file[number].pk) in was_in:
+            buckets["removed"].append(f"{parcel_number} from {number}")
+            comparison.kept.append(entry(
+                [row[_LINE]], f"Use area {parcel_number}",
+                reason=f"It was removed from account {number}. OpenH2O does not put it back.",
+            ))
         else:
             buckets["assign"].append((parcel_id, number))
     for raw_parcel, lines in two_rows.values():
@@ -346,7 +370,7 @@ def plan_accounts(rows, mapping, *, file_name="", dry_run=True, accept_changes=F
             reason="The file puts this use area in two accounts.",
         ))
     comparison.new = len(new_accounts) + len(buckets["assign"])
-    left_out = sum(len(buckets[k]) for k in ("not_on_file", "other_account", "two_accounts",
+    left_out = sum(len(buckets[k]) for k in ("not_on_file", "other_account", "removed", "two_accounts",
                                              "conflict", "no_parcel", "no_account", "no_name",
                                              "number_too_long", "name_too_long"))
     return {
@@ -387,7 +411,7 @@ def write_accounts(plan, unit_kind):
                         status="active",
                     )
             except DatabaseError as exc:
-                comparison.refused.append(entry(
+                comparison.refuse_at_saving(entry(
                     [], f"Account {number}", reason=f"{type(exc).__name__}: {exc}"
                 ))
         ids = dict(WaterAccount.objects.filter(
@@ -470,6 +494,8 @@ def row_lines(plan):
         ("not_on_file", "parcel number not on file", "parcel numbers not on file", "Not imported", True),
         ("other_account", "use area already in another account", "use areas already in another account",
          "Not assigned", "lines"),
+        ("removed", "use area removed from its account before",
+         "use areas removed from their accounts before", "Not assigned", "lines"),
         ("two_accounts", "row for a use area this file puts in two accounts",
          "rows for a use area this file puts in two accounts", "Not imported", True),
         ("conflict", "row for an account this file gives two names, contacts or emails",

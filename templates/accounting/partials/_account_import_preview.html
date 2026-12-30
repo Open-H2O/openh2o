@@ -88,4 +88,5 @@ pressed. A count of zero has no row.
     <div class="row-start pt-sm mt-md"><a href="{% url 'accounting:account_import' %}" class="btn-secondary">Choose another file</a></div>
     {% endif %}
   </div>
+  {% include "core/partials/_import_notices.html" %}
 </form>
