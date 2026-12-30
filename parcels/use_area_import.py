@@ -266,21 +266,29 @@ OUTLINE_SHARE = 0.001
 OUTLINE_ACRES = 0.1
 
 OUTLINE_REASON = (
-    "OpenH2O does not change an outline from a file, because the acres move the "
-    "accounting. Change the area on the use area's page if the file is right."
+    "OpenH2O does not change an outline from a file, because its water figures use "
+    "the acres. If the file is right, change the area on the use area's page."
 )
 
 
-def outline_differs(on_file, in_file) -> tuple[str, str] | None:
+def _near_enough(new: float, old: float) -> bool:
+    return abs(new - old) <= max(OUTLINE_ACRES, OUTLINE_SHARE * old)
+
+
+def outline_differs(on_file, in_file, acres_on_record=None) -> tuple[str, str] | None:
     """The two areas in words when they differ by enough to list, else None.
 
-    ``on_file`` is None for a use area that has no outline yet.
+    ``on_file`` is None for a use area that has no outline yet. The file's area
+    may also agree with ``acres_on_record``, which a person sets on the use
+    area's page when the file is right and the outline on file stays.
     """
     new = acres_of(in_file)
+    if acres_on_record is not None and _near_enough(new, float(acres_on_record)):
+        return None
     if on_file is None:
         return "no outline", f"outline of {new:,.2f} acres"
     old = acres_of(on_file)
-    if abs(new - old) <= max(OUTLINE_ACRES, OUTLINE_SHARE * old):
+    if _near_enough(new, old):
         return None
     return f"outline of {old:,.2f} acres", f"outline of {new:,.2f} acres"
 
@@ -333,7 +341,7 @@ def compare_on_file(groups, on_file, comparison):
                     {"owner_name": owner}, words=WORDS,
                 ))
         sides = (
-            outline_differs(parcel.geometry, group["outline"])
+            outline_differs(parcel.geometry, group["outline"], parcel.area_acres)
             if group["outline"] is not None else None
         )
         if sides:

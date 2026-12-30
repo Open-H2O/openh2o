@@ -2,7 +2,7 @@
 """A second import of a use area file compares each use area with the one on file.
 
 The owner is saved when accepted. An outline of another size is listed and never
-saved, because the acres move the accounting. Figures, counts and exit codes are
+saved, because the water figures use the acres. Figures, counts and exit codes are
 asserted, not sentences.
 """
 import io
@@ -339,3 +339,20 @@ def test_the_result_page_says_a_change_was_left(client):
 
     assert _owner() == "Ann"
     assert "left 1 changed record" in " ".join(done.content.decode().split())
+
+
+def test_the_acres_on_record_settle_an_outline_that_stays_on_file(tmp_path):
+    _run(tmp_path, _text(_feature("UA-1", "Ann")))
+    bigger = _text(_feature("UA-1", "Ann", width=0.005))
+    code, body = _json(tmp_path, bigger)
+    assert (code, [line["record"] for line in body["kept"]]) == (0, ["Use area UA-1"])
+
+    parcel = Parcel.objects.get(parcel_number="UA-1")
+    parcel.area_acres = Decimal(str(round(use_area_import.acres_of(
+        use_area_import.outline_of(_feature("UA-1", width=0.005)["geometry"])
+    ), 2)))
+    parcel.save()
+
+    code, body = _json(tmp_path, bigger)
+
+    assert (code, body["kept"], body["counts"]["unchanged"]) == (0, [], 1)
