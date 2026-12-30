@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block title %}{% if record %}Edit {{ record.diverter_name }}{% else %}Add flood diversion{% endif %} · OpenH2O{% endblock %}
+{% block page_title %}{% if record %}Edit {{ record.diverter_name }}{% else %}Add flood diversion{% endif %}{% endblock %}
+{% block page_head_class %}page-head--medium{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumb-bar">
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    {% include "partials/_crumb_root.html" %}
+    <a href="{% url 'recharge:flood_list' %}">Flood Diversions</a>
+    <span class="breadcrumb-separator">/</span>
+    {% if record %}<a href="{% url 'recharge:flood_detail' record.pk %}">{{ record.diverter_name }}</a>
+    <span class="breadcrumb-separator">/</span>
+    <span class="breadcrumb-current">Edit</span>{% else %}<span class="breadcrumb-current">Add flood diversion</span>{% endif %}
+  </nav>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="page-stack page-medium">
+  <div class="card-raised">
+    {% if form.non_field_errors %}
+    <div class="form-error-box">
+      {% for error in form.non_field_errors %}<p class="form-error-text">{{ error }}</p>{% endfor %}
+    </div>
+    {% endif %}
+    <form method="post" id="flood-record-form">
+      {% csrf_token %}
+      {% for field in form %}
+      <div class="form-group" id="field-{{ field.name }}">
+        {% if field.name == "no_applicable_gsa" %}
+        <label class="radio-option">{{ field }}<span class="form-label">{{ field.label }}</span></label>
+        {% else %}
+        <label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}</label>
+        {{ field }}
+        {% endif %}
+        {% if field.help_text %}<div class="form-help">{{ field.help_text }}</div>{% endif %}
+        {% for error in field.errors %}<p class="form-error-text">{{ error }}</p>{% endfor %}
+      </div>
+      {% endfor %}
+      <div class="form-footer">
+        <button type="submit" class="btn-primary">Save</button>
+        <a href="{% if record %}{% url 'recharge:flood_detail' record.pk %}{% else %}{% url 'recharge:flood_list' %}{% endif %}" class="btn-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+/* A record that says no GSA applies names none: the box clears and hides the field. */
+(function () {
+  var box = document.getElementById('id_no_applicable_gsa');
+  var group = document.getElementById('field-gsas');
+  if (!box || !group) return;
+  function follow() {
+    group.style.display = box.checked ? 'none' : '';
+    if (box.checked) group.querySelector('textarea').value = '';
+  }
+  box.addEventListener('change', follow);
+  follow();
+})();
+</script>
+{% endblock %}

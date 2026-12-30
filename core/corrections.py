@@ -665,11 +665,18 @@ def _recharge_measurement_url(row):
 
 
 def _flood_diversion_url(row):
-    return f"/recharge/flood/{row.pk}/"
+    return reverse("recharge:flood_detail", args=[row.pk])
 
 
 def _flood_estimate_url(row):
-    return _with_anchor("flood_estimate", row, f"/recharge/flood/{row.diversion_id}/")
+    return _with_anchor(
+        "flood_estimate", row, reverse("recharge:flood_detail", args=[row.diversion_id])
+    )
+
+
+def _flood_child_can_void(row):
+    """A row of a voided flood record stays as it is."""
+    return row.diversion.voided_at is None
 
 
 def _lab_result_url(row):
@@ -856,7 +863,7 @@ KINDS = {
             "flood_estimate", "recharge.FloodRechargeEstimate", "recharge",
             "flood recharge estimate",
             summary=_flood_estimate_summary, page_url=_flood_estimate_url,
-            date_of=lambda row: None, in_figures=False,
+            date_of=lambda row: None, in_figures=False, can_void=_flood_child_can_void,
             correct_fields=("as_of", "acre_feet", "note"),
         ),
     )

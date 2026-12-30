@@ -140,6 +140,10 @@ EXPECTED_LIT = {
     "/recharge/": "Recharge Sites",
     "/recharge/<int:pk>/": "Recharge Sites",
     "/recharge/<int:pk>/events/<int:event_pk>/edit/": "Recharge Sites",
+    "/recharge/flood/": "Flood Diversions",
+    "/recharge/flood/add/": "Flood Diversions",
+    "/recharge/flood/<int:pk>/": "Flood Diversions",
+    "/recharge/flood/<int:pk>/edit/": "Flood Diversions",
     "/reporting/reports/": "Reports",
     "/reporting/reports/<int:pk>/": "Reports",
     "/reporting/reports/<int:pk>/calwatrs-worksheet/": "Reports",
@@ -252,6 +256,7 @@ SECTION_OF = {
     "Surface Diversions": "Sources and monitoring",
     "Water Rights": "Sources and monitoring",
     "Recharge Sites": "Sources and monitoring",
+    "Flood Diversions": "Sources and monitoring",
     "Monitoring Stations": "Sources and monitoring",
     "Water Systems": "Drinking water",
     "Facilities": "Drinking water",
@@ -521,6 +526,13 @@ def walk():
     rows.recharge_event = RechargeEvent.objects.create(
         recharge_site=rows.recharge_site, start_date=date(2024, 3, 1), volume_acre_feet=Decimal("1.0000")
     )
+    from django.utils import timezone
+
+    from recharge.models import FloodRechargeDiversion
+
+    rows.flood_record = FloodRechargeDiversion.objects.create(
+        diverter_name="Lighting walk", waterbody="Butte Creek", started_at=timezone.now()
+    )
     rows.report = ReportSubmissionFactory(reporting_period=rows.period)
     rows.system = WaterSystemFactory()
     rows.facility = SystemFacilityFactory(system=rows.system)
@@ -560,6 +572,7 @@ PK_ROW_BY_PREFIX = (
     ("/id/", "parcel"),
     ("/map/zones/", "zone"),
     ("/parcels/", "parcel"),
+    ("/recharge/flood/", "flood_record"),
     ("/recharge/", "recharge_site"),
     ("/reporting/reports/", "report"),
     ("/surface/device/", "device"),
@@ -587,6 +600,9 @@ def concrete(pattern, rows):
         "wip_pk": rows.well_parcel.pk,
         "event_pk": rows.recharge_event.pk,
         "field_id": rows.openet_field.field_id,
+        "report": "notice",
+        "recipient": "board",
+        "row_pk": rows.flood_record.pk,
     }
     pk_rows = [attr for prefix, attr in PK_ROW_BY_PREFIX if pattern.startswith(prefix)]
     if pk_rows:

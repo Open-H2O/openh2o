@@ -181,54 +181,72 @@ class FloodRechargeDiversion(CorrectableRecord):
     deleted.
     """
 
-    diverter_name = models.CharField("diverter", max_length=200)
-    facility_name = models.CharField("facility", max_length=200, blank=True)
-    waterbody = models.CharField("waterbody", max_length=200)
-    county = models.CharField("county", max_length=100, blank=True)
-    started_at = models.DateTimeField("diversion began")
-    ended_at = models.DateTimeField("diversion ended", null=True, blank=True)
-
-    notice_agency = models.CharField("agency giving the notice", max_length=200, blank=True)
-    flood_threshold = models.CharField(
-        "flood threshold or indicator", max_length=300, blank=True
+    diverter_name = models.CharField("Diverter name", max_length=200)
+    facility_name = models.CharField("Facility name", max_length=200, blank=True)
+    waterbody = models.CharField("Waterbody", max_length=200)
+    county = models.CharField("County", max_length=100, blank=True)
+    started_at = models.DateTimeField(
+        "Diversion began",
+        help_text="OpenH2O sets the due dates of the notice and the preliminary "
+        "report from this time.",
     )
-    notice_method = models.CharField("method of noticing", max_length=300, blank=True)
-    notice_place = models.CharField("place of noticing", max_length=300, blank=True)
-    notice_link = models.URLField("link to the notice", max_length=500, blank=True)
+    ended_at = models.DateTimeField(
+        "Diversion ended", null=True, blank=True,
+        help_text="Leave this blank until diversion ends. OpenH2O sets the final "
+        "report's due date from this time.",
+    )
+
+    notice_agency = models.CharField(
+        "Local or regional agency identifying risk of flooding downstream",
+        max_length=200, blank=True,
+    )
+    flood_threshold = models.CharField(
+        "Flood threshold or indicator", max_length=300, blank=True
+    )
+    notice_method = models.CharField(
+        "How and where the flood notice was given", max_length=500, blank=True
+    )
+    notice_link = models.URLField("Link to the flood notice", max_length=500, blank=True)
 
     max_inundated_acres = models.DecimalField(
-        "maximum area under water (acres)",
+        "Maximum area under water (acres)",
         max_digits=12, decimal_places=2, null=True, blank=True,
         validators=[MinValueValidator(0)],
     )
     gsas = models.TextField("GSAs", blank=True)
-    no_applicable_gsa = models.BooleanField("no GSA applies", default=False)
+    no_applicable_gsa = models.BooleanField(
+        "No GSA applies", default=False,
+        help_text="When this box is checked, the page shows each filing for the "
+        "State Water Board only and does not show GSA filings as due.",
+    )
 
     notice_sent_board_at = models.DateTimeField(
-        "notice sent to the Board", null=True, blank=True
+        "Notice sent to the State Water Board", null=True, blank=True
     )
     notice_sent_gsa_at = models.DateTimeField(
-        "notice sent to the GSA", null=True, blank=True
+        "Notice sent to the GSA", null=True, blank=True
     )
     preliminary_sent_board_at = models.DateTimeField(
-        "preliminary report sent to the Board", null=True, blank=True
+        "Preliminary report sent to the State Water Board", null=True, blank=True
     )
     preliminary_sent_gsa_at = models.DateTimeField(
-        "preliminary report sent to the GSA", null=True, blank=True
+        "Preliminary report sent to the GSA", null=True, blank=True
     )
     final_sent_board_at = models.DateTimeField(
-        "final report sent to the Board", null=True, blank=True
+        "Final report sent to the State Water Board", null=True, blank=True
     )
     final_sent_gsa_at = models.DateTimeField(
-        "final report sent to the GSA", null=True, blank=True
+        "Final report sent to the GSA", null=True, blank=True
     )
 
     recharge_site = models.ForeignKey(
         RechargeSite, on_delete=models.SET_NULL, null=True, blank=True,
-        related_name="flood_diversions", verbose_name="recharge site",
-        help_text="Set only if a site took the water.",
+        related_name="flood_diversions",
+        verbose_name="Recharge site that took the water (optional)",
+        help_text="The recharge site's page lists this record. Naming a site does "
+        "not log a recharge event there.",
     )
-    notes = models.TextField("notes", blank=True)
+    notes = models.TextField("Notes", blank=True)
     created_at = models.DateTimeField("created", auto_now_add=True)
     updated_at = models.DateTimeField("updated", auto_now=True)
 
@@ -246,6 +264,9 @@ class FloodRechargeDiversion(CorrectableRecord):
 
     def __str__(self):
         return f"{self.diverter_name}, {self.waterbody}"
+
+    def get_absolute_url(self):
+        return reverse("recharge:flood_detail", args=[self.pk])
 
     def clean(self):
         if self.started_at and self.ended_at and self.ended_at < self.started_at:
@@ -265,11 +286,12 @@ class FloodRechargePoint(models.Model):
         FloodRechargeDiversion, on_delete=models.CASCADE, related_name="points",
         verbose_name="flood recharge record",
     )
-    name = models.CharField("name", max_length=200)
-    location = models.PointField("location", srid=4326, validators=[_on_the_globe])
+    name = models.CharField("Name", max_length=200)
+    location = models.PointField("Location", srid=4326, validators=[_on_the_globe])
     point_of_diversion = models.ForeignKey(
         "surface.PointOfDiversion", on_delete=models.SET_NULL, null=True, blank=True,
-        related_name="flood_points", verbose_name="point of diversion on file",
+        related_name="flood_points", verbose_name="Point of diversion in OpenH2O",
+        help_text="Picking a point of diversion fills in its latitude and longitude.",
     )
 
     class Meta:
@@ -278,6 +300,9 @@ class FloodRechargePoint(models.Model):
 
     def __str__(self):
         return self.name
+
+    def get_absolute_url(self):
+        return reverse("recharge:flood_detail", args=[self.diversion_id])
 
 
 @track_changes()
@@ -288,10 +313,15 @@ class FloodRechargeParcel(models.Model):
         FloodRechargeDiversion, on_delete=models.CASCADE, related_name="parcels",
         verbose_name="flood recharge record",
     )
-    apn = models.CharField("APN", max_length=50)
+    apn = models.CharField(
+        "APN", max_length=50,
+        help_text="Enter one assessor parcel number (APN) for each parcel that "
+        "could be or was under water.",
+    )
     parcel = models.ForeignKey(
         "parcels.Parcel", on_delete=models.SET_NULL, null=True, blank=True,
-        related_name="flood_parcels", verbose_name="use area",
+        related_name="flood_parcels", verbose_name="Parcel in OpenH2O",
+        help_text="Picking a parcel shows its acres.",
     )
 
     class Meta:
@@ -305,6 +335,9 @@ class FloodRechargeParcel(models.Model):
 
     def __str__(self):
         return self.apn
+
+    def get_absolute_url(self):
+        return reverse("recharge:flood_detail", args=[self.diversion_id])
 
 
 @track_changes()
@@ -321,9 +354,9 @@ class FloodRechargeEstimate(CorrectableRecord):
         FloodRechargeDiversion, on_delete=models.CASCADE, related_name="estimates",
         verbose_name="flood recharge record",
     )
-    as_of = models.DateField("as of")
-    acre_feet = models.DecimalField("amount (AF)", max_digits=12, decimal_places=4)
-    note = models.CharField("note", max_length=300, blank=True)
+    as_of = models.DateField("As of")
+    acre_feet = models.DecimalField("Acre-feet", max_digits=12, decimal_places=4)
+    note = models.CharField("Note", max_length=300, blank=True)
     created_at = models.DateTimeField("created", auto_now_add=True)
 
     class Meta:
@@ -339,6 +372,9 @@ class FloodRechargeEstimate(CorrectableRecord):
 
     def __str__(self):
         return f"{self.acre_feet} AF as of {self.as_of}"
+
+    def get_absolute_url(self):
+        return reverse("recharge:flood_detail", args=[self.diversion_id])
 
     def clean(self):
         if self.acre_feet is not None and self.acre_feet <= 0:

@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% load record_marks placeholders %}
+
+{% block title %}{{ record.diverter_name }}, {{ record.waterbody }} · OpenH2O{% endblock %}
+{% block page_title %}{{ record.diverter_name }}{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumb-bar">
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    {% include "partials/_crumb_root.html" %}
+    <a href="{% url 'recharge:flood_list' %}">Flood Diversions</a>
+    <span class="breadcrumb-separator">/</span>
+    <span class="breadcrumb-current">{{ record.diverter_name }}</span>
+  </nav>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="page-stack page-wide">
+
+  <div class="card-raised">
+    <h2 class="section-header">{{ record.waterbody }}</h2>
+    {% record_marks record 1 "note" %}
+    {% include "recharge/flood/partials/_record_menu.html" %}
+    <div class="field-grid-2">
+      <div class="field-group"><div class="field-label">Diverter name</div><div class="field-value">{{ record.diverter_name }}</div></div>
+      <div class="field-group"><div class="field-label">Facility name</div><div class="field-value">{{ record.facility_name|blank }}</div></div>
+      <div class="field-group"><div class="field-label">Waterbody</div><div class="field-value">{{ record.waterbody }}</div></div>
+      <div class="field-group"><div class="field-label">County</div><div class="field-value">{{ record.county|blank }}</div></div>
+      <div class="field-group"><div class="field-label">Diversion began</div><div class="field-value">{{ record.started_at|date:"M j, Y, g:i A T" }}</div></div>
+      <div class="field-group"><div class="field-label">Diversion ended</div><div class="field-value">{% if record.ended_at %}{{ record.ended_at|date:"M j, Y, g:i A T" }}{% else %}&mdash;{% endif %}</div></div>
+      <div class="field-group"><div class="field-label">Local or regional agency identifying risk of flooding downstream</div><div class="field-value">{{ record.notice_agency|blank }}</div></div>
+      <div class="field-group"><div class="field-label">Flood threshold or indicator</div><div class="field-value">{{ record.flood_threshold|blank }}</div></div>
+      <div class="field-group"><div class="field-label">How and where the flood notice was given</div><div class="field-value">{{ record.notice_method|blank }}</div></div>
+      <div class="field-group"><div class="field-label">Link to the flood notice</div><div class="field-value">{% if record.notice_link %}<a href="{{ record.notice_link }}" class="prose-link" rel="noopener">{{ record.notice_link }}</a>{% else %}&mdash;{% endif %}</div></div>
+      <div class="field-group">
+        <div class="field-label">Maximum area under water (acres)</div>
+        <div class="field-value">{% if record.max_inundated_acres is not None %}{{ record.max_inundated_acres|floatformat:"2g" }}{% else %}&mdash;{% endif %}</div>
+        {% if parcels_acres is not None %}<div class="text-tertiary text-xs">Parcels named: {{ parcels_acres|floatformat:"2g" }} acres. This total does not replace the maximum area under water entered above. The preliminary and final sheets print the acres entered, and the notice sheet does not print acres.</div>{% endif %}
+      </div>
+      <div class="field-group"><div class="field-label">GSAs</div><div class="field-value">{% if record.no_applicable_gsa %}No GSA applies{% else %}{{ record.gsas|blank }}{% endif %}</div></div>
+      <div class="field-group">
+        <div class="field-label">Recharge site that took the water (optional)</div>
+        <div class="field-value">{% if record.recharge_site %}<a href="{% url 'recharge:detail' record.recharge_site.pk %}" class="prose-link">{{ record.recharge_site.name }}</a>{% else %}&mdash;{% endif %}</div>
+      </div>
+      {% if record.notes %}<div class="field-group field-grid-2-span"><div class="field-label">Notes</div><div class="text-secondary text-base">{{ record.notes|linebreaksbr }}</div></div>{% endif %}
+    </div>
+    <p class="text-secondary text-sm">This record does not credit a water account, does not add water to a basin recharge pool and is not counted in the Recharge totals. Log a recharge event at the recharge site when the GSA for the basin credits recharge.</p>
+    {% if after_2029 %}<p class="text-secondary text-sm" id="flood-after-2029">Section 1242.1 applies only to diversions begun before January 1, 2029. OpenH2O keeps this record and shows its due dates and sheets as for any other record.</p>{% endif %}
+  </div>
+
+  {% include "recharge/flood/partials/_reports.html" %}
+  {% include "recharge/flood/partials/_points.html" %}
+  {% include "recharge/flood/partials/_parcels.html" %}
+  <div class="card-raised" style="padding: 0;" id="flood-estimates">
+    {% include "recharge/flood/partials/_estimates.html" %}
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+{% if pod_coordinates %}{{ pod_coordinates|json_script:"flood-pod-coordinates" }}
+<script>
+/* Picking a point of diversion on file fills its latitude and longitude. */
+(function () {
+  var found = JSON.parse(document.getElementById('flood-pod-coordinates').textContent);
+  document.querySelectorAll('select[name="point_of_diversion"]').forEach(function (select) {
+    select.addEventListener('change', function () {
+      var at = found[select.value];
+      if (!at) return;
+      select.form.elements['latitude'].value = at[0];
+      select.form.elements['longitude'].value = at[1];
+    });
+  });
+})();
+</script>{% endif %}
+{% endblock %}
