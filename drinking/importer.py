@@ -1250,13 +1250,18 @@ def _compare_open_rows(open_rows, lookups, taken):
         analyte_id = data["analyte_id"]
         identity = _result_identity(event_pk, analyte_id, data, skip)
         any_level, found = _candidates(data, event_pk, lookups, taken)
-        of_sample = [
+        # The same analysis as far as can be told: one of the two gives no analysis date.
+        undated = skip | {"analysis_date"}
+        alike = [
             records[pk] for pk in lookups["by_sample"].get((event_pk, analyte_id), [])
             if pk not in taken
+            and None in (data.get("analysis_date"), records[pk]["analysis_date"])
+            and _sample_key(event_pk, analyte_id, records[pk], undated)
+            == _sample_key(event_pk, analyte_id, data, undated)
         ]
         # The one result on file that a person's figure stands on, if there is one.
         corrected = next(
-            (c for c in (of_sample, found) if len(c) == 1 and by_a_person(c[0])), None
+            (c for c in (alike, found) if len(c) == 1 and by_a_person(c[0])), None
         )
         levels = said.get(identity)
         if levels is not None and (not data.get("level_from_cell") or _level(data) in levels):
