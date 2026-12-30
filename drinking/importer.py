@@ -738,6 +738,29 @@ def _conflicts_in_nothing(data, values):
     return True
 
 
+def _only_filled_since(data, old, now, sample):
+    """Whether ``old`` is the current result ``now`` before a detail was filled in.
+
+    ``now`` is the same sample, analyte and figure, and the row differs from it
+    only in details ``old`` left blank. Such a past state says nothing about the
+    row, which is then another analysis.
+    """
+    if now is None or (now["event_id"], now["analyte_id"]) != sample:
+        return False
+    if now["result_kind"] != data["result_kind"] or not _same_figure(data, now):
+        return False
+    for field in _DETAIL_WORDS:
+        if field == "reporting_level" and data.get("level_from_cell"):
+            continue
+        given = _identity_value(field, data.get(field))
+        held = _identity_value(field, now.get(field))
+        if _blank(given) or _blank(held) or given == held:
+            continue
+        if not _blank(_identity_value(field, old.get(field))):
+            return False
+    return True
+
+
 def _adds_to(data, values):
     """Whether the row gives a detail that ``values`` leaves blank. An analysis
     date alone adds nothing."""
@@ -1270,12 +1293,14 @@ def _list_row(data, outcome, found, reason=None):
 
 
 def _what_was_said(open_rows, lookups):
-    """``(said, moved_from_here, states)`` for the rows' samples.
+    """``(said, moved_from_here, states, became)`` for the rows' samples.
 
     ``said`` holds, by (event, analyte), what a voided, replaced or edited result
     said before. ``moved_from_here`` holds, by the same, a pair (what it said,
     what counts now) for each result a person's correction or edit changed.
-    ``states`` is the change history of the current results, by pk.
+    ``states`` is the change history of the current results, by pk. ``became``
+    holds, for everything in ``said``, a pair (what it said, the current result
+    it became or None).
     """
     records = lookups["records"]
     gone = lookups["gone"]
@@ -1291,7 +1316,14 @@ def _what_was_said(open_rows, lookups):
         r["replaces_id"]: everything[r["pk"]]
         for r in [*records.values(), *gone] if r["replaces_id"]
     }
+    became: dict = {}
     for old in gone:
+        last = old["pk"]
+        while last in successors:
+            last = successors[last].pk
+        became.setdefault((old["event_id"], old["analyte_id"]), []).append(
+            (old, records.get(last))
+        )
         end = moved_from(everything[old["pk"]], successors, records.keys())
         if end is not None:
             sample = (old["event_id"], old["analyte_id"])
@@ -1314,12 +1346,13 @@ def _what_was_said(open_rows, lookups):
             sample = (state["event"], state["analyte"])
             said.setdefault(sample, []).append(state)
             pairs.setdefault(sample, []).append((state, now))
-    return said, pairs, states
+            became.setdefault(sample, []).append((state, now))
+    return said, pairs, states, became
 
 
 def _compare_open_rows(open_rows, lookups, taken):
     """Rows for a result on file's sample that no current result already says."""
-    said, pairs, states = _what_was_said(open_rows, lookups)
+    said, pairs, states, became = _what_was_said(open_rows, lookups)
 
     def by_a_person(record):
         return corrected_by_a_person(
@@ -1399,10 +1432,10 @@ def _compare_open_rows(open_rows, lookups, taken):
                 _CANNOT_TELL,
             )
 
-    _match_fuller(open_rows, lookups, taken, said, states)
+    _match_fuller(open_rows, lookups, taken, became, states)
 
 
-def _match_fuller(open_rows, lookups, taken, said, states):
+def _match_fuller(open_rows, lookups, taken, became, states):
     """Pair a row that would be saved as new with a result that has fewer details.
 
     Only results no other row matched or named, that conflict in nothing and
@@ -1425,9 +1458,11 @@ def _match_fuller(open_rows, lookups, taken, said, states):
         ]
         # A figure the site voided, replaced, corrected, edited or moved is
         # asked about here as it is above, a blank being no conflict.
+        sample = (event_pk, data["analyte_id"])
         was_said = any(
             _conflicts_in_nothing(data, old) and _same_figure(data, old)
-            for old in said.get((event_pk, data["analyte_id"]), [])
+            and not _only_filled_since(data, old, now, sample)
+            for old, now in became.get(sample, [])
         )
         if was_said and not any(_same_figure(data, r) for r in found):
             _list_row(
