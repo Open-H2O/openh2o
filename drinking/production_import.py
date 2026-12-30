@@ -723,9 +723,18 @@ def _compare_candidates(built, system, comparison, errors):
     # Empty inside accounting.locks.override(), the recorded door into a closed year.
     spans = finalized_spans()
 
+    # The years and types for which the site holds a month other than January.
+    other_months = {
+        (year, type_code) for year, month, type_code, _facility in current
+        if month not in (None, 1)
+    }
     survivors = []
     for c in candidates:
         year, month, type_code = c["year"], c["month"], c["type_code"]
+        # A January row alone stands for the whole year only when neither the
+        # file nor the site has another month of that year and type.
+        if (year, type_code) in other_months:
+            c = {**c, "annual_in_january": False}
         key = (year, month, type_code, None)
         found = current.get(key, [])
         on_record = {record.volume_acre_feet for record in found}
@@ -747,6 +756,14 @@ def _compare_candidates(built, system, comparison, errors):
 
         if finalized_span_message(dt.date(year, month or 1, 1), spans):
             comparison.finalized.append(entry(lines, label, old, new))
+        elif len(rows_of_key) == 1 and (
+            any(r.volume_acre_feet == figure for r in struck.get(key, []))
+            or figure in held.get(key, [])
+        ):
+            comparison.kept.append(entry(
+                lines, label, old, new,
+                "A record with this figure was voided, replaced or edited in OpenH2O.",
+            ))
         elif len(rows_of_key) > 1:
             comparison.unclear.append(entry(
                 lines, label, old, new, "This file gives more than one figure for this month.",
@@ -754,13 +771,6 @@ def _compare_candidates(built, system, comparison, errors):
         elif len(found) > 1:
             comparison.unclear.append(entry(
                 lines, label, old, new, "This month has more than one production record on file.",
-            ))
-        elif any(r.volume_acre_feet == figure for r in struck.get(key, [])) or (
-            figure in held.get(key, [])
-        ):
-            comparison.kept.append(entry(
-                lines, label, old, new,
-                "A record with this figure was voided, replaced or edited in OpenH2O.",
             ))
         elif not record and key in moved:
             comparison.kept.append(entry(

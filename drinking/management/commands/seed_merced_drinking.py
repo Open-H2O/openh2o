@@ -52,7 +52,11 @@ import os
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
-from accounting.locks import demonstration_seed
+from accounting.locks import (
+    demonstration_seed,
+    finalized_span_message,
+    finalized_spans,
+)
 from core.modules import is_enabled
 from drinking import envirofacts_mapping, importer
 from drinking.models import (
@@ -494,6 +498,11 @@ class Command(BaseCommand):
             for entry in validated:
                 if entry["errors"]:
                     errors.extend(entry["errors"])
+                elif entry["data"].get("outcome") == "finalized":
+                    errors.append(finalized_span_message(
+                        entry["data"]["sample_date"], finalized_spans()
+                    ))
+                    totals["skipped"] += 1
             # The importer also
             # stores the file's MCL and DLR as reported; naming the file here
             # is what lets each seeded result say where its limits came from.

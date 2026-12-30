@@ -258,8 +258,9 @@ def _on_file(well_ids):
     """The wells' depth levels: ``(current, struck, held, moved, states)``.
 
     ``current`` and ``struck`` are records by (well, local date); ``held`` what
-    each level that still counts has said at some time, by the same key;
-    ``moved`` the keys a person's correction or edit took a level from.
+    each level that still counts said before and says no longer, by the same
+    key; ``moved`` the times of day, by the same key, that a person's correction
+    or edit took a level from.
     """
     records = WaterMeasurement.objects.filter(well_id__in=well_ids)
     depth = records.filter(_DEPTH_LEVELS)
@@ -272,30 +273,37 @@ def _on_file(well_ids):
     current, struck = {}, {}
     for record in everything:
         (current if record.pk in counting else struck).setdefault(key_of(record), []).append(record)
+    def place(record):
+        return key_of(record), _time_of(record.measurement_date)
+
     successors = {r.replaces_id: r for r in everything if r.replaces_id}
-    moved = set()
+    moved = {}
     for key, gone in struck.items():
         for record in gone:
             end = moved_from(record, successors, counting)
-            if end is not None and key_of(end) != key:
-                moved.add(key)
+            if end is not None and place(end) != place(record):
+                moved.setdefault(key, set()).add(_time_of(record.measurement_date))
     states = past_states(
         WaterMeasurement, {"well__in": well_ids},
         ("well", "measurement_date", "value", "no_measurement_reason"),
     )
-    now_at = {r.pk: key_of(r) for r in everything if r.pk in counting}
+    now_at = {
+        r.pk: (*place(r), _figure(r.value, r.no_measurement_reason))
+        for r in everything if r.pk in counting
+    }
     held = {}
     for pk, history in states.items():
         if pk not in now_at:
             continue
         for state in history:
             key = (state["well"], _day_of(state["measurement_date"]))
-            held.setdefault(key, []).append((
-                _figure(state["value"], state["no_measurement_reason"]),
-                _time_of(state["measurement_date"]),
-            ))
-            if key != now_at[pk]:
-                moved.add(key)
+            when = _time_of(state["measurement_date"])
+            figure = _figure(state["value"], state["no_measurement_reason"])
+            # What the level says now is not its history.
+            if (key, when, figure) != now_at[pk]:
+                held.setdefault(key, []).append((figure, when))
+            if (key, when) != now_at[pk][:2]:
+                moved.setdefault(key, set()).add(when)
     return current, struck, held, moved, states
 
 
@@ -379,7 +387,7 @@ def _split_repeats(parsed):
         for level in group:
             if level["time"] is not None:
                 times.setdefault(level["time"], level)
-        chosen = [group[0]] if len(times) < 2 else list(times.values())
+        chosen = list(times.values()) or [group[0]]
         kept.update(level["line"] for level in chosen)
     return (
         [level for level in parsed if level["line"] in kept],
@@ -469,7 +477,7 @@ def _compare_levels(parsed, comparison, unreadable):
         label = f"{level['name']}, {level['day'].isoformat()}"
         figure = _sides(level["value"], level["reason"])
         if not found:
-            if level["key"] in moved:
+            if any(_same_time(level["time"], when) for when in moved.get(level["key"], ())):
                 comparison.kept.append(entry(
                     [level["line"]], label, {}, figure,
                     "A person moved this level in OpenH2O; saving it would count one visit twice.",
@@ -498,6 +506,13 @@ def _compare_levels(parsed, comparison, unreadable):
                 [level["line"]], label, old, figure, "A person corrected this level in OpenH2O.",
             ))
             kept_keys.add(level["key"])
+        # Noon on file may be a date with no time, so a row at another time may
+        # be that level revised or another measurement.
+        elif level["time"] not in (None, _NOON) and _time_of(record.measurement_date) is None:
+            comparison.unclear.append(entry(
+                [level["line"]], label, old, figure,
+                "OpenH2O cannot tell which water level this row revises.",
+            ))
         else:
             comparison.changed.append(Change([level["line"]], label, record, old, figure))
 
@@ -643,7 +658,11 @@ def commit_stored_water_levels(pending):
     ]
     # New levels and revisions of one file are saved together.
     with transaction.atomic():
+        unsaved = len(errors)
         comparison.new = _save_new(levels, errors)
+        comparison.refused.extend(
+            entry([e["line"]], reason=e["message"]) for e in errors[unsaved:]
+        )
         before = len(comparison.refused)
         apply_changes(
             comparison, user=pending.user,
