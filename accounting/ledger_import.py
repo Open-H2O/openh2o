@@ -520,8 +520,14 @@ def _history(everything, counting, rows):
     for pk, history in states.items():
         if pk not in now:
             continue
+        current = now[pk]
+        now_says = (*_key(current), current.amount_acre_feet, current.water_type_id)
         for s in history:
             key = (s["parcel"], s["effective_date"], s["source_type"])
+            # What the entry says now is not its history: the row it pairs with
+            # takes it, and another row with its figure is another entry.
+            if (*key, s["amount_acre_feet"], s["water_type"]) == now_says:
+                continue
             held.setdefault((*key, s["amount_acre_feet"]), set()).add(s["water_type"])
             moved_off(key, s["water_type"], now[pk])
     # A correction writes a new row, so the old one's chain shows where it went.

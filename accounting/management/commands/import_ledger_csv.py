@@ -74,15 +74,11 @@ class Command(ComparingImportCommand):
         # Finalized-period write guard. A finalized ReportingPeriod is a
         # number already filed with the state; importing into it would silently
         # rewrite a filed figure. Mirror the run_calculations guard: refuse up
-        # front when the operator explicitly targets a finalized period. dry_run
-        # is never blocked (it writes nothing). Each row is filed under the
+        # front when the operator explicitly targets a finalized period, on a dry
+        # run too, so it ends as the real run would. Each row is filed under the
         # period its date falls in, so the per-row guard by date below still
         # runs when a period is named.
-        if (
-            reporting_period is not None
-            and reporting_period.is_finalized
-            and not dry_run
-        ):
+        if reporting_period is not None and reporting_period.is_finalized:
             filed = (
                 f" (filed {reporting_period.finalized_at:%Y-%m-%d})"
                 if reporting_period.finalized_at
