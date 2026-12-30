@@ -3,24 +3,36 @@
 
     python manage.py import_water_rights FILE [--column FIELD=COLUMN ...] [--dry-run]
 
-The screen's worker calls ``surface.importer.import_rights``; so does this.
+The screen's worker calls ``surface.importer.import_rights``; so does this. A
+right already on file is compared with the row, and a changed value is saved only
+with ``--accept-changes``.
 """
 import os
 
-from django.core.management.base import BaseCommand, CommandError
+from django.core.management.base import CommandError
 
 from core import import_commands
 from surface import importer
 
 
-class Command(BaseCommand):
+class Command(import_commands.ComparingImportCommand):
+    import_name = "water_rights"
+    file_argument = "file"
+    file_help = "The path of the CSV file inside the container."
+    dry_run_help = (
+        "Report what the import would do. "
+        "The command does not save any record during a dry run."
+    )
+    accept_changes_help = (
+        "Save the values that differ from the water rights on file. The command saves new "
+        "rights and only lists the differences when run without this option."
+    )
     help = (
         "Import water rights from the CSV list of water rights that eWRIMS exports. "
         "The Water Rights Import screen reads the same file."
     )
 
-    def add_arguments(self, parser):
-        parser.add_argument("file", help="The path of the CSV file inside the container.")
+    def add_import_arguments(self, parser):
         parser.add_argument(
             "--column",
             action="append",
@@ -33,16 +45,8 @@ class Command(BaseCommand):
                 "the command reads for it."
             ),
         )
-        parser.add_argument(
-            "--dry-run",
-            action="store_true",
-            help=(
-                "Report what the import would do. "
-                "The command does not save any record during a dry run."
-            ),
-        )
 
-    def handle(self, *args, **options):
+    def import_file(self, options):
         path = options["file"]
         dry_run = options["dry_run"]
         import_commands.require_file(path)
@@ -64,14 +68,22 @@ class Command(BaseCommand):
             self.stdout.write("[DRY RUN] The command does not save any record.")
         import_commands.write_columns(self.stdout, fields, mapping)
 
-        outcome = importer.import_rights(parsed["rows"], mapping, dry_run=dry_run)
+        outcome = importer.import_rights(
+            parsed["rows"], mapping, dry_run=dry_run,
+            accept_changes=options["accept_changes"], file_name=os.path.basename(path),
+        )
+        comparison = outcome["comparison"]
         import_commands.write_rows(self.stdout, outcome["skipped"])
         import_commands.write_rows(self.stdout, outcome["noted"])
+        import_commands.write_comparison(self.stdout, comparison)
+        import_commands.write_unchanged(self.stdout, comparison)
 
-        skipped = import_commands.count(len(outcome["skipped"]), "row", "rows")
+        skipped = import_commands.count(
+            len(outcome["skipped"]) + len(comparison.unclear), "row", "rows"
+        )
         if dry_run:
             would = import_commands.count(
-                outcome["total"] - len(outcome["skipped"]),
+                comparison.new,
                 "water right record",
                 "water right records",
             )
@@ -88,3 +100,4 @@ class Command(BaseCommand):
                 self.stdout.write("1 row has a note.")
             else:
                 self.stdout.write(f"{n} rows have a note.")
+        return comparison

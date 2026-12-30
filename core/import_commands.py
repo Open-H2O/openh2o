@@ -262,6 +262,16 @@ def _comparison_line(item):
     return f"    Row {rows}: {text}" if rows else f"    {text}"
 
 
+def write_unchanged(stdout, comparison):
+    """The line for the rows whose record on file already holds what they say."""
+    n = comparison.unchanged
+    if n:
+        stdout.write(
+            "1 row is already on file and unchanged." if n == 1
+            else f"{n} rows are already on file and unchanged."
+        )
+
+
 def finish(comparison):
     """End the command with the comparison's exit code (1 or 3), saying what was saved."""
     code = comparison.exit_code()

@@ -1,10 +1,20 @@
 {% comment %}
-Column-mapping step for the water rights importer. Same shape
+Column-mapping step for the water rights importer. One form holds the column
+matches and what Create would do: the counts, the values that differ with their
+box, and the button. Changing a match re-posts the preview with the stored
+upload's token. Same shape
 as infrastructure/partials/_import_mapping.html: one row per model field with
 a <select> of the uploaded file's columns (pre-set to the auto-detected
 guess against the state's own LIST header names), a sample of the first
 rows, and a button that posts the confirmed mapping to import/commit/.
 {% endcomment %}
+<div class="page-stack">
+<form class="page-stack"
+  hx-post="{% url 'surface:water_right_import_commit' %}"
+  hx-target="#right-import-area"
+  hx-indicator="#right-commit-spinner">
+{% csrf_token %}
+<input type="hidden" name="token" value="{{ token }}">
 <div class="card-raised">
   <h2 class="card-header-ruled">Match the file's columns</h2>
   <p class="text-base text-secondary mt-md">
@@ -13,13 +23,7 @@ rows, and a button that posts the confirmed mapping to import/commit/.
     field below to an eWRIMS column. Change any match that is wrong, then press Create.
   </p>
 
-  <form class="mt-lg"
-    hx-post="{% url 'surface:water_right_import_commit' %}"
-    hx-target="#right-import-area"
-    hx-indicator="#right-commit-spinner">
-    {% csrf_token %}
-    <input type="hidden" name="token" value="{{ token }}">
-
+  <div class="mt-lg">
     <table class="data-table">
       <thead>
         <tr>
@@ -32,7 +36,9 @@ rows, and a button that posts the confirmed mapping to import/commit/.
         <tr>
           <td>{{ fr.label }}</td>
           <td>
-            <select name="map:{{ fr.field }}" class="form-select">
+            <select name="map:{{ fr.field }}" class="form-select"
+              hx-post="{% url 'surface:water_right_import_preview' %}"
+              hx-trigger="change" hx-target="#right-import-area" hx-include="closest form">
               <option value="">Not imported</option>
               {% for col in columns %}
               <option value="{{ col }}"{% if fr.guess == col %} selected{% endif %}>{{ col }}</option>
@@ -43,13 +49,48 @@ rows, and a button that posts the confirmed mapping to import/commit/.
         {% endfor %}
       </tbody>
     </table>
-
-    <div class="row-start pt-sm mt-lg">
-      <button type="submit" class="btn-primary">Create {{ row_count }} record{{ row_count|pluralize }}</button>
-      <span id="right-commit-spinner" class="htmx-indicator text-tertiary text-sm">Creating&hellip;</span>
-    </div>
-  </form>
+  </div>
 </div>
+
+<div class="card-raised">
+  <h3 class="section-header-sm">What the import would do</h3>
+  <div class="row-start" style="gap: var(--space-sm); margin-top: var(--space-md);">
+    <span class="badge badge-count badge-green">New records {{ new_count }}</span>
+    {% if unchanged_count %}<span class="badge badge-count badge-grey">Unchanged {{ unchanged_count }}</span>{% endif %}
+    {% if skipped_count %}<span class="badge badge-count badge-orange">Errors {{ skipped_count }}</span>{% endif %}
+  </div>
+
+  {% if compared.changed.count %}
+  <div class="mt-lg">{% include "core/partials/_import_changed.html" with box_value=compared.token %}</div>
+  {% endif %}
+
+  {% if new_count or compared.changed.count %}
+  <div class="row-start pt-sm mt-lg">
+    <button type="submit" class="btn-primary">{% if new_count %}Create {{ new_count }} record{{ new_count|pluralize }}{% else %}Save changed records{% endif %}</button>
+    <span id="right-commit-spinner" class="htmx-indicator text-tertiary text-sm">Creating&hellip;</span>
+  </div>
+  {% else %}
+  <p class="text-base text-secondary mt-lg">OpenH2O has nothing to import from this file.</p>
+  {% endif %}
+</div>
+</form>
+
+{% include "core/partials/_import_comparison.html" with changed_above=True %}
+
+{% if skipped %}
+<div class="card-raised">
+  <h3 class="section-header-sm">Row errors</h3>
+  <table class="data-table mt-md">
+    <thead><tr><th style="width: 6rem;">Row</th><th>Problem</th></tr></thead>
+    <tbody>
+      {% for row in skipped %}
+      <tr><td class="text-mono">{{ row.index|add:2 }}</td><td>{% for err in row.errors %}<div class="text-furnace">{{ err }}</div>{% endfor %}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% include "core/partials/_rows_not_listed.html" with count=skipped_not_listed what="rows with errors" %}
+</div>
+{% endif %}
 
 <div class="card-raised">
   <h3 class="section-header-sm">The file's first {{ sample_count }} row{{ sample_count|pluralize }}</h3>
@@ -69,4 +110,5 @@ rows, and a button that posts the confirmed mapping to import/commit/.
       </tbody>
     </table>
   </div>
+</div>
 </div>

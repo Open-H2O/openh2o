@@ -258,7 +258,7 @@ def test_list_import_creates_a001885_with_season_and_rate(auth_client):
     assert right.watershed == "SAN JOAQUIN VALLEY FLOOR"
 
 
-def test_second_import_of_the_same_file_creates_nothing_and_skips_one(auth_client):
+def test_second_import_of_the_same_file_creates_nothing(auth_client):
     _seed_shape1_types()
 
     first_preview = _upload_csv(auth_client, RIGHTS_LIST_CSV)
@@ -269,8 +269,8 @@ def test_second_import_of_the_same_file_creates_nothing_and_skips_one(auth_clien
     second_commit = _commit_from_preview(auth_client, second_preview, RIGHTS_LIST_CSV)
     body = second_commit.content.decode()
     assert "Created 0" in body
-    assert "Skipped 1" in body
-    assert "Water right A001885 is already on file." in body
+    assert "Skipped" not in body
+    assert "1 row is already on file and unchanged." in " ".join(body.split())
     assert WaterRight.objects.filter(right_id="A001885").count() == 1
 
 
