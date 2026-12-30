@@ -10,6 +10,7 @@ from decimal import Decimal as D
 from zoneinfo import ZoneInfo
 
 import pytest
+from django.contrib import admin
 from django.contrib.auth import get_user_model
 from django.contrib.gis.geos import Point
 from django.test import Client
@@ -282,6 +283,49 @@ def test_no_gsa_side_can_be_marked_when_no_gsa_applies(client):
     assert record.notice_sent_gsa_at is None
 
 
+def test_a_sent_time_later_than_now_is_refused_beside_the_field(client):
+    record = diversion()
+    url = reverse("recharge:flood_sent_edit", args=[record.pk, "notice", "board"])
+    body = words(client.post(url, {"sent_at": "2026-01-08T12:01"}).content.decode())
+    record.refresh_from_db()
+    assert record.notice_sent_board_at is None
+    assert "This time is later than now." in body
+    client.post(url, {"sent_at": "2026-01-08T12:00"})
+    record.refresh_from_db()
+    assert record.notice_sent_board_at == at(2026, 1, 8, 12, 0)
+
+
+def test_parcels_named_adds_each_linked_parcel_once_and_leaves_out_a_voided_one(client):
+    record = diversion()
+    first, second, gone = (ParcelFactory(area_acres=D(a)) for a in ("40.00", "25.50", "1000.00"))
+    for apn, parcel in (("1", first), ("2", first), ("3", second), ("4", gone)):
+        FloodRechargeParcel.objects.create(diversion=record, apn=apn, parcel=parcel)
+    type(gone).objects.filter(pk=gone.pk).update(voided_at=at(2026, 1, 7, 8, 0), void_reason=REASON)
+    assert "Parcels named: 65.50 acres." in words(page(client, record))
+
+
+@pytest.mark.parametrize("voided", [False, True])
+def test_the_no_sending_note_shows_to_a_reader_and_on_a_voided_record(voided):
+    record = diversion()
+    if voided:
+        FloodRechargeDiversion.objects.filter(pk=record.pk).update(voided_at=NOW, void_reason=REASON)
+    c = Client()
+    c.force_login(_user("viewer", read_only=True))
+    # Default wording, approved by the maintainer on 2026-12-30. To change the wording, update this test in the same commit.
+    assert "OpenH2O does not send anything to the State Water Board or the GSA." in words(page(c, record))
+
+
+def test_the_administration_site_deletes_no_flood_record_and_edits_no_estimate(rf):
+    request = rf.get("/")
+    request.user = _user("root", is_staff=True, is_superuser=True)
+    model_admin = admin.site._registry[FloodRechargeDiversion]
+    assert model_admin.has_delete_permission(request) is False
+    inlines = {i.model: i for i in model_admin.get_inline_instances(request)}
+    assert [i.has_delete_permission(request) for i in inlines.values()] == [False] * len(inlines)
+    estimate = inlines[FloodRechargeEstimate]
+    assert (estimate.has_add_permission(request, None), estimate.has_change_permission(request)) == (False, False)
+
+
 # -- estimates, void, sites --------------------------------------------------
 def test_an_estimate_is_added_and_corrected_on_the_generic_screen(client):
     record = diversion()
@@ -339,6 +383,7 @@ def _write_urls(record, point, parcel):
         reverse("recharge:flood_parcel_remove", args=[record.pk, parcel.pk]),
         reverse("recharge:flood_estimate_add", args=one),
         reverse("recharge:flood_sent_edit", args=[record.pk, "notice", "board"]),
+        reverse("recharge:flood_file_add", args=one),
     ]
 
 

@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """The sheet a person copies onto the Board's form: its sections and figures."""
 import datetime as dt
+import html
 import re
 from decimal import Decimal as D
 from zoneinfo import ZoneInfo
@@ -66,12 +67,12 @@ def sheet(client, record, report):
     return response.content.decode()
 
 
-def words(html):
-    return " ".join(strip_tags(html).split())
+def words(markup):
+    return " ".join(strip_tags(markup).split())
 
 
-def section(html, number):
-    found = re.search(rf'<section id="sheet-{number}">(.*?)</section>', html, re.S)
+def section(markup, number):
+    found = re.search(rf'<section id="sheet-{number}">(.*?)</section>', markup, re.S)
     return None if found is None else words(found.group(1))
 
 
@@ -155,6 +156,96 @@ def test_the_self_certification_boxes_are_printed_unticked(client, monkeypatch):
     assert body.count("data-statement") == 18
     assert "checked" not in re.search(r'<section id="sheet-14">(.*?)</section>', body, re.S).group(1).replace(
         "unchecked", "")
+
+
+BOARD_FORM = """
+Any barns, ponds, or lands where manure or waste from an animal facility that generates
+waste from the feeding and housing of animals for more than 45 days per year in a confined
+area that is not vegetated are applied.
+
+Any agricultural field that has been identified as an outlier with respect to nitrogen
+application by any of the following: The board, appropriate regional board,
+agricultural coalition charged with implementation of the Irrigated Lands Regulatory
+Program.
+
+Any area that could cause damage to critical levees, infrastructure, wastewater and drinking
+water systems, drinking water wells or drinking water supplies, or exacerbate the threat of
+flood and other health and safety concerns.
+
+Any area that has not been in active irrigated agricultural cultivation within the past three
+years, including grazing lands, annual grasslands, and natural habitats. This limitation does
+not apply to facilities already constructed for the purpose of groundwater recharge or
+managed wetlands.
+
+Diversions utilize existing infrastructure.
+
+Diversions do not require new permanent construction.
+
+Diversions utilize temporary pumps.
+
+Diversions from tributaries to the Sacramento-San Joaquin Delta would occur under excess
+conditions as described in Water Board's Technical Guidance document.
+
+Screens constructed of any rigid material, perforated, woven, or slotted, that provides water
+passage while physically excluding fish.
+
+Screen face is parallel to the flow and adjacent to the water\u2019s edge.
+
+Upstream and downstream transitions to the screen structure are designed and constructed
+to minimize eddies upstream of, in front of, and downstream of the screen, while
+minimizing entrainment to the degree feasible.
+
+Diverter has reviewed fish screen recommendations and design parameters as described in
+Water Board's Technical Guidance document.
+
+Has adopted a local plan of flood control.
+
+Has considered flood risk as part of its most recently adopted general plan.
+
+Diversion trigger identified by local or regional agency in a Proclaimed Drought County, per
+Executive Order N-16-25.
+
+Has given notice via its internet website/electronic distribution list/emergency notification
+service/another means of public notice, that flows downstream of the point of diversion are
+at imminent risk of flooding and inundation of land, roads, or structures. Request provide
+notice as attachment.
+
+Ceased when the flood conditions described in the public notice have abated to the point
+there is no longer a risk of flooding.
+
+PERSON OR ENTITY MAKING THE DIVERSION FOR GROUNDWATER RECHARGE
+DOES NOT CLAIM ANY WATER RIGHT BASED ON THAT DIVERSION AND RECHARGE.
+"""
+BOARD_PAGE = ("https://www.waterboards.ca.gov/waterrights/water_issues/programs/"
+              "groundwater-recharge/recharge-diversions.html")
+
+
+def test_section_14_is_the_boards_eighteen_statements_word_for_word(client, monkeypatch):
+    on(monkeypatch, 2026, 1, 12, 9, 0)
+    body = sheet(client, diversion(), "final")
+    printed = [html.unescape(words(li)) for li in re.findall(r"<li data-statement>(.*?)</li>", body, re.S)]
+    board = [" ".join(block.split()) for block in BOARD_FORM.strip().split("\n\n")]
+    assert len(board) == 18
+    assert printed == board
+
+
+def test_the_sheet_links_the_boards_page_and_gives_no_email_address(client, monkeypatch):
+    on(monkeypatch, 2026, 1, 12, 9, 0)
+    body = sheet(client, diversion(), "final")
+    assert f'href="{BOARD_PAGE}"' in body
+    assert "FloodDiversion@waterboards.ca.gov" not in body
+
+
+def test_section_13_labels_the_gsa_date_as_the_form_does(client, monkeypatch):
+    on(monkeypatch, 2026, 1, 12, 9, 0)
+    body = sheet(client, diversion(), "final")
+    # Default wording, approved by the maintainer on 2026-12-30. To change the wording, update this test in the same commit.
+    assert "<dt>Date of notification</dt><dd>Jan 11, 2026</dd>" in body
+
+
+def test_the_preliminary_shows_a_dash_for_the_end_date(client, monkeypatch):
+    on(monkeypatch, 2026, 1, 12, 9, 0)
+    assert "<dt>Ended</dt><dd>&mdash;</dd>" in sheet(client, diversion(), "preliminary")
 
 
 def test_the_sheet_says_it_is_not_submitted_to_the_state(client, monkeypatch):
