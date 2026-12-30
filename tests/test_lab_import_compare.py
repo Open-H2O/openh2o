@@ -1113,10 +1113,12 @@ def test_a_fuller_row_of_a_result_moved_to_another_analyte_is_kept(point):
 
 
 def test_an_older_fuller_file_after_an_import_changed_the_figure_is_kept(point):
-    _import(_plain_file("5"))
-    _import(_plain_file("6"), accept=True)
+    _import(csv_of(row("5")))
+    _import(csv_of(row("6")), accept=True)
 
-    comparison = _import(_fuller_five(), accept=True)["comparison"]
+    comparison = _import(
+        _text([*COLUMNS, "Method"], [*row("5"), "EPA 300"]), accept=True
+    )["comparison"]
 
     assert (comparison.new, comparison.changed, len(comparison.kept)) == (0, [], 1)
     assert _current() == [Decimal("6")]
@@ -1165,7 +1167,7 @@ def test_each_detail_is_in_the_reason_once_and_a_long_one_does_not_stop_the_save
     reason = _one().change_reason
     assert len(reason) <= 500 and "5 became 7" in reason
     assert reason.count(lab) <= 1 and reason.count(method) <= 1
-    assert reason.index("5 became 7") < reason.index("unit ")
+    assert reason.index("5 became 7") < reason.index("reporting level")
     [change] = comparison.changed
     assert change.new_text.count("laboratory") == 1 and change.new_text.count("method") == 1
 

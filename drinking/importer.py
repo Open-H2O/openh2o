@@ -102,6 +102,7 @@ from core.import_compare import (
     edited_fields,
     entry as list_entry,
     figures_text,
+    fitted_reason,
     plain,
     moved_from,
     past_states,
@@ -724,11 +725,12 @@ def _blank(value):
 
 def _conflicts_in_nothing(data, values):
     """Whether no detail the row and ``values`` both give differs. A level read
-    from the result cell is part of the figure, but a record that holds another
-    level cannot take it."""
+    from the result cell is part of the figure, not a detail."""
     if values["result_kind"] != data["result_kind"]:
         return False
     for field in _DETAIL_WORDS:
+        if field == "reporting_level" and data.get("level_from_cell"):
+            continue
         given = _identity_value(field, data.get(field))
         held = _identity_value(field, values.get(field))
         if not _blank(given) and not _blank(held) and given != held:
@@ -1231,6 +1233,11 @@ def _compare_with_file(results, lookups, compare):
                 if record["pk"] not in taken
             ]
             found = [r for r in on_file if _agrees(data, r) and _dates_agree(data, r)]
+            # A fuller row with another figure still speaks of the result it adds to.
+            found = found or [
+                r for r in on_file
+                if _conflicts_in_nothing(data, r) and _adds_to(data, r)
+            ]
             fuller = [
                 r for r in on_file
                 if _conflicts_in_nothing(data, r) and _adds_to(data, r)
@@ -1416,18 +1423,29 @@ def _match_fuller(open_rows, lookups, taken, said, states):
             if record["pk"] not in used and _conflicts_in_nothing(data, record)
             and _adds_to(data, record)
         ]
-        # A voided result with the row's figure is not added back.
-        voided = [
-            old for old in said.get((event_pk, data["analyte_id"]), [])
-            if old.get("voided_at") and _conflicts_in_nothing(data, old)
-            and _adds_to(data, old) and _same_figure(data, old)
-        ]
-        if voided and not any(_same_figure(data, r) for r in found):
+        # A figure the site voided, replaced, corrected, edited or moved is
+        # asked about here as it is above, a blank being no conflict.
+        was_said = any(
+            _conflicts_in_nothing(data, old) and _same_figure(data, old)
+            for old in said.get((event_pk, data["analyte_id"]), [])
+        )
+        if was_said and not any(_same_figure(data, r) for r in found):
             _list_row(
                 data, "kept", found,
                 "A result with this figure was voided, replaced or edited in OpenH2O.",
             )
-        elif found:
+            continue
+        if data.get("level_from_cell"):
+            # A level from the cell is a figure: where the bare row would be
+            # unclear against another level, the row with details is too.
+            another = [
+                r for r in found
+                if _level(r) != _level(data) and r["analysis_date"] == data.get("analysis_date")
+            ]
+            found = [r for r in found if _level(r) == _level(data)]
+            if another and not found:
+                _list_row(data, "unclear", another, _CANNOT_TELL)
+        if found and not data.get("outcome"):
             waiting.append((result, found))
 
     def by_a_person(record):
@@ -1502,20 +1520,46 @@ class _LabChange(Change):
     """A lab result's change, its added details in words."""
 
     def _words(self, values):
-        differing = self.differing()
-        parts = []
-        said = set()
-        if {"result_value", "less_than_rl"} & set(differing):
-            parts.append(figures_text(values, differing))
-            said.add("unit")
-            if values.get("less_than_rl"):
-                said.add("reporting_level")
+        parts = [self._figure(values)] if self._figure_differs() else []
         parts += [
-            f"{words} {plain(values[field]) or 'none'}"
-            for field, words in _DETAIL_WORDS.items()
-            if field in differing and field not in said
+            f"{_DETAIL_WORDS[field]} {plain(values[field]) or 'none'}"
+            for field in self._details()
         ]
         return ", ".join(parts)
+
+    def _figure_differs(self):
+        return bool({"result_value", "less_than_rl"} & set(self.differing()))
+
+    def _figure(self, values):
+        """The result alone, with its unit and level."""
+        figure = {
+            name: values[name]
+            for name in ("result_value", "less_than_rl", "reporting_level", "unit")
+            if name in values
+        }
+        return figures_text(figure, [name for name in self.differing() if name in figure])
+
+    def _details(self):
+        """The details that differ and that the figure does not already print."""
+        differing = self.differing()
+        printed = set()
+        if self._figure_differs():
+            printed.add("unit")
+            if self.new.get("less_than_rl"):
+                printed.add("reporting_level")
+        return [f for f in _DETAIL_WORDS if f in differing and f not in printed]
+
+    def reason_for(self, file_name):
+        """The figure first, then each detail, so a long one is the part left out."""
+        parts = []
+        if self._figure_differs():
+            parts.append(f"{self._figure(self.old)} became {self._figure(self.new)}")
+        parts += [
+            f"{_DETAIL_WORDS[field]} {plain(self.old[field]) or 'none'} became "
+            f"{plain(self.new[field]) or 'none'}"
+            for field in self._details()
+        ]
+        return fitted_reason(file_name, parts)
 
     def as_entry(self):
         item = super().as_entry()
