@@ -21,6 +21,8 @@ from datetime import datetime
 
 from django.db import transaction
 
+from core.import_compare import TWO_ROWS
+from core.import_compare import cell as file_cell
 from drinking.models import (
     SCHEDULE_FREQUENCY_CHOICES,
     Analyte,
@@ -185,7 +187,7 @@ def build_rows(columns, rows, row_numbers, system):
 
     def cell(row, heading):
         column = present.get(heading)
-        return (row.get(column) or "").strip() if column else ""
+        return file_cell(row.get(column)) if column else ""
 
     def heading_of(name):
         return present.get(name, name).strip()
@@ -345,23 +347,22 @@ def plan_rows(built, system):
         "new": [], "changed": [], "unchanged": 0, "errors": [],
         "repeats": 0, "left_out": [],
     }
-    seen = set()
     named = set()
+    kept_rows, unclear = _one_row_a_sample(built, plan)
     for item in built:
         if item["errors"]:
             plan["errors"].append(
                 {"line": item["line"], "messages": item["errors"]}
             )
+        elif item["line"] in unclear:
+            plan["errors"].append(
+                {"line": item["line"], "messages": [TWO_ROWS], "unclear": True}
+            )
+            existing = _find_existing(item, by_analyte, by_label)
+            if existing is not None:
+                named.add(existing.pk)
+        if item["line"] not in kept_rows:
             continue
-        key = (
-            (item["point_id"], "analyte", item["analyte_id"])
-            if item["analyte_id"] is not None
-            else (item["point_id"], "label", _label_key(item["name"]))
-        )
-        if key in seen:
-            plan["repeats"] += 1
-            continue
-        seen.add(key)
         existing = _find_existing(item, by_analyte, by_label)
         if existing is None:
             plan["new"].append(item)
@@ -376,6 +377,37 @@ def plan_rows(built, system):
             plan["unchanged"] += 1
     plan["left_out"] = [row for row in schedule if row.pk not in named]
     return plan
+
+
+#: The values of a row that the schedule takes. Two rows about one sample that
+#: differ in one of them cannot both be right.
+_ROW_VALUES = (
+    "frequency", "has_interval", "last_done", "next_due", "next_due_is_month",
+    "group", "notes",
+)
+
+
+def _one_row_a_sample(built, plan):
+    """``(lines that go on, unclear lines)``; identical later rows are counted as repeats."""
+    groups = {}
+    for item in built:
+        if item["errors"]:
+            continue
+        key = (
+            (item["point_id"], "analyte", item["analyte_id"])
+            if item["analyte_id"] is not None
+            else (item["point_id"], "label", _label_key(item["name"]))
+        )
+        groups.setdefault(key, []).append(item)
+    going, unclear = set(), set()
+    for items in groups.values():
+        said = {tuple(item[name] for name in _ROW_VALUES) for item in items}
+        if len(said) > 1:
+            unclear.update(item["line"] for item in items)
+        else:
+            going.add(items[0]["line"])
+            plan["repeats"] += len(items) - 1
+    return going, unclear
 
 
 def commit_plan(plan, system):

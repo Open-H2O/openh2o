@@ -13,6 +13,7 @@ from django.core.files import File
 from django.core.management.base import CommandError
 
 from core import import_commands
+from core.import_compare import rolled_back
 from geography import zone_import
 from geography.models import Zone
 
@@ -48,22 +49,25 @@ class Command(import_commands.ComparingImportCommand):
             raise CommandError(zone_import.NO_BOUNDARY_MESSAGE)
         plan = zone_import.plan_zones(
             read["features"], name_column, options["zone_type"],
-            file_name=os.path.basename(path), dry_run=options["dry_run"],
+            file_name=os.path.basename(path), dry_run=False,
         )
         comparison = plan["comparison"]
         for count, what, action in zone_import.preview_lines(plan):
             self.stdout.write(f"{count:,} {what}: {action}")
         for name, count in plan["shared"]:
             self.stdout.write(zone_import.shared_sentence(name, count))
+        dry_run = options["dry_run"]
+        try:
+            with rolled_back(dry_run):
+                comparison.new = zone_import.write_zones(plan, options["zone_type"])
+        except ImportError as exc:
+            raise CommandError(str(exc))
+        comparison.dry_run = dry_run
         import_commands.write_comparison(
             self.stdout, comparison, names=("kept", "unclear")
         )
-        if options["dry_run"]:
+        if dry_run:
             self.stdout.write("Dry run: OpenH2O did not save anything.")
             return comparison
-        try:
-            comparison.new = zone_import.write_zones(plan, options["zone_type"])
-        except ImportError as exc:
-            raise CommandError(str(exc))
         self.stdout.write(zone_import.result_sentence(comparison.new, plan["left_out"]))
         return comparison

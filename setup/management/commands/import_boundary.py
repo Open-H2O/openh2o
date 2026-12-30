@@ -40,10 +40,18 @@ import os
 
 from django.core.files import File
 from django.core.management.base import CommandError
-from django.db import DatabaseError, transaction
+from django.db import DatabaseError
 
 from core import import_commands
-from core.import_compare import Comparison, ListChange, as_stored, entry, plain
+from core.import_compare import (
+    Comparison,
+    ListChange,
+    as_stored,
+    cell,
+    entry,
+    plain,
+    rolled_back,
+)
 from geography.models import Boundary
 from setup.boundaries import boundary_from_geojson_text, boundary_from_upload
 
@@ -118,6 +126,11 @@ class Command(import_commands.ComparingImportCommand):
             "boundary", os.path.basename(file_path), dry_run=dry_run, accept_changes=True,
             lists=True,
         )
+        # A blank word is no fact about the basin.
+        attrs = {
+            key: value for key, value in attrs.items()
+            if not (isinstance(value, str) and not cell(value))
+        }
         existing = Boundary.objects.filter(name=name).first()
         try:
             attrs = {
@@ -131,16 +144,10 @@ class Command(import_commands.ComparingImportCommand):
             return comparison
         change = self._change(existing, geom, attrs) if existing else None
 
-        if dry_run:
-            verb = (
-                "create" if not existing else "update" if change else "leave unchanged"
-            )
-            self.stdout.write(
-                self.style.WARNING(f"DRY RUN: would {verb} boundary '{name}'.")
-            )
-        elif change or not existing:
+        if change or not existing:
             try:
-                with transaction.atomic():
+                # A dry run takes this same path and is undone.
+                with rolled_back(dry_run):
                     Boundary.objects.update_or_create(
                         name=name, defaults={"geometry": geom, **attrs},
                     )
@@ -150,6 +157,14 @@ class Command(import_commands.ComparingImportCommand):
                 ))
                 self.stdout.write(self.style.ERROR(str(exc)))
                 return comparison
+        if dry_run:
+            verb = (
+                "create" if not existing else "update" if change else "leave unchanged"
+            )
+            self.stdout.write(
+                self.style.WARNING(f"DRY RUN: would {verb} boundary '{name}'.")
+            )
+        elif change or not existing:
             verb = "Updated existing" if existing else "Created"
             self.stdout.write(self.style.SUCCESS(f"{verb} boundary: {name}"))
         else:

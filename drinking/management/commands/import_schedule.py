@@ -11,7 +11,7 @@ import os
 from django.core.management.base import CommandError
 
 from core import import_commands
-from core.import_compare import Comparison, ListChange, entry
+from core.import_compare import Comparison, ListChange, entry, rolled_back
 from drinking import schedule_import
 from drinking.models import WaterSystem
 from drinking.schedule_file import read_schedule_file
@@ -40,9 +40,9 @@ def _comparison(plan, file_name, dry_run):
         change.saved = True
         comparison.changed.append(change)
     comparison.changes_saved = len(comparison.changed)
-    comparison.refused = [
-        entry([error["line"]], reason=" ".join(error["messages"])) for error in plan["errors"]
-    ]
+    for error in plan["errors"]:
+        lines = comparison.unclear if error.get("unclear") else comparison.refused
+        lines.append(entry([error["line"]], reason=" ".join(error["messages"])))
     comparison.missing = [
         entry(record=f"{row.label} at {schedule_import.point_text(row)}")
         for row in plan["left_out"]
@@ -101,9 +101,8 @@ class Command(import_commands.ComparingImportCommand):
         try:
             with open(path, "rb") as handle:
                 schedule_file = read_schedule_file(handle, path)
-            plan = schedule_import.import_schedule_rows(
-                schedule_file, system=system, dry_run=dry_run
-            )
+            with rolled_back(dry_run):
+                plan = schedule_import.import_schedule_rows(schedule_file, system=system)
         except ImportError as exc:
             raise CommandError(str(exc))
 

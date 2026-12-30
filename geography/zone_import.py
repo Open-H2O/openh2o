@@ -13,7 +13,7 @@ from django.contrib.gis.geos import MultiPolygon
 from django.db import DatabaseError, transaction
 
 from core import pending_imports
-from core.import_compare import Comparison, entry
+from core.import_compare import Comparison, cell, entry
 from geography.models import Boundary, Zone
 from parcels import use_area_import as map_file
 
@@ -66,8 +66,7 @@ def valid_zone_type(value):
 
 
 def _name(feature, column):
-    value = (feature.get("properties") or {}).get(column)
-    return "" if value is None else str(value).strip()
+    return cell((feature.get("properties") or {}).get(column))
 
 
 OUTLINE_REASON = "OpenH2O does not change a zone's outline from a file."
@@ -90,6 +89,8 @@ def plan_zones(features, name_column, zone_type, *, file_name="", dry_run=True):
         taken.setdefault(zone.name.casefold(), []).append(zone)
     by_name = {}
     order = []
+    #: Each new name as the file first spells it, by the name capital letters aside.
+    spelled = {}
     no_name = too_long = 0
     unreadable = []
     used_outlines = {}
@@ -125,6 +126,7 @@ def plan_zones(features, name_column, zone_type, *, file_name="", dry_run=True):
             unreadable.append(name)
             refuse(line, f"Zone {name}", "Its outline cannot be read.")
             continue
+        name = spelled.setdefault(key, name)
         if name not in by_name:
             by_name[name] = []
             order.append(name)
@@ -188,7 +190,7 @@ def write_zones(plan, zone_type):
                         geometry=geometry,
                     )
             except DatabaseError as exc:
-                plan["comparison"].refused.append(entry(
+                plan["comparison"].refuse_at_saving(entry(
                     [], f"Zone {item['name']}", reason=f"{type(exc).__name__}: {exc}"
                 ))
             else:
