@@ -20,6 +20,12 @@ from django.utils import timezone
 
 from parcels.models import Parcel, ParcelEvent
 from tests.import_flow import import_and_read, token_of
+from core import pending_imports
+from parcels import use_area_import
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
+from surface.models import PointOfDiversionParcel
+from tests.factories import PointOfDiversionFactory
 
 pytestmark = pytest.mark.django_db
 
@@ -192,3 +198,91 @@ def test_the_page_lists_a_changed_owner_and_saves_it_only_when_ticked(client_in,
 
     assert result.context["changes_saved"] == 1
     assert _owner() == "Bea"
+
+
+# -- blank first owner, long owner, voided, removed links, queries ----------------------------
+
+
+def test_the_first_owner_that_is_not_blank_is_the_new_use_areas_owner(tmp_path):
+    text = _text(_feature("UA-1"), _feature("UA-1", "Bea", x=-120.4))
+
+    code, _ = _run(tmp_path, text)
+    again, body = _json(tmp_path, text)
+
+    assert (code, again, _owner()) == (0, 0, "Bea")
+    assert body["counts"]["unchanged"] == 1
+
+
+def test_an_owner_too_long_is_cut_with_a_note_in_a_dry_run_and_a_real_run(tmp_path):
+    text = _text(_feature("UA-1", "x" * 250))
+
+    dry, dry_body = _json(tmp_path, text, "--dry-run")
+    real, body = _json(tmp_path, text)
+
+    width = Parcel._meta.get_field("owner_name").max_length
+    assert (dry, real, len(_owner())) == (0, 0, width)
+    assert dry_body["notes"] == body["notes"]
+    assert [note["rows"] for note in body["notes"]] == [[1]]
+
+
+def test_on_the_screen_too_an_owner_too_long_is_noted():
+    plan = use_area_import.plan_features(
+        [_feature("UA-1", "x" * 250)], {"parcel_number": "APN", "owner_name": "OWNER"}
+    )
+
+    assert len(plan["new"][0]["owner"]) == Parcel._meta.get_field("owner_name").max_length
+    assert [note["rows"] for note in pending_imports.comparison_for_screen(plan["comparison"])["notes"]] == [[1]]
+
+
+def test_a_blank_word_is_no_owner(tmp_path):
+    _run(tmp_path, _text(_feature("UA-1", "Ann")))
+
+    code, body = _json(tmp_path, _text(_feature("UA-1", "N/A")), "--accept-changes")
+
+    assert (code, body["changed"], _owner()) == (0, [], "Ann")
+
+
+def _with_headgate(number="UA-1"):
+    feature = _feature(number, "Ann")
+    feature["properties"]["HEADGATE"] = "North Headgate"
+    return _text(feature)
+
+
+@pytest.fixture
+def headgate(db):
+    return PointOfDiversionFactory(name="X000001_01", local_name="North Headgate")
+
+
+def test_a_voided_use_area_gets_no_headgate_link(tmp_path, headgate):
+    _run(tmp_path, _text(_feature("UA-1", "Ann")))
+    Parcel.objects.filter(parcel_number="UA-1").update(voided_at=timezone.now(), void_reason="test")
+
+    code, body = _json(tmp_path, _with_headgate())
+
+    assert (code, PointOfDiversionParcel.objects.count()) == (0, 0)
+    assert [line["record"] for line in body["kept"]] == ["Use area UA-1"]
+
+
+def test_a_link_made_is_noted_and_a_link_a_person_removed_is_not_made_again(tmp_path, headgate):
+    code, body = _json(tmp_path, _with_headgate())
+    assert code == 0 and ["North Headgate" in n["reason"] for n in body["notes"]] == [True]
+    PointOfDiversionParcel.objects.get().delete()
+
+    code, body = _json(tmp_path, _with_headgate())
+
+    assert (code, PointOfDiversionParcel.objects.count()) == (0, 0)
+    assert [line["record"] for line in body["kept"]] == ["Use area UA-1"]
+    assert body["notes"] == []
+
+
+def test_the_queries_do_not_grow_with_the_use_areas_on_file(tmp_path):
+    def queries(count, start):
+        text = _text(*[
+            _feature(f"Q-{n}", "Ann", x=-120.5 + n * 0.01) for n in range(start, start + count)
+        ])
+        _run(tmp_path, text)
+        with CaptureQueriesContext(connection) as seen:
+            _run(tmp_path, text)
+        return len(seen)
+
+    assert queries(25, 100) <= queries(5, 0) + 1

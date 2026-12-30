@@ -413,22 +413,27 @@ def test_no_other_column_is_stored_anywhere(system, analytes, tmp_path):
 # -- repeats -------------------------------------------------------------------
 
 
-def test_a_row_repeating_the_point_and_analyte_is_skipped_and_the_first_is_kept(system, analytes, tmp_path):
-    run_rows(tmp_path, [
+def test_two_rows_that_differ_for_one_point_and_analyte_are_both_unclear(system, analytes, tmp_path):
+    path = write_file(tmp_path, [
         line(**{"FREQ MONTHS": "3"}),
         line(**{"FREQ MONTHS": "1"}),
         line(PSCODE=PS_2),
     ])
-    assert SamplingSchedule.objects.count() == 2
-    first = SamplingSchedule.objects.get(sampling_point__ps_code=PS_1)
-    assert first.frequency == "quarterly"
+    with pytest.raises(CommandError) as raised:
+        call_command("import_schedule", str(path))
+    assert raised.value.returncode == 1
+    assert [row.sampling_point.ps_code for row in SamplingSchedule.objects.all()] == [PS_2]
 
 
-def test_a_repeated_label_with_no_analyte_is_also_a_repeat(system, analytes, tmp_path):
+def test_two_labels_that_differ_with_no_analyte_are_both_unclear(system, analytes, tmp_path):
     named = {"ANALYTE CODE": "", "ANALYTE": "Invented Group Label"}
     run_rows(tmp_path, [line(**{**named, "FREQ MONTHS": "3"}), line(**{**named, "FREQ MONTHS": "1"})])
+    assert SamplingSchedule.objects.count() == 0
+
+
+def test_an_identical_row_is_a_repeat_and_the_first_is_kept(system, analytes, tmp_path):
+    run_rows(tmp_path, [line(), line()])
     assert SamplingSchedule.objects.count() == 1
-    assert only_row().frequency == "quarterly"
 
 
 def test_the_preview_counts_the_repeats_row_35(auth_client, system, analytes):

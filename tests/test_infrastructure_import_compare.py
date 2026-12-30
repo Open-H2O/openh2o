@@ -22,6 +22,12 @@ from surface.models import PointOfDiversion, PointOfDiversionEvent, PointOfDiver
 from tests.factories import ParcelFactory, WellFactory
 from tests.import_flow import import_and_read, token_of
 from wells.models import Well
+from django.db import DatabaseError
+from core import pending_imports
+from infrastructure import importer
+from django.utils import timezone
+from surface.models import PointOfDiversionParcel
+from tests.factories import WellFactory
 
 pytestmark = pytest.mark.django_db
 
@@ -233,3 +239,90 @@ def test_the_screen_saves_a_changed_value_only_when_ticked(client_in, tmp_path):
     assert result.context["changes_saved"] == 1
     assert _value("diversion") == "Bea"
     assert PointOfDiversion.objects.count() == 1
+
+
+def test_a_change_refused_at_saving_is_printed(tmp_path, monkeypatch):
+    _run(tmp_path, "well", _text("well", "Ann"))
+
+    def refuse(self, *args, **kwargs):
+        raise DatabaseError("refused for the test")
+
+    monkeypatch.setattr(Well, "save", refuse)
+
+    dry, _ = _run(tmp_path, "well", _text("well", "Bea"), "--accept-changes", "--dry-run")
+    real, printed = _run(tmp_path, "well", _text("well", "Bea"), "--accept-changes")
+
+    assert (dry, real) == (1, 1)
+    assert "refused for the test" in printed and "Probe" in printed
+
+
+def test_a_note_about_another_well_of_the_name_is_printed_and_on_the_screen(tmp_path):
+    WellFactory(name="Probe", wcr_number="W1", well_registration_id=None)
+    text = "name,lat,lon,wcr_number\nProbe,37.3,-120.5,W2\n"
+
+    code, printed = _run(tmp_path, "well", text, "--dry-run")
+
+    assert code == 0 and "WCR number W1" in printed
+    rows = [{"name": "Probe", "lat": "37.3", "lon": "-120.5", "wcr": "W2"}]
+    mapping = {"name": "name", "latitude": "lat", "longitude": "lon", "wcr_number": "wcr"}
+    *_, comparison = importer.import_infrastructure(rows, mapping, "well", dry_run=True)
+    [note] = pending_imports.comparison_for_screen(comparison)["notes"]["rows"]
+    assert "WCR number W1" in note["reason"]
+
+
+@pytest.mark.parametrize("columns", [
+    ["lat", "latitude", "lon", "longitude", "well_name", "name"],
+    ["name", "well_name", "longitude", "lon", "latitude", "lat"],
+])
+def test_of_two_columns_that_fit_the_same_one_is_always_taken(columns):
+    mapping = importer.auto_map_columns(columns, "well")
+
+    assert (mapping["name"], mapping["latitude"], mapping["longitude"]) == (
+        "name", "latitude", "longitude"
+    )
+    assert not any(
+        isinstance(names, (set, frozenset))
+        for table in importer.ALIASES.values() for names in table.values()
+    )
+
+
+def test_a_name_and_wcr_number_from_one_column_leave_a_renamed_well_alone(tmp_path):
+    WellFactory(name="Renamed by hand", wcr_number="W1", well_registration_id=None)
+
+    code, body = _json(tmp_path, "well", "WCRNUMBER,lat,lon\nW1,37.3,-120.5\n")
+
+    assert (code, body["changed"]) == (0, [])
+
+
+def test_an_infinite_year_is_a_row_error(tmp_path):
+    text = "name,lat,lon,year_pumping\nProbe,37.3,-120.5,Infinity\nGood,37.3,-120.6,1990\n"
+
+    code, body = _json(tmp_path, "well", text)
+
+    assert code == 1 and [line["rows"] for line in body["refused"]] == [[2]]
+    assert list(Well.objects.values_list("name", flat=True)) == ["Good"]
+
+
+@pytest.mark.parametrize("word", ["N/A", "None", "-"])
+def test_a_blank_word_changes_nothing(tmp_path, word):
+    _run(tmp_path, "storage", _text("storage", "Ann"))
+
+    code, body = _json(tmp_path, "storage", _text("storage", word), "--accept-changes")
+
+    assert (code, body["changed"], _value("storage")) == (0, [], "Ann")
+
+
+@pytest.mark.parametrize("geometry", ["POINT (nan nan)", "POINT (inf 37)"])
+def test_a_geometry_that_is_no_place_is_a_row_error(tmp_path, geometry):
+    code, body = _json(tmp_path, "storage", f"name,geometry\nProbe,{geometry}\n")
+
+    assert code == 1 and [line["rows"] for line in body["refused"]] == [[2]]
+    assert not RechargeSite.objects.exists()
+
+
+def test_a_new_point_is_not_linked_to_a_voided_use_area(tmp_path):
+    ParcelFactory(parcel_number="UA-V", voided_at=timezone.now(), void_reason="test")
+
+    code, _ = _run(tmp_path, "diversion", "name,lat,lon,apn\nProbe,37.3,-120.5,UA-V\n")
+
+    assert code == 0 and not PointOfDiversionParcel.objects.exists()

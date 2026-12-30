@@ -1060,3 +1060,130 @@ def test_the_command_prints_added_details_in_words(tmp_path, point):
     assert code == 3
     assert "method none" in printed and "method EPA 200.8" in printed
     assert "method  ->" not in printed
+
+
+# -- a fuller file asks what the site already did with the result -----------------------------
+
+
+def _fuller_five():
+    return _text(FULL, full_row(analysed=""))
+
+
+def _plain_in_mg():
+    return _text([*PLAIN, "Units"], [*plain_row("5"), "mg/L"])
+
+
+def test_a_fuller_row_of_a_result_a_person_corrected_to_another_unit_is_kept(point, person):
+    _import(_plain_in_mg())
+    corrections.correct(
+        _one(), user=person, reason="read again",
+        changes={"result_value": Decimal("5000"), "unit": "ug/L"},
+    )
+
+    comparison = _import(
+        _text(FULL, [*plain_row("5"), "mg/L", "1", "EPA 300", "BSK", ""]), accept=True
+    )["comparison"]
+
+    assert (comparison.new, len(comparison.kept)) == (0, 1)
+    assert _current() == [Decimal("5000")]
+
+
+def test_a_fuller_row_of_a_result_whose_unit_was_edited_is_kept(point):
+    _import(_plain_in_mg())
+    record = _one()
+    record.unit = "ug/L"
+    record.save()
+
+    comparison = _import(
+        _text(FULL, [*plain_row("5"), "mg/L", "1", "EPA 300", "BSK", ""]), accept=True
+    )["comparison"]
+
+    assert (comparison.new, len(comparison.kept)) == (0, 1)
+
+
+def test_a_fuller_row_of_a_result_moved_to_another_analyte_is_kept(point):
+    _import(_plain_file())
+    record = _one()
+    record.analyte = Analyte.objects.create(name="Another Invented Analyte")
+    record.save()
+
+    comparison = _import(_fuller_five(), accept=True)["comparison"]
+
+    assert (comparison.new, len(comparison.kept)) == (0, 1)
+
+
+def test_an_older_fuller_file_after_an_import_changed_the_figure_is_kept(point):
+    _import(_plain_file("5"))
+    _import(_plain_file("6"), accept=True)
+
+    comparison = _import(_fuller_five(), accept=True)["comparison"]
+
+    assert (comparison.new, comparison.changed, len(comparison.kept)) == (0, [], 1)
+    assert _current() == [Decimal("6")]
+
+
+def _level_file(result, level="", method=""):
+    return _text([*PLAIN, "Reporting Level", "Method"], [*plain_row(result), level, method])
+
+
+@pytest.mark.parametrize(
+    "on_file,row_cells",
+    [(("5", "2"), ("<1", "", "EPA 300")), (("<1",), ("<2", "", "EPA 300")),
+     (("5",), ("<1", "", "EPA 300"))],
+    ids=["level-2-on-file", "another-level-from-the-cell", "bare-result"],
+)
+def test_a_level_from_the_cell_is_a_figure_so_details_do_not_hide_an_unclear_row(
+    point, on_file, row_cells
+):
+    _import(_level_file(*on_file))
+
+    comparison = _import(_level_file(*row_cells), accept=True)["comparison"]
+
+    assert (comparison.new, comparison.changed) == (0, [])
+    assert [line["rows"] for line in comparison.entries("unclear")] == [[2]]
+    assert SampleResult.objects.current().count() == 1
+
+
+def test_the_same_level_from_the_cell_takes_the_details(point):
+    _import(_level_file("<1"))
+
+    comparison = _import(_level_file("<1", "", "EPA 300"), accept=True)["comparison"]
+
+    assert (comparison.new, comparison.changes_saved) == (0, 1)
+    assert _one().method == "EPA 300"
+
+
+def test_each_detail_is_in_the_reason_once_and_a_long_one_does_not_stop_the_save(point):
+    _import(_plain_file("5"))
+    method, lab = "M" * 100, "L" * 200
+
+    comparison = _import(
+        _text(FULL, full_row("7", method=method, lab=lab, analysed="")), accept=True
+    )["comparison"]
+
+    assert (comparison.changes_saved, comparison.refused) == (1, [])
+    reason = _one().change_reason
+    assert len(reason) <= 500 and "5 became 7" in reason
+    assert reason.count(lab) <= 1 and reason.count(method) <= 1
+    assert reason.index("5 became 7") < reason.index("unit ")
+    [change] = comparison.changed
+    assert change.new_text.count("laboratory") == 1 and change.new_text.count("method") == 1
+
+
+def test_an_unchanged_row_makes_no_note_in_the_json(tmp_path, point):
+    _command(tmp_path, csv_of(row("5")))
+
+    code, printed = _command(tmp_path, csv_of(row("5")), "--json")
+
+    assert code == 0 and json.loads(printed)["notes"] == []
+
+
+def test_a_fuller_row_with_another_figure_in_a_closed_year_lists_both_sides(point):
+    _import(_plain_file("5"))
+    _finalize()
+
+    comparison = _import(_text(FULL, full_row("7", analysed="")), accept=True)["comparison"]
+
+    [line] = comparison.entries("finalized")
+    assert line["old"]["result_value"] == "5" and line["new"]["result_value"] == "7"
+    assert comparison.missing == []

@@ -18,6 +18,9 @@ from django.urls import reverse
 
 from surface.models import WaterRight, WaterRightEvent, WaterRightType
 from tests.import_flow import import_and_read, token_of
+from django.db import DatabaseError
+from core import pending_imports
+from surface import importer
 
 pytestmark = pytest.mark.django_db
 
@@ -180,3 +183,55 @@ def test_the_page_saves_a_changed_holder_only_when_ticked(client_in, tmp_path):
 
     assert result.context["changes_saved"] == 1
     assert _right().holder_name == "Bea"
+
+
+def test_two_rights_with_one_long_new_type_name_share_the_type(tmp_path):
+    long_type = "T" * 130
+    text = HEAD + f"A1,{long_type},Ann,,\nA2,{long_type},Bea,,\n"
+
+    code, _ = _run(tmp_path, text)
+
+    assert code == 0
+    assert WaterRight.objects.values_list("right_type_id", flat=True).distinct().count() == 1
+    assert WaterRight.objects.count() == 2
+
+
+def test_an_infinite_season_figure_is_a_row_error(tmp_path):
+    head = "APPLICATION_NUMBER,WATER_RIGHT_TYPE,PRIMARY_OWNER_NAME,DIRECT_SEASON_START_MONTH_1\n"
+
+    code, body = _json(tmp_path, head + "A1,Appropriative,Ann,Infinity\nA2,Appropriative,Bea,3\n")
+
+    assert code == 1 and [line["rows"] for line in body["refused"]] == [[2]]
+    assert list(WaterRight.objects.values_list("right_id", flat=True)) == ["A2"]
+
+
+@pytest.mark.parametrize("word", ["N/A", "None", "-"])
+def test_a_blank_word_is_no_holder(tmp_path, word):
+    _run(tmp_path, HEAD + "A1,Appropriative,Ann,,\n")
+
+    code, body = _json(tmp_path, HEAD + f"A1,Appropriative,{word},{word},\n", "--accept-changes")
+
+    assert (code, body["changed"], _right().holder_name) == (0, [], "Ann")
+
+
+def test_a_change_refused_at_saving_is_named_in_the_text_and_on_the_screen(tmp_path, monkeypatch):
+    _run(tmp_path, HEAD + "A1,Appropriative,Ann,,\n")
+
+    def refuse(self, *args, **kwargs):
+        raise DatabaseError("refused for the test")
+
+    monkeypatch.setattr(WaterRight, "save", refuse)
+    text = HEAD + "A1,Appropriative,Bea,,\n"
+
+    dry, _ = _run(tmp_path, text, "--accept-changes", "--dry-run")
+    real, printed = _run(tmp_path, text, "--accept-changes")
+
+    assert (dry, real) == (1, 1)
+    assert "A1" in printed and "refused for the test" in printed
+    outcome = importer.import_rights(
+        [{"APPLICATION_NUMBER": "A1", "PRIMARY_OWNER_NAME": "Bea"}],
+        {"right_id": "APPLICATION_NUMBER", "holder_name": "PRIMARY_OWNER_NAME"},
+        accept_changes=True, file_name="r.csv",
+    )
+    [line] = pending_imports.comparison_for_screen(outcome["comparison"])["not_saved"]["rows"]
+    assert line["record"] == "Water right A1" and "refused for the test" in line["reason"]

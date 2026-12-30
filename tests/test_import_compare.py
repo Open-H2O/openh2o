@@ -25,6 +25,7 @@ from core.import_compare import (
 from surface.models import DiversionRecord
 from tests.factories import PointOfDiversionFactory, WellFactory
 from wells.models import WellEvent
+from core import import_compare
 
 pytestmark = pytest.mark.django_db
 
@@ -222,3 +223,33 @@ def test_a_comparison_of_lists_saves_through_the_same_accept_token():
     assert comparison.changes_saved == 1
     well.refresh_from_db()
     assert well.depth_ft == Decimal("140")
+
+
+@pytest.mark.parametrize(
+    "written", ["NA", "na", "N/A", "n/a", "NaN", "nan", "None", "NONE", "Null", "null", "-", " - ", ""]
+)
+def test_a_blank_word_is_a_blank_cell(written):
+    assert import_compare.cell(written) == ""
+
+
+@pytest.mark.parametrize("written", ["0", "-5", "--", "Nan Ranch", "Anna", "none found"])
+def test_a_value_that_only_looks_like_a_blank_word_is_kept(written):
+    assert import_compare.cell(written) == written
+
+
+def test_a_long_reason_leaves_whole_values_out_and_counts_them():
+    values = {f"field_{n}": "x" * 90 for n in range(8)}
+    change = ListChange(
+        [2], "Record", None, dict(values), {**{k: "y" * 90 for k in values}, "location": "37, -120"},
+        words={**{k: (k, "") for k in values}, "location": ("location", "")},
+    )
+    change.old["location"] = "38, -121"
+
+    reason = change.reason_for("f" * 300 + ".csv")
+
+    assert len(reason) <= 500
+    assert "location 38, -121 became 37, -120" in reason
+    assert reason.index("location") < reason.index("field_0")
+    shown = reason.count(" became ")
+    assert f"and {9 - shown} more values" in reason
+    assert reason.count("x" * 90) == reason.count("y" * 90) == shown - 1

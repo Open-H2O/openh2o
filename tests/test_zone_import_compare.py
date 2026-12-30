@@ -17,6 +17,7 @@ from django.urls import reverse
 
 from geography.models import Zone
 from tests.factories import BoundaryFactory
+from django.db import DatabaseError
 
 pytestmark = pytest.mark.django_db
 
@@ -108,3 +109,35 @@ def test_the_page_lists_an_outline_that_differs_with_no_box(tmp_path):
 
     assert shown.context["compared"]["kept"]["count"] == 1
     assert "accept_changes" not in shown.content.decode()
+
+
+def test_names_that_differ_only_in_capitals_are_one_zone(tmp_path):
+    text = _text(("Zz East", -119.5, 0.01), ("zz east", -119.3, 0.01))
+
+    code, _ = _run(tmp_path, text)
+    again, body = _json(tmp_path, text)
+
+    assert (code, again) == (0, 0)
+    assert list(Zone.objects.values_list("name", flat=True)) == ["Zz East"]
+    assert (body["counts"]["new"], body["kept"]) == (0, [])
+
+
+def test_a_blank_word_is_no_zone_name(tmp_path):
+    code, body = _json(tmp_path, _text(("N/A", -119.5, 0.01)))
+
+    assert code == 1 and [line["rows"] for line in body["refused"]] == [[1]]
+    assert not Zone.objects.exists()
+
+
+def test_a_zone_the_database_refuses_is_named_in_a_dry_run_and_a_real_run(tmp_path, monkeypatch):
+    def refuse(self, *args, **kwargs):
+        raise DatabaseError("refused for the test")
+
+    monkeypatch.setattr(Zone, "save", refuse)
+    text = _text(("East", -119.5, 0.01))
+
+    dry, _ = _run(tmp_path, text, "--dry-run")
+    real, printed = _run(tmp_path, text)
+
+    assert (dry, real) == (1, 1)
+    assert "Zone East" in printed and "refused for the test" in printed

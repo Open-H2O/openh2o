@@ -17,6 +17,8 @@ from django.core.management.base import CommandError
 
 from tests.factories import WellFactory
 from wells.models import Well, WellEvent
+import struct
+from django.db import DatabaseError
 
 pytestmark = pytest.mark.django_db
 
@@ -258,3 +260,180 @@ def test_unknown_headings_stop_the_command_and_are_listed(tmp_path):
 
     assert raised.value.returncode == 1
     assert Well.objects.count() == 0
+
+
+# -- blank words, bad values and the path a dry run takes --------------------------------------
+
+FULL = "WELL_NAME,LATITUDE,LONGITUDE,WELL_REG_ID,wcr_number,depth_ft\n"
+
+
+@pytest.mark.parametrize("word", ["NA", "N/A", "None", "-"])
+def test_a_blank_word_in_an_id_column_does_not_join_two_wells(tmp_path, word):
+    text = FULL + f"North,37.3,-120.5,{word},{word},100\nSouth,37.4,-120.6,{word},{word},200\n"
+
+    code, _ = _run(tmp_path, text, "--accept-changes")
+    again, _ = _run(tmp_path, text, "--accept-changes")
+
+    assert (code, again, Well.objects.count()) == (0, 0, 2)
+    north = Well.objects.get(name="North")
+    assert (north.depth_ft, north.wcr_number or "") == (Decimal("100"), "")
+
+
+@pytest.mark.parametrize("lat,lon", [("nan1", "-120.5"), ("inf", "-120.5"), ("37.3", "-inf"),
+                                     ("95", "-120.5"), ("37.3", "200")])
+def test_a_coordinate_that_is_no_place_is_a_row_error(tmp_path, lat, lon):
+    code, body = _json(tmp_path, HEAD + f"Probe,{lat},{lon},100\nGood,37.3,-120.5,100\n")
+
+    assert code == 1
+    assert [line["rows"] for line in body["refused"]] == [[2]]
+    assert list(Well.objects.values_list("name", flat=True)) == ["Good"]
+
+
+@pytest.mark.parametrize("bad", [(float("nan"), float("nan")), (float("inf"), 37.0)])
+def test_a_bad_location_on_file_does_not_stop_an_import(tmp_path, bad):
+    _on_file(name="Broken", location=Point(*bad, srid=4326))
+    _on_file(name="Probe", depth_ft=Decimal("100"))
+
+    code, body = _json(tmp_path, HEAD + "Probe,37.3,-120.5,100\n,37.9,-120.9,5\n")
+
+    assert code == 0
+    assert (body["counts"]["unchanged"], body["counts"]["new"]) == (1, 1)
+
+
+def test_two_rows_that_give_one_registration_id_end_the_same_in_a_dry_run(tmp_path):
+    _on_file(name="North", wcr_number="W1")
+    _on_file(name="South", wcr_number="W2")
+    text = FULL + "North,37.3,-120.5,REG-1,W1,\nSouth,37.3,-120.5,REG-1,W2,\n"
+
+    dry, dry_body = _json(tmp_path, text, "--accept-changes", "--dry-run")
+    real, real_body = _json(tmp_path, text, "--accept-changes")
+
+    assert (dry, real) == (1, 1)
+    assert dry_body["counts"] == real_body["counts"]
+    assert [line["rows"] for line in real_body["unclear"]] == [[2], [3]]
+
+
+def test_a_dry_run_ends_as_the_real_run_does_when_the_database_refuses(tmp_path, monkeypatch):
+    _on_file(depth_ft=Decimal("100"))
+
+    def refuse(self, *args, **kwargs):
+        raise DatabaseError("refused for the test")
+
+    monkeypatch.setattr(Well, "save", refuse)
+    text = HEAD + "Probe,37.3,-120.5,140\n"
+
+    dry, dry_body = _json(tmp_path, text, "--accept-changes", "--dry-run")
+    real, printed = _run(tmp_path, text, "--accept-changes")
+
+    assert (dry, real) == (1, 1)
+    assert [line["record"] for line in dry_body["refused"]] == ["Probe"]
+    assert "Probe" in printed and "refused for the test" in printed
+
+
+def test_a_dry_run_writes_nothing(tmp_path):
+    _on_file(depth_ft=Decimal("100"))
+    before = _writes()
+
+    code, body = _json(
+        tmp_path, HEAD + "Probe,37.3,-120.5,140\nNew,37.4,-120.6,1\n",
+        "--accept-changes", "--dry-run",
+    )
+
+    assert code == 0
+    assert (body["dry_run"], body["counts"]["new"], body["counts"]["changes_saved"]) == (True, 1, 1)
+    assert (Well.objects.count(), _writes()) == (1, before)
+
+
+def test_two_nameless_rows_under_a_metre_apart_are_one_well_or_unclear(tmp_path):
+    same = HEAD + ",37.300000,-120.5,100\n,37.300004,-120.5,100\n"
+    code, body = _json(tmp_path, same)
+    again, again_body = _json(tmp_path, same)
+
+    assert (code, again, Well.objects.count()) == (0, 0, 1)
+    assert (body["counts"]["repeated"], again_body["counts"]["new"]) == (1, 0)
+
+    differing = HEAD + ",37.400000,-120.5,100\n,37.400004,-120.5,200\n"
+    code, body = _json(tmp_path, differing)
+
+    assert (code, Well.objects.count()) == (1, 1)
+    assert [line["rows"] for line in body["unclear"]] == [[2], [3]]
+
+
+def test_a_name_read_from_the_wcr_number_column_is_not_compared(tmp_path):
+    _on_file(name="Renamed by hand", wcr_number="W1")
+
+    code, body = _json(
+        tmp_path, "wcr_number,LATITUDE,LONGITUDE\nW1,37.3,-120.5\n", "--name-field", "wcr_number"
+    )
+
+    assert (code, body["counts"]["unchanged"], body["changed"]) == (0, 1, [])
+
+
+def test_a_short_row_is_read_and_not_a_crash(tmp_path):
+    code, body = _json(tmp_path, FULL + "Probe,37.3\nGood,37.3,-120.5,,,\n")
+
+    assert code == 1
+    assert [line["rows"] for line in body["refused"]] == [[2]]
+    assert body["counts"]["new"] == 1
+
+
+def test_a_note_about_another_well_of_the_name_is_printed(tmp_path):
+    _on_file(name="Probe", wcr_number="W1")
+
+    code, printed = _run(tmp_path, FULL + "Probe,37.3,-120.5,,W2,\n")
+
+    assert code == 0 and "WCR number W1" in printed
+
+
+def _shapefile(tmp_path, records, points):
+    """A point shapefile with text columns, written by hand: .shp, .shx and .dbf."""
+    fields = list(records[0])
+    bodies = [struct.pack("<idd", 1, x, y) for x, y in points]
+
+    def header(words):
+        xs, ys = [p[0] for p in points], [p[1] for p in points]
+        return (
+            struct.pack(">i5ii", 9994, 0, 0, 0, 0, 0, words)
+            + struct.pack("<ii8d", 1000, 1, min(xs), min(ys), max(xs), max(ys), 0, 0, 0, 0)
+        )
+
+    shp, shx, offset = b"", b"", 50
+    for number, body in enumerate(bodies, start=1):
+        shp += struct.pack(">ii", number, len(body) // 2) + body
+        shx += struct.pack(">ii", offset, len(body) // 2)
+        offset += 4 + len(body) // 2
+    (tmp_path / "wells.shp").write_bytes(header(50 + len(shp) // 2) + shp)
+    (tmp_path / "wells.shx").write_bytes(header(50 + len(shx) // 2) + shx)
+
+    dbf = struct.pack(
+        "<BBBBIHH20x", 3, 126, 1, 1, len(records), 33 + 32 * len(fields), 1 + 20 * len(fields)
+    )
+    for name in fields:
+        dbf += struct.pack("<11sc4xBB14x", name.encode(), b"C", 20, 0)
+    dbf += b"\r"
+    for record in records:
+        dbf += b" " + b"".join(record[name].encode().ljust(20) for name in fields)
+    (tmp_path / "wells.dbf").write_bytes(dbf + b"\x1a")
+    return tmp_path / "wells.shp"
+
+
+def test_a_shapefile_reads_its_points_and_leaves_a_blank_cell_blank(tmp_path):
+    path = _shapefile(
+        tmp_path,
+        [{"WELL_NAME": "Probe", "owner_name": "", "wcr_number": ""}],
+        [(-120.5, 37.3)],
+    )
+    out = io.StringIO()
+
+    call_command("import_wells", str(path), stdout=out)
+
+    well = Well.objects.get()
+    assert (well.name, well.owner_name, well.wcr_number or "") == ("Probe", "", "")
+    assert (round(well.location.x, 4), round(well.location.y, 4)) == (-120.5, 37.3)
+
+    well.owner_name, well.wcr_number = "Ann", "W1"
+    well.save()
+    call_command("import_wells", str(path), "--accept-changes", stdout=out)
+
+    well.refresh_from_db()
+    assert (Well.objects.count(), well.owner_name, well.wcr_number) == (1, "Ann", "W1")
