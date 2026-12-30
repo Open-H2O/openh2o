@@ -807,7 +807,7 @@ def _compare_candidates(built, system, comparison, errors):
             errors.append({
                 "line": ", ".join(str(n) for n in lines),
                 "message": (
-                    f"{_type_label(type_code)}, {when}: this year has a whole-year figure typed on "
+                    f"{_type_label(type_code)}, {when}: this year has a whole-year figure entered on "
                     "the Production page, and the year's figure and the file's months would both "
                     "count, so the months are not saved. Void the whole-year figure and import "
                     "the file again."
