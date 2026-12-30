@@ -678,6 +678,15 @@ def test_a_month_beside_a_whole_year_figure_is_refused(system):
     assert SystemProduction.objects.current().filter(system=system).count() == 1
 
 
+def test_a_month_beside_a_facility_figure_for_the_whole_year_is_refused(system):
+    _record(system, None, "900", facility=SystemFacilityFactory(system=system))
+
+    result = _import(csv_of(("February", "100")), system, accept=True)
+
+    assert [e["line"] for e in result["errors"]] == ["2"]
+    assert SystemProduction.objects.current().filter(system=system).count() == 1
+
+
 def test_a_revised_month_beside_a_whole_year_figure_is_refused(system):
     _record(system, 2, "100")
     _record(system, None, "900")
