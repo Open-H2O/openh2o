@@ -944,7 +944,7 @@ def _refuse_short_months(
             "line": ", ".join(str(n) for n in sorted(lines)),
             "message": (
                 f"{_record_label(point, month, kind)}: at least one row cannot be read, so the "
-                f"month's total would be short. None of its rows was saved. {said}"
+                f"month's total would be short. OpenH2O does not save any of the month's rows. {said}"
             ),
         })
     return set(short)

@@ -6,7 +6,7 @@ form, above the Import button.
 {% if compared.changed.count %}
 <div class="card-raised">
   <h3 class="section-header-sm">{% if compared.changes_saved %}Changed figures saved as corrections{% else %}Figures that differ from the records on file{% endif %}</h3>
-  {% if not compared.changes_saved %}<p class="text-base text-secondary mt-sm">OpenH2O saves these only when you check the box, each as a correction that leaves the old figure on its page, struck through.{% if adds_months %} A diversion file that holds only part of a month shows a lower total for that month here.{% endif %}</p>{% endif %}
+  {% if not compared.changes_saved %}<p class="text-base text-secondary mt-sm">OpenH2O saves these only when you check the box, each as a correction that leaves the old figure on its page, struck through.{% if adds_months %} When a diversion file holds only part of a month, this list shows a lower total for that month.{% endif %}</p>{% endif %}
   <table class="data-table mt-md">
     <thead><tr><th>Record</th><th class="th-right">On file</th><th class="th-right">In the file</th></tr></thead>
     <tbody>
