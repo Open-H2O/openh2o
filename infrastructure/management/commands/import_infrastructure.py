@@ -12,6 +12,7 @@ import os
 from django.core.management.base import CommandError
 
 from core import import_commands
+from core.import_compare import rolled_back
 from infrastructure import importer
 from infrastructure.views import UNSUPPORTED_IMPORT_TYPE_MESSAGE, supported_add_types
 
@@ -89,10 +90,12 @@ class Command(import_commands.ComparingImportCommand):
             self.stdout.write("[DRY RUN] The command does not save any record.")
         import_commands.write_columns(self.stdout, fields, mapping)
 
-        results, created, comparison = importer.import_infrastructure(
-            parsed["rows"], mapping, infra_type, dry_run=dry_run,
-            accept_changes=options["accept_changes"], file_name=os.path.basename(path),
-        )
+        with rolled_back(dry_run):
+            results, created, comparison = importer.import_infrastructure(
+                parsed["rows"], mapping, infra_type,
+                accept_changes=options["accept_changes"], file_name=os.path.basename(path),
+            )
+        comparison.dry_run = dry_run
         skipped = [
             {"index": r["index"], "errors": r["errors"]} for r in results if r["errors"]
         ]

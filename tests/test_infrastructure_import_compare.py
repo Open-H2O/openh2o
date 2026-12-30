@@ -287,7 +287,10 @@ def test_of_two_columns_that_fit_the_same_one_is_always_taken(columns):
 
 
 def test_a_name_and_wcr_number_from_one_column_leave_a_renamed_well_alone(tmp_path):
-    WellFactory(name="Renamed by hand", wcr_number="W1", well_registration_id=None)
+    WellFactory(
+        name="Renamed by hand", wcr_number="W1", well_registration_id=None,
+        location=Point(-120.5, 37.3, srid=4326),
+    )
 
     code, body = _json(tmp_path, "well", "WCRNUMBER,lat,lon\nW1,37.3,-120.5\n")
 

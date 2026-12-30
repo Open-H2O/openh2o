@@ -39,7 +39,7 @@ _FIELDS = {
 }
 
 
-def compare_results(results, infra_type, comparison, first_line):
+def compare_results(results, infra_type, comparison, first_line, *, name_is_default=False):
     """Sort each validated row into ``comparison``; return the rows that are new.
 
     A row's ``errors`` become the reasons it is refused: a blank name or location
@@ -48,7 +48,7 @@ def compare_results(results, infra_type, comparison, first_line):
     """
     lines = {r["index"] + first_line: r for r in results}
     if infra_type == "well":
-        new = _compare_wells(results, comparison, first_line)
+        new = _compare_wells(results, comparison, first_line, name_is_default)
     else:
         new = _compare_named(results, infra_type, comparison, first_line)
     new_lines = {r["index"] + first_line for r in new}
@@ -59,7 +59,7 @@ def compare_results(results, infra_type, comparison, first_line):
         elif line not in new_lines:
             result["warnings"] = _warnings_on_file(result)
         for warning in result["warnings"]:
-            comparison.note([line], warning)
+            comparison.note([line], warning, page_lists_it=True)
     return new
 
 
@@ -74,7 +74,7 @@ def _warnings_on_file(result):
     return found
 
 
-def _compare_wells(results, comparison, first_line):
+def _compare_wells(results, comparison, first_line, name_is_default):
     rows, by_line = [], {}
     for result in results:
         data = result["data"]
@@ -87,6 +87,7 @@ def _compare_wells(results, comparison, first_line):
             line, values, data.get("location"),
             refuse=[e for e in result["errors"] if e not in result["blank_errors"]],
             new_refuse=list(result["blank_errors"]),
+            name_is_default=name_is_default,
         )
         rows.append(row)
         by_line[line] = result

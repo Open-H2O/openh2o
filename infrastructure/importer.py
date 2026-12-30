@@ -51,7 +51,7 @@ from core.geofiles import (  # noqa: F401  re-exported under their old names
     _parse_shapefile_zip,
     _validate_zip_entries,
 )
-from core.import_compare import Comparison, apply_changes, entry
+from core.import_compare import Comparison, apply_changes, cell, entry
 from core.modules import MODULE_REGISTRY, is_enabled
 from infrastructure import compare
 from parcels.models import Parcel
@@ -189,8 +189,9 @@ def _features_to_rows(features):
 # auto_map_columns
 # ---------------------------------------------------------------------------
 
-# Per-type alias tables. Keys are model fields; values are sets of accepted
-# source-column spellings (matched case- and punctuation-insensitively).
+# Per-type alias tables. Keys are model fields; values are the accepted
+# source-column spellings (matched case- and punctuation-insensitively), best
+# first: of two columns that fit, the earlier spelling wins.
 #: State OSWCR export column names (`wells-oswcr.csv`, header read 2026-09-20)
 #: mixed in below where a state column is the best available guess. OSWCR
 #: carries no well-name column at all. `WCRNUMBER` is the one column present
@@ -198,24 +199,24 @@ def _features_to_rows(features):
 #: and `wcr_number`; the mapping step still lets the operator override either
 #: one.
 _WELL_ALIASES = {
-    "name": {"name", "well_name", "well", "wcrnumber"},
-    "well_registration_id": {"reg_id", "registration_id", "well_id", "local_id"},
-    "wcr_number": {"wcr", "wcr_no", "wcr_number", "completion_report", "wcrnumber"},
-    "state_well_number": {"swn", "state_well_no", "state_well_number"},
-    "capacity_gpm": {"capacity", "capacity_gpm", "gpm", "max_gpm", "pump_capacity"},
-    "tested_yield_gpm": {"yield", "yield_gpm", "tested_yield", "well_yield"},
-    "depth_ft": {"depth", "total_depth", "depth_ft", "totalcompleteddepth"},
-    "casing_diameter_in": {"casing_dia", "casing_diameter", "casing_in", "casingdiameter"},
-    "casing_material": {"casing_material", "casing_mat"},
-    "screen_top_ft": {"screen_top", "perf_top", "screen_top_ft"},
-    "screen_bottom_ft": {"screen_bottom", "perf_bottom", "screen_bottom_ft"},
-    "pump_type": {"pump_type", "pump"},
-    "year_pumping_began": {"year_pumping_began", "year_pumping", "pumping_year"},
-    "measurement_method": {"measurement_method", "meas_method", "method"},
-    "owner_name": {"owner", "owner_name", "landowner"},
-    "latitude": {"lat", "latitude", "y", "decimallatitude"},
-    "longitude": {"lon", "lng", "long", "longitude", "x", "decimallongitude"},
-    "geometry": {GEOMETRY_COL, "geometry", "wkt", "geom"},
+    "name": ("name", "well_name", "well", "wcrnumber"),
+    "well_registration_id": ("reg_id", "registration_id", "well_id", "local_id"),
+    "wcr_number": ("wcr_number", "wcr", "wcr_no", "completion_report", "wcrnumber"),
+    "state_well_number": ("state_well_number", "state_well_no", "swn"),
+    "capacity_gpm": ("capacity_gpm", "capacity", "pump_capacity", "max_gpm", "gpm"),
+    "tested_yield_gpm": ("tested_yield", "well_yield", "yield_gpm", "yield"),
+    "depth_ft": ("depth_ft", "total_depth", "totalcompleteddepth", "depth"),
+    "casing_diameter_in": ("casing_diameter", "casingdiameter", "casing_dia", "casing_in"),
+    "casing_material": ("casing_material", "casing_mat"),
+    "screen_top_ft": ("screen_top_ft", "screen_top", "perf_top"),
+    "screen_bottom_ft": ("screen_bottom_ft", "screen_bottom", "perf_bottom"),
+    "pump_type": ("pump_type", "pump"),
+    "year_pumping_began": ("year_pumping_began", "year_pumping", "pumping_year"),
+    "measurement_method": ("measurement_method", "meas_method", "method"),
+    "owner_name": ("owner_name", "owner", "landowner"),
+    "latitude": ("latitude", "lat", "decimallatitude", "y"),
+    "longitude": ("longitude", "lon", "lng", "long", "decimallongitude", "x"),
+    "geometry": (GEOMETRY_COL, "geometry", "geom", "wkt"),
 }
 
 _DIVERSION_ALIASES = {
@@ -223,37 +224,34 @@ _DIVERSION_ALIASES = {
     # shape-1 POD file (points-of-diversion.csv, header read 2026-09-20)
     # carries BOTH `APPL_POD` (the state's own natural POD id, populated on
     # every row) and `POD_NAME` (blank on every row in the real export).
-    # auto_map_columns picks one column per field from a Python set with no
-    # tie-break when two columns both match, so the two could not safely
-    # coexist in this set -- keeping "pod_name" would risk silently mapping
-    # `name` to the always-blank column half the time. The mapping step still
-    # lets the operator override for a file where POD_NAME really is filled in.
-    "name": {"name", "diversion_name", "appl_pod"},
-    "stream_name": {"stream", "stream_name", "source", "source_name"},
+    # The always-blank `POD_NAME` is left out, so it is never matched. The
+    # mapping step still lets the operator choose it for a file that fills it in.
+    "name": ("name", "diversion_name", "appl_pod"),
+    "stream_name": ("stream_name", "stream", "source_name", "source"),
     # The ditch tender's own alias for the headgate (the
     # crosswalk layer), never the state's own column -- the
     # state's export carries no such name.
-    "local_name": {"local_name", "known_as", "ditch_name", "headgate_name"},
-    "max_rate_cfs": {"max_rate_cfs", "max_rate", "cfs", "rate_cfs", "direct_diversion_rate"},
-    "latitude": {"lat", "latitude", "y"},
-    "longitude": {"lon", "lng", "long", "longitude", "x"},
-    "geometry": {GEOMETRY_COL, "geometry", "wkt", "geom"},
+    "local_name": ("local_name", "known_as", "ditch_name", "headgate_name"),
+    "max_rate_cfs": ("max_rate_cfs", "max_rate", "rate_cfs", "direct_diversion_rate", "cfs"),
+    "latitude": ("latitude", "lat", "y"),
+    "longitude": ("longitude", "lon", "lng", "long", "x"),
+    "geometry": (GEOMETRY_COL, "geometry", "geom", "wkt"),
     # The state's POD file names the right by `APPL_ID`; resolved
     # against WaterRight.right_id in validate_rows, never taken as a raw FK pk.
-    "water_right": {"appl_id", "water_right", "right_id", "water_right_id"},
+    "water_right": ("appl_id", "water_right", "water_right_id", "right_id"),
     # When present and matching a Parcel, writes a
     # PointOfDiversionParcel at fraction 1.0 (commit_rows).
-    "parcel_number": {"parcel_number", "parcel_no", "apn"},
+    "parcel_number": ("parcel_number", "parcel_no", "apn"),
 }
 
 _RECHARGE_ALIASES = {
-    "name": {"name", "site_name", "recharge_name"},
-    "site_type": {"site_type", "type", "recharge_type"},
-    "capacity_acre_feet": {"capacity_acre_feet", "capacity_af", "capacity", "af"},
-    "operator": {"operator", "operated_by", "agency"},
-    "latitude": {"lat", "latitude", "y"},
-    "longitude": {"lon", "lng", "long", "longitude", "x"},
-    "geometry": {GEOMETRY_COL, "geometry", "wkt", "geom"},
+    "name": ("name", "site_name", "recharge_name"),
+    "site_type": ("site_type", "recharge_type", "type"),
+    "capacity_acre_feet": ("capacity_acre_feet", "capacity_af", "capacity", "af"),
+    "operator": ("operator", "operated_by", "agency"),
+    "latitude": ("latitude", "lat", "y"),
+    "longitude": ("longitude", "lon", "lng", "long", "x"),
+    "geometry": (GEOMETRY_COL, "geometry", "geom", "wkt"),
 }
 
 ALIASES = {
@@ -555,7 +553,7 @@ def _diversion_lookups(
 
     existing_parcels = {}
     if infra_type == "diversion" and mapping.get("parcel_number"):
-        existing_parcels = dict(Parcel.objects.values_list("parcel_number", "pk"))
+        existing_parcels = dict(Parcel.objects.current().values_list("parcel_number", "pk"))
     return existing_rights, existing_parcels
 
 
@@ -585,7 +583,7 @@ def _read_numbers(
         if year:
             try:
                 data["year_pumping_began"] = int(Decimal(year))
-            except (InvalidOperation, ValueError):
+            except (InvalidOperation, ValueError, OverflowError):
                 errors.append(
                     f"The year pumping began is '{year}', which is not a year."
                 )
@@ -709,9 +707,7 @@ def _validate_row(
 
     def src(field):
         col = mapping.get(field)
-        if not col:
-            return ""
-        return (row.get(col) or "").strip()
+        return cell(row.get(col)) if col else ""
 
     # --- name (required for every type) ---
     name = src("name")
@@ -769,7 +765,7 @@ def _resolve_location(row, mapping, errors, blank, map_row=False):
     """
     geom_col = mapping.get("geometry")
     if geom_col:
-        raw = (row.get(geom_col) or "").strip()
+        raw = cell(row.get(geom_col))
         if raw:
             point = _point_from_geometry(raw)
             if point is None:
@@ -795,8 +791,8 @@ def _resolve_location(row, mapping, errors, blank, map_row=False):
 
     lat_col = mapping.get("latitude")
     lon_col = mapping.get("longitude")
-    lat_raw = (row.get(lat_col) or "").strip() if lat_col else ""
-    lon_raw = (row.get(lon_col) or "").strip() if lon_col else ""
+    lat_raw = cell(row.get(lat_col)) if lat_col else ""
+    lon_raw = cell(row.get(lon_col)) if lon_col else ""
     if not lat_raw and not lon_raw:
         errors.append("This row has no location. Fill in the latitude and longitude.")
         blank.append(errors[-1])
@@ -895,6 +891,10 @@ def _point_from_geometry(raw):
             geom = GEOSGeometry(raw, srid=4326)  # WKT fallback
         except (GEOSException, GDALException, ValueError, TypeError):
             return None
+
+    # "POINT (nan nan)" reads as an empty point, which has no coordinates.
+    if geom.empty:
+        return None
 
     # Reject or repair invalid geometry (self-intersection etc.) before deriving
     # a point, so a degenerate polygon never persists or 500s on .centroid.
@@ -1038,7 +1038,13 @@ def import_infrastructure(
     # spreadsheet numbers them.
     first_line = 1 if is_map_rows(rows) else 2
     with transaction.atomic():
-        new = compare.compare_results(results, infra_type, comparison, first_line)
+        new = compare.compare_results(
+            results, infra_type, comparison, first_line,
+            # One column read as both gives a well no name of its own.
+            name_is_default=(
+                bool(mapping.get("name")) and mapping.get("name") == mapping.get("wcr_number")
+            ),
+        )
         created = 0
         if dry_run:
             comparison.new = len(new)
