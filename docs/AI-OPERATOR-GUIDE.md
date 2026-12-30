@@ -484,8 +484,19 @@ one in full.
 
 Every import command takes `--dry-run`. A *dry run* checks the <!-- defines: dry_run -->
 file and reports what the command would do without saving anything. Most import screens
-show a preview and save only after you confirm. The Upload CSV page of the Use Ledger
-saves the file at once unless you tick Dry run.
+show a preview and save only after you confirm. Of the import screens, only the Use Ledger's Upload CSV page saves at once: new entries
+are saved as soon as you upload the file unless Dry run is ticked, and changed amounts
+wait for the box.
+
+Every import command also takes `--json`, which prints one JSON object on standard
+output and nothing else there. Changed figures are listed, and saved only with
+`--accept-changes`; `import_zones`, `import_schedule` and `import_boundary` do not take
+this option. The exit code is 0 when every row is on file or was left as it is. It is 1
+when some rows had errors or were unclear, or the command failed. It is 3 when no row
+failed and changed figures wait for `--accept-changes`. A dry run of `import_schedule`
+or `import_boundary` ends with 0 even when the real run would change records. See [When
+you import a file again](DATA-IMPORT.md#when-you-import-a-file-again) in the Data import
+guide.
 
 | The organization has | Use | Notes |
 |---|---|---|
@@ -551,6 +562,57 @@ conversions OpenH2O made.
 2. Then create each water year the file covers with `create_water_year` or under Water
    accounting > Water Years. When you create a water year, OpenH2O attaches each record
    dated inside it that is not yet in a water year.
+
+**The next month's files**
+
+Water levels have no import command: the person uses the screen. For every other file:
+
+1. Run the command on the new file with `--dry-run --json`. Read the one JSON object it
+   prints on standard output.
+2. Act on the exit code:
+   - **0:** no row failed and no changed figure waits for `--accept-changes`. Still go
+     to step 3. A dry run of `import_schedule` or `import_boundary` ends with 0 even
+     when the real run would change records, and the real run saves every change.
+   - **1:** if the object has `error`, the whole file failed: report it and stop. The
+     error from `import_parcels` can be a headgate name that does not match a point,
+     which the JSON does not name. Run `import_parcels` again with `--dry-run` and
+     without `--json` to see the names, and report them. Also check `refused` for an
+     outline that cannot be read or a use area that cannot be saved when the command is
+     `import_parcels`. Stop and tell the person the file must be fixed if there is one,
+     because the real run would save nothing. Otherwise the real run saves the good
+     rows. Read `counts`, because changed figures may also wait, and go to step 3.
+   - **3:** no row failed and changed figures wait. Go to step 3.
+3. Read `changed` and `notes` on every exit code before anything is saved.
+   - Show the person each entry in `changed`, with its `record`, `old`, `new` and
+     `rows`, and its `old_text` and `new_text` where given.
+   - Show any note that says a row is treated as a new well, that a use area is linked
+     to a point, or that a ledger row's sign was reversed.
+   - Do not decide for them: OpenH2O cannot tell a revision from a mistake in the file
+     or from part of a month.
+   - Wait for a yes or a no. A yes covers the whole list. Take the other rows out of the
+     file for a yes to part of it, and go back to step 1.
+   - Every real run saves new wells and new links, with or without `--accept-changes`.
+     When the person refuses one, that row, or its headgate value, comes out of the
+     file. Then go back to step 1.
+   - When the person refuses a schedule change, take the changed rows out of the file
+     and go back to step 1, so the new rows are still saved.
+4. Run the same command on the same file once, without `--dry-run`:
+   - **After a yes:** add `--accept-changes`, and run soon after the yes, because it
+     saves whatever differs when it runs. `import_schedule` and `import_boundary` do not
+     take that option, because they save every change without it.
+   - **After a no:** run without `--accept-changes`. The run saves the new rows, leaves
+     changed figures as they are, and ends with 3 again, or with 1 when rows had errors.
+     Do not run `import_boundary` after a no.
+   - **When `changed` is empty:** run without `--accept-changes`.
+
+   A 1 here where the dry run had none means OpenH2O or the database refused a row or an
+   accepted change at saving: report it in step 5.
+5. Report the rows not saved, with their row numbers and `reason`, from `refused`,
+   `unclear`, `kept` and `finalized`. Then:
+   - list the `missing` records, which OpenH2O left as they are, and ask the person to
+     check whether each is right
+   - list the other `notes`, OpenH2O's remarks on rows, such as a value it left out, so
+     the person can fill in what is missing
 
 **Checkpoint:** confirm with the person that the boundary, use areas and zones on
 the map are right. Then confirm that the Accounts page lists the organization's

@@ -29,8 +29,9 @@ files*. A CSV file holds a table as plain text.
 
 Some imports are screens in the browser, and some are commands that you run on the
 server. Several are both. On an import screen you upload the file and check a
-preview, and OpenH2O saves nothing until you confirm. The Upload CSV page on the Use
-Ledger is the one exception: it imports the file at once unless you tick Dry run.
+preview, and OpenH2O saves nothing until you confirm. Of the import screens, only the Use Ledger's Upload CSV page saves at once: new entries
+are saved as soon as you upload the file unless Dry run is ticked, and changed amounts
+wait for the box.
 
 Every import command takes `--dry-run`. With it, the command checks the file and
 reports what it would do, and your records stay as they were. Run each command with
@@ -128,6 +129,9 @@ docker compose exec web python manage.py import_boundary --file /tmp/boundary.ge
 docker compose exec web python manage.py import_boundary --file /tmp/boundary.geojson
 ```
 
+`import_boundary` updates the boundary of the same name at once, or leaves it alone when
+nothing differs; it does not keep the old outline, so keep the old file.
+
 ---
 
 ## 3. File imports
@@ -139,33 +143,122 @@ shows the result when it finishes. OpenH2O keeps an upload for a day; after that
 upload the file again. OpenH2O deletes the stored file once Import finishes, whether
 or not it succeeds.
 
-Importing a voided record again adds a new record that counts, and the voided record
-stays on file. The ledger entry, diversion record, lab result and production imports
-work this way, because each compares a file row only with current records.
+### When you import a file again
 
-A record replaced by a correction is no longer current either. What happens to a
-matching file row depends on the import:
+"On file" means already saved in OpenH2O. OpenH2O compares each file row with the
+records on file, not with your last file, and saves changed figures only when you accept
+them. The sampling schedule and `import_boundary` are the exceptions. `import_schedule`
+and `import_boundary` save every change at once. The schedule screen lists the changes
+on its preview, then saves them all when you select Import.
 
-- The lab result import matches on the figure too. A file row that matches a replaced
-  lab result is imported as a new record.
-- The ledger entry import matches on the use area, date, source and figure. A file row
-  that matches a replaced entry is imported as a new record when the correction changed
-  the figure or the date, and skipped as already on file when it changed only the water
-  type or the description.
-- The diversion record and production imports match on the month, the point or system,
-  and the type, without the figure; the production import also matches on the facility.
-  A correction keeps the point or system and can change the month or the type, and a
-  production correction can also name a facility. A file row that matches a replaced
-  record is skipped as already on file when the correction kept its month, type and
-  facility, and imported as a new record when the correction changed the month or the
-  type. A production row whose month and type the correction moved onto a named facility
-  is listed as a row error.
+An accepted change to a ledger entry, diversion record, production figure, lab result or
+water level is a correction. A new record takes the old one's place, and the old one
+stays on file marked as replaced. Other records are updated, and their change history
+keeps the old value. A boundary does not have a change history.
 
-Use areas are the exception to the voided-record rule. A voided use area keeps its
-parcel number, and parcel numbers are unique. The Import use areas screen and
-`import_parcels` therefore compare a file's numbers with every use area on file, voided
-or not, and skip a number that matches. `import_parcels` counts each skipped number as a
-duplicate.
+| What OpenH2O finds | What it does | Saved |
+|---|---|---|
+| New: not on file | Saves it | Yes |
+| Unchanged: on file, same values | Nothing | — |
+| Repeated: same as an earlier row of this file | Skips it\* | No |
+| Changed: on file with another figure | Lists it | If accepted |
+| Kept: the site's figure stands | Lists it with a reason | Never |
+| Finalized: would change a finalized water year | Lists it | Never |
+| Unclear: cannot tell which record, or two rows disagree about one | Lists it | No |
+| Error: unreadable, or names a place or system not on file | Lists it | No |
+
+\* Diversion rows for one month (added together, equal rows included), outlines sharing
+a parcel number or zone name (joined), and repeated point or recharge site names
+(errors) are not skipped.
+
+Notes give OpenH2O's remarks on rows: a value left out, a sign reversed, a row taken as
+a new well, a new link from a use area to a point, a new analyte.
+
+#### Accept the changes
+
+Check the box below the changes before you select Import, or the screen's own import
+button. Only new records are saved if you leave it unchecked, and you upload the file
+again to accept the changes later. The schedule and zone screens have no box.
+
+Upload CSV is the only screen that saves before a preview. Clear Dry run on the Use
+Ledger's Upload CSV page and upload the file. The new entries are saved and the changed
+amounts are listed with the box. Check it and select Save changed figures.
+
+Add `--accept-changes` when you run a command. It saves whatever differs when it runs,
+so use the same file soon after the `--dry-run`.
+
+**A file never overwrites these,** even with changes accepted:
+- a voided or replaced figure that the file repeats
+- ledger, diversion, production, lab and water level figures a person corrected or
+  edited on the site
+- ledger entries OpenH2O works out itself
+- use area and zone outlines
+- rows in a finalized water year
+
+A blank cell never clears a value. Other figures are not protected, and a file can list
+them as changes. One is a figure typed by hand and never corrected. Another is a value a
+person edited on a well, use area, account, water right, point or recharge site, when an
+older file has the earlier value. Read the list before accepting.
+
+#### Bring back a voided figure or undo a change
+
+A file never brings a voided figure back. Enter it again on its page; for a lab result,
+a host administrator adds it on the administration site. A file row with another figure
+than the voided one is imported after you void a wrong figure. Use Correct this record
+to undo a change you accepted by mistake. Importing an old file will not undo it.
+Correct this record cannot take off a lab detail, such as a method or a date, that a
+fuller file added. Edit a well, use area, account, water right or point on its page. A
+host administrator changes the location of a well, point or recharge site, and a
+recharge site's other imported values, on the administration site.
+
+#### Rows in a finalized water year
+
+A row that matches a record on file is unchanged. A file that repeats finalized months
+can therefore be imported every month.
+
+#### Records the file does not have
+
+Ledger, diversion, production, lab and water level imports list records on file that no
+row matches. They list only records between the file's first and last dates, at the
+file's places and of its kinds. OpenH2O leaves these records as they are. Places the
+file leaves out report nothing missing, and so do lists such as wells or use areas. The
+schedule import lists every schedule row the file lacks. A text report shows the first
+50 of each list; `--json` shows all.
+
+#### Run a command
+
+Every `import_` command takes `--dry-run` and `--json`. All but `import_zones`,
+`import_schedule` and `import_boundary` take `--accept-changes`. A dry run ends with the
+code the real run would, unless the database refuses a row at saving.
+
+| Exit code | Meaning |
+|---|---|
+| 0 | Every row is on file or was left as it is. Kept and finalized rows were not saved: read those lists. A dry run of `import_schedule` or `import_boundary` ends with 0 even when the real run would change records: read `changed`. |
+| 1 | Some rows had errors or were unclear, or the command failed. A real run saves the good rows. The exception is `import_parcels`: it saves nothing if an outline cannot be read, a use area cannot be saved or a headgate does not match a point. Changed figures may also wait: read the counts. |
+| 3 | No row failed. Changed figures wait for `--accept-changes`. |
+
+`--json` prints one object on standard output and nothing else there. `counts` gives the
+number of rows of each kind. `new`, `repeated` and `unchanged` are counts only. Each
+other kind has a list of its rows:
+- `changed`, `kept`, `finalized` and `unclear`
+- `refused`: the error rows
+- `missing`: the records the file lacks
+- `notes`: OpenH2O's remarks on rows
+
+Each entry gives `rows` (row 1 is a CSV file's heading line, or the first outline or
+point), `record`, `old`, `new` and `reason`. `rows` is empty in `missing` entries, in
+`import_boundary` entries and for a use area that cannot be saved; `record` names the
+record. The object has `import`, `file` and `error` when the whole file fails.
+
+```json
+{"import": "wells", "file": "wells.csv", "dry_run": true, "accept_changes": false,
+ "counts": {"new": 0, "changed": 1, "changes_saved": 0, "unchanged": 0, "repeated": 0,
+            "kept": 0, "finalized": 0, "unclear": 0, "refused": 0, "missing": 0},
+ "changed": [{"rows": [2], "record": "Well 12", "old": {"depth_ft": "340"},
+              "new": {"depth_ft": "345"}, "reason": null,
+              "old_text": "depth 340 ft", "new_text": "depth 345 ft"}],
+ "kept": [], "finalized": [], "unclear": [], "refused": [], "missing": [], "notes": []}
+```
 
 ### Use areas: the Import use areas screen, or `import_parcels`
 
@@ -199,8 +292,14 @@ Check the preview, then select Import. The screen follows these rules:
 - Beside each column you choose, the preview shows its first five non-blank values.
 - The preview counts the new use areas, their acres rounded to whole acres, the numbers
   already on file, and the outlines outside the site's boundary.
-- A number already on file is counted and skipped, and its use area is left unchanged.
-  This check comes before the boundary test.
+- **A parcel number already on file.** Another owner is listed when you choose an owner
+  column, and saved only if you check the box. An outline whose area differs by over 0.1
+  acre or 0.1 percent, whichever is larger, is listed and never saved, because water
+  figures use the acres. Change Area (acres) on the use area's page if the file is
+  right. A same-size outline elsewhere is not noticed. A voided use area keeps its
+  number: its row is listed, not saved. See [When you import a file
+  again](#when-you-import-a-file-again).
+- The check for a number on file comes before the boundary test.
 - A use area counts as inside the boundary when a point on its outline's surface lies
   inside the site's boundaries taken together. Every use area counts as inside on a site
   with no boundary.
@@ -208,8 +307,7 @@ Check the preview, then select Import. The screen follows these rules:
   over 50 characters, and features with no readable outline (a point, a line or
   unreadable coordinates). A number over 50 characters is never cut down.
 - Import writes each new use area with status active and its owner. It reads and counts
-  the file again first. A use area added under one of the file's numbers since the
-  preview is left unchanged.
+  the file again first. 
 - The screen does not read a headgate column. Use `import_parcels`, the infrastructure
   diversion import, the Add point of diversion form or the administration site to link a
   use area to its headgate.
@@ -236,10 +334,14 @@ docker compose exec web python manage.py import_parcels /tmp/parcels.geojson
 | Headgate | `HEADGATE` | `--headgate-field` | no |
 | Outline | the feature's geometry | none | yes |
 
-`import_parcels` joins outlines that share an APN into one use area and checks every
-one. It then adds the new ones and skips any APN already on the site. It looks each APN
-up among every use area on file, voided ones included, and counts a duplicate as it
-skips it.
+`import_parcels` joins outlines that share an APN into one use area, checks every one
+and adds the new ones. When a parcel number is already on file, another owner in the
+`OWNER` column is listed and saved only with `--accept-changes`. An outline whose area
+differs by over 0.1 acre or 0.1 percent, whichever is larger, is listed and never saved,
+because water figures use the acres. Change Area (acres) on the use area's page if the
+file is right. A same-size outline elsewhere is not noticed. A voided use area keeps its
+number, so its row is listed and not saved. See [When you import a file
+again](#when-you-import-a-file-again).
 
 - A feature with no APN is counted as an error and skipped, and the rest of the file
   imports.
@@ -248,15 +350,16 @@ skips it.
 - Use areas that cannot be saved also stop the run, and the message names each one
   refused.
 
-A dry run (`--dry-run`) reports the same counts as a real run. Only a real run finds use
-areas that cannot be saved. The summary line reads "Imported N parcels"; each one is a
+A dry run of `import_parcels` ends as the real run would, including use areas that
+cannot be saved. Fix those rows first: while one remains, the real run saves nothing. The summary line reads "Imported N parcels"; each one is a
 use area.
 
 With a headgate column, `import_parcels` links each use area to its point of diversion.
 Each value in the column must be the local name of a point already on the site. A
 point's name works too. Import the points of diversion before you run the command with
-this column. The command links new use areas and use areas already on the site. It skips
-a use area that is already linked to that point. It never changes a share you set.
+this column. On a second run, the headgate column links new use areas and use areas already on file.
+It leaves an existing link and its share alone. A link someone removed on the site is
+listed, not made again, and a voided use area does not get a link.
 OpenH2O divides a point's water among its use areas by acreage until you set a share for
 each use area on the point's page. If a value is not the name of a point on the site,
 the command lists the value. It then stops without importing any use area. The command
@@ -279,7 +382,7 @@ docker compose exec web python manage.py import_wells /tmp/wells.csv
 | Well name | `WELL_NAME` | `--name-field` | |
 | Latitude | `LATITUDE` | `--lat-field` | |
 | Longitude | `LONGITUDE` | `--lon-field` | |
-| Well registration ID | `WELL_REG_ID` | `--reg-id-field` | The organization's own number for the well. A row whose registration ID is already on the site is skipped. |
+| Well registration ID | `WELL_REG_ID` | `--reg-id-field` | The organization's own number for the well. The import uses it first to find the well on file, before the WCR number and the name. |
 | WCR number | `wcr_number` | none | The number of the well's Well Completion Report (WCR) from DWR. It is a separate field from the registration ID, even when a file carries the same value in both. |
 | Owner name | `owner_name` | none | |
 | Depth (ft) | `depth_ft` | none | |
@@ -290,11 +393,18 @@ docker compose exec web python manage.py import_wells /tmp/wells.csv
 
 The command ignores any column that is not in this table and names each one once in
 its report. The rest of the file is imported. With `--dry-run`, the command lists
-the columns it will read and the columns it will leave out. A row with no latitude
-and longitude is skipped.
+the columns it will read and the columns it will leave out. 
 
-A well whose name matches a well already on the site is imported as a second well,
-and the command names it. Pass `--skip-duplicates` to skip such rows instead.
+A row for a new well with no latitude and longitude is an error, but a well on file is
+still compared on its other columns. A CSV file without any name, latitude or longitude
+heading stops the command, which lists the headings it found.
+
+The import looks for the well by registration ID, then WCR number, then name. A well
+with the same name but another registration ID or WCR number is another well: the row
+becomes a new well, with a note. The row is unclear if its WCR number is on file under
+another registration ID, or if more than one well could match. A row without a name,
+registration ID or WCR number matches the well within 1 meter; otherwise `import_wells`
+makes a new well and the Import screen refuses it.
 
 ### Wells, points of diversion, storage ponds and recharge sites: the Import screen
 
@@ -320,8 +430,14 @@ geometry. The mapping step then lists every field for that type. When a file has
 site type column, OpenH2O saves each recharge site row as a spreading basin and each
 storage pond row as a storage pond.
 
-Unlike `import_wells`, the screen refuses a row whose name is already on the site or
-appears twice in the file. A point of diversion that names a water right needs that
+The Import screen and `import_infrastructure` find a well the way `import_wells` does.
+They find a point of diversion, recharge site or storage pond by name, capital letters
+aside, and list changed values. The first row is used, and the later row is an error,
+when a point or site name appears twice in the file. A row may name a use area not
+linked to the point on file. That use area is listed and not linked, because the link
+divides the point's water; add it on the point's page.
+
+A point of diversion that names a water right needs that
 right on the site first, so import the water rights before the points of diversion.
 
 The `import_infrastructure` command reads the same files as the Import screen. It checks
@@ -356,9 +472,13 @@ was not read.
 
 The mapping step shows the column OpenH2O matched to each field, and you can change any
 match. The preview counts the new levels, the rows already on file and the errors.
-OpenH2O skips a row whose well, date and depth or reason are already on the site or
-repeat an earlier row of the file. It lists a row dated in a finalized water year as an
-error, in the preview and at import, even when the same level is already on the site.
+
+A water level row is unchanged when its well, date and depth or reason are on file. If
+the row and the level on file both give a time of day and the times differ, the row is
+another measurement and is saved. Another depth for one level on file is a changed
+figure. It is unclear instead in two cases: the row gives a time and the level on file
+has only a date, or OpenH2O cannot tie the row to one level.
+
 OpenH2O does not convert units, so convert a file in meters, or one that gives
 groundwater elevation or depth below the top of the casing, to depth in feet below land
 surface before you import it.
@@ -372,7 +492,7 @@ be up to 25 MB.
 
 | Column | Required | Notes |
 |---|---|---|
-| `APPLICATION_NUMBER` | yes | Becomes the right's ID. A right already on the site is skipped and left as it is. |
+| `APPLICATION_NUMBER` | yes | Becomes the right's ID. When a right is already on file, the import compares it with the cells the file fills, leaving out face values and rates in other units. A changed value is listed and saved only when accepted. |
 | `WATER_RIGHT_TYPE` | yes | A type not yet on the site is added under the name the file uses. |
 | `PRIMARY_OWNER_NAME` | yes | The holder of the right. |
 | `FACE_VALUE_AMOUNT` / `FACE_VALUE_UNITS` | no | OpenH2O records a face value in acre-feet per year. A face value in other units is left out, and the import results list the right under "Imported with a note". |
@@ -468,13 +588,20 @@ direct diversion and storage need separate rows.
 
 Rows for the same point, month and type within one file are added together into one
 record, because a book of deliveries often lists several deliveries a month at one
-headgate. The preview shows how many rows were combined. A record whose point, month
-and type are already on the site is skipped and counted. OpenH2O rejects rows for
-months in a finalized water year. To change a record in a finalized year, an
+headgate. The preview shows how many rows were combined. 
+
+When the point, month and type are on file, the file's total for the month is compared
+with the record, so a file holding part of a month gives a lower total, listed as a
+changed figure. Do not accept it: a second file does not add to the first, so import one
+file that holds the whole month. A row's whole month is left out and listed as an error
+when its volume cannot be read, because the total would be short.
+
+A row in a finalized water year is unchanged when it matches a record on file; any other
+row in that year is listed and not saved. To change a record in a finalized year, an
 administrator uses Correct this record on the record's page.
 
-In the mapping step you also choose a measurement method and a data state. Each choice
-applies to every record in the file. The measurement methods are:
+In the mapping step you also choose a measurement method and a data state. The method and data state chosen for a diversion file apply to its new records; a
+changed record keeps its own. The measurement methods are:
 
 - Not stated (the default)
 - A measuring device
@@ -520,8 +647,8 @@ docker compose exec web python manage.py import_diversion_records /tmp/diversion
 To bring water use and supply history from an earlier system, import a CSV file of
 ledger entries. The command and the Upload CSV page on the Use Ledger
 (`/accounting/ledger/upload/`) read the same columns and check them the same way.
-The page offers a template file to download, and it imports at once unless you tick
-Dry run.
+The page offers a template file to download. Upload CSV saves the new entries at once unless Dry run is ticked, and lists the changed
+amounts with a box to check before Save changed figures.
 
 | Column | Required | Notes |
 |---|---|---|
@@ -541,7 +668,8 @@ the column, so a downloaded file imports back unchanged.
 
 A file downloaded with the As of box set to a past date carries a line naming that
 date, and the import rejects it. The import compares a file's rows with today's ledger,
-so a row corrected or voided since that date would come back as a new entry. Download
+so it refuses a file downloaded with a past As of date, because a row corrected or
+voided since that date would be listed and not saved. Download
 today's file to import.
 
 On the ledger, water taken against the allocation is a negative amount and water added to it is a positive amount. The table below gives the sign for each source type. Manual entries, CSV imports and adjustments keep the sign you give them.
@@ -561,9 +689,15 @@ amount of 0 as an error and imports the file's other rows.
 | `adjustment` | either |
 | `calculated` | negative |
 
-OpenH2O skips a row that repeats the parcel, date, source type and amount of an entry
-already on the site or of an earlier row in the file. OpenH2O rejects entries in a
-finalized water year. To change an entry in a finalized year, an administrator corrects
+A ledger row is matched on use area, date, source type and, where both give one, water
+type. The same amount is unchanged, and another amount is a changed figure. Two file
+rows that differ only in description or transaction date are two entries, and both
+count. Only a row equal in every column is a repeat. A row is unclear when two or more
+entries on file could be the one it revises, or two file rows could revise one entry.
+See [When you import a file again](#when-you-import-a-file-again).
+
+A row in a finalized water year is unchanged when it matches a record on file; any other
+row in that year is listed and not saved. To change an entry in a finalized year, an administrator corrects
 it on the ledger page.
 
 You create each water year on the Water Years page or with `create_water_year`. A water year starts on the first day of a month and ends on the last day of a month. Give each water year a name.
@@ -573,8 +707,8 @@ dated outside every water year on the site stays unfiled until someone creates a
 year that covers its date.
 
 With the command, `--reporting-period` limits the import to one water year: give its
-name exactly as the Water Years page shows it. OpenH2O lists each row dated outside that
-year as an error and does not import it. The command reads a comma-separated file unless
+name exactly as the Water Years page shows it. With `--reporting-period`, a row outside the year given is an error, unless it falls in
+a finalized water year. The command reads a comma-separated file unless
 you pass another character with `--delimiter`.
 
 ```bash
@@ -608,8 +742,8 @@ docker compose exec web python manage.py import_lab_results /tmp/lab-results.tab
 docker compose exec web python manage.py import_lab_results /tmp/lab-results.tab
 ```
 
-OpenH2O reads a lab file by its column headings. It imports the rows it can match to a
-sampling point, skips results already on file, and lists the rest as errors:
+OpenH2O reads a lab file by its column headings. It compares each row with the results on file and lists the rows it does not save. These
+rules apply to a lab file:
 
 - OpenH2O recognizes the Division of Drinking Water's own headings, such as `PS Code`,
   `Sample Date`, `Analyte Code` and `Result`, regardless of case and punctuation.
@@ -628,18 +762,19 @@ sampling point, skips results already on file, and lists the rest as errors:
   reads Y, yes, true or 1 and a reporting level is given. OpenH2O stores the bound and
   leaves the value empty.
 - These rows are listed as errors: a blank or unknown PS Code; a blank or unreadable
-  Sample Date; a date in a finalized water year; a blank Analyte Name; a blank or
+  Sample Date; a blank Analyte Name; a blank or
   unreadable Result; and a blank Result flagged as a non-detect with no reporting level.
-- A row whose result is already on file is skipped, and the preview counts it as already
-  on file. A row that repeats an earlier row of the same file is skipped, and the
-  preview counts it as repeated in this file. Both rows are skipped even in a finalized
-  water year.
-- A result is already on file when it has the same sample (point, date, time and type)
-  and analyte as a stored result. It must also have the same result, unit, less-than
-  flag, reporting level, counting error, analysis date, method, laboratory name and
-  laboratory certificate number.
-- A re-run at another reporting level or on another day is a second result. OpenH2O
-  keeps both and chooses neither.
+- A row in a finalized water year is unchanged when it matches a record on file; any
+  other row in that year is listed and not saved.
+- **Same sample, analyte and value:** unchanged.
+- **Same analysis date, another value:** a changed figure. A present or absent result is
+  an error: void the old one, then import.
+- **Second analysis:** another analysis date, unit, reporting level, method, laboratory
+  or certificate on both sides, or another value without dates on both; saved beside the
+  first.
+- **Fuller file:** added details are a change if neither side has a date or nothing else
+  differs. Do not accept it for a real second analysis.
+- **Corrected result:** keeps its value and does not take details.
 - An unreadable sample time, analysis date, MCL or DLR gives a warning only, and the row
   imports. An unknown sample type is recorded as routine.
 
@@ -679,8 +814,9 @@ For any other headings, you choose on the preview what each column holds.
   `NonPotableSold`, and any other code is a row error.
 - `Units of Measure As Reported` is `G`, `MG`, `AF`, `CCF` or blank. A blank unit is a
   row error until you choose a unit for blank rows in the mapping step.
-- When the export repeats a month and type of water, OpenH2O keeps the first row and
-  reports how many it skipped.
+- **A month and type given twice:** when both rows give one figure, the first row is
+  kept. Neither is saved when they give two figures: a row that matches the record on
+  file is unchanged, and a row that differs from it is unclear.
 - OpenH2O refuses a row for a month and type of water that already has figures on file
   for named facilities. Voided facility figures do not count. A file's figure is for the
   whole system, so saving it beside facility figures would count the same water twice.
@@ -713,8 +849,8 @@ the report year. You choose one unit for the whole file. This kind of log has no
 unit. The import takes one column for each type of water. When the log has a column for
 each well, add the wells together into one column first.
 
-When a file has a January figure and no other month of that type of water, OpenH2O
-marks the January figure as one figure for the whole year. This applies to the eAR
+A lone January figure is marked as the whole year's when neither the file nor the site
+has another month of that year and type. This applies to the eAR
 export and to a log on the eAR template.
 
 OpenH2O converts units with the same figures as the other imports: 325,851 gallons
@@ -730,9 +866,10 @@ One facility's figure entered by hand is enough for the file's figure for that m
 type to be refused. You enter it with + Enter water produced, purchased or sold on the
 Production page. The file import itself does not write facility figures.
 
-A month and type already on file as a whole-system figure is handled differently. The
-file's row is skipped and counted as a duplicate, so importing the same file twice saves
-nothing the second time. A month in a finalized water year is listed as an error.
+A production month and type on file as a whole-system figure with the same volume is
+unchanged; another volume is a changed figure. A month is an error if it has figures by
+facility or if its year has a whole-year figure. A month in a finalized year is listed
+unless it matches.
 
 A site can hold more than one water system (section 4 says when). On a site with two or
 more, the import screen saves to the first system in PWSID order. `import_production`
@@ -905,6 +1042,12 @@ areas, use Import accounts on the Accounts page (`/accounting/accounts/import/`)
 `import_accounts`. The CSV file gives each use area's parcel number and account number,
 with the name of each new account. Each new account takes the account type chosen on the
 preview or given with `--account-type`.
+
+A zone on file with the same name and type is left as it is; another outline is only
+listed. Another name, contact or email for a water account is listed and saved only when
+accepted. A use area that is in another account is listed and not moved. A use area
+someone removed from the account is not put back. See [When you import a file
+again](#when-you-import-a-file-again).
 
 ```bash
 docker compose cp management-areas.geojson web:/tmp/
