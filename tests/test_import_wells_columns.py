@@ -20,6 +20,7 @@ import io
 from decimal import Decimal
 
 import pytest
+from django.contrib.gis.geos import Point
 from django.core.management import call_command
 from django.core.management.base import CommandError
 
@@ -82,31 +83,30 @@ def test_unknown_column_warns_but_still_imports(tmp_path):
     assert Well.objects.filter(name="Test Well A").exists()
 
 
-def test_same_name_second_row_warns_by_default_and_still_imports(tmp_path):
-    WellFactory(name="Existing Well", well_registration_id=None)
+def test_a_row_named_like_a_well_on_file_adds_no_second_well(tmp_path):
+    existing = WellFactory(
+        name="Existing Well", well_registration_id=None, location=Point(-120.0, 37.0, srid=4326)
+    )
 
     csv_text = "WELL_NAME,LATITUDE,LONGITUDE\nExisting Well,37.0,-120.0\n"
     path = _write(tmp_path, "wells.csv", csv_text)
     out = io.StringIO()
     call_command("import_wells", str(path), stdout=out)
 
-    assert (
-        "a well named Existing Well exists; imported as a second row; "
-        "pass --skip-duplicates to skip" in out.getvalue()
+    assert list(Well.objects.filter(name="Existing Well")) == [existing]
+    assert "Imported 0 wells, 1 already on file" in out.getvalue()
+
+
+def test_skip_duplicates_is_still_accepted(tmp_path):
+    WellFactory(
+        name="Existing Well", well_registration_id=None, location=Point(-120.0, 37.0, srid=4326)
     )
-    assert Well.objects.filter(name="Existing Well").count() == 2
-
-
-def test_skip_duplicates_flag_skips_the_same_name_row(tmp_path):
-    WellFactory(name="Existing Well", well_registration_id=None)
 
     csv_text = "WELL_NAME,LATITUDE,LONGITUDE\nExisting Well,37.0,-120.0\n"
     path = _write(tmp_path, "wells.csv", csv_text)
-    out = io.StringIO()
-    call_command("import_wells", str(path), skip_duplicates=True, stdout=out)
+    call_command("import_wells", str(path), skip_duplicates=True, stdout=io.StringIO())
 
     assert Well.objects.filter(name="Existing Well").count() == 1
-    assert "skipped" in out.getvalue().lower()
 
 
 def test_owner_capacity_year_and_well_type_columns(tmp_path):

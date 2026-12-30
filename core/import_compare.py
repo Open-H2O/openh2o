@@ -274,6 +274,62 @@ class ListChange(Change):
         )
 
 
+#: Why a list row cannot be paired with one record.
+TWO_ROWS = "Two or more rows of the file give different values for one record."
+TWO_RECORDS = "More than one record on file could be this row."
+
+
+@dataclass(eq=False)
+class ListRow:
+    """One row of a list file, before it is compared with its record.
+
+    ``same`` is equal for two rows that say exactly the same thing. ``group`` is
+    equal for two rows that are about one record. ``record`` is the record on
+    file, or None for a new one. ``data`` is the import's own.
+    """
+
+    line: int
+    label: str
+    same: Any
+    group: Any
+    record: Any = None
+    refuse: list[str] = field(default_factory=list)
+    unclear: str = ""
+    data: Any = None
+
+
+def one_row_a_record(rows: list[ListRow], comparison) -> list[ListRow]:
+    """The rows that go on, one for each record.
+
+    A row with a reason to refuse it is refused, an unclear one is unclear, a
+    row identical to an earlier one is repeated, and two different rows for one
+    record are both unclear.
+    """
+    seen: set = set()
+    groups: dict[Any, list[ListRow]] = {}
+    for row in rows:
+        if row.refuse:
+            comparison.refused.append(
+                entry([row.line], row.label, reason=" ".join(row.refuse))
+            )
+        elif row.unclear:
+            comparison.unclear.append(entry([row.line], row.label, reason=row.unclear))
+        elif row.same in seen:
+            comparison.repeated += 1
+        else:
+            seen.add(row.same)
+            groups.setdefault(row.group, []).append(row)
+    going = []
+    for group in groups.values():
+        if len(group) == 1:
+            going.append(group[0])
+            continue
+        comparison.unclear.extend(
+            entry([row.line], row.label, reason=TWO_ROWS) for row in group
+        )
+    return sorted(going, key=lambda row: row.line)
+
+
 def as_stored(model, name: str, value, word: str):
     """``value`` as ``model``'s column would hold it, so a saved file is unchanged next time.
 

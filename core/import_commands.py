@@ -81,6 +81,20 @@ def write_rows(stdout, results):
             stdout.write(f"Row {result['index'] + 2}: {sentence}")
 
 
+#: The endings of the files any import reads, so a failure can name the file.
+FILE_ENDINGS = (".csv", ".tab", ".txt", ".geojson", ".json", ".kml", ".zip", ".shp", ".xlsx")
+
+
+def _file_named_in(words):
+    """The file a command line names, for the JSON of a command that did not start."""
+    paths = [w.split("=", 1)[1] if w.startswith("--file=") else w for w in words]
+    paths = [w for w in paths if not w.startswith("-") and "=" not in w]
+    for path in paths:
+        if path.lower().endswith(FILE_ENDINGS):
+            return path
+    return next((p for p in paths if os.path.splitext(p)[1]), "")
+
+
 class ComparingImportCommand(BaseCommand):
     """An import command that says where every row of its file went.
 
@@ -90,25 +104,41 @@ class ComparingImportCommand(BaseCommand):
     ``--accept-changes`` and ``--json``, keeps everything but the one JSON object
     off stdout, and ends with the comparison's exit code. Under ``--json`` a
     whole-file failure, a wrong option included, prints one object too.
+
+    A subclass that takes its file under another name sets ``file_argument`` and
+    ``file_flags``. One that only lists changes, or saves them at once, sets
+    ``takes_accept_changes`` to False; ``saves_at_once`` says which.
     """
 
     import_name = ""
+    file_argument = "file_path"
+    file_flags = None
     file_help = "Path to the CSV file."
     dry_run_help = "Validate and report only; write nothing."
+    takes_accept_changes = True
+    saves_at_once = False
+    accept_changes_help = (
+        "Save the changed figures as corrections. The command saves new records and "
+        "only lists changed figures when run without this option."
+    )
 
     def add_arguments(self, parser):
-        parser.add_argument("file_path", type=str, help=self.file_help)
+        if self.file_flags:
+            parser.add_argument(
+                *self.file_flags, dest=self.file_argument, required=True, help=self.file_help
+            )
+        else:
+            parser.add_argument(self.file_argument, type=str, help=self.file_help)
         parser.add_argument("--dry-run", action="store_true", help=self.dry_run_help)
         self.add_import_arguments(parser)
-        parser.add_argument(
-            "--accept-changes", action="store_true",
-            help="Save the changed figures as corrections. The command saves new records and "
-             "only lists changed figures when run without this option.",
-        )
+        if self.takes_accept_changes:
+            parser.add_argument(
+                "--accept-changes", action="store_true", help=self.accept_changes_help
+            )
         parser.add_argument(
             "--json", action="store_true",
             help="Print one JSON object and nothing else on standard output. It has a count for "
-             "each kind of row and lists the changed figures and the rows not saved.",
+             "each kind of row and lists the changes and the rows not saved.",
         )
 
     def add_import_arguments(self, parser):
@@ -138,7 +168,7 @@ class ComparingImportCommand(BaseCommand):
             try:
                 return read(args, namespace)
             except CommandError as exc:
-                file_path = next((w for w in words if w.lower().endswith(".csv")), "")
+                file_path = _file_named_in(words)
                 self._write_failure(self.stdout, file_path, str(exc))
                 if not command_line:
                     raise
@@ -152,6 +182,8 @@ class ComparingImportCommand(BaseCommand):
 
     def handle(self, *args, **options):
         report = self.stdout
+        if not self.takes_accept_changes:
+            options["accept_changes"] = self.saves_at_once
         if options["json"]:
             self.stdout = OutputWrapper(io.StringIO())
         try:
@@ -161,7 +193,7 @@ class ComparingImportCommand(BaseCommand):
                 raise
             known = isinstance(exc, CommandError)
             message = str(exc) if known else f"{type(exc).__name__}: {exc}"
-            self._write_failure(report, options["file_path"], message)
+            self._write_failure(report, options[self.file_argument], message)
             if known:
                 raise
             raise CommandError(message) from exc
@@ -173,7 +205,16 @@ class ComparingImportCommand(BaseCommand):
 def write_comparison(stdout, comparison):
     """The changed, kept, finalized, unclear and missing lines, capped a list."""
     saved = comparison.changes_saved
+    lists = comparison.lists
     headings = {
+        "changed": (
+            "Changes that would be saved:" if saved and comparison.dry_run
+            else "Changes saved:" if saved
+            else "Values that differ from the records on file:"
+        ),
+        "kept": "Values OpenH2O keeps as they are:",
+        "unclear": "Rows OpenH2O could not match to one record:",
+    } if lists else {
         "changed": (
             "Changed figures that would be saved as corrections:" if saved and comparison.dry_run
             else "Changed figures saved as corrections:" if saved
@@ -185,7 +226,12 @@ def write_comparison(stdout, comparison):
         "missing": "Records on file that no row matches:",
     }
     for name, heading in headings.items():
-        entries = comparison.entries(name)
+        # A list record's sides print in words, so the unplain entries are read.
+        entries = (
+            [c.as_entry() for c in comparison.changed] if name == "changed" and lists
+            else getattr(comparison, name) if lists
+            else comparison.entries(name)
+        )
         if not entries:
             continue
         stdout.write(f"  {heading}")
@@ -199,7 +245,7 @@ def _comparison_line(item):
     rows = ", ".join(str(n) for n in item["rows"])
     parts = [item["record"]]
     sides = " -> ".join(
-        ", ".join(f"{name} {value}" for name, value in item[side].items())
+        item.get(f"{side}_text") or ", ".join(f"{name} {value}" for name, value in item[side].items())
         for side in ("old", "new")
         if item[side]
     )
@@ -218,22 +264,29 @@ def finish(comparison):
         return
     saved = "Would save" if comparison.dry_run else "Saved"
     new = count(comparison.new, "new record", "new records")
+    one, many = (
+        ("changed record", "changed records") if comparison.lists
+        else ("changed figure", "changed figures")
+    )
     if code == 1:
         # A refused month holds several rows of the file in one entry.
         refused = sum(
             max(len(item["rows"]), 1) for item in comparison.refused + comparison.unclear
         )
-        changed = count(comparison.changes_saved, "changed figure", "changed figures")
+        changed = count(comparison.changes_saved, one, many)
         message = (
             f"{count(refused, 'row not saved because it has', 'rows not saved because they have')} "
             f"errors or could not be matched. {saved} {new} and {changed}."
         )
     else:
-        corrections = "it as a correction" if comparison.waiting == 1 else "them as corrections"
+        if comparison.lists:
+            them = "it" if comparison.waiting == 1 else "them"
+        else:
+            them = "it as a correction" if comparison.waiting == 1 else "them as corrections"
         message = (
-            f"{count(comparison.waiting, 'changed figure', 'changed figures')} waiting; "
+            f"{count(comparison.waiting, one, many)} waiting; "
             f"{saved.lower()} {new}. Run the command again with --accept-changes to save "
-            f"{corrections}; records already saved are left as they are."
+            f"{them}; records already saved are left as they are."
         )
     raise CommandError(message, returncode=code)
 
