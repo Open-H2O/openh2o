@@ -10,12 +10,12 @@
 {% if notice %}<p class="text-tertiary text-sm mb-sm" style="padding: 0 var(--space-lg);">{{ notice }}</p>{% endif %}
 {% if estimates %}
 <div class="table-scroll">
-<table class="data-table text-sm flood-short">
+<table class="data-table text-sm">
   <thead>
     <tr>
       <th>As of</th>
       <th class="th-right">Acre-feet</th>
-      <th>Note</th>
+      <th class="flood-col-wide">Note</th>
       {% if editable %}<th class="row-actions"><span class="sr-only">Actions</span></th>{% endif %}
     </tr>
   </thead>
