@@ -103,7 +103,7 @@
       {% else %}
       <dl class="sheet-list">
         <dt>GSAs</dt><dd>{{ record.gsas|blank }}</dd>
-        <dt>Date and time sent</dt><dd>{% if gsa_sent_at %}{{ gsa_sent_at|date:"M j, Y" }}{% else %}&mdash;{% endif %}</dd>
+        <dt>Sent</dt><dd>{% if gsa_sent_at %}{{ gsa_sent_at|date:"M j, Y" }}{% else %}&mdash;{% endif %}</dd>
       </dl>
       {% endif %}
     </section>

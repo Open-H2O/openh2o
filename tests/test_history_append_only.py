@@ -34,7 +34,7 @@ def _filler(field):
     kind = field.get_internal_type()
     if field.choices:
         return field.choices[0][0]
-    if kind in {"CharField", "TextField", "SlugField", "EmailField", "URLField"}:
+    if kind in {"CharField", "TextField", "SlugField", "EmailField", "URLField", "FileField"}:
         return "x"
     if kind == "BooleanField":
         return False

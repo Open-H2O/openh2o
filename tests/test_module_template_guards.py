@@ -44,6 +44,10 @@ EXEMPT = {
     # together. A `'surface' in enabled_modules` guard here would be a condition
     # that cannot be false — dead code that reads as if the case were live.
     ("surface", "recharge/partials/_detail_pane.html"),
+    # The flood record's points and parcels, inside recharge's own pages:
+    # recharge.requires names both surface and parcels.
+    ("surface", "recharge/flood/partials/_points.html"),
+    ("parcels", "recharge/flood/partials/_parcels.html"),
     # Phase 89. Seven more of the same call, all inside the parcels/accounting
     # drop closure. Each line names the requires-edge that makes the guard's
     # condition unfalsifiable — that edge is the exemption's whole warrant, so

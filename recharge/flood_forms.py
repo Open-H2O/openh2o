@@ -17,6 +17,9 @@ from surface.models import PointOfDiversion
 REASON_LABEL = "Reason for change"
 REASON_HELP = "Change history keeps this reason with the edit."
 
+#: Django's own words for a box left empty, as every other form prints them.
+_REQUIRED = forms.Field.default_error_messages["required"]
+
 #: An APN is named once on a record.
 APN_TAKEN = "This APN is already on this record."
 
@@ -141,10 +144,10 @@ class FloodPointForm(forms.ModelForm):
                     and not self.has_error("longitude"):
                 latitude, longitude = pod.location.y, pod.location.x
         if not cleaned.get("name"):
-            self.add_error("name", "This field is required.")
+            self.add_error("name", _REQUIRED)
         for field, value in (("latitude", latitude), ("longitude", longitude)):
             if value is None and not self.has_error(field):
-                self.add_error(field, "This field is required.")
+                self.add_error(field, _REQUIRED)
         if latitude is not None and longitude is not None:
             from django.contrib.gis.geos import Point
 
@@ -199,7 +202,7 @@ class FloodParcelForm(forms.ModelForm):
         apn = (cleaned.get("apn") or "").strip() or (parcel.parcel_number if parcel else "")
         cleaned["apn"] = apn
         if not apn:
-            self.add_error("apn", "This field is required.")
+            self.add_error("apn", _REQUIRED)
         elif self.record.parcels.filter(apn=apn).exclude(pk=self.instance.pk).exists():
             self.add_error("apn", APN_TAKEN)
         return cleaned

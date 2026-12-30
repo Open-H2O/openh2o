@@ -30,8 +30,9 @@ INIT = re.compile(r"new\s+maplibregl\.Map\s*\(")
 # map cards (_parcels_overview_map.html, _wells_overview_map.html), both built
 # with cooperativeGestures: true from the start, copying the 143-07 pattern.
 # Fourteen since an OpenET field's own page (openet_field_detail.html), built
-# with cooperativeGestures: true.
-EXPECTED_SITES = 14
+# with cooperativeGestures: true. Fifteen since a flood recharge record's page
+# (recharge/flood/partials/_map.html), built with cooperativeGestures: true.
+EXPECTED_SITES = 15
 
 # A map allowed to keep swallowing scroll, with the reason. Empty on purpose:
 # no map has earned an exemption. An entry here is a design decision.

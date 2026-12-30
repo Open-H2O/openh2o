@@ -83,6 +83,9 @@ shapes = _load()
 #: keep the word, each with its reason. A ceiling may fall and never rise; an
 #: entry above the file's count fails.
 FIELD_WORD_KEPT: dict = {
+    # "Any agricultural field": a box of the State Water Board's own self-certification, printed
+    # word for word. Farm land, not the record. 2026-12-30.
+    "recharge/flood_form.py": 1,
     # "This field is blank": the administration site's help text under one data field of a
     # calculation run (deep_percolation_gw_af). A data field. 2026-12-08.
     "accounting/models.py": 1,
