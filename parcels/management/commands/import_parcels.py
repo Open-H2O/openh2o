@@ -25,7 +25,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from core import geofiles, import_commands
-from core.import_compare import apply_changes, entry
+from core.import_compare import apply_changes, cell, entry, rolled_back
 from parcels import use_area_import
 from parcels.models import Parcel, ParcelStaging
 
@@ -38,7 +38,7 @@ class Command(import_commands.ComparingImportCommand):
     import_name = "use_areas"
     help = "Import parcels from a GeoJSON, zipped shapefile, KML or shapefile into the staging table, then promote to Parcel."
     file_help = "Path to the input file (GeoJSON, zipped shapefile, KML or Shapefile)."
-    dry_run_help = "Stage records but do not promote to Parcel table. Reports what would happen."
+    dry_run_help = "Report what the import would do. The command does not save any record during a dry run."
     accept_changes_help = (
         "Save the owners that differ from the use areas on file. The command saves new use "
         "areas and only lists the differences when run without this option. It never changes "
@@ -89,7 +89,7 @@ class Command(import_commands.ComparingImportCommand):
             self.stdout.write(self.style.WARNING("[DRY RUN] No records will be promoted."))
 
         comparison = use_area_import.new_comparison(
-            os.path.basename(file_path), dry_run=dry_run,
+            os.path.basename(file_path), dry_run=False,
             accept_changes=options["accept_changes"],
         )
         self._comparison = comparison
@@ -118,26 +118,19 @@ class Command(import_commands.ComparingImportCommand):
                 "OPENH2O_MODULES in .env to link use areas to headgates."
             )
 
-        with transaction.atomic():
-            staged_ids, staged_pending, staged_duplicate, staged_error = self._stage_features(
+        # A dry run takes this same path and is undone at the end.
+        with rolled_back(dry_run):
+            staged_ids, new_parcels, on_file_count, staged_error = self._stage_features(
                 features, parcel_number_field, owner_field
             )
             staged_error_outline = self._outline_refusals
 
-            # Promote pending staging records to Parcel table
+            # One unreadable outline stops the whole import: nothing is
+            # promoted, and every refused feature has been named above.
             imported_count = 0
-            if not dry_run:
-                if staged_error_outline:
-                    # One unreadable outline stops the whole import: nothing is
-                    # promoted, and every refused feature has been named above.
-                    imported_count = 0
-                else:
-                    promoted, failed = self._promote_staged(staged_ids, owner_field)
-                    imported_count += promoted
-                    staged_error += failed
-            else:
-                # Would-be count: a real run with a refused outline imports none.
-                imported_count = 0 if staged_error_outline else staged_pending
+            if not staged_error_outline:
+                imported_count, failed = self._promote_staged(staged_ids, new_parcels)
+                staged_error += failed
             comparison.new = imported_count
 
             # A refused outline or a refused promotion saves no change either.
@@ -145,28 +138,26 @@ class Command(import_commands.ComparingImportCommand):
                 apply_changes(comparison, user=None)
 
             # Clear this run's staging scratch so the table can't accumulate
-            # across imports or bleed a leftover row into a later run. Duplicate/error
-            # diagnostics were already written to stdout above. Done for dry-run too,
-            # a dry-run that left `pending` rows behind would be promoted by the next
-            # real import.
+            # across imports or bleed a leftover row into a later run.
             if staged_ids:
                 ParcelStaging.objects.filter(id__in=staged_ids).delete()
 
-        # A refused outline or a refused promotion imported nothing, so no
-        # link is made and no linking line is printed.
-        linking = (
-            bool(headgates)
-            and not staged_error_outline
-            and (dry_run or not self._promotion_refused)
-        )
-        linked = already = 0
-        if linking:
-            linked, already = self._link_headgates(headgates, dry_run)
+            # A refused outline or a refused promotion imported nothing, so no
+            # link is made and no linking line is printed.
+            linking = (
+                bool(headgates)
+                and not staged_error_outline
+                and not self._promotion_refused
+            )
+            linked = already = 0
+            if linking:
+                linked, already = self._link_headgates(headgates)
+        comparison.dry_run = dry_run
 
         import_commands.write_comparison(self.stdout, comparison)
         self.stdout.write(
             self.style.SUCCESS(
-                f"Imported {imported_count} parcels, {staged_duplicate} already on file, {staged_error} errors"
+                f"Imported {imported_count} parcels, {on_file_count} already on file, {staged_error} errors"
             )
         )
         if linking:
@@ -210,28 +201,24 @@ class Command(import_commands.ComparingImportCommand):
 
     def _stage_features(
         self, features: list[dict[str, Any]], parcel_number_field: str, owner_field: str
-    ) -> tuple[list[int], int, int, int]:
-        """Stage every parcel; return (staged ids, pending, duplicate, error counts).
+    ) -> tuple[list[int], dict[str, dict[str, Any]], int, int]:
+        """Stage every new parcel.
 
-        Features that share a parcel number are one parcel whose outline holds
-        all of them, so the counts are the same ones a real run produces.
+        Returns the staged ids, the new parcels by number, the count of parcels
+        on file and the error count. Features that share a parcel number are one
+        parcel whose outline holds all of them, so the counts are the ones a
+        real run produces.
         """
-        staged_pending = 0
-        staged_duplicate = 0
         staged_error = 0
         self._outline_refusals = 0
-        # Track the staging rows THIS invocation creates, so promotion
-        # is scoped to this run (never a leftover `pending` row from an aborted
-        # earlier import) and so this run can clear its own scratch afterward.
-        staged_ids: list[int] = []
 
         # parcel number -> the first feature's line and properties, and every outline
         parcels: dict[str, dict[str, Any]] = {}
+        partly_read = set()
         for line, feature in enumerate(features, start=1):
             properties = feature.get("properties") or {}
             # A null value is a missing number, not the text "None".
-            value = properties.get(parcel_number_field)
-            parcel_number = "" if value is None else str(value).strip()
+            parcel_number = cell(properties.get(parcel_number_field))
 
             if not parcel_number:
                 self.stdout.write(
@@ -253,25 +240,38 @@ class Command(import_commands.ComparingImportCommand):
                 )
                 staged_error += 1
                 self._outline_refusals += 1
+                partly_read.add(parcel_number)
                 self._refuse(line, f"Use area {parcel_number}", "Its outline cannot be read.")
+                continue
+
+            if len(parcel_number) > use_area_import.NUMBER_MAX_LENGTH:
+                reason = (
+                    f"The parcel number is over {use_area_import.NUMBER_MAX_LENGTH} characters."
+                )
+                self.stdout.write(self.style.ERROR(f"  Refused {parcel_number}: {reason}"))
+                staged_error += 1
+                self._refuse(line, f"Use area {parcel_number}", reason)
                 continue
 
             parcel = parcels.get(parcel_number)
             if parcel is None:
                 parcel = parcels[parcel_number] = {
-                    "properties": properties, "outlines": [], "owners": [], "rows": []
+                    "properties": properties, "outlines": [], "owners": [], "rows": [], "cut": []
                 }
             parcel["outlines"].append(outline)
             parcel["rows"].append(line)
-            owner = str(properties.get(owner_field) or "").strip()
+            owner, cut = use_area_import.owner_of(properties.get(owner_field))
+            if cut:
+                parcel["cut"].append(line)
             if owner and owner not in parcel["owners"]:
                 parcel["owners"].append(owner)
 
+        for parcel in parcels.values():
+            if parcel["cut"]:
+                use_area_import.note_cut_owner(self._comparison, parcel["cut"])
+        self._rows_of = {number: parcel["rows"] for number, parcel in parcels.items()}
+
         on_file = use_area_import.parcels_on_file(parcels)
-        partly_read = {
-            str((f.get("properties") or {}).get(parcel_number_field)).strip()
-            for f in features if use_area_import.outline_of(f.get("geometry")) is None
-        }
         use_area_import.compare_on_file(
             {
                 number: {
@@ -287,42 +287,29 @@ class Command(import_commands.ComparingImportCommand):
             self._comparison,
         )
 
-        for parcel_number, parcel in parcels.items():
-            try:
-                # Duplicate detection
-                is_duplicate = parcel_number in on_file
-                status = "duplicate" if is_duplicate else "pending"
-
-                staging_row = ParcelStaging.objects.create(
-                    parcel_number=parcel_number,
+        new = {number: parcel for number, parcel in parcels.items() if number not in on_file}
+        # The staging rows THIS run creates, so promotion is scoped to this run
+        # (never a leftover `pending` row from an aborted earlier import).
+        staged = ParcelStaging.objects.bulk_create(
+            [
+                ParcelStaging(
+                    parcel_number=number,
                     raw_data=parcel["properties"],
                     geometry=use_area_import.joined(parcel["outlines"]),
-                    status=status,
+                    status="pending",
                 )
-                staged_ids.append(staging_row.id)
-
-                if is_duplicate:
-                    staged_duplicate += 1
-                else:
-                    staged_pending += 1
-
-            except Exception as exc:
-                self.stdout.write(
-                    self.style.ERROR(
-                        f"  Error processing feature (parcel '{parcel_number}'): {exc}"
-                    )
-                )
-                staged_error += 1
-                self._refuse(parcel["rows"][0], f"Use area {parcel_number}", str(exc))
-
-        return staged_ids, staged_pending, staged_duplicate, staged_error
+                for number, parcel in new.items()
+            ],
+            batch_size=2000,
+        )
+        return [row.pk for row in staged], new, len(on_file), staged_error
 
     def _refuse(self, line, label, reason):
         self._comparison.refused.append(
             entry([] if line is None else [line], label, reason=reason)
         )
 
-    def _promote_staged(self, staged_ids: list[int], owner_field: str) -> tuple[int, int]:
+    def _promote_staged(self, staged_ids: list[int], new_parcels) -> tuple[int, int]:
         """Create a Parcel for each pending row this run staged; return (imported, failed) counts."""
         imported_count = 0
         failed_count = 0
@@ -338,10 +325,11 @@ class Command(import_commands.ComparingImportCommand):
                 for staging in pending_qs:
                     try:
                         with transaction.atomic():
-                            owner_name = staging.raw_data.get(owner_field, "") or ""
+                            # The first owner that is not blank.
+                            owners = new_parcels[staging.parcel_number]["owners"]
                             Parcel.objects.create(
                                 parcel_number=staging.parcel_number,
-                                owner_name=str(owner_name).strip(),
+                                owner_name=next(iter(owners), ""),
                                 geometry=staging.geometry,
                                 status="active",
                             )
@@ -384,15 +372,13 @@ class Command(import_commands.ComparingImportCommand):
         found: dict[str, list[str]] = {}
         for feature in features:
             properties = feature.get("properties") or {}
-            number = properties.get(parcel_number_field)
-            number = "" if number is None else str(number).strip()
-            cell = properties.get(headgate_field)
-            cell = "" if cell is None else str(cell).strip()
-            if not number or not cell:
+            number = cell(properties.get(parcel_number_field))
+            headgate = cell(properties.get(headgate_field))
+            if not number or not headgate:
                 continue
             values = found.setdefault(number, [])
-            if cell not in values:
-                values.append(cell)
+            if headgate not in values:
+                values.append(headgate)
         return found
 
     def _refuse_unknown_headgates(self, headgates: dict[str, list[str]]) -> None:
@@ -415,44 +401,63 @@ class Command(import_commands.ComparingImportCommand):
                 "or correct the names in the file. Then run the command again."
             )
 
-    def _link_headgates(self, headgates: dict[str, list[str]], dry_run: bool) -> tuple[int, int]:
+    def _link_headgates(self, headgates: dict[str, list[str]]) -> tuple[int, int]:
         """Add the missing use area to headgate links; return (use areas linked, already linked).
 
         A link is made at the model's own default share, and an existing link
-        is never touched.
+        is never touched. A voided use area gets none, and a link the change
+        history shows was removed is listed and not made again.
         """
         from surface.models import PointOfDiversionParcel
         from surface.points import point_named
 
         on_site = {
             p.parcel_number: p
-            for p in Parcel.objects.filter(parcel_number__in=list(headgates))
+            for p in Parcel.objects.current().filter(parcel_number__in=list(headgates))
         }
+        ids = [p.pk for p in on_site.values()]
+        links = set(
+            PointOfDiversionParcel.objects.filter(parcel__in=ids)
+            .values_list("point_of_diversion", "parcel")
+        )
+        events = django_apps.get_model("surface", "PointOfDiversionParcelEvent")
+        ever = set(
+            events.objects.filter(parcel__in=ids).values_list("point_of_diversion", "parcel")
+        )
+        points = {value: point_named(value) for values in headgates.values() for value in values}
         linked = already = 0
-        with transaction.atomic():
-            for number, values in headgates.items():
-                parcel = on_site.get(number)
-                added = False
-                for value in values:
-                    point = point_named(value)
-                    if parcel is None:
-                        # Dry run: the use area would be new, so its link would be too.
-                        # A real run that did not save it has nothing to link.
-                        added = added or dry_run
-                        continue
-                    if PointOfDiversionParcel.objects.filter(
-                        point_of_diversion=point, parcel=parcel
-                    ).exists():
-                        continue
-                    added = True
-                    if not dry_run:
-                        PointOfDiversionParcel.objects.create(
-                            point_of_diversion=point, parcel=parcel
-                        )
-                if added:
-                    linked += 1
+        for number, values in headgates.items():
+            parcel = on_site.get(number)
+            if parcel is None:
+                continue
+            added = held = False
+            for value in values:
+                pair = (points[value].pk, parcel.pk)
+                if pair in links:
+                    held = True
+                elif pair in ever:
+                    self._comparison.kept.append(entry(
+                        self._rows_of.get(number, []), f"Use area {number}",
+                        reason=(
+                            f"Its link to the point of diversion {value} was removed. "
+                            "OpenH2O does not make it again."
+                        ),
+                    ))
                 else:
-                    already += 1
+                    PointOfDiversionParcel.objects.create(
+                        point_of_diversion=points[value], parcel=parcel
+                    )
+                    links.add(pair)
+                    added = True
+                    self._comparison.note(
+                        self._rows_of.get(number, []),
+                        f"Use area {number} is linked to the point of diversion {value}.",
+                        page_lists_it=True,
+                    )
+            if added:
+                linked += 1
+            elif held:
+                already += 1
         return linked, already
 
     def _linking_line(self, linked: int, already: int) -> str:

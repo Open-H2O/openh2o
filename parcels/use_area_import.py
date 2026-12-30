@@ -41,6 +41,7 @@ from core.import_compare import (
     ListChange,
     apply_changes,
     as_stored,
+    cell,
     entry,
     plain,
 )
@@ -92,6 +93,19 @@ _LOOKUP_BATCH = 5000
 
 def _text(value):
     return "" if value is None else str(value).strip()
+
+
+def owner_of(value):
+    """``(owner as stored, whether it was cut)`` for a file's owner cell."""
+    owner = cell(value)
+    return owner[:OWNER_MAX_LENGTH], len(owner) > OWNER_MAX_LENGTH
+
+
+def note_cut_owner(comparison, rows):
+    comparison.note(rows, (
+        f"The owner is over {OWNER_MAX_LENGTH} characters. OpenH2O keeps the first "
+        f"{OWNER_MAX_LENGTH}."
+    ))
 
 
 def columns_of(features, *, kml=False):
@@ -370,7 +384,7 @@ def plan_features(features, mapping, boundary=None, comparison=None):
     too_long = 0
     for line, feature in enumerate(features, start=1):
         properties = feature.get("properties") or {}
-        number = _text(properties.get(number_column)) if number_column else ""
+        number = cell(properties.get(number_column)) if number_column else ""
         if not number:
             no_number += 1
             continue
@@ -381,16 +395,20 @@ def plan_features(features, mapping, boundary=None, comparison=None):
         if outline is None:
             unreadable_numbers.append(number)
             continue
-        owner = _text(properties.get(owner_column)) if owner_column else ""
-        owner = owner[:OWNER_MAX_LENGTH]
+        owner, cut = owner_of(properties.get(owner_column)) if owner_column else ("", False)
         group = groups.get(number)
         if group is None:
-            group = groups[number] = {"owner": owner, "owners": [], "outlines": [], "rows": []}
+            group = groups[number] = {"owners": [], "outlines": [], "rows": [], "cut": []}
         group["outlines"].append(outline)
         group["rows"].append(line)
+        if cut:
+            group["cut"].append(line)
         if owner and owner not in group["owners"]:
             group["owners"].append(owner)
 
+    for group in groups.values():
+        if group["cut"]:
+            note_cut_owner(comparison, group["cut"])
     on_file_numbers = parcels_on_file(groups)
     partly_read = set(unreadable_numbers)
     compare_on_file(
@@ -417,7 +435,9 @@ def plan_features(features, mapping, boundary=None, comparison=None):
         if prepared is not None and not prepared.contains(outline.point_on_surface):
             outside += 1
             continue
-        new.append({"number": number, "owner": group["owner"], "geometry": outline})
+        # The first owner that is not blank.
+        owner = next(iter(group["owners"]), "")
+        new.append({"number": number, "owner": owner, "geometry": outline})
         square_acres += acres_of(outline)
     return {
         "new": new,
@@ -484,7 +504,10 @@ def commit_stored_use_areas(pending):
         total=Sum("area_acres")
     )["total"]
     acres = int(math.floor(float(stored) + 0.5)) if stored is not None else plan["acres"]
-    errors += [f"{item['record']}: {item['reason']}" for item in comparison.refused]
+    errors += [
+        f"{item['record']}: {item['reason']}"
+        for item in comparison.refused if item not in comparison.not_saved
+    ]
     return {
         "created": len(created),
         "acres": acres,

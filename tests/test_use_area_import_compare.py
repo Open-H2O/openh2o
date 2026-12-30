@@ -231,7 +231,8 @@ def test_on_the_screen_too_an_owner_too_long_is_noted():
     )
 
     assert len(plan["new"][0]["owner"]) == Parcel._meta.get_field("owner_name").max_length
-    assert [note["rows"] for note in pending_imports.comparison_for_screen(plan["comparison"])["notes"]] == [[1]]
+    notes = pending_imports.comparison_for_screen(plan["comparison"])["notes"]["rows"]
+    assert [note["file_rows"] for note in notes] == [[1]]
 
 
 def test_a_blank_word_is_no_owner(tmp_path):
