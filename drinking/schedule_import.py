@@ -266,6 +266,7 @@ def build_rows(columns, rows, row_numbers, system):
                 name=name[:_LABEL_LENGTH],
                 group=cell(row, "GROUP")[:_LABEL_LENGTH],
                 frequency=frequency,
+                months=months,
                 has_interval=months > 0,
                 last_done=last_done,
                 next_due=due[0],
@@ -379,12 +380,9 @@ def plan_rows(built, system):
     return plan
 
 
-#: The values of a row that the schedule takes. Two rows about one sample that
-#: differ in one of them cannot both be right.
-_ROW_VALUES = (
-    "frequency", "has_interval", "last_done", "next_due", "next_due_is_month",
-    "group", "notes",
-)
+#: The frequency and the dates of a row. Two rows about one sample that differ in
+#: one of them cannot both be right.
+_ROW_VALUES = ("months", "last_done", "next_due", "next_due_is_month")
 
 
 def _one_row_a_sample(built, plan):
