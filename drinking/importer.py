@@ -1156,6 +1156,11 @@ def _listed_figures(found):
     return {"result_value": "; ".join(figures_text(_figures_of(v)) for v in found)}
 
 
+_CANNOT_TELL = (
+    "OpenH2O cannot tell which result this row revises, or whether it is a second analysis."
+)
+
+
 def _compare_with_file(results, lookups, compare):
     """Mark the rows a commit must leave out: already on file, repeated, and
     with ``data["outcome"]`` the rest.
@@ -1280,7 +1285,8 @@ def _compare_open_rows(open_rows, lookups, taken):
         ):
             _list_row(
                 data, "kept", [],
-                "A person moved this result in OpenH2O; saving it would count one analysis twice.",
+                "A person changed this result's unit or reporting level in OpenH2O, so the file's "
+                "figure for the earlier unit or level is not saved.",
             )
         else:
             waiting.append((result, unmatched, same))
@@ -1306,7 +1312,7 @@ def _compare_open_rows(open_rows, lookups, taken):
             # level, and a correction cannot change one.
             elif not pool or len(pool) > 1 or rows_for[pool[0]["pk"]] > 1:
                 _list_row(
-                    data, "unclear", same, "More than one result on file could be the one revised.",
+                    data, "unclear", same, _CANNOT_TELL,
                 )
             elif data.get("analysis_date") is not None:
                 _revise(result, pool[0])
@@ -1315,7 +1321,7 @@ def _compare_open_rows(open_rows, lookups, taken):
         elif any(by_a_person(record) for record in unmatched):
             _list_row(
                 data, "unclear", unmatched,
-                "OpenH2O cannot tell whether this row revises a result a person corrected.",
+                _CANNOT_TELL,
             )
 
 
@@ -1324,10 +1330,10 @@ def _revise(result, record):
     data = result["data"]
     if data["result_kind"] == RESULT_KIND_PRESENCE_ABSENCE:
         result["errors"].append(
-            "OpenH2O cannot change a present or absent result from a file. Void the "
-            "result on its page, "
+            "This row's present or absent result differs from the one on file, and OpenH2O "
+            "does not change this result from a file. Void the result on its page, "
             f"{reverse('drinking:result_detail', args=[record['pk']])}, and import the "
-            "file again."
+            "file again to save the new one."
         )
         data["named_pks"] = [record["pk"]]
         return

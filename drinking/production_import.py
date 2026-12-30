@@ -770,11 +770,11 @@ def _compare_candidates(built, system, comparison, errors):
             ))
         elif len(rows_of_key) > 1:
             comparison.unclear.append(entry(
-                lines, label, old, new, "This file gives more than one figure for this month.",
+                lines, label, old, new, "The file gives two different figures for this month.",
             ))
         elif len(found) > 1:
             comparison.unclear.append(entry(
-                lines, label, old, new, "This month has more than one production record on file.",
+                lines, label, old, new, "This month has two records on file.",
             ))
         elif not record and key in moved:
             comparison.kept.append(entry(
@@ -800,14 +800,17 @@ def _compare_candidates(built, system, comparison, errors):
                 ),
             })
         # A figure typed for the whole year, with no month, already counts.
-        elif month and (year, None, type_code, None) in current:
+        elif month and (
+            (year, None, type_code, None) in current or (year, None, type_code) in by_facility
+        ):
             when = datetime(2000, month, 1).strftime("%B") + f" {year}"
             errors.append({
                 "line": ", ".join(str(n) for n in lines),
                 "message": (
-                    f"{_type_label(type_code)} for {when} is already on file as one figure for "
-                    "the whole year. A figure from a file is for one month, so this one was not "
-                    "saved: it would count the same water twice."
+                    f"{_type_label(type_code)}, {when}: this year has a whole-year figure typed on "
+                    "the Production page, and the year's figure and the file's months would both "
+                    "count, so the months are not saved. Void the whole-year figure and import "
+                    "the file again."
                 ),
             })
         # With another month known, January is one month, whatever its record says.
@@ -817,8 +820,9 @@ def _compare_candidates(built, system, comparison, errors):
             errors.append({
                 "line": ", ".join(str(n) for n in lines),
                 "message": (
-                    "The file and the record on file differ on whether January holds the whole "
-                    "year. A correction cannot change that. Void the record and import the file again."
+                    "OpenH2O reads January as the whole year's production in the file or in the record "
+                    "on file, and as one month in the other. If the file is right, void the record "
+                    "on file and import the file again."
                 ),
             })
         elif record:

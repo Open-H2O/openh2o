@@ -232,6 +232,12 @@ _DEPTH_LEVELS = Q(observed_property__key=DEPTH_PROPERTY_KEY) | Q(
 _NOON = dt.time(12, 0)
 
 
+#: Why a row is listed as unclear, for a caller that prints the reasons.
+_CANNOT_TELL = (
+    "OpenH2O cannot tell which level this row revises, or whether it is another measurement."
+)
+
+
 def _figure(value, reason):
     """What a level says: its depth, or the reason none was read."""
     if value is not None:
@@ -487,7 +493,8 @@ def _compare_levels(parsed, comparison, unreadable):
             if any(_same_time(level["time"], when) for when in moved.get(level["key"], ())):
                 comparison.kept.append(entry(
                     [level["line"]], label, {}, figure,
-                    "A person moved this level in OpenH2O; saving it would count one visit twice.",
+                    "A person moved this level to another date or time, so saving this row may count one "
+                    "visit twice. Add it on the well's page if it is another visit.",
                 ))
                 kept_keys.add(level["key"])
             else:
@@ -501,7 +508,7 @@ def _compare_levels(parsed, comparison, unreadable):
         if len(found) > 1 or len(rivals) > 1:
             comparison.unclear.append(entry(
                 [level["line"]], label, _listed(found), figure,
-                "OpenH2O cannot tell which water level this row revises.",
+                _CANNOT_TELL,
             ))
             continue
         [record] = found
@@ -518,7 +525,7 @@ def _compare_levels(parsed, comparison, unreadable):
         elif level["time"] not in (None, _NOON) and _time_of(record.measurement_date) is None:
             comparison.unclear.append(entry(
                 [level["line"]], label, old, figure,
-                "OpenH2O cannot tell which water level this row revises.",
+                _CANNOT_TELL,
             ))
         else:
             comparison.changed.append(Change([level["line"]], label, record, old, figure))
