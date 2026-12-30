@@ -592,3 +592,16 @@ def test_the_result_page_of_a_stale_tick_saves_nothing_and_counts_what_waits(wel
     assert _current() == [Decimal("85.4")]
     # not wording: the badge's label beside the count that waits
     assert "Changes not saved 1" in done.content.decode()
+
+
+def test_giving_a_time_to_a_level_that_had_none_is_not_a_move(well, person):
+    corrections.correct(
+        _level(well), user=person, reason="added the time of day",
+        changes={"measurement_date": timezone.make_aware(dt.datetime(2031, 3, 5, 10, 0))},
+    )
+
+    plan = _plan(("2031-03-05 10:00", "85.2"), ("2031-03-05 15:00", "92"))
+
+    assert plan["comparison"].unchanged == 1
+    assert plan["comparison"].kept == []
+    assert [level["moment"].hour for level in plan["new"]] == [15]

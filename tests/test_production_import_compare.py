@@ -648,3 +648,49 @@ def test_the_result_page_of_a_stale_tick_saves_nothing_and_counts_what_waits(cli
     assert _current(system) == [Decimal("110")]
     # not wording: the badge's label beside the count that waits
     assert "Changes not saved 1" in done.content.decode()
+
+
+@pytest.mark.parametrize(
+    "rows", [[("January", "120")], [("January", "120"), ("February", "90")]],
+    ids=["january-alone", "with-february"],
+)
+def test_a_january_saved_alone_is_revised_once_another_month_is_known(system, rows):
+    _import(JAN_100, system)
+    _import(csv_of(("February", "90")), system)
+
+    result = _import(csv_of(*rows), system, accept=True)
+
+    assert result["errors"] == []
+    assert result["comparison"].changes_saved == 1
+    assert _current(system) == [Decimal("120")]
+
+
+# -- a figure typed for the whole year ------------------------------------------------------------
+
+
+def test_a_month_beside_a_whole_year_figure_is_refused(system):
+    _record(system, None, "900")
+
+    result = _import(csv_of(("February", "100"), ("March", "50")), system, accept=True)
+
+    assert [e["line"] for e in result["errors"]] == ["2", "3"]
+    assert result["comparison"].exit_code() == 1
+    assert SystemProduction.objects.current().filter(system=system).count() == 1
+
+
+def test_a_revised_month_beside_a_whole_year_figure_is_refused(system):
+    _record(system, 2, "100")
+    _record(system, None, "900")
+
+    result = _import(csv_of(("February", "120")), system, accept=True)
+
+    assert [e["line"] for e in result["errors"]] == ["2"]
+    assert _current(system, 2) == [Decimal("100")]
+
+
+def test_a_whole_year_figure_of_another_year_holds_nothing_back(system):
+    _record(system, None, "900", year=2030)
+
+    result = _import(csv_of(("February", "100")), system)
+
+    assert (result["created"], result["errors"]) == (1, [])

@@ -23,7 +23,7 @@ from django.urls import reverse
 from accounting.models import ReportingPeriod
 from core import corrections
 from drinking import importer
-from drinking.models import SampleResult
+from drinking.models import Analyte, SampleResult
 from tests.factories import SamplingPointFactory
 from tests.import_flow import import_and_read, token_of
 
@@ -216,15 +216,16 @@ def test_a_second_analysis_is_saved_beside_a_corrected_result(point, person, cel
     assert sorted(_current()) == [Decimal("7"), Decimal("50")]
 
 
-def test_a_row_with_no_analysis_date_does_not_count_beside_a_corrected_result(point, person):
+def test_a_row_with_no_analysis_date_beside_a_corrected_dated_result_is_unclear(point, person):
     _import(csv_of(row("5")))
     corrections.correct(
         _one(), user=person, reason="read the report again", changes={"result_value": Decimal("50")},
     )
 
-    comparison = _import(csv_of(row("7", analysed="")))["comparison"]
+    comparison = _import(csv_of(row("7", analysed="")), accept=True)["comparison"]
 
-    assert [line["rows"] for line in comparison.entries("kept")] == [[2]]
+    assert [line["rows"] for line in comparison.entries("unclear")] == [[2]]
+    assert comparison.exit_code() == 1
     assert _current() == [Decimal("50")]
 
 
@@ -758,3 +759,105 @@ def test_the_demonstration_loader_reports_rows_left_out_of_a_closed_year(point):
 
     assert "1 rows skipped" in out.getvalue()
     assert "WY 2031" in out.getvalue()
+
+
+# -- what a row is compared on -----------------------------------------------------------------
+
+
+@pytest.mark.parametrize("column", [True, False], ids=["blank-cell", "no-column"])
+def test_a_row_with_no_analysis_date_matches_a_dated_result(point, column):
+    _import(csv_of(row("5")))
+    text = csv_of(row("5", analysed="")) if column else _text(COLUMNS[:-1], row("5")[:-1])
+
+    comparison = _import(text, accept=True)["comparison"]
+
+    assert (comparison.unchanged, comparison.new) == (1, 0)
+    assert SampleResult.objects.count() == 1
+
+
+def test_a_blank_method_cell_matches_a_result_with_a_method(point):
+    _import(_text(WITH_METHOD, [*row("5"), "EPA 300.0"]))
+
+    comparison = _import(_text(WITH_METHOD, [*row("5"), ""]), accept=True)["comparison"]
+
+    assert (comparison.unchanged, comparison.new) == (1, 0)
+
+
+def test_a_row_that_gives_a_method_the_record_does_not_have_is_a_second_analysis(point):
+    _import(csv_of(row("5")))
+
+    comparison = _import(_text(WITH_METHOD, [*row("5"), "EPA 300.0"]), accept=True)["comparison"]
+
+    assert (comparison.unchanged, comparison.new, comparison.changed) == (0, 1, [])
+    assert SampleResult.objects.count() == 2
+
+
+def test_one_row_matches_one_result(point):
+    _import(_text(WITH_METHOD, [*row("5"), "EPA 300.0"], [*row("5"), "EPA 353.2"]))
+
+    comparison = _compare(_text(BARE, bare("5")))
+
+    assert comparison.unchanged == 1
+    assert len(comparison.missing) == 1
+
+
+def test_a_row_with_fewer_fields_does_not_take_the_result_another_row_names(point):
+    _import(_text(WITH_METHOD, [*row("5"), "EPA 300.0"], [*row("5"), "EPA 353.2"]))
+
+    comparison = _compare(_text(WITH_METHOD, [*row("5"), ""], [*row("5"), "EPA 300.0"]))
+
+    assert (comparison.unchanged, comparison.new) == (2, 0)
+
+
+def _corrected_undated_to_50(person):
+    _import(csv_of(row("5", analysed="")))
+    record = _one()
+    corrections.correct(
+        record, user=person, reason="read the report again", changes={"result_value": Decimal("50")},
+    )
+
+
+def test_a_dated_result_is_revised_beside_a_corrected_undated_one(point, person):
+    _corrected_undated_to_50(person)
+    dated = _one()
+    dated.pk, dated._state.adding = None, True
+    dated.result_value, dated.analysis_date = Decimal("8"), date(2031, 3, 7)
+    dated.replaces, dated.change_reason = None, ""
+    dated.save(force_insert=True)
+
+    comparison = _import(csv_of(row("9")), accept=True)["comparison"]
+
+    assert [(c.old_text, c.new_text) for c in comparison.changed] == [("8 ug/L", "9 ug/L")]
+    assert _current() == [Decimal("9"), Decimal("50")]
+
+
+def test_a_dated_row_beside_only_a_corrected_undated_result_is_unclear(point, person):
+    _corrected_undated_to_50(person)
+
+    comparison = _import(csv_of(row("8")), accept=True)["comparison"]
+
+    assert [line["rows"] for line in comparison.entries("unclear")] == [[2]]
+    assert comparison.exit_code() == 1
+    assert _current() == [Decimal("50")]
+
+
+def test_a_dated_row_beside_an_uncorrected_undated_result_is_a_second_result(point):
+    _import(csv_of(row("5", analysed="")))
+
+    comparison = _import(csv_of(row("8")), accept=True)["comparison"]
+
+    assert (comparison.new, comparison.changed, comparison.unclear) == (1, [], [])
+    assert _current() == [Decimal("5"), Decimal("8")]
+
+
+@pytest.mark.parametrize("flags", [["--dry-run"], []], ids=["dry-run", "import"])
+def test_a_new_analyte_with_a_code_too_long_is_saved_without_it(tmp_path, point, flags):
+    columns = [*COLUMNS, "Analyte Code"]
+    text = _text(columns, [*row("3"), ""], [*row("5", analyte="Brand New Thing"), "14797"])
+
+    code, out = _command(tmp_path, text, "--json", *flags)
+
+    counts = json.loads(out)["counts"]
+    assert (code, counts["new"], counts["refused"]) == (0, 2, 0)
+    assert SampleResult.objects.count() == (0 if flags else 2)
+    assert not Analyte.objects.filter(ddw_code="14797").exists()
