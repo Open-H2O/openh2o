@@ -60,8 +60,6 @@ pressed. A count of zero has no row.
       </tbody>
     </table>
     {% endif %}
-    {% if differing_sentence %}<p class="text-base text-secondary mt-md">{{ differing_sentence }}</p>
-    {% include "core/partials/_listed.html" with items=differing.items total=differing.total not_listed=differing.not_listed what="accounts" lines=True %}{% endif %}
     {% if bad_email_sentence %}<p class="text-base text-secondary mt-md">{{ bad_email_sentence }}</p>
     {% include "core/partials/_listed.html" with items=bad_email.items total=bad_email.total not_listed=bad_email.not_listed what="accounts" %}{% endif %}
 
@@ -73,6 +71,10 @@ pressed. A count of zero has no row.
           {% include "core/partials/_listed.html" with items=row.listed.items total=row.listed.total not_listed=row.listed.not_listed what="rows" lines=row.lines %}</td><td class="text-secondary">{{ row.action }}</td></tr>{% endfor %}
       </tbody>
     </table>
+
+    {% if compared.changed.count %}
+    <div class="mt-lg">{% include "core/partials/_import_changed.html" with box_value=compared.token %}</div>
+    {% endif %}
 
     {% if has_work %}
     {% for sentence in finalized %}<p class="text-base text-secondary mt-lg">{{ sentence }}</p>{% endfor %}

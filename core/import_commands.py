@@ -202,8 +202,11 @@ class ComparingImportCommand(BaseCommand):
         finish(comparison)
 
 
-def write_comparison(stdout, comparison):
-    """The changed, kept, finalized, unclear and missing lines, capped a list."""
+def write_comparison(stdout, comparison, names=None):
+    """The changed, kept, finalized, unclear and missing lines, capped a list.
+
+    ``names`` limits them to those lists, for a command that prints the others itself.
+    """
     saved = comparison.changes_saved
     lists = comparison.lists
     headings = {
@@ -226,6 +229,8 @@ def write_comparison(stdout, comparison):
         "missing": "Records on file that no row matches:",
     }
     for name, heading in headings.items():
+        if names is not None and name not in names:
+            continue
         # A list record's sides print in words, so the unplain entries are read.
         entries = (
             [c.as_entry() for c in comparison.changed] if name == "changed" and lists

@@ -28,9 +28,10 @@ def _listed(items):
     return {"items": shown, "total": len(items), "not_listed": not_listed}
 
 
-def _preview_context(pending, read, mapping, unit_kind=""):
+def _preview_context(pending, read, mapping, unit_kind="", ticked=""):
     rows = read["rows"]
-    plan = account_import.plan_accounts(rows, mapping)
+    plan = account_import.plan_accounts(rows, mapping, file_name=pending.original_name)
+    compared = pending_imports.comparison_for_screen(plan["comparison"])
     finalized = ReportingPeriod.objects.filter(is_finalized=True).order_by("start_date")
     return {
         "token": pending.token,
@@ -51,8 +52,8 @@ def _preview_context(pending, read, mapping, unit_kind=""):
         "unit_kind": unit_kind,
         "unit_kinds": UNIT_KIND_CHOICES,
         "account_lines": account_import.account_lines(plan),
-        "differing_sentence": account_import.differing_sentence(plan) if plan["differing"] else "",
-        "differing": _listed(account_import.differing_items(plan)),
+        "compared": compared,
+        "accept_changes": bool(ticked) and ticked == compared["token"],
         "bad_email_sentence": account_import.bad_email_sentence(plan) if plan["bad_email"] else "",
         "bad_email": _listed(plan["bad_email"]),
         "row_lines": [
@@ -91,9 +92,11 @@ def account_import_preview(request):
         mapping = account_import.posted_mapping(request.POST, read["columns"])
     else:
         return render(request, RESULT_TEMPLATE, {"error": account_import.NO_FILE_MESSAGE})
-    return render(
-        request, PREVIEW_TEMPLATE, _preview_context(pending, read, mapping, request.POST.get("unit_kind", ""))
+    context = _preview_context(
+        pending, read, mapping, request.POST.get("unit_kind", ""),
+        request.POST.get("accept_changes", "").strip(),
     )
+    return render(request, PREVIEW_TEMPLATE, context)
 
 
 @login_required
@@ -116,4 +119,7 @@ def account_import_commit(request):
     mapping = {
         field: request.POST.get(f"map:{field}", "") for field, _, _ in account_import.FIELDS
     }
-    return pending_imports.start_import(request, "accounts", {"mapping": mapping, "unit_kind": unit_kind})
+    return pending_imports.start_import(request, "accounts", {
+        "mapping": mapping, "unit_kind": unit_kind,
+        "accept_changes": request.POST.get("accept_changes", "").strip(),
+    })

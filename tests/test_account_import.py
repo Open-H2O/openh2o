@@ -15,7 +15,7 @@ from html import unescape
 
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.core.management import call_command
+from django.core.management import CommandError, call_command
 from django.test import Client
 from django.urls import reverse, reverse_lazy
 
@@ -108,8 +108,7 @@ def test_the_preview_counts_and_writes_nothing(site):
         # Accounts: NEW-1, NEW-2, NEW-3, NEW-4, NEW-6 and NEW-7 are new; EX-1 and EX-2 are on file.
         "6 new accounts Imported",
         "2 accounts already on file Use areas added",
-        "1 of these 2 accounts has another name on file. OpenH2O keeps the name and contact on file.",
-        "EX-1: Dutra Farms LLC in the file, Dutra Farms on file",
+        "Account EX-1 name Dutra Farms, contact J. Dutra name Dutra Farms LLC, contact Someone Else",
         "1 new account has a contact email that is not a valid address. OpenH2O imports it without the email.",
         "Rows of the file",
         "4 use areas Assigned to their accounts",
@@ -197,11 +196,13 @@ def test_a_second_import_of_the_same_file_writes_nothing_new(site):
 def test_the_command_gives_the_screen_result(site, tmp_path, capsys):
     path = tmp_path / "accounts.csv"
     path.write_text(csv_text_of(ROWS))
-    call_command(
-        "import_accounts", str(path), account_type="farm_unit",
-        column=["parcel_number=APN", "account_number=Account", "account_name=Name",
-                "contact_name=Contact", "contact_email=Email"],
-    )
+    with pytest.raises(CommandError) as raised:  # exit 1: the file has rows it cannot import
+        call_command(
+            "import_accounts", str(path), account_type="farm_unit",
+            column=["parcel_number=APN", "account_number=Account", "account_name=Name",
+                    "contact_name=Contact", "contact_email=Email"],
+        )
+    assert raised.value.returncode == 1
     out = capsys.readouterr().out
     assert "OpenH2O imported 6 accounts and assigned 4 use areas to their accounts." in out
     assert _links() == {
@@ -217,8 +218,9 @@ def test_a_dry_run_writes_nothing(site, tmp_path, capsys):
     path = tmp_path / "accounts.csv"
     path.write_text(csv_text_of(ROWS))
     before = (WaterAccount.objects.count(), WaterAccountParcel.objects.count())
-    call_command("import_accounts", str(path), account_type="farm_unit", dry_run=True,
-                 column=["parcel_number=APN", "account_number=Account", "account_name=Name"])
+    with pytest.raises(CommandError):
+        call_command("import_accounts", str(path), account_type="farm_unit", dry_run=True,
+                     column=["parcel_number=APN", "account_number=Account", "account_name=Name"])
     assert capsys.readouterr().out.strip().splitlines()[-1] == "Dry run: OpenH2O did not save anything."
     assert (WaterAccount.objects.count(), WaterAccountParcel.objects.count()) == before
 
