@@ -45,7 +45,8 @@ Rules enforced here, in order:
    corrected the entry), and anything else is unclear and saved nowhere. Only
    an entry a person or a file wrote can be changed or reported missing; the
    rows OpenH2O calculates never are. A repeat of a row inside the file (with
-   its water type) is counted once. A changed figure is saved, as a correction,
+   its water type) is counted once; it can still stand for a second identical
+   entry on file, which is then not missing. A changed figure is saved, as a correction,
    only when the caller accepts the changes.
 
 A ledger export from a demonstration site starts with one line saying so
@@ -433,14 +434,14 @@ def _amounts(entries: list[ParcelLedger]) -> dict[str, str]:
     return {"amount_acre_feet": "; ".join(plain(e.amount_acre_feet) for e in entries)}
 
 
-def _match_same_amounts(rows, current) -> tuple[set[int], set[int]]:
+def _match_same_amounts(rows, current, taken=frozenset()) -> tuple[set[int], set[int]]:
     """Pair rows with current entries of the same amount, one to one.
 
-    An equal water type pairs first, then a blank one. Returns ``(row indexes,
-    entry pks)`` that paired.
+    An equal water type pairs first, then a blank one. ``taken`` holds entry pks
+    already paired. Returns ``(row indexes, entry pks)`` paired, ``taken`` included.
     """
     paired_rows: set[int] = set()
-    paired_entries: set[int] = set()
+    paired_entries: set[int] = set(taken)
     for agrees in (lambda a, b: a == b, _water_agrees):
         for index, (_line, row, _finalized) in enumerate(rows):
             if index in paired_rows:
@@ -458,11 +459,14 @@ def _match_same_amounts(rows, current) -> tuple[set[int], set[int]]:
 
 
 def _compare_rows(
-    rows: list[tuple[int, ParcelLedger, bool]], comparison: Comparison
+    rows: list[tuple[int, ParcelLedger, bool]],
+    repeats: list[tuple[int, ParcelLedger, bool]],
+    comparison: Comparison,
 ) -> list[tuple[int, ParcelLedger]]:
     """Put each valid row of the file in its place; returns the new rows with their lines.
 
-    ``rows`` holds ``(line number, unsaved entry, in a finalized year)``.
+    ``rows`` holds ``(line number, unsaved entry, in a finalized year)``;
+    ``repeats`` holds the file's repeated rows in the same shape.
     """
     if not rows:
         return []
@@ -477,6 +481,8 @@ def _compare_rows(
 
     paired_rows, paired_entries = _match_same_amounts(rows, current)
     comparison.unchanged = len(paired_rows)
+    # A repeated row is counted once, and can stand for a second identical entry.
+    _, paired_entries = _match_same_amounts(repeats, current, paired_entries)
     left = [item for index, item in enumerate(rows) if index not in paired_rows]
 
     # What a key held at some time, on an entry that still counts: an entry
@@ -485,11 +491,12 @@ def _compare_rows(
         [e for e in everything if e.pk in counting] if left else [],
         ("parcel", "effective_date", "source_type", "amount_acre_feet", "water_type"),
     )
-    held = {
-        (s["parcel"], s["effective_date"], s["source_type"], s["amount_acre_feet"], s["water_type"])
-        for history in states.values()
-        for s in history
-    }
+    held: dict[tuple[Any, ...], set[int | None]] = {}
+    for history in states.values():
+        for s in history:
+            held.setdefault(
+                (s["parcel"], s["effective_date"], s["source_type"], s["amount_acre_feet"]), set()
+            ).add(s["water_type"])
 
     def open_entries(row):
         """The current entries of the row's key a file may change, that no row has taken."""
@@ -520,8 +527,8 @@ def _compare_rows(
             and _water_agrees(e.water_type_id, row.water_type_id)
             for e in struck.get(_key(row), [])
         ) or any(
-            (*_key(row), row.amount_acre_feet, water) in held
-            for water in {state[4] for state in held if _water_agrees(state[4], row.water_type_id)}
+            _water_agrees(water, row.water_type_id)
+            for water in held.get((*_key(row), row.amount_acre_feet), ())
         ):
             comparison.kept.append(entry(
                 [line], _label(row), _amounts(found), figure,
@@ -653,6 +660,7 @@ def import_ledger_rows(
     errors = []
     rows: list[tuple[int, ParcelLedger, bool]] = []
     written: set[tuple[Any, ...]] = set()
+    repeats: list[tuple[int, ParcelLedger, bool]] = []
     comparison = Comparison("ledger", file_name, dry_run=dry_run, accept_changes=accept_changes)
     preview = []
     # The count alone would not name which rows it touched. One entry
@@ -708,11 +716,12 @@ def import_ledger_rows(
         key = (*_key(ledger_row), ledger_row.amount_acre_feet, ledger_row.water_type_id)
         if key in written:
             comparison.repeated += 1
+            repeats.append((line_num, ledger_row, fields["finalized"]))
             continue
         written.add(key)
         rows.append((line_num, ledger_row, fields["finalized"]))
 
-    new = _compare_rows(rows, comparison)
+    new = _compare_rows(rows, repeats, comparison)
 
     # One transaction so a mid-import failure can't leave a half-written ledger.
     if dry_run:

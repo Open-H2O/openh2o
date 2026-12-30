@@ -62,11 +62,13 @@ Rules enforced here, in order:
 6. COMPARISON with what is on file (``core/import_compare.py`` states the
    order). The key is (point, month, diversion_type), whatever day of the month
    a record carries, and a month with two records on file, neither holding the
-   file's figure, is unclear. An identical earlier row of the file is not
-   counted again. The figures compared are the volume
-   always, the returned water only when the file has a ``returned`` column or
-   the USE rule made it from a USE row, and the peak flow only when the file
-   gave one. A changed figure is saved, as a correction, only when the caller
+   file's figure, is unclear. An identical row of the file is another
+   delivery and is added like any other. A month with a row that cannot be
+   read, but whose point, month and type can, is refused whole, because its sum
+   would be short. The figures compared are the volume always, the returned
+   water only when a row of the month writes it in a ``returned`` column or the
+   USE rule made it from a USE row, and the peak flow only when the file gave
+   one. A changed figure is saved, as a correction, only when the caller
    accepts the changes.
 7. COMMIT. One outer transaction; each new record and each correction gets its
    own savepoint, so one row's unexpected failure does not lose every other row
@@ -412,6 +414,15 @@ def _lower_row(row):
     return {k.strip().lower(): (v or "").strip() for k, v in row.items() if k}
 
 
+def _calendar_month(raw):
+    """``YYYY-MM`` as the first of the month, or None."""
+    try:
+        year, month = raw.split("-")
+        return date(int(year), int(month), 1)
+    except (ValueError, TypeError):
+        return None
+
+
 def _process_state_row(line_num, row, *, whole_file_point, right_cache,
                         right_points_cache, site_config):
     row_l = _lower_row(row)
@@ -468,11 +479,10 @@ def _process_state_row(line_num, row, *, whole_file_point, right_cache,
     note = None
     calendar_month_raw = row_l.get("calendar_month", "")
     if calendar_month_raw:
-        try:
-            cal_year_s, cal_month_s = calendar_month_raw.split("-")
-            month_date = date(int(cal_year_s), int(cal_month_s), 1)
+        month_date = _calendar_month(calendar_month_raw)
+        if month_date is not None:
             note = f"calendar_month column trusted ({calendar_month_raw})"
-        except (ValueError, TypeError):
+        else:
             return {
                 "line": line_num,
                 "errors": [f"calendar_month '{calendar_month_raw}' is not written YYYY-MM."],
@@ -554,6 +564,7 @@ def _process_book_row(line_num, row, *, whole_file_point, right_cache, right_poi
         "kind": kind,
         "amount_af": amount,
         "returned_af": returned,
+        "returned_written": bool(returned_raw),
         "max_flow_cfs": max_flow_cfs,
         "conversions": conversions,
         "note": None,
@@ -696,19 +707,17 @@ def build_rows(columns, rows, layout, *, whole_file_point=None, method="",
     site_config = site_config or _default_site_config()
 
     use_rows_present = _count_use_rows(rows, layout)
-    has_returned = layout == "book" and any(
-        c.strip().lower() == "returned" for c in columns if c
-    )
-    groups, use_groups, errors, unresolved, conversions, notes, repeated = _group_rows(
+    groups, use_groups, errors, unresolved, conversions, notes, unreadable = _group_rows(
         rows, layout, whole_file_point, site_config
     )
-    for group in groups.values():
-        group["carries_returned"] = has_returned
 
     # The USE rule (J3): drop, returned, or as_direct. An explicit `use_rule`
     # (the import screen's own question) overrides the
     # deployment's remembered default on SiteConfig.
     applied_use_rule = use_rule if use_rule is not None else site_config.diversion_use_type_rule
+    refused_months = _refuse_short_months(
+        groups, use_groups, unreadable, applied_use_rule, errors
+    )
     use_rows_dropped = _apply_use_rule(groups, use_groups, applied_use_rule, errors)
 
     combined_rows, candidates, total_af = _candidates_from_groups(groups)
@@ -721,7 +730,7 @@ def build_rows(columns, rows, layout, *, whole_file_point=None, method="",
         "errors": errors,
         "conversions": conversions,
         "notes": notes,
-        "repeated": repeated,
+        "refused_months": refused_months,
         "use_rows_present": use_rows_present,
         "use_rows_dropped": use_rows_dropped,
         "rule_sentence": rule_sentence(site_config),
@@ -763,12 +772,13 @@ def _group_rows(
     list[dict[str, Any]],
     list[dict[str, Any]],
     list[dict[str, Any]],
-    int,
+    dict[tuple[Any, ...], list[dict[str, Any]]],
 ]:
     """Parse each row and group the good ones by point and month.
 
-    A row identical to an earlier one is counted and left out of the sums.
-    Returns ``(groups, use_groups, errors, unresolved, conversions, notes, repeated)``.
+    Returns ``(groups, use_groups, errors, unresolved, conversions, notes, unreadable)``.
+    ``unreadable`` holds the errors of the rows whose point, month and type
+    could still be read, keyed ``(point.pk, month, kind)``.
     """
     right_cache: dict[Any, Any] = {}
     right_points_cache: dict[Any, Any] = {}
@@ -778,8 +788,7 @@ def _group_rows(
     notes: list[dict[str, Any]] = []
     groups: dict[tuple[Any, ...], dict[str, Any]] = {}       # (point.pk, month, kind) -> group dict
     use_groups: dict[tuple[Any, ...], dict[str, Any]] = {}    # (point.pk, month) -> group dict
-    seen: set[tuple[tuple[str, str], ...]] = set()
-    repeated = 0
+    unreadable: dict[tuple[Any, ...], list[dict[str, Any]]] = {}
 
     for line_num, row in enumerate(rows, start=2):
         if layout == "state":
@@ -795,14 +804,15 @@ def _group_rows(
             )
 
         if entry.get("errors"):
-            errors.append({"line": line_num, "message": " ".join(entry["errors"])})
+            error = {"line": line_num, "message": " ".join(entry["errors"])}
+            errors.append(error)
+            key = _key_of_row(
+                _lower_row(row), layout, site_config, whole_file_point,
+                right_cache=right_cache, right_points_cache=right_points_cache,
+            )
+            if key is not None:
+                unreadable.setdefault(key, []).append(error)
             continue
-
-        written = tuple(sorted(_lower_row(row).items()))
-        if written in seen:
-            repeated += 1
-            continue
-        seen.add(written)
 
         conversions.extend(entry["conversions"])
         if entry["note"]:
@@ -831,10 +841,12 @@ def _group_rows(
                 "point": point, "month": month, "kind": kind,
                 "amount": Decimal("0"), "returned": Decimal("0"),
                 "lines": [], "volume_lines": [], "max_flow": None,
+                "carries_returned": False,
             },
         )
         g["amount"] += entry["amount_af"]
         g["returned"] += entry["returned_af"]
+        g["carries_returned"] = g["carries_returned"] or entry.get("returned_written", False)
         g["lines"].append(line_num)
         g["volume_lines"].append(line_num)
         if entry["max_flow_cfs"] is not None:
@@ -843,7 +855,89 @@ def _group_rows(
                 else max(g["max_flow"], entry["max_flow_cfs"])
             )
 
-    return groups, use_groups, errors, unresolved, conversions, notes, repeated
+    return groups, use_groups, errors, unresolved, conversions, notes, unreadable
+
+
+def _key_of_row(
+    row_l: dict[str, str],
+    layout: str | None,
+    site_config: SiteConfig,
+    whole_file_point: PointOfDiversion | None,
+    *,
+    right_cache: dict[Any, Any],
+    right_points_cache: dict[Any, Any],
+) -> tuple[Any, ...] | None:
+    """``(point.pk, month, kind)`` of a row that has an error, or None when one cannot be read."""
+    if layout == "state":
+        kind = _STATE_TYPE_MAP.get(row_l.get("diversion_type", "").upper())
+        written = row_l.get("calendar_month", "")
+        if written:
+            month = _calendar_month(written)
+        else:
+            try:
+                month, _error = _report_year_to_calendar_month(
+                    int(row_l.get("year", "")), int(row_l.get("month", "")), site_config
+                )
+            except ValueError:
+                month = None
+    else:
+        kind = _book_kind(row_l, [])
+        month = _book_month(row_l, [])
+    if kind is None or month is None:
+        return None
+    point, _reason = resolve_point(
+        row_l, whole_file_point, right_cache=right_cache,
+        right_points_cache=right_points_cache,
+    )
+    return None if point is None else (point.pk, month, kind)
+
+
+def _refuse_short_months(
+    groups: dict[tuple[Any, ...], dict[str, Any]],
+    use_groups: dict[tuple[Any, ...], dict[str, Any]],
+    unreadable: dict[tuple[Any, ...], list[dict[str, Any]]],
+    applied_use_rule: str,
+    errors: list[dict[str, Any]],
+) -> set[tuple[Any, ...]]:
+    """Take out each month that has a row that cannot be read: its sum would be short.
+
+    The month's rows become one entry in ``errors``. A USE row counts toward
+    the direct diversion of its month, unless the USE rule drops USE rows.
+    Returns the refused ``(point.pk, month, kind)`` keys.
+    """
+    short: dict[tuple[Any, ...], list[dict[str, Any]]] = {}
+    for (point_pk, month, kind), found in unreadable.items():
+        if kind == "use":
+            if applied_use_rule == "drop":
+                continue
+            kind = "direct_use"
+        short.setdefault((point_pk, month, kind), []).extend(found)
+
+    for key, found in short.items():
+        point_pk, month, kind = key
+        lines: list[int] = []
+        point = None
+        parts = [groups.pop(key, None)]
+        if kind == "direct_use" and applied_use_rule != "drop":
+            parts.append(use_groups.pop((point_pk, month), None))
+        for part in parts:
+            if part:
+                lines.extend(part["lines"])
+                point = part["point"]
+        if not lines:
+            continue  # no good row to leave out: the rows' own errors say it all
+        for error in found:
+            errors.remove(error)
+        lines.extend(error["line"] for error in found)
+        said = " ".join(f"Row {error['line']}: {error['message']}" for error in found)
+        errors.append({
+            "line": ", ".join(str(n) for n in sorted(lines)),
+            "message": (
+                f"OpenH2O saved nothing for {_record_label(point, month, kind)}, because "
+                f"its sum would be short. {said}"
+            ),
+        })
+    return set(short)
 
 
 def _apply_use_rule(
@@ -865,6 +959,7 @@ def _apply_use_rule(
                     "point": use_group["point"], "month": month, "kind": "direct_use",
                     "amount": Decimal("0"), "returned": Decimal("0"),
                     "lines": [], "volume_lines": [], "max_flow": None,
+                    "carries_returned": False,
                 },
             )
             g["amount"] += use_group["amount"]
@@ -922,7 +1017,7 @@ def _candidates_from_groups(
             "volume_acre_feet": volume,
             "returned_af": g["returned"].quantize(_FOUR_PLACES),
             "max_flow_rate_cfs": g["max_flow"],
-            "carries_returned": g.get("carries_returned", False),
+            "carries_returned": g["carries_returned"],
             "source_lines": sorted(g["lines"]),
         })
     return combined_rows, candidates, total_af
@@ -947,10 +1042,10 @@ def commit_rows(built, *, method="", data_state="provisional", dry_run=False,
     errors = list(built["errors"])
     comparison = Comparison(
         "diversions", file_name, dry_run=dry_run, accept_changes=accept_changes,
-        repeated=built["repeated"],
     )
     survivors = _compare_candidates(
-        built["candidates"], comparison, errors, method, data_state
+        built["candidates"], comparison, errors, method, data_state,
+        built["refused_months"],
     )
 
     periods_attached: dict[str, int] = {}
@@ -1035,6 +1130,7 @@ def _compare_candidates(
     errors: list[dict[str, Any]],
     method: str,
     data_state: str,
+    refused_months: set[tuple[Any, ...]],
 ) -> list[tuple[dict[str, Any], DiversionRecord]]:
     """Put each month of the file in its place; returns the new records to save.
 
@@ -1136,13 +1232,13 @@ def _compare_candidates(
         else:
             survivors.append((c, candidate))
 
-    _list_missing(candidates, current, comparison)
+    _list_missing(candidates, current, comparison, refused_months)
     return survivors
 
 
-def _list_missing(candidates, current, comparison):
+def _list_missing(candidates, current, comparison, refused_months):
     """Current records of the file's points and types, from its first month to its last,
-    that the file has no row for."""
+    that the file has no row for. A refused month has rows, so it is not missing."""
     if not candidates:
         return
     points = {c["point"].pk for c in candidates}
@@ -1150,6 +1246,7 @@ def _list_missing(candidates, current, comparison):
     first = min(c["month"] for c in candidates)
     last = max(c["month"] for c in candidates)
     named = {(c["point"].pk, c["month"], c["diversion_type"]) for c in candidates}
+    named |= refused_months
     for key, found in sorted(current.items(), key=lambda item: (item[0][1], item[0][0], item[0][2])):
         point_pk, month, kind = key
         if key in named or point_pk not in points or kind not in kinds:
