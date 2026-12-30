@@ -9,6 +9,7 @@ and why.
   <p>{{ error }}</p>
 </div>
 {% else %}
+<div class="page-stack">
 <div class="card-raised">
   <h2 class="card-header-ruled">Import complete</h2>
 
@@ -102,4 +103,5 @@ and why.
 </div>
 
 {% include "core/partials/_import_comparison.html" with adds_months=True %}
+</div>
 {% endif %}

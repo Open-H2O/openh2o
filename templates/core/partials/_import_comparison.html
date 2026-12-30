@@ -3,21 +3,7 @@ What a file says about records already on file, for every import that compares
 (core.pending_imports.comparison_for_screen). Each table shows only when it has
 rows. `saved` is true once the changes are written.
 {% endcomment %}
-{% if compared.changed.count %}
-<div class="card-raised">
-  <h3 class="section-header-sm">{% if compared.changes_saved %}Changed figures saved as corrections{% else %}Figures that differ from the records on file{% endif %}</h3>
-  {% if not compared.changes_saved %}<p class="text-base text-secondary mt-sm">OpenH2O saves these only when you check the box, each as a correction that leaves the old figure on its page, struck through.{% if adds_months %} A diversion file that holds only part of a month shows a lower total for that month here.{% endif %}</p>{% endif %}
-  <table class="data-table mt-md">
-    <thead><tr><th>Record</th><th class="th-right">On file</th><th class="th-right">In the file</th></tr></thead>
-    <tbody>
-      {% for line in compared.changed.rows %}
-      <tr><td>{{ line.record }}</td><td class="td-num">{{ line.old }}</td><td class="td-num">{{ line.new }}</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
-  {% include "core/partials/_rows_not_listed.html" with count=compared.changed.not_listed what="changed figures" %}
-</div>
-{% endif %}
+{% if not changed_above %}{% include "core/partials/_import_changed.html" %}{% endif %}
 
 {% if compared.kept.count %}
 <div class="card-raised">

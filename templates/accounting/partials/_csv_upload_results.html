@@ -98,25 +98,10 @@
   </div>
   {% endif %}
 
-  {% include "core/partials/_import_comparison.html" %}
+  {% include "core/partials/_import_comparison.html" with box_value=accept_value box_form="csv-upload-form" box_button=True %}
 
   {% if dry_run and compared.changed.count %}
   <p class="text-base text-secondary m-0">To save the changed figures, clear Dry run and upload the file again. Then check the box and press Save changed figures.</p>
-  {% endif %}
-
-  {% comment %} The box and its button belong to the upload form above, where the file stays chosen. {% endcomment %}
-  {% if accept_value %}
-  <div class="card-raised">
-    <div class="row-start">
-      <input type="checkbox" id="ledger-import-accept" name="accept_changes" value="{{ accept_value }}" form="csv-upload-form">
-      <label for="ledger-import-accept" class="text-secondary text-base label-pointer">
-        Save {{ compared.changed.count }} changed figure{{ compared.changed.count|pluralize }} as {{ compared.changed.count|pluralize:'a correction,corrections' }}
-      </label>
-    </div>
-    <div class="row-start pt-sm">
-      <button type="submit" class="btn-primary" form="csv-upload-form">Save changed figures</button>
-    </div>
-  </div>
   {% endif %}
 
   <!-- Errors table -->

@@ -6,6 +6,7 @@ buttons -- "Update preview" re-runs the same dry-run against changed
 settings, "Import" commits. Nothing is written until the second button is
 pressed.
 {% endcomment %}
+<div class="page-stack">
 <div class="card-raised">
   {% comment %} The heading names the file kind, and the year sentence shows for a Water Use Reported file only (a book's dates are read as written). {% endcomment %}
   <h2 class="card-header-ruled">{{ row_count }} row{{ row_count|pluralize }} from {% if layout == "state" %}a Water Use Reported export{% else %}a book of deliveries{% endif %}</h2>
@@ -68,11 +69,8 @@ pressed.
     {% endif %}
 
     {% if compared.changed.count %}
-    <div class="row-start mt-lg">
-      <input type="checkbox" id="diversion-import-accept" name="accept_changes" value="{{ compared.token }}"{% if accept_changes %} checked{% endif %}>
-      <label for="diversion-import-accept" class="text-secondary text-base label-pointer">
-        Save {{ compared.changed.count }} changed figure{{ compared.changed.count|pluralize }} as {{ compared.changed.count|pluralize:'a correction,corrections' }}
-      </label>
+    <div class="mt-lg">
+      {% include "core/partials/_import_changed.html" with adds_months=True box_value=compared.token %}
     </div>
     {% endif %}
 
@@ -101,7 +99,7 @@ pressed.
   </div>
 </div>
 
-{% include "core/partials/_import_comparison.html" with adds_months=True %}
+{% include "core/partials/_import_comparison.html" with adds_months=True changed_above=True %}
 
 {% if combined_rows %}
 <div class="card-raised">
@@ -173,3 +171,4 @@ pressed.
   </table>
 </div>
 {% endif %}
+</div>
