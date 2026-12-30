@@ -273,7 +273,9 @@ def test_the_covered_tables_are_the_locked_tables_and_the_correction_registry():
     from core.corrections import KINDS
 
     covered = set(fp().COVERED_MODELS)
-    registry = {kind["model"] for kind in KINDS.values()}
+    registry = {kind["model"] for kind in KINDS.values() if kind["in_figures"]}
+    # The flood recharge kinds reach no water year's figures, so no fingerprint reads them.
+    assert {k for k, v in KINDS.items() if not v["in_figures"]} == {"flood_diversion", "flood_estimate"}
     assert covered == set(LOCKED_MODELS) | registry
     assert registry - set(LOCKED_MODELS) == {"parcels.Parcel"}
     assert len(covered) == 20

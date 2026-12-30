@@ -11,7 +11,7 @@ holds the whole mechanism so no site invents its own:
   rows count only while another record counts (a ledger row counts only while its
   use area does) names that link in ``current_through``. No site adds a filter of
   its own; a test fails the build on a calculation that reads around it.
-- :class:`CorrectableRecord`: the abstract model the eleven covered kinds take.
+- :class:`CorrectableRecord`: the abstract model the covered kinds take.
   The default manager returns every row, because pages show voided rows struck.
 - :data:`KINDS`: one entry per kind a person can void or correct, in page words.
 - :func:`void`: the one way a record is voided.
@@ -216,6 +216,14 @@ def _production_month_day(row):
 
 def _production_record_summary(row):
     return f"{_af(row.volume_acre_feet)}, {row.year}-{(row.month or 1):02d}"
+
+
+def _flood_diversion_summary(row):
+    return f"{row.waterbody}, {_day_words(_local_date(row.started_at))}"
+
+
+def _flood_estimate_summary(row):
+    return f"{_af(row.acre_feet)}, {_day_words(row.as_of)}"
 
 
 def _station_reading_summary(row):
@@ -656,6 +664,14 @@ def _recharge_measurement_url(row):
     )
 
 
+def _flood_diversion_url(row):
+    return f"/recharge/flood/{row.pk}/"
+
+
+def _flood_estimate_url(row):
+    return _with_anchor("flood_estimate", row, f"/recharge/flood/{row.diversion_id}/")
+
+
 def _lab_result_url(row):
     return reverse("drinking:result_detail", args=[row.pk])
 
@@ -722,6 +738,9 @@ def _kind(key, model, module, label, **hooks):
         # For a kind with no date of its own: whether a row reaches a year (row, period).
         # None reads the row's date, and a row with no date reaches every year.
         "in_period": None,
+        # False for a kind no water year's figures read (a flood recharge record):
+        # its corrections are left out of what moved a finalized year.
+        "in_figures": True,
     }
     entry.update(hooks)
     return Kind(entry)
@@ -823,6 +842,22 @@ KINDS = {
             correct_fields=("observation_date", "value", "notes"),
             on_correct=_station_reading_on_correct, author=_author_station_reading,
             not_copied=("reading",),
+        ),
+        _kind(
+            "flood_diversion", "recharge.FloodRechargeDiversion", "recharge",
+            "flood recharge record",
+            summary=_flood_diversion_summary, page_url=_flood_diversion_url,
+            date_of=lambda row: None, in_figures=False,
+            # Edited in place with a reason: a replacing row would leave its
+            # points, parcels and estimates on the old one.
+            can_correct=_never,
+        ),
+        _kind(
+            "flood_estimate", "recharge.FloodRechargeEstimate", "recharge",
+            "flood recharge estimate",
+            summary=_flood_estimate_summary, page_url=_flood_estimate_url,
+            date_of=lambda row: None, in_figures=False,
+            correct_fields=("as_of", "acre_feet", "note"),
         ),
     )
 }
@@ -1000,6 +1035,8 @@ _NOT_COPIED = frozenset(
 
 
 def _not_correctable_sentence(kind):
+    if kind["key"] == "flood_diversion":
+        return "To correct this record, edit it and give a reason."
     if kind["key"] == "use_area":
         return (
             "To correct a use area, change its acres on its page and give a reason."

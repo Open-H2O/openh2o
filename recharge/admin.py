@@ -2,7 +2,15 @@
 """Django admin registrations for the recharge app models."""
 from django.contrib import admin
 
-from .models import RechargeEvent, RechargeMeasurement, RechargeSite
+from .models import (
+    FloodRechargeDiversion,
+    FloodRechargeEstimate,
+    FloodRechargeParcel,
+    FloodRechargePoint,
+    RechargeEvent,
+    RechargeMeasurement,
+    RechargeSite,
+)
 
 
 @admin.register(RechargeSite)
@@ -36,3 +44,30 @@ class RechargeMeasurementAdmin(admin.ModelAdmin):
     list_display = ["recharge_site", "measurement_date", "measurement_type", "value", "unit"]
     list_filter = ["measurement_type"]
     raw_id_fields = ["recharge_site"]
+
+
+class FloodRechargePointInline(admin.TabularInline):
+    model = FloodRechargePoint
+    extra = 0
+    raw_id_fields = ["point_of_diversion"]
+
+
+class FloodRechargeParcelInline(admin.TabularInline):
+    model = FloodRechargeParcel
+    extra = 0
+    raw_id_fields = ["parcel"]
+
+
+class FloodRechargeEstimateInline(admin.TabularInline):
+    model = FloodRechargeEstimate
+    extra = 0
+    fields = ["as_of", "acre_feet", "note"]
+
+
+@admin.register(FloodRechargeDiversion)
+class FloodRechargeDiversionAdmin(admin.ModelAdmin):
+    list_display = ["diverter_name", "waterbody", "county", "started_at", "ended_at"]
+    search_fields = ["diverter_name", "facility_name", "waterbody"]
+    raw_id_fields = ["recharge_site"]
+    exclude = ["voided_at", "voided_by", "void_reason", "replaces", "change_reason", "replaced_at"]
+    inlines = [FloodRechargePointInline, FloodRechargeParcelInline, FloodRechargeEstimateInline]

@@ -47,7 +47,12 @@ from datasync.models import DataRecordStaging, TypedReading
 from drinking.models import SampleEventEvent, SystemProduction
 from measurements.models import Meter, MeterEvent, MeterReading, WaterMeasurement
 from parcels.models import FallowPeriod, Parcel, ParcelLedger
-from recharge.models import RechargeMeasurement, RechargeSiteEvent
+from recharge.models import (
+    FloodRechargeDiversion,
+    FloodRechargeEstimate,
+    RechargeMeasurement,
+    RechargeSiteEvent,
+)
 from surface.models import DiversionRecord
 from wells.models import WellMeter
 
@@ -116,6 +121,14 @@ def make_row(key):
         return TypedReading.objects.create(
             station=station, reading=published, parameter_code="gage_height",
             observation_date=now.date(), value=D("1"),
+        )
+    if key == "flood_diversion":
+        return FloodRechargeDiversion.objects.create(
+            diverter_name=f"Diverter {n}", waterbody="Butte Creek", started_at=now
+        )
+    if key == "flood_estimate":
+        return FloodRechargeEstimate.objects.create(
+            diversion=make_row("flood_diversion"), as_of=now.date(), acre_feet=D("50")
         )
     raise AssertionError(key)
 
@@ -540,7 +553,7 @@ def test_every_kind_has_the_entries_the_screens_read():
     assert set(KINDS) == {
         "meter_reading", "water_level", "ledger_entry", "fallow_period", "use_area",
         "diversion_record", "recharge_event", "recharge_measurement", "lab_result",
-        "production_record", "station_reading",
+        "production_record", "station_reading", "flood_diversion", "flood_estimate",
     }
     for key, kind in KINDS.items():
         row = make_row(key)
