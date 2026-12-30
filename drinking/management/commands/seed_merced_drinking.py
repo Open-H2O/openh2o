@@ -488,7 +488,9 @@ class Command(BaseCommand):
 
         for start in range(0, len(rows), CHUNK_ROWS):
             chunk = rows[start:start + CHUNK_ROWS]
-            validated = importer.validate_rows(chunk, mapping)
+            # One file loaded in parts: a row that differs from an earlier
+            # part's is a second analysis, never a revision of it.
+            validated = importer.validate_rows(chunk, mapping, compare=False)
             for entry in validated:
                 if entry["errors"]:
                     errors.extend(entry["errors"])

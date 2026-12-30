@@ -526,5 +526,5 @@ def test_a_tick_for_a_list_that_changed_saves_nothing(client_in, point):
     done = _press_import(client_in, preview, accept_changes=value)
 
     assert done.context["compared"]["changes_saved"] == 0
-    assert SampleResult.objects.count() == 2  # the row is now a second analysis
+    assert SampleResult.objects.count() == 1  # edited away since the list was shown: kept
     assert not SampleResult.objects.filter(replaces__isnull=False).exists()

@@ -139,7 +139,12 @@ def run(*args):
     from io import StringIO
 
     out = StringIO()
-    call_command("import_lab_results", *args, stdout=out, stderr=StringIO())
+    try:
+        call_command("import_lab_results", *args, stdout=out, stderr=StringIO())
+    except CommandError as exc:
+        # A row with errors ends the command with exit 1, after the report.
+        if exc.returncode != 1 or "not saved because" not in str(exc):
+            raise
     text = out.getvalue()
     return text, [line.rstrip() for line in text.splitlines() if line.strip()]
 

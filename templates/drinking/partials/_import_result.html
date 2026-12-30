@@ -15,6 +15,7 @@
   <p>{{ error }}</p>
 </div>
 {% else %}
+<div class="page-stack">
 <div class="card-raised">
   <h2 class="card-header-ruled">Import complete</h2>
 
@@ -28,12 +29,17 @@
     <span class="badge badge-count badge-green">{{ counts.events }} sample event{{ counts.events|pluralize }}</span>
     {% if counts.analytes %}<span class="badge badge-count badge-blue">{{ counts.analytes }} new analyte{{ counts.analytes|pluralize }}</span>{% endif %}
     {% if on_file %}<span class="badge badge-count badge-orange">{{ on_file }} already on file</span>{% endif %}
+    {% if compared.changes_saved %}<span class="badge badge-count badge-green">Changes saved {{ compared.changes_saved }}</span>{% endif %}
+    {% if compared.waiting %}<span class="badge badge-count badge-orange">Changes not saved {{ compared.waiting }}</span>{% endif %}
     {% if counts.repeats %}<span class="badge badge-count badge-orange">{{ counts.repeats }} repeated in this file</span>{% endif %}
     {% if counts.skipped %}<span class="badge badge-count badge-orange">{{ counts.skipped }} with errors</span>{% endif %}
     <span class="badge badge-count badge-grey">{{ total }} row{{ total|pluralize }} read</span>
   </div>
 
-  <p class="text-base text-secondary mt-md">{% if counts.results %}OpenH2O imported {{ counts.results }} sample result{{ counts.results|pluralize }} and added {{ counts.events }} sample event{{ counts.events|pluralize }}.{% else %}OpenH2O did not import any sample results.{% endif %}</p>
+  <p class="text-base text-secondary mt-md">{% if counts.results %}OpenH2O imported {{ counts.results }} sample result{{ counts.results|pluralize }} and added {{ counts.events }} sample event{{ counts.events|pluralize }}.{% else %}OpenH2O did not import any sample results.{% endif %}{% if compared.changes_saved %} OpenH2O saved {{ compared.changes_saved }} changed figure{{ compared.changes_saved|pluralize }} as {{ compared.changes_saved|pluralize:"a correction,corrections" }}.{% endif %}</p>
+  {% if tick_stale %}
+  <p class="text-base text-secondary mt-sm" role="status">No changed figure was saved, because a setting or record changed after the list was shown. <a href="{% url 'drinking:import' %}">Upload the file again</a> to see the list as it is now.</p>
+  {% endif %}
   {% if counts.analytes %}
   <p class="text-base text-secondary mt-sm">OpenH2O added {{ counts.analytes }} new analyte{{ counts.analytes|pluralize }} from this file.</p>
   {% endif %}
@@ -85,5 +91,8 @@
     <a href="{% url 'drinking:results' %}" class="btn-primary">View sample results</a>
     <a href="{% url 'drinking:import' %}" class="btn-secondary">Import another file</a>
   </div>
+</div>
+
+{% include "core/partials/_import_comparison.html" with lab=True %}
 </div>
 {% endif %}

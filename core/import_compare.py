@@ -55,6 +55,8 @@ _FIGURE_WORDS = {
 #: A production volume's unit is its record's own, so it prints with the figure.
 _VOLUME_UNITS = {"G": "gal", "MG": "MG", "AF": "AF", "CCF": "CCF"}
 _WITH_A_VOLUME = ("volume_as_reported", "unit_as_reported")
+#: A lab result prints as one figure: its value or its bound, then its unit.
+_LAB_FIELDS = ("result_value", "less_than_rl", "reporting_level", "unit")
 
 #: The lists a :class:`Comparison` carries, in the order a report prints them.
 LISTS = ("changed", "kept", "finalized", "unclear", "refused", "missing")
@@ -82,8 +84,17 @@ def figures_text(values: dict[str, Any], only: list[str] | None = None) -> str:
         parts.append(
             f"{plain(values['volume_as_reported'])} {_VOLUME_UNITS.get(unit, unit)}".strip()
         )
+    handled = set(_WITH_A_VOLUME)
+    if "result_value" in values:
+        handled.update(_LAB_FIELDS)
+        if only is None or {"result_value", "less_than_rl"} & set(only):
+            if values.get("less_than_rl"):
+                shown = f"less than {plain(values.get('reporting_level'))}"
+            else:
+                shown = plain(values["result_value"]) or "none"
+            parts.append(f"{shown} {values.get('unit', '')}".strip())
     for name, value in values.items():
-        if name in _WITH_A_VOLUME or (only is not None and name not in only):
+        if name in handled or (only is not None and name not in only):
             continue
         shown = plain(value) or "none"
         parts.append(_FIGURE_WORDS.get(name, "{}").format(shown))

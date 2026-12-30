@@ -93,13 +93,12 @@ class ComparingImportCommand(BaseCommand):
     """
 
     import_name = ""
+    file_help = "Path to the CSV file."
+    dry_run_help = "Validate and report only; write nothing."
 
     def add_arguments(self, parser):
-        parser.add_argument("file_path", type=str, help="Path to the CSV file.")
-        parser.add_argument(
-            "--dry-run", action="store_true",
-            help="Validate and report only; write nothing.",
-        )
+        parser.add_argument("file_path", type=str, help=self.file_help)
+        parser.add_argument("--dry-run", action="store_true", help=self.dry_run_help)
         self.add_import_arguments(parser)
         parser.add_argument(
             "--accept-changes", action="store_true",

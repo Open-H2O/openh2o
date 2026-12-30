@@ -369,7 +369,7 @@ def _lab_setup():
     return rows, mapping
 
 
-def test_a_lab_result_in_a_finalized_year_is_a_row_error_in_the_preview_and_on_commit(periods):
+def test_a_lab_result_in_a_finalized_year_is_listed_in_the_preview_and_left_on_commit(periods):
     from drinking import importer
     from drinking.models import SampleResult
 
@@ -377,7 +377,8 @@ def test_a_lab_result_in_a_finalized_year_is_a_row_error_in_the_preview_and_on_c
     _finalized_year(periods)
 
     validated = importer.validate_rows(rows, mapping)
-    assert [r["errors"] for r in validated] == [[REFUSAL], []]
+    assert [r["errors"] for r in validated] == [[], []]
+    assert [r["data"].get("outcome") for r in validated] == ["finalized", None]
     counts = importer.commit_rows(validated, source_file="lab.csv")
     assert counts["results"] == 1
     assert list(SampleResult.objects.values_list("event__sample_date", flat=True)) == [
