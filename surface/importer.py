@@ -47,6 +47,7 @@ from core.import_compare import (
     ListRow,
     apply_changes,
     as_stored,
+    cell,
     entry,
     one_row_a_record,
 )
@@ -309,14 +310,10 @@ def validate_rows(rows, mapping, existing_right_ids):
 
 
 def _src(row: dict[str, Any], mapping: dict[str, str], field: str) -> str:
-    """The row's stripped value for ``field`` through the column mapping, or "" when unmapped, blank, or NA / NaN in any capitals."""
+    """The row's stripped value for ``field`` through the column mapping, or "" when
+    unmapped, blank or a blank word such as N/A."""
     col = mapping.get(field)
-    if not col:
-        return ""
-    value = (row.get(col) or "").strip()
-    if value.lower() in ("na", "nan"):
-        return ""
-    return value
+    return cell(row.get(col)) if col else ""
 
 
 def _blank(errors: list[str], mapping: dict[str, str], field: str) -> None:
@@ -452,7 +449,7 @@ def _read_quantities(
         if val:
             try:
                 data[field] = int(Decimal(val))
-            except (InvalidOperation, ValueError):
+            except (InvalidOperation, ValueError, OverflowError):
                 errors.append(f"{_column(mapping, field)} '{val}' is not a number.")
 
 
@@ -474,12 +471,11 @@ def _type_code_for(name):
 
 def _right_type_named(name):
     """The type named ``name`` (case-insensitive), added if none exists."""
+    name = name[: WaterRightType._meta.get_field("name").max_length]
     existing = WaterRightType.objects.filter(name__iexact=name).first()
     if existing is not None:
         return existing
-    return WaterRightType.objects.create(
-        name=name[:100], code=_type_code_for(name)
-    )
+    return WaterRightType.objects.create(name=name, code=_type_code_for(name))
 
 
 def commit_rows(valid_results):
@@ -632,7 +628,7 @@ def compare_rights(results, on_file, comparison):
             ]
         result["noted"] = warnings
         for warning in warnings:
-            comparison.note([row.line], warning)
+            comparison.note([row.line], warning, page_lists_it=True)
     return new
 
 

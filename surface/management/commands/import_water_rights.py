@@ -12,6 +12,7 @@ import os
 from django.core.management.base import CommandError
 
 from core import import_commands
+from core.import_compare import rolled_back
 from surface import importer
 
 
@@ -68,11 +69,13 @@ class Command(import_commands.ComparingImportCommand):
             self.stdout.write("[DRY RUN] The command does not save any record.")
         import_commands.write_columns(self.stdout, fields, mapping)
 
-        outcome = importer.import_rights(
-            parsed["rows"], mapping, dry_run=dry_run,
-            accept_changes=options["accept_changes"], file_name=os.path.basename(path),
-        )
+        with rolled_back(dry_run):
+            outcome = importer.import_rights(
+                parsed["rows"], mapping,
+                accept_changes=options["accept_changes"], file_name=os.path.basename(path),
+            )
         comparison = outcome["comparison"]
+        comparison.dry_run = dry_run
         import_commands.write_rows(self.stdout, outcome["skipped"])
         import_commands.write_rows(self.stdout, outcome["noted"])
         import_commands.write_comparison(self.stdout, comparison)
