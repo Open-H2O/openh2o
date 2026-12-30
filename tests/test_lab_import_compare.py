@@ -198,6 +198,36 @@ def test_a_corrected_result_holds_back_any_row_of_its_sample(point, person, rows
     assert _current() == [Decimal("50")]
 
 
+@pytest.mark.parametrize(
+    "cells",
+    [{"analysed": "2031-03-20"}, {"level": "2"}, {"unit": "mg/L"}],
+    ids=["another-analysis-date", "another-level", "another-unit"],
+)
+def test_a_second_analysis_is_saved_beside_a_corrected_result(point, person, cells):
+    _import(csv_of(row("5")))
+    corrections.correct(
+        _one(), user=person, reason="read the report again", changes={"result_value": Decimal("50")},
+    )
+
+    comparison = _import(csv_of(row("7", **cells)))["comparison"]
+
+    assert comparison.kept == []
+    assert comparison.new == 1
+    assert sorted(_current()) == [Decimal("7"), Decimal("50")]
+
+
+def test_a_row_with_no_analysis_date_does_not_count_beside_a_corrected_result(point, person):
+    _import(csv_of(row("5")))
+    corrections.correct(
+        _one(), user=person, reason="read the report again", changes={"result_value": Decimal("50")},
+    )
+
+    comparison = _import(csv_of(row("7", analysed="")))["comparison"]
+
+    assert [line["rows"] for line in comparison.entries("kept")] == [[2]]
+    assert _current() == [Decimal("50")]
+
+
 def test_a_cumulative_file_adds_the_second_analysis_and_changes_nothing(point):
     _import(csv_of(row("5")))
 
