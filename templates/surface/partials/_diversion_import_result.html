@@ -15,7 +15,7 @@ and why.
 
   <div class="row-start" style="gap: var(--space-sm); margin-top: var(--space-md);">
     <span class="badge badge-count badge-green">Created {{ created }}</span>
-    <span class="badge badge-count badge-grey">{{ total_af }} AF</span>
+    <span class="badge badge-count badge-grey">File total {{ total_af }} AF</span>
     {% if skipped_duplicates %}<span class="badge badge-count badge-orange">Already on file {{ skipped_duplicates }}</span>{% endif %}
     {% if changes_saved %}<span class="badge badge-count badge-green">Changes saved {{ changes_saved }}</span>{% endif %}
     {% if compared.waiting %}<span class="badge badge-count badge-orange">Changes not saved {{ compared.waiting }}</span>{% endif %}
