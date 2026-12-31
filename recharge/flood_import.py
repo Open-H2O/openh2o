@@ -865,8 +865,8 @@ def _point(part, incoming, found, pod, refuse, comparison, new_rows):
             ))
         else:
             comparison.unchanged += 1
-        stands = location if comparison.accept_changes and "location" in sets else held.location
-    # The longitude of the point as it stands after this row.
+        stands = sets.get("location", held.location)
+    # The longitude the point has, or would have once a listed change is accepted.
     if stands.x > 0:
         comparison.note([incoming.line], f"Point {values['name']}: {POSITIVE_LONGITUDE}")
 

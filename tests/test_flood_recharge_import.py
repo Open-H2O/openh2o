@@ -833,6 +833,18 @@ def test_a_point_on_file_with_a_positive_longitude_is_warned_about(load):
     assert "positive" in found["notes"][0]["reason"]
 
 
+def test_a_change_that_drops_the_minus_sign_is_warned_about_before_it_is_accepted(load):
+    load(record())
+    data = record()
+    data["points"][0]["longitude"] = 121.8
+
+    code, found = load(data)
+
+    assert (code, counts(found, "changed")) == (3, (1,))
+    assert "positive" in found["notes"][0]["reason"]
+    assert FloodRechargePoint.objects.get(name="Pump 1").location.x == -121.8
+
+
 # -- one bad value refuses only its own record or part --------------------------
 
 
