@@ -328,14 +328,41 @@ def test_a_meter_that_follows_another_starts_on_its_first_reading(tmp_path, caps
 # -- cells, columns and the last line -------------------------------------------------------------
 
 
-def test_a_volume_past_the_column_is_refused_in_the_meters_unit(tmp_path, capsys):
-    _link(_well(capacity=FAST), unit="gallons")
+def test_a_gallons_meter_stores_a_volume_over_a_hundred_million(tmp_path, capsys):
+    """By hand: 150,000,000 / 325,851 = 460.3331 AF, under the 590.0 AF the well could pump."""
+    well = _well(capacity=FAST)
+    _link(well, unit="gallons")
     _read("ZS1", "2023-01-31", "0")
 
     code, out = _file(tmp_path, capsys, HEAD + "ZA,ZS1,2023-03-31,150000000\n")
 
+    assert (code, out["counts"]["new"], out["counts"]["refused"]) == (0, 1, 0)
+    stored = MeterReading.objects.order_by("reading_date").last()
+    assert stored.calculated_volume == Decimal("150000000")
+    assert readings.acre_feet("gallons", stored.calculated_volume).quantize(Decimal("0.0001")) == (
+        Decimal("460.3331")
+    )
+
+
+def test_a_volume_past_the_column_is_refused_in_the_meters_unit(tmp_path, capsys):
+    """An earlier reading below zero makes the volume ten billion, one past what is stored."""
+    _link(_well(capacity=FAST), unit="gallons")
+    _read("ZS1", "2023-01-31", "-1")
+
+    code, out = _file(tmp_path, capsys, HEAD + "ZA,ZS1,2023-03-31,9999999999\n")
+
     assert code == 1
-    assert "100,000,000 gallons" in _why(out)
+    assert "10,000,000,000 gallons" in _why(out)
+
+
+def test_an_acre_foot_volume_the_ledger_cannot_hold_is_still_refused(tmp_path, capsys):
+    _link(_well(capacity=FAST))
+    _read("ZS1", "2023-01-31", "0")
+
+    code, out = _file(tmp_path, capsys, HEAD + "ZA,ZS1,2023-03-31,100000000\n")
+
+    assert (code, out["counts"]["new"], out["counts"]["refused"]) == (1, 0, 1)
+    assert "100,000,000 acre-feet" in _why(out)
 
 
 @pytest.mark.parametrize("blank", ["NA", "n/a", "None", "null", "NaN", "-"])

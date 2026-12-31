@@ -27,8 +27,10 @@ _PER_ACRE_FOOT = {
 }
 _GALLONS_PER_ACRE_FOOT = _PER_ACRE_FOOT["gallons"]
 
-#: A stored volume holds 12 digits, 4 after the point.
-_LARGEST_VOLUME = Decimal("100000000")
+#: A stored volume holds 14 digits, 4 after the point.
+_LARGEST_VOLUME = Decimal("10000000000")
+#: A ledger amount holds 12 digits, so a reading's water stays under this.
+_LARGEST_ACRE_FEET = Decimal("100000000")
 _UNIT_WORDS = {
     "acre_feet": "acre-feet", "gallons": "gallons", "cubic_feet": "cubic feet",
     "cfs": "cubic feet per second",
@@ -43,8 +45,14 @@ def not_on_well_sentence(meter, day):
     return f"Meter {meter} was not on this well on {day.isoformat()}."
 
 
+def _largest_volume(unit):
+    """The volume, in ``unit``, that a reading's has to stay under."""
+    per = _PER_ACRE_FOOT.get(unit)
+    return _LARGEST_VOLUME if per is None else min(_LARGEST_VOLUME, _LARGEST_ACRE_FEET * per)
+
+
 def too_large_sentence(unit):
-    limit = f"{_LARGEST_VOLUME:,} {_UNIT_WORDS.get(unit, unit)}"
+    limit = f"{_largest_volume(unit):,} {_UNIT_WORDS.get(unit, unit)}"
     return f"OpenH2O can store a reading only when its volume is under {limit}."
 
 
@@ -143,7 +151,7 @@ def judge(unit, day, value, history, *, capacity_gpm=None, next_value=None, toda
     if totalizer and history.value is not None and value < history.value:
         return Judgment(refusal=("value", below_sentence(history.value)))
     volume = volume_of(history.meter_type, value, history.value)
-    if volume is not None and abs(volume) >= _LARGEST_VOLUME:
+    if volume is not None and abs(volume) >= _largest_volume(unit):
         return Judgment(refusal=("value", too_large_sentence(unit)))
     return Judgment(volume=volume, odd=_odd(unit, day, volume, history, capacity_gpm))
 

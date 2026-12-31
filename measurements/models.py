@@ -115,7 +115,7 @@ class MeterReading(CorrectableRecord):
     )
     current_value = models.DecimalField(max_digits=14, decimal_places=4)
     calculated_volume = models.DecimalField(
-        max_digits=12, decimal_places=4, null=True, blank=True
+        max_digits=14, decimal_places=4, null=True, blank=True
     )
     # Observation quality/status (SensorThings/USGS).
     quality = models.CharField(
