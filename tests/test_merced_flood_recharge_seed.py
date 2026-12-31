@@ -149,3 +149,41 @@ def test_removing_the_demonstration_takes_the_record_out():
     call_command("remove_demonstration", stdout=StringIO())
 
     assert _made() == (0, 0, 0, 0, 0)
+
+
+def _printed():
+    out = StringIO()
+    call_command("seed_merced_recharge_events", stdout=out)
+    return "flood recharge record" in out.getvalue()
+
+
+def test_the_seed_says_it_added_the_record_only_when_it_did():
+    _ground()
+
+    assert (_printed(), _printed()) == (True, False)
+
+
+@pytest.mark.parametrize("changed", [
+    {"started_at": dt.datetime(2025, 1, 6, 15, 30, tzinfo=dt.timezone.utc)},
+    {"facility_name": "Another name"},
+])
+def test_an_edited_demonstration_record_is_not_added_again(changed):
+    _ground()
+    _seed()
+    FloodRechargeDiversion.objects.update(**changed)
+
+    assert _printed() is False
+    assert FloodRechargeDiversion.objects.count() == 1
+
+
+def test_records_a_person_made_do_not_stop_the_seed():
+    _ground()
+    _seed()
+    one = FloodRechargeDiversion.objects.get()
+    FloodRechargeDiversion.objects.create(
+        diverter_name=one.diverter_name, waterbody=one.waterbody, started_at=one.started_at
+    )
+
+    _seed()
+
+    assert FloodRechargeDiversion.objects.count() == 2

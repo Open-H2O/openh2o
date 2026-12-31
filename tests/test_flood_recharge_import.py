@@ -462,13 +462,21 @@ def test_accepting_no_gsa_applies_clears_the_gsas(load):
     assert (one.no_applicable_gsa, one.gsas) == (True, "")
 
 
-def test_gsas_on_a_record_that_says_none_applies_are_refused(load):
+def test_gsas_on_a_record_that_says_none_applies_are_listed_and_parts_still_load(load):
     load(record(no_applicable_gsa=True, gsas=None))
+    more = record()
+    more["estimates"].append({"as_of": "2026-01-11", "acre_feet": 220})
 
-    code, found = load(record(), "--accept-changes")
+    code, found = load(more)
+    assert (code, counts(found, "new", "changed", "refused")) == (3, (1, 1, 0))
+    assert set(found["changed"][0]["new"]) == {"no_applicable_gsa", "gsas"}
+    assert FloodRechargeDiversion.objects.get().no_applicable_gsa is True
+    assert FloodRechargeEstimate.objects.count() == 3
 
-    assert (code, counts(found, "refused")) == (1, (1,))
-    assert FloodRechargeDiversion.objects.get().gsas == ""
+    code, found = load(more, "--accept-changes")
+    assert (code, counts(found, "changes_saved")) == (0, (1,))
+    one = FloodRechargeDiversion.objects.get()
+    assert (one.no_applicable_gsa, one.gsas) == (False, "Alder GSA")
 
 
 # -- voided and doubled records -------------------------------------------------
@@ -717,3 +725,303 @@ def test_one_coordinate_without_the_other_is_refused(load, given):
 
     assert (code, counts(found, "refused")) == (1, (1,))
     assert not FloodRechargePoint.objects.exists()
+
+
+# -- a note is not a figure -----------------------------------------------------
+
+
+def _person(django_user_model):
+    return django_user_model.objects.create_user(username="c", email="c@example.org", password="x")
+
+
+def test_a_voided_estimate_stays_voided_when_only_the_note_differs(load, django_user_model):
+    load(record())
+    row = FloodRechargeEstimate.objects.get(as_of=dt.date(2026, 1, 4))
+    corrections.void(row, user=_person(django_user_model), reason="typed on the wrong record")
+    noted = record()
+    noted["estimates"][0]["note"] = "first look"
+
+    code, found = load(noted, "--accept-changes")
+
+    assert (code, counts(found, "new", "changed", "kept")) == (0, (0, 0, 1))
+
+
+def test_another_note_on_a_current_estimate_is_still_a_change(load):
+    load(record())
+    noted = record()
+    noted["estimates"][0]["note"] = "first look"
+
+    code, found = load(noted)
+
+    assert (code, counts(found, "changed")) == (3, (1,))
+
+
+# -- a new row that shares a name a current row once had ------------------------
+
+
+def _renamed_and_back(row, field, other):
+    first = getattr(row, field)
+    for value in (other, first):
+        setattr(row, field, value)
+        row.save()
+
+
+def test_a_new_point_and_apn_whose_name_a_matched_row_once_had_are_unclear(load):
+    load(record())
+    _renamed_and_back(FloodRechargePoint.objects.get(name="Pump 1"), "name", "Pump 3")
+    _renamed_and_back(
+        FloodRechargeParcel.objects.get(apn="021-060-005-000"), "apn", "021-060-009-000"
+    )
+    more = record()
+    more["points"].append({"name": "Pump 3", "latitude": 39.502, "longitude": -121.802})
+    more["parcels"].append("021-060-009-000")
+
+    code, found = load(more)
+
+    assert (code, counts(found, "unclear", "kept", "new")) == (1, (2, 0, 0))
+    said = reasons(found, "unclear")
+    assert "Pump 1" in said and "021-060-005-000" in said and "record's page" in said
+
+
+def test_a_new_record_whose_key_a_matched_record_once_had_is_unclear(load):
+    load(record(waterbody="Little Butte Creek"))
+    one = FloodRechargeDiversion.objects.get()
+    one.waterbody = "Butte Creek"
+    one.save()
+
+    code, found = load([record(), record(waterbody="Little Butte Creek")])
+
+    assert (code, counts(found, "unclear", "kept", "new")) == (1, (1, 0, 0))
+    said = reasons(found, "unclear")
+    assert "Flood Diversions page" in said
+    assert "Its points, APNs and estimates were not saved." in said
+
+
+def test_a_kept_record_says_where_to_add_another_diversion(load):
+    load(record(waterbody="Little Butte Creek"))
+    one = FloodRechargeDiversion.objects.get()
+    one.waterbody = "Butte Creek"
+    one.save()
+
+    code, found = load(record(waterbody="Little Butte Creek"))
+
+    assert (code, counts(found, "kept")) == (0, (1,))
+    assert "Flood Diversions page" in reasons(found, "kept")
+
+
+# -- the longitude of the point as it stands ------------------------------------
+
+
+def test_a_point_placed_by_its_point_of_diversion_is_warned_about(load):
+    PointOfDiversionFactory(name="East Intake", location="SRID=4326;POINT(121.8 39.5)")
+    data = record(points=[{"point_of_diversion": "East Intake"}])
+
+    for _ in range(2):
+        code, found = load(data)
+        assert code == 0
+        assert "positive" in found["notes"][0]["reason"]
+
+
+def test_a_point_on_file_with_a_positive_longitude_is_warned_about(load):
+    load(record())
+    FloodRechargePoint.objects.filter(name="Pump 1").update(location="SRID=4326;POINT(121.8 39.5)")
+    data = record(points=[{"name": "Pump 1"}])
+
+    code, found = load(data)
+
+    assert code == 0
+    assert "positive" in found["notes"][0]["reason"]
+
+
+# -- one bad value refuses only its own record or part --------------------------
+
+
+@pytest.mark.parametrize("text", [
+    '"started_at": "0001-01-01T00:00Z"',
+    '"started_at": "9999-12-31T23:59Z"',
+    '"started_at": "2026-02-01T10:00", "max_inundated_acres": 1e9999999999999999999',
+    '"started_at": "2026-02-01T10:00", "max_inundated_acres": 99999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999',
+    '"started_at": "2026-02-01T10:00", "county": "\\ud800"',
+    '"started_at": "\\ud800"',
+], ids=["year-1", "year-9999", "huge-exponent", "huge-integer", "surrogate-text", "surrogate-time"])
+def test_a_value_that_cannot_be_read_refuses_only_its_record(load, text):
+    bad = '{"diverter_name": "Birch Ranch", "waterbody": "Butte Creek", ' + text + "}"
+
+    code, found = load('{"records": [' + bad + ", " + json.dumps(record()) + "]}")
+
+    assert (code, counts(found, "refused", "new")) == (1, (1, 7))
+    assert found["refused"][0]["rows"] == [1]
+
+
+@pytest.mark.parametrize("part", [
+    {"parcels": [{"apn": "n1", "parcel": "a\x00b"}]},
+    {"parcels": ["a\x00b"]},
+    {"points": [{"name": "\ud800", "latitude": 1, "longitude": -1}]},
+    {"estimates": [{"as_of": "2026-01-04", "acre_feet": 1, "note": "a\x00"}]},
+])
+def test_a_value_that_cannot_be_saved_refuses_only_its_part(load, part):
+    data = record(points=[], parcels=[], estimates=[])
+    data.update(part)
+
+    code, found = load(data)
+
+    assert (code, counts(found, "refused", "new")) == (1, (1, 1))
+
+
+def test_an_unread_key_with_such_a_character_does_not_stop_the_report(tmp_path, capsys):
+    path = tmp_path / "flood.json"
+    path.write_text(json.dumps({**record(), "bad\ud800\x00": 1}))
+
+    call_command("import_flood_recharge", str(path))
+
+    assert "bad" in capsys.readouterr().out
+
+
+def test_a_number_with_an_underscore_is_not_a_number(load):
+    code, found = load(record(max_inundated_acres="1_000"))
+
+    assert (code, counts(found, "refused", "new")) == (1, (1, 0))
+
+
+def test_the_same_figures_written_two_ways_are_repeated(load):
+    text = json.dumps(record())
+
+    code, found = load(f"[{text}, {text.replace('39.5,', '39.50,').replace('120.5', '120.50')}]")
+
+    assert (code, counts(found, "repeated", "new", "unclear")) == (0, (1, 7, 0))
+
+
+def test_a_key_given_twice_in_one_object_refuses_the_file(load):
+    text = json.dumps(record()).replace('"county": "Butte"', '"county": "Butte", "county": "Yuba"')
+
+    code, found = load(text)
+
+    assert code == 1
+    assert "county" in found["error"]
+    assert saved() == (0, 0, 0, 0)
+
+
+# -- an overlapping record with another start -----------------------------------
+
+
+@pytest.mark.parametrize("ended, started, noted", [
+    ("2026-01-10T01:00", "2026-01-05T08:00", True),
+    (None, "2026-03-01T08:00", True),
+    ("2026-01-10T01:00", "2026-01-12T08:00", False),
+])
+def test_a_new_record_that_overlaps_one_on_file_is_saved_with_a_note(load, ended, started, noted):
+    load(record(ended_at=ended, points=[], parcels=[], estimates=[]))
+    other = record(
+        diverter_name="alder  farms", started_at=started, ended_at=None,
+        points=[], parcels=[], estimates=[],
+    )
+
+    code, found = load(other)
+
+    assert (code, counts(found, "new")) == (0, (1,))
+    said = " ".join(note["reason"] for note in found["notes"])
+    assert ("2026-01-03 19:53" in said) is noted
+    assert load(other)[1]["notes"] == []
+
+
+# -- unread keys on every record ------------------------------------------------
+
+
+def test_unread_keys_are_named_for_a_record_that_is_not_saved(load, django_user_model):
+    bad = record(waterbody=None)
+    bad["water_body"] = "Butte Creek"
+    code, found = load(bad)
+    assert '"water_body"' in " ".join(n["reason"] for n in found["notes"])
+
+    load(record())
+    corrections.void(
+        FloodRechargeDiversion.objects.get(), user=_person(django_user_model),
+        reason="entered by mistake",
+    )
+    code, found = load(record(estimtes=[]))
+    assert '"estimtes"' in " ".join(n["reason"] for n in found["notes"])
+
+
+def test_a_record_that_differs_by_an_unread_key_is_not_repeated(load):
+    code, found = load([record(), record(estimtes=[1])])
+
+    assert (code, counts(found, "repeated", "unclear")) == (1, (0, 2))
+    assert '"estimtes"' in " ".join(n["reason"] for n in found["notes"])
+
+
+# -- names, however they are spelled --------------------------------------------
+
+
+def test_names_match_after_composing_and_single_spacing(load):
+    site = RechargeSiteFactory(name="Caf\u00e9  Basin")
+    pod = PointOfDiversionFactory(name="Alder   Intake")
+    first = record(diverter_name="Pe\u00f1a  Farms", recharge_site="Cafe\u0301 Basin")
+    first["points"][0].update(name="Pump  1", point_of_diversion="Alder Intake")
+    assert load(first)[0] == 0
+    one = FloodRechargeDiversion.objects.get()
+    assert (one.diverter_name, one.recharge_site) == ("Pe\u00f1a  Farms", site)
+    assert one.points.get(name="Pump  1").point_of_diversion == pod
+
+    again = copy.deepcopy(first)
+    again["diverter_name"] = "Pen\u0303a Farms"
+    again["points"][0]["name"] = "pump 1"
+    code, found = load(again)
+
+    assert (code, counts(found, "new", "changed", "kept")) == (0, (0, 0, 0))
+
+
+def test_a_voided_record_says_its_parts_were_not_saved(load, django_user_model):
+    load(record())
+    corrections.void(
+        FloodRechargeDiversion.objects.get(), user=_person(django_user_model),
+        reason="entered by mistake",
+    )
+
+    code, found = load(record())
+
+    assert "Its points, APNs and estimates were not saved." in reasons(found, "kept")
+
+
+def test_a_point_given_by_its_point_of_diversion_matches_the_linked_point_first(load):
+    PointOfDiversionFactory(name="Alder Intake")
+    data = record()
+    data["points"][0]["point_of_diversion"] = "Alder Intake"
+    load(data)
+
+    code, found = load(record(points=[{"point_of_diversion": "Alder Intake"}]))
+
+    assert (code, counts(found, "new", "changed", "kept", "refused")) == (0, (0, 0, 0, 0))
+    assert FloodRechargePoint.objects.count() == 2
+
+
+def test_two_rows_for_one_linked_point_are_unclear(load):
+    PointOfDiversionFactory(name="Alder Intake")
+    data = record()
+    data["points"][0]["point_of_diversion"] = "Alder Intake"
+    load(data)
+    data["points"] = [data["points"][0], {"point_of_diversion": "Alder Intake"}]
+
+    code, found = load(data)
+
+    assert (code, counts(found, "unclear", "new")) == (1, (2, 0))
+
+
+# -- queries --------------------------------------------------------------------
+
+
+def test_the_queries_of_a_second_run_do_not_grow_with_the_points(load, django_assert_num_queries):
+    def data(name, size):
+        return record(diverter_name=name, points=[
+            {"name": f"P{n}", "latitude": 39 + n / 1000, "longitude": -121.8} for n in range(size)
+        ])
+
+    small, large = data("Small", 2), data("Large", 40)
+    load(small)
+    load(large)
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    with CaptureQueriesContext(connection) as two:
+        load(small)
+    with django_assert_num_queries(len(two)):
+        load(large)
