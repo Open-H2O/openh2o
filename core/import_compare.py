@@ -431,6 +431,12 @@ class Comparison:
     check: list[dict[str, Any]] = field(default_factory=list)
     #: How many of ``check`` the accepted run saved (they are counted in ``new``).
     checks_saved: int = 0
+    #: What a command calls ``check``'s rows, one and many, and its three headings:
+    #: not saved, would be saved, saved.
+    check_noun: tuple[str, str] = ("odd reading", "odd readings")
+    check_headings: tuple[str, str, str] = (
+        "Odd readings, not saved:", "Odd readings that would be saved:", "Odd readings saved:",
+    )
     kept: list[dict[str, Any]] = field(default_factory=list)
     finalized: list[dict[str, Any]] = field(default_factory=list)
     unclear: list[dict[str, Any]] = field(default_factory=list)

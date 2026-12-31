@@ -175,6 +175,16 @@ def _rights(tmp):
     }
 
 
+def _water_levels(tmp):
+    WellFactory(name="Probe")
+    head = "well,date,depth\n"
+    return {
+        "file": "levels.csv", "args": [],
+        "good": head + "Probe,2025-06-30,100\n", "changed": head + "Probe,2025-06-30,120\n",
+        "bad": head + "Nobody,2025-06-30,100\n",
+    }
+
+
 def _wells(tmp):
     head = "WELL_NAME,LATITUDE,LONGITUDE,depth_ft\n"
     return {
@@ -204,6 +214,7 @@ SAMPLES = {
     "import_parcels": _parcels,
     "import_production": _production,
     "import_schedule": _schedule,
+    "import_water_levels": _water_levels,
     "import_water_rights": _rights,
     "import_wells": _wells,
     "import_zones": _zones,

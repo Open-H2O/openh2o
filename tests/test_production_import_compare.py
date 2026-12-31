@@ -656,7 +656,7 @@ def test_the_result_page_of_a_stale_tick_saves_nothing_and_counts_what_waits(cli
 )
 def test_a_january_saved_alone_is_revised_once_another_month_is_known(system, rows):
     _import(JAN_100, system)
-    _import(csv_of(("February", "90")), system)
+    _record(system, 2, "90")
 
     result = _import(csv_of(*rows), system, accept=True)
 
@@ -703,3 +703,110 @@ def test_a_whole_year_figure_of_another_year_holds_nothing_back(system):
     result = _import(csv_of(("February", "100")), system)
 
     assert (result["created"], result["errors"]) == (1, [])
+
+
+# -- January stands for the year and the file brings other months ------------------------------
+
+MONTHLY = csv_of(("January", "8"), ("February", "9"))
+
+
+def _year(system):
+    """The year as the site counts it: every current figure of 2031, in MG."""
+    return sum(
+        SystemProduction.objects.current()
+        .filter(system=system, year=2031)
+        .values_list("volume_as_reported", flat=True)
+    )
+
+
+def test_the_months_wait_for_januarys_change(tmp_path, system):
+    _import(JAN_100, system)
+
+    code, out = _command(tmp_path, MONTHLY, system, "--json")
+
+    found = json.loads(out)
+    assert code == 3
+    assert (found["counts"]["new"], found["counts"]["changed"], found["counts"]["check"]) == (0, 1, 1)
+    assert found["check"][0]["record"] == "2031-02, Groundwater"
+    assert _year(system) == 100
+
+
+def test_the_months_and_januarys_change_are_saved_on_one_yes(tmp_path, system):
+    _import(JAN_100, system)
+
+    code, out = _command(tmp_path, MONTHLY, system, "--json", "--accept-changes")
+
+    counts = json.loads(out)["counts"]
+    assert (code, counts["new"], counts["changes_saved"], counts["check"]) == (0, 1, 1, 1)
+    assert _year(system) == 17
+    # The same file again changes nothing.
+    code, out = _command(tmp_path, MONTHLY, system, "--json")
+    assert (code, json.loads(out)["counts"]["unchanged"]) == (0, 2)
+
+
+def test_a_dry_run_of_the_yes_writes_nothing(tmp_path, system):
+    _import(JAN_100, system)
+    code, out = _command(tmp_path, MONTHLY, system, "--json", "--accept-changes", "--dry-run")
+    assert (code, json.loads(out)["counts"]["new"]) == (0, 1)
+    assert _year(system) == 100
+
+
+def test_months_with_no_january_are_refused(system):
+    _import(JAN_100, system)
+
+    result = _import(csv_of(("February", "9"), ("March", "7")), system, accept=True)
+
+    assert [item["rows"] for item in result["comparison"].refused] == [[2], [3]]
+    assert result["created"] == 0
+    assert _year(system) == 100
+
+
+def test_months_beside_the_same_january_are_saved_as_before(system):
+    _import(JAN_100, system)
+    result = _import(csv_of(("January", "100"), ("February", "9")), system)
+    assert (result["created"], result["errors"]) == (1, [])
+    assert _year(system) == 109
+
+
+def test_months_are_not_saved_beside_a_january_a_person_corrected(system, person):
+    _import(JAN_100, system)
+    _correct(
+        SystemProduction.objects.get(system=system), person, volume_as_reported=Decimal("101")
+    )
+
+    result = _import(MONTHLY, system, accept=True)
+
+    assert result["created"] == 0
+    assert len(result["comparison"].refused) == 1
+    assert _year(system) == 101
+
+
+def test_a_month_that_cannot_be_saved_leaves_january_as_it_was(system, monkeypatch):
+    _import(JAN_100, system)
+
+    def refuse(**kwargs):
+        raise DatabaseError("no room")
+
+    monkeypatch.setattr(SystemProduction.objects, "create", refuse)
+
+    result = _import(MONTHLY, system, accept=True)
+
+    comparison = result["comparison"]
+    assert (comparison.new, comparison.changes_saved, comparison.check) == (0, 0, [])
+    assert comparison.exit_code() == 1
+    assert _year(system) == 100
+
+
+def test_the_screen_shows_the_waiting_months_and_saves_them_with_the_tick(client_in, system):
+    _import(JAN_100, system)
+    preview = _preview(client_in, MONTHLY)
+    assert "2031-02, Groundwater" in _cells(preview)
+    assert "9 MG" in _cells(preview)
+
+    without = _press_import(client_in, preview)
+    assert (without.context["compared"]["waiting"], _year(system)) == (2, 100)
+
+    preview = _preview(client_in, MONTHLY)
+    done = _press_import(client_in, preview, accept_changes=_value_of(preview))
+    assert done.context["compared"]["checks_saved"] == 1
+    assert _year(system) == 17

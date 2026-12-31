@@ -6,17 +6,17 @@ which is updated where it is and struck nowhere.
 {% endcomment %}
 {% if compared.check.count %}
 <div class="card-raised">
-  <h3 class="section-header-sm">{% if compared.checks_saved %}Odd readings saved{% else %}Readings that look wrong{% endif %}</h3>
+  <h3 class="section-header-sm">{% if production %}{% if compared.checks_saved %}Months saved with January's change{% else %}Months that wait with January's change{% endif %}{% elif compared.checks_saved %}Odd readings saved{% else %}Readings that look wrong{% endif %}</h3>
   {% if not compared.checks_saved %}<p class="text-base text-secondary mt-sm">{% if not box_value %}OpenH2O did not save these. To save them, upload the file again and check the box.{% else %}OpenH2O saves these only when you check the box.{% endif %}</p>{% endif %}
-  <table class="data-table mt-md">
-    <thead><tr><th style="width: 6rem;">Row</th><th>Record</th><th class="th-right">Reading</th><th>Why it looks wrong</th></tr></thead>
+  <table class="data-table{% if production %} data-table--stack{% endif %} mt-md">
+    <thead><tr><th style="width: 6rem;">Row</th><th>Record</th><th class="th-right">{% if production %}In the file{% else %}Reading{% endif %}</th><th>{% if production %}Why it waits{% else %}Why it looks wrong{% endif %}</th></tr></thead>
     <tbody>
       {% for line in compared.check.rows %}
-      <tr><td class="text-mono">{{ line.file_rows|join:", " }}</td><td>{{ line.record }}</td><td class="td-num">{{ line.new }}</td><td>{{ line.reason }}</td></tr>
+      <tr><td class="text-mono" data-label="Row">{{ line.file_rows|join:", " }}</td><td data-label="Record">{{ line.record }}</td><td class="td-num" data-label="{% if production %}In the file{% else %}Reading{% endif %}">{{ line.new }}</td><td{% if production %} class="stack-full"{% endif %}>{{ line.reason }}</td></tr>
       {% endfor %}
     </tbody>
   </table>
-  {% include "core/partials/_rows_not_listed.html" with count=compared.check.not_listed what="readings that look wrong" %}
+  {% if production %}{% include "core/partials/_rows_not_listed.html" with count=compared.check.not_listed what="months that wait" %}{% else %}{% include "core/partials/_rows_not_listed.html" with count=compared.check.not_listed what="readings that look wrong" %}{% endif %}
   {% if box_value and not compared.changed.count %}
   <div class="row-start mt-md">
     <input type="checkbox" id="import-accept" name="accept_changes" value="{{ box_value }}"{% if accept_changes %} checked{% endif %}>
@@ -43,7 +43,7 @@ which is updated where it is and struck nowhere.
   <div class="row-start mt-md">
     <input type="checkbox" id="import-accept" name="accept_changes" value="{{ box_value }}"{% if box_form %} form="{{ box_form }}"{% endif %}{% if accept_changes %} checked{% endif %}>
     <label for="import-accept" class="text-secondary text-base label-pointer">
-      {% if compared.lists %}Save {{ compared.changed.count }} changed record{{ compared.changed.count|pluralize }}{% else %}Save {{ compared.changed.count }} changed figure{{ compared.changed.count|pluralize }} as {{ compared.changed.count|pluralize:'a correction,corrections' }}{% if compared.check.count %} and {{ compared.check.count }} reading{{ compared.check.count|pluralize }} that look{{ compared.check.count|pluralize:"s," }} wrong{% endif %}{% endif %}
+      {% if compared.lists %}Save {{ compared.changed.count }} changed record{{ compared.changed.count|pluralize }}{% else %}Save {{ compared.changed.count }} changed figure{{ compared.changed.count|pluralize }} as {{ compared.changed.count|pluralize:'a correction,corrections' }}{% if production and compared.check.count %} and {{ compared.check.count }} month{{ compared.check.count|pluralize }} that wait{{ compared.check.count|pluralize:"s," }} with January{% elif compared.check.count %} and {{ compared.check.count }} reading{{ compared.check.count|pluralize }} that look{{ compared.check.count|pluralize:"s," }} wrong{% endif %}{% endif %}
     </label>
   </div>
   {% if box_button %}

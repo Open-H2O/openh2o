@@ -640,17 +640,16 @@ def group_errors(errors):
 # ---------------------------------------------------------------------------
 
 
-def commit_stored_water_levels(pending):
-    """Write the new levels of the stored file with the confirmed column matches,
-    and the revisions that were ticked.
+def import_levels(rows, mapping, *, file_name="", accept_changes=False, accept_token=None,
+                  user=None, dry_run=False):
+    """Plan the file and write its new levels and accepted revisions; the one path
+    the screen and ``import_water_levels`` share.
 
-    Runs in the import worker (``core/pending_imports.py``); returns the
-    context the result block shows.
+    Returns the plan, with ``errors`` holding also the rows refused at saving.
     """
-    with pending_imports.stored_file(pending) as file:
-        _columns, rows = parse_csv(file, pending.original_name)
-    mapping = pending.settings.get("mapping", {})
-    plan = plan_rows(rows, mapping, file_name=pending.original_name, dry_run=False)
+    plan = plan_rows(
+        rows, mapping, file_name=file_name, accept_changes=accept_changes, dry_run=dry_run,
+    )
     comparison, errors = plan["comparison"], list(plan["errors"])
     prop = ObservedProperty.objects.filter(key=DEPTH_PROPERTY_KEY).first()
     levels = [
@@ -663,7 +662,7 @@ def commit_stored_water_levels(pending):
             measurement_date=level["moment"],
             well_id=level["well_id"],
             source="imported",
-            recorded_by_id=pending.user_id,
+            recorded_by_id=user.pk if user else None,
             notes=level["notes"],
             method=level["method"],
             no_measurement_reason=level["reason"],
@@ -678,14 +677,28 @@ def commit_stored_water_levels(pending):
             entry([e["line"]], reason=e["message"]) for e in errors[unsaved:]
         )
         before = len(comparison.refused)
-        apply_changes(
-            comparison, user=pending.user,
-            accept_token=pending.settings.get("accept_changes") or None,
-        )
+        apply_changes(comparison, user=user, accept_token=accept_token)
     errors.extend(
         {"line": item["rows"][0], "message": item["reason"]}
         for item in comparison.refused[before:]
     )
+    return {**plan, "errors": errors}
+
+
+def commit_stored_water_levels(pending):
+    """Write the new levels of the stored file with the confirmed column matches,
+    and the revisions that were ticked.
+
+    Runs in the import worker (``core/pending_imports.py``); returns the
+    context the result block shows.
+    """
+    with pending_imports.stored_file(pending) as file:
+        _columns, rows = parse_csv(file, pending.original_name)
+    plan = import_levels(
+        rows, pending.settings.get("mapping", {}), file_name=pending.original_name,
+        accept_token=pending.settings.get("accept_changes") or None, user=pending.user,
+    )
+    comparison, errors = plan["comparison"], plan["errors"]
     groups, not_listed = pending_imports.cap_error_rows(group_errors(errors))
     return {
         "created": comparison.new,

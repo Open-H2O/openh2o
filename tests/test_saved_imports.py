@@ -22,7 +22,7 @@ COMMANDS = sorted(name for name in get_commands() if name.startswith("import_"))
 CSV_COMMANDS = [
     "import_accounts", "import_diversion_records", "import_infrastructure",
     "import_lab_results", "import_ledger_csv", "import_meter_readings", "import_production",
-    "import_schedule", "import_water_rights", "import_wells",
+    "import_schedule", "import_water_levels", "import_water_rights", "import_wells",
 ]
 
 

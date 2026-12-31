@@ -67,6 +67,7 @@ from core.import_compare import (
     figures_text,
     moved_from,
     past_states,
+    save_changes,
 )
 
 from drinking.models import (
@@ -614,15 +615,40 @@ def commit_rows(built, *, system, provenance, dry_run=False, accept_changes=Fals
         "production", file_name, dry_run=dry_run, accept_changes=accept_changes,
     )
     comparison.repeated = built["duplicate_rows_in_file"]
+    comparison.check_noun = _WAITING_NOUN
+    comparison.check_headings = _WAITING_HEADINGS
     survivors = _compare_candidates(built, system, comparison, errors)
+    survivors, held = _hold_for_january(built, system, comparison, survivors, errors)
+
+    if accept_token:
+        # Read before anything is taken off the list the token was made from.
+        if accept_token == comparison.token:
+            comparison.accept_changes = True
+        else:
+            comparison.tick_stale = True
+    if comparison.accept_changes:
+        # A January that months wait on is saved with them, not on its own.
+        with_months = [change for change, _months in held]
+        comparison.changed = [c for c in comparison.changed if c not in with_months]
 
     if dry_run:
         comparison.new = len(survivors)
-        apply_changes(comparison, user=user, accept_token=accept_token)
+        apply_changes(comparison, user=user)
+        if comparison.accept_changes:
+            for change, months in held:
+                comparison.changed.append(change)
+                comparison.changes_saved += 1
+                comparison.new += len(months)
+                comparison.checks_saved += len(months)
     else:
         with transaction.atomic():
             comparison.new = _save_survivors(survivors, system, provenance, errors)
-            apply_changes(comparison, user=user, accept_token=accept_token)
+            apply_changes(comparison, user=user)
+            if comparison.accept_changes:
+                for change, months in held:
+                    _save_with_january(
+                        change, months, comparison, system, provenance, user=user
+                    )
 
     errors.extend(
         {"line": ", ".join(str(n) for n in r["rows"]), "message": r["reason"]}
@@ -832,6 +858,124 @@ def _compare_candidates(built, system, comparison, errors):
 
     _list_missing(candidates, built.get("unreadable", set()), current, comparison)
     return survivors
+
+
+#: What ``check`` holds for this import, as a command names it.
+_WAITING_NOUN = ("month that waits with January", "months that wait with January")
+_WAITING_HEADINGS = (
+    "Months that wait with January's change, not saved:",
+    "Months that would be saved with January's change:",
+    "Months saved with January's change:",
+)
+
+
+def _hold_for_january(built, system, comparison, survivors, errors):
+    """``(the months to save now, [(January's change, the months that wait on it)])``.
+
+    A January on file that stands for the whole year already counts the other
+    months, so a new month saved beside it would count that water twice. When the
+    file's January differs, the months wait in ``check`` and are saved with that
+    change or not at all. When the file has no January, or its January cannot be
+    saved, the months are refused. When the file's January is the figure on file,
+    they are saved as any new month is.
+    """
+    current = _on_file(system)[0]
+    counted = {
+        (year, type_code) for year, month, type_code, _facility in current
+        if month not in (None, 1)
+    }
+    groups = {}
+    for c in survivors:
+        year, month, type_code = c["year"], c["month"], c["type_code"]
+        january = current.get((year, 1, type_code, None), [])
+        if (
+            month not in (None, 1) and (year, type_code) not in counted
+            and any(record.annual_in_january for record in january)
+        ):
+            groups.setdefault((year, type_code), []).append(c)
+
+    held = []
+    waiting = []
+    for (year, type_code), months in groups.items():
+        records = current[(year, 1, type_code, None)]
+        january = next(
+            (c for c in built["candidates"]
+             if (c["year"], c["month"], c["type_code"]) == (year, 1, type_code)),
+            None,
+        )
+        on_record = {record.volume_acre_feet for record in records}
+        if january is not None and all(
+            _computed(row["volume_as_reported"], row["unit_as_reported"]) in on_record
+            for row in (january, *january.get("rivals", []))
+        ):
+            continue
+        change = next((c for c in comparison.changed if c.record in records), None)
+        waiting.extend(months)
+        if change is not None:
+            held.append((change, months))
+            for c in months:
+                comparison.check.append(entry(
+                    c["source_lines"], _label(year, c["month"], type_code), new=_figures(c),
+                    reason=(
+                        "The January figure on file stands for the whole year, so this month is "
+                        "saved only with January's change."
+                    ),
+                ))
+            continue
+        why = (
+            "this file has no January figure" if january is None
+            else "this file's January figure cannot be saved"
+        )
+        for c in months:
+            when = datetime(2000, c["month"], 1).strftime("%B") + f" {year}"
+            errors.append({
+                "line": ", ".join(str(n) for n in c["source_lines"]),
+                "message": (
+                    f"{_type_label(type_code)}, {when}: the January figure on file stands for the "
+                    f"whole year, and {why}, so the year's figure and the file's months would both "
+                    "count and the months are not saved."
+                ),
+            })
+    return [c for c in survivors if c not in waiting], held
+
+
+class _NotTogether(Exception):
+    pass
+
+
+def _save_with_january(change, months, comparison, system, provenance, *, user):
+    """Save January's change and the months that wait on it, or none of them."""
+    lines = [c["source_lines"] for c in months]
+    problems = []
+    try:
+        with transaction.atomic():
+            _saved, touched, refused = save_changes(
+                [change], user=user, file_name=comparison.file_name
+            )
+            problems = [item["reason"] for item in refused]
+            if not problems:
+                _save_survivors(months, system, provenance, failed := [])
+                problems = [item["message"] for item in failed]
+            if problems:
+                raise _NotTogether
+    except _NotTogether:
+        change.saved, change.reason = False, None
+        comparison.check = [
+            item for item in comparison.check if item["rows"] not in lines
+        ]
+        reason = (
+            "January's change and the months that wait on it are saved together or not at all. "
+            + " ".join(problems)
+        )
+        comparison.refused.extend(
+            entry(rows, reason=reason) for rows in [change.rows, *lines]
+        )
+        return
+    comparison.changed.append(change)
+    comparison.changes_saved += 1
+    comparison.months |= touched
+    comparison.new += len(months)
+    comparison.checks_saved += len(months)
 
 
 def _list_missing(candidates, unreadable, current, comparison):

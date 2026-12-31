@@ -246,11 +246,9 @@ def write_comparison(stdout, comparison, names=None, *, notes=True):
         kept_back = comparison.checks_saved < len(comparison.check)
         headings = {
             "changed": headings.pop("changed"),
-            "check": (
-                "Odd readings, not saved:" if kept_back
-                else "Odd readings that would be saved:" if comparison.dry_run
-                else "Odd readings saved:"
-            ),
+            "check": comparison.check_headings[
+                0 if kept_back else 1 if comparison.dry_run else 2
+            ],
             **headings,
         }
     for name, heading in headings.items():
@@ -326,7 +324,7 @@ def finish(comparison):
     odd = len(comparison.check) - comparison.checks_saved
     listed = [count(changes, one, many)] if changes else []
     if odd:
-        listed.append(count(odd, "odd reading", "odd readings"))
+        listed.append(count(odd, *comparison.check_noun))
     if code == 1:
         # A refused month holds several rows of the file in one entry.
         refused = sum(

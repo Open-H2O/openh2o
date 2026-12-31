@@ -23,7 +23,7 @@ from django.urls import reverse
 from accounting.models import ReportingPeriod
 from core import corrections
 from drinking import importer
-from drinking.models import Analyte, SampleResult
+from drinking.models import Analyte, SampleEvent, SampleResult
 from tests.factories import SamplingPointFactory
 from tests.import_flow import import_and_read, token_of
 
@@ -1352,3 +1352,82 @@ def test_another_detail_than_a_person_filled_is_a_second_analysis(
     comparison = _import(_text([*PLAIN, column], [*plain_row("5"), given]))["comparison"]
 
     assert (comparison.new, comparison.kept, comparison.entries("unclear")) == (1, [], [])
+
+
+# -- a row with no sample time or type ----------------------------------------------------------
+
+
+def timed_csv(*rows, columns=("Sample Time", "Sample Type")):
+    """``rows`` as :func:`csv_of` takes them, each followed by a value for each of ``columns``."""
+    return "\n".join(",".join(cells) for cells in [[*COLUMNS, *columns], *rows]) + "\n"
+
+
+def _samples():
+    return SampleEvent.objects.count()
+
+
+TIMED = [*row(), "10:30", "special"]
+
+
+@pytest.mark.parametrize("text", [
+    csv_of(row()),
+    timed_csv([*row(), "", ""]),
+    timed_csv([*row(), "10:30"], columns=("Sample Time",)),
+    timed_csv([*row(), "special"], columns=("Sample Type",)),
+], ids=["no-columns", "blank-cells", "time-only", "type-only"])
+def test_a_row_without_a_time_or_type_goes_to_the_sample_on_file(point, text):
+    _import(timed_csv(TIMED))
+
+    comparison = _compare(text)
+
+    assert (comparison.new, comparison.unchanged) == (0, 1)
+    assert (_samples(), SampleResult.objects.count()) == (1, 1)
+
+
+def test_a_new_result_without_a_time_joins_the_sample_on_file(point):
+    _import(timed_csv(TIMED))
+
+    comparison = _compare(csv_of(row("7", analyte="Arsenic")))
+
+    assert (comparison.new, _samples()) == (1, 1)
+    assert str(SampleEvent.objects.get().sample_time) == "10:30:00"
+
+
+def test_a_revised_result_without_a_time_is_listed(point):
+    _import(timed_csv(TIMED))
+    comparison = _compare(csv_of(row("6")))
+    assert (len(comparison.changed), _samples(), _current()) == (1, 1, [Decimal("5")])
+
+
+@pytest.mark.parametrize("result", ["7", "9"])
+def test_with_two_samples_on_the_day_the_row_is_unclear(point, result):
+    _import(timed_csv(TIMED, [*row("6"), "14:00", "special"]))
+
+    comparison = _compare(csv_of(row(result)))
+
+    assert (comparison.new, len(comparison.unclear), comparison.exit_code()) == (0, 1, 1)
+    assert (_samples(), SampleResult.objects.count()) == (2, 2)
+
+
+def test_a_result_one_of_two_samples_already_holds_is_unchanged(point):
+    _import(timed_csv(TIMED, [*row("6"), "14:00", "special"]))
+    comparison = _compare(csv_of(row("6")))
+    assert (comparison.unchanged, comparison.unclear, _samples()) == (1, [], 2)
+
+
+def test_a_type_picks_between_two_samples(point):
+    _import(timed_csv(TIMED, [*row("6"), "14:00", "routine"]))
+    comparison = _compare(timed_csv([*row("7", analyte="Arsenic"), "routine"], columns=("Sample Type",)))
+    assert (comparison.new, _samples()) == (1, 2)
+
+
+def test_a_row_that_gives_another_time_is_another_sample(point):
+    _import(timed_csv(TIMED))
+    comparison = _compare(timed_csv([*row(), "11:00", "special"]))
+    assert (comparison.new, _samples()) == (1, 2)
+
+
+def test_a_row_without_a_time_on_a_day_with_no_sample_is_a_new_one(point):
+    _import(timed_csv(TIMED))
+    comparison = _compare(csv_of(row(day="2031-04-05", analysed="2031-04-07")))
+    assert (comparison.new, _samples()) == (1, 2)

@@ -831,12 +831,13 @@ def _batch_lookups() -> dict:
             Q(voided_at__isnull=False) | Q(replaced_at__isnull=False)
         ).values(*_RECORD_COLUMNS)
     )
-    existing_events = {
-        (point_id, date, time, stype): pk
-        for pk, point_id, date, time, stype in SampleEvent.objects.values_list(
-            "pk", "sampling_point_id", "sample_date", "sample_time", "sample_type"
-        )
-    }
+    existing_events = {}
+    events_by_day: dict = {}
+    for pk, point_id, date, time, stype in SampleEvent.objects.order_by("pk").values_list(
+        "pk", "sampling_point_id", "sample_date", "sample_time", "sample_type"
+    ):
+        existing_events[(point_id, date, time, stype)] = pk
+        events_by_day.setdefault((point_id, date), []).append((time, stype, pk))
     return {
         "known_points": known_points,
         "known_analytes_by_name": known_analytes_by_name,
@@ -845,6 +846,7 @@ def _batch_lookups() -> dict:
         "records": records,
         "gone": gone,
         "existing_events": existing_events,
+        "events_by_day": events_by_day,
         # The finalized water years, read once: a result sampled inside one is
         # refused as a row error (empty inside accounting.locks.override()).
         "finalized_spans": finalized_spans(),
@@ -937,6 +939,9 @@ def _read_event_identity(
         )
         sample_type = "routine"
     data["sample_type"] = sample_type
+    # Whether the file says each; a blank one is not compared with the sample on file.
+    data["time_given"] = sample_time is not None
+    data["type_given"] = bool(raw_sample_type)
     data["collector"] = src("collector")
     return sample_date, sample_time, sample_type
 
@@ -1058,6 +1063,10 @@ def _check_lengths(data: dict, mapping: dict, errors: list) -> None:
             )
 
 
+_WHICH_SAMPLE = (
+    "Two or more samples on file are from this point and day, and the row does not say which "
+    "with its sample time and type."
+)
 _ON_FILE_WARNING = "The same result is already on file, so OpenH2O will skip this row."
 _REPEAT_WARNING = "An earlier row in this file has the same result, so OpenH2O will skip this row."
 
@@ -1075,17 +1084,48 @@ def _batch_key(data: dict) -> tuple:
     ) + _result_identity(None, data.get("analyte_id"), data)
 
 
+def _join_sample(data, lookups):
+    """Point a row that gives no sample time or no type at the sample on file.
+
+    One sample on file for its point and day that agrees with what the row does
+    give: the row takes that sample's time and type. With two or more the row
+    names them all in ``candidate_events``. With none it stays as read.
+    """
+    if data["time_given"] and data["type_given"]:
+        return
+    found = [
+        (time, stype, pk)
+        for time, stype, pk in lookups["events_by_day"].get(
+            (data["sampling_point_id"], data["sample_date"]), ()
+        )
+        if (not data["time_given"] or time == data["sample_time"])
+        and (not data["type_given"] or stype == data["sample_type"])
+    ]
+    if len(found) == 1:
+        data["sample_time"], data["sample_type"], _pk = found[0]
+    elif found:
+        data["candidate_events"] = [pk for _time, _type, pk in found]
+
+
 def _event_pk(data, lookups):
+    if data.get("candidate_events"):
+        return None
     return lookups["existing_events"].get(
         (data["sampling_point_id"], data["sample_date"], data["sample_time"], data["sample_type"])
     )
 
 
 def _on_file_of(data, event_pk, lookups):
-    """The current results of the row's sample and analyte."""
-    if event_pk is None or data.get("analyte_id") is None:
+    """The current results of the row's sample and analyte, or of each sample the row
+    could mean."""
+    events = data.get("candidate_events") or ([] if event_pk is None else [event_pk])
+    if data.get("analyte_id") is None:
         return []
-    return lookups["by_sample"].get((event_pk, data["analyte_id"]), [])
+    return [
+        record
+        for event in events
+        for record in lookups["by_sample"].get((event, data["analyte_id"]), [])
+    ]
 
 
 def _pair_with_file(good, lookups, compare):
@@ -1242,6 +1282,10 @@ def _compare_with_file(results, lookups, compare):
     The whole file is read first, so that a result one row matches is never
     also revised by another row.
     """
+    if compare:
+        for result in results:
+            if not result["errors"]:
+                _join_sample(result["data"], lookups)
     good = [
         (result, _event_pk(result["data"], lookups))
         for result in results if not result["errors"]
@@ -1275,6 +1319,8 @@ def _compare_with_file(results, lookups, compare):
                 _already_on_file(result, fuller[0], taken)
             else:
                 _list_row(data, "finalized", found)
+        elif data.get("candidate_events"):
+            _list_row(data, "unclear", _on_file_of(data, None, lookups), _WHICH_SAMPLE)
         elif compare and event_pk is not None and data.get("analyte_id") is not None:
             open_rows.append((result, event_pk))
     if open_rows:
