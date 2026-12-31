@@ -422,6 +422,94 @@ def test_the_screen_asks_about_an_odd_reading_before_it_saves_it(client):
     assert [v for _d, _r, v in _volumes()] == [None, D("166.8"), D("33.2")]
 
 
+# -- a changed reading that looks wrong ------------------------------------------------------------
+
+#: One digit too many: 162,640.5 AF in 30 days, on a well that can pump 165.7 AF.
+SLIP = HEAD + "North,SN-1,2026-11-30,180701.938\n"
+
+
+def _slip_on_file():
+    _well(capacity=1250)
+    _read("SN-1", "2026-10-31", "18061.3938")
+    _read("SN-1", "2026-11-30", "18070.1938", "18061.3938")
+
+
+def test_a_changed_reading_that_looks_wrong_says_so_before_it_is_saved(tmp_path, capsys):
+    _slip_on_file()
+
+    code, out = _run(tmp_path, capsys, SLIP)
+
+    assert (code, out["counts"]["changed"], out["counts"]["check"]) == (3, 1, 0)
+    reason = out["changed"][0]["reason"]
+    assert "162,640.5 AF" in reason and "30 days" in reason and "165.7 AF" in reason
+
+    path = tmp_path / "readings.csv"
+    with pytest.raises(CommandError):
+        call_command("import_meter_readings", str(path))
+    line = next(x for x in capsys.readouterr().out.splitlines() if "180701.938" in x)
+    assert line.endswith(reason)
+
+
+def test_accepting_a_wrong_looking_change_saves_the_usual_reason(tmp_path, capsys):
+    _slip_on_file()
+
+    code, out = _run(tmp_path, capsys, SLIP, "--accept-changes")
+
+    saved = "From the file readings.csv: 18070.1938 became 180701.938."
+    assert (code, out["counts"]["changes_saved"], out["changed"][0]["reason"]) == (0, 1, saved)
+    assert MeterReading.objects.current().get(current_value=D("180701.938")).change_reason == saved
+
+
+def test_a_small_revision_has_no_reason(tmp_path, capsys):
+    _slip_on_file()
+
+    code, out = _run(tmp_path, capsys, HEAD + "North,SN-1,2026-11-30,18071.1938\n")
+
+    assert (code, out["counts"]["changed"], out["changed"][0]["reason"]) == (3, 1, None)
+
+
+@pytest.mark.parametrize("filed, day, before, after, said", [
+    # 290 AF after the 1,010 on file, and 100 AF after the file's 1,200.
+    ("1020", "2026-10-31", "1200", "1300", None),
+    # 90 AF in 30 days would pass; 89 AF in the 15 days after the file's own row does not.
+    ("1020", "2026-11-15", "1011", "1100", "89.0 AF used in 15 days"),
+    # A held reading in the same file is the one before all the same.
+    ("1150", "2026-11-15", "1100", "1200", "100.0 AF used in 15 days"),
+], ids=["changed", "new", "held"])
+def test_a_change_is_measured_from_the_reading_the_file_puts_before_it(
+    tmp_path, capsys, filed, day, before, after, said
+):
+    _well(capacity=1250)
+    _read("SN-1", "2026-09-30", "1000")
+    _read("SN-1", "2026-10-31", "1010", "1000")
+    _read("SN-1", "2026-11-30", filed, "1010")
+    text = HEAD + f"North,SN-1,{day},{before}\nNorth,SN-1,2026-11-30,{after}\n"
+
+    _code, out = _run(tmp_path, capsys, text)
+
+    last = next(item for item in out["changed"] if item["new"]["current_value"] == after)
+    assert last["reason"] is None if said is None else said in last["reason"]
+
+
+def test_the_screen_shows_a_wrong_looking_change_and_its_box_covers_the_question(client):
+    _slip_on_file()
+
+    preview = _preview(client, SLIP)
+    page = preview.content.decode()
+    [line] = preview.context["compared"]["changed"]["rows"]
+    row = page[page.index("<td>North, SN-1, 2026-11-30") :]
+    assert "165.7 AF" in line["reason"] and line["reason"] in row[: row.index("</tr>")]
+    box = preview.context["compared"]["token"]
+
+    # The same figures, asked about another way: the old box no longer answers.
+    WellFactory._meta.model.objects.update(capacity_gpm=Decimal("1300"))
+    again = _preview(client, SLIP)
+    assert again.context["compared"]["token"] != box
+    result = _commit(client, again, accept_changes=box)
+    assert result.context["tick_stale"] is True
+    assert [r for _d, r, _v in _volumes()] == [D("18061.3938"), D("18070.1938")]
+
+
 def test_the_import_page_is_there(client):
     assert client.get(reverse("wells:meter_reading_import")).status_code == 200
 
