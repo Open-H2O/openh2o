@@ -19,7 +19,8 @@ A row lands in one place, decided in this order:
 
 A meter reading file has one more place. A new reading that looks wrong
 (``measurements.readings``) is listed in **check** and saved only when the
-changes are accepted.
+changes are accepted. A changed reading that looks wrong stays in **changed**
+and carries the same sentence as its ``reason`` until it is saved.
 
 **missing** lists current records inside what the file covers that no row matched.
 Only the figures the file carries are compared and changed.
@@ -237,6 +238,7 @@ class Change:
 
     ``old`` and ``new`` map field name to value, holding only the figures the
     file carries. ``saved`` and ``reason`` are set by :func:`save_changes`.
+    Before that, ``reason`` is None or what an import asks about the change.
     """
 
     rows: list[int]
@@ -477,8 +479,8 @@ class Comparison:
 
     @property
     def token(self) -> str:
-        """A digest of the changes listed (each record, its old and new figures) and of
-        the held readings, or ""."""
+        """A digest of the changes listed (each record, its old and new figures and
+        what is asked about it) and of the held readings, or ""."""
         if not self.changed and not self.check:
             return ""
         listed = sorted(
@@ -486,6 +488,8 @@ class Comparison:
                 change.record.pk,
                 sorted((name, plain(value)) for name, value in change.old.items()),
                 sorted((name, plain(value)) for name, value in change.new.items()),
+                # The question, as for a held reading. A saved change's reason is not one.
+                *([change.reason] if change.reason and not change.saved else []),
             )
             for change in self.changed
         )

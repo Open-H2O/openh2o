@@ -33,7 +33,7 @@ which is updated where it is and struck nowhere.
     <thead><tr><th>Record</th><th{% if not compared.lists %} class="th-right"{% endif %}>On file</th><th{% if not compared.lists %} class="th-right"{% endif %}>In the file</th></tr></thead>
     <tbody>
       {% for line in compared.changed.rows %}
-      <tr><td>{{ line.record }}</td><td{% if not compared.lists %} class="td-num"{% endif %}>{{ line.old }}</td><td{% if not compared.lists %} class="td-num"{% endif %}>{{ line.new }}</td></tr>
+      <tr><td>{{ line.record }}{% if line.reason and not compared.changes_saved %}<div class="text-secondary text-sm">{{ line.reason }}</div>{% endif %}</td><td{% if not compared.lists %} class="td-num"{% endif %}>{{ line.old }}</td><td{% if not compared.lists %} class="td-num"{% endif %}>{{ line.new }}</td></tr>
       {% endfor %}
     </tbody>
   </table>

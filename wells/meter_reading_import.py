@@ -231,7 +231,8 @@ class Placed:
     check: list = field(default_factory=list)
     refused: list = field(default_factory=list)
     finalized: list = field(default_factory=list)
-    #: ``(row, record)`` for each changed reading that can stand.
+    #: ``(row, record)`` for each changed reading that can stand; ``row.reason``
+    #: says why it looks wrong, else "".
     changes: list = field(default_factory=list)
 
 
@@ -335,9 +336,35 @@ def _place_meter(book, records, rows, changed, placed):
             else:
                 highest_before = value if highest_before is None else max(value, highest_before)
 
+    if changed:
+        _ask_about_changes(book, meter, changed, check, timeline(changed, new + check))
+
     placed.new.extend(new)
     placed.check.extend(check)
     placed.changes.extend(changed)
+
+
+def _ask_about_changes(book, meter, changed, check, line):
+    """Ask of each changed reading what is asked of a new one.
+
+    ``line`` is the meter's timeline as a yes would leave it, so a change is
+    measured from the reading before it there. A held or doubted reading adds
+    nothing to the daily averages.
+    """
+    changed_on = {row.day: row for row, _record in changed}
+    held = set(check)
+    history = readings.History(meter.meter_type)
+    for day, value, added in line:
+        row = added or changed_on.get(day)
+        if added is None and row is not None:
+            row.reason = readings.judge(
+                meter.unit, day, value, history,
+                capacity_gpm=book.capacity(row), correcting=True,
+            ).odd
+        if row in held or (added is None and row is not None and row.reason):
+            history.day, history.value = day, value
+        else:
+            history.add(day, value)
 
 
 # ---------------------------------------------------------------------------
@@ -783,7 +810,7 @@ def _change_of(row, record):
         new["quality"] = "estimated" if row.estimated else "provisional"
     if row.notes and row.notes != record.notes:
         old["notes"], new["notes"] = record.notes, row.notes
-    return _ReadingChange([row.line], row.label, record, old, new)
+    return _ReadingChange([row.line], row.label, record, old, new, reason=row.reason or None)
 
 
 def _list_missing(rows, book, comparison, matched, held_keys):
