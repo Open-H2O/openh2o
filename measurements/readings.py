@@ -56,6 +56,16 @@ def too_large_sentence(unit):
     return f"OpenH2O can store a reading only when its volume is under {limit}."
 
 
+def before_finalized_sentence(year, next_day):
+    """Why a reading cannot go in before a saved reading of ``next_day``, in finalized ``year``."""
+    return (
+        f"This reading is not saved because {year} is finalized and cannot change. The reading "
+        f"comes before a saved reading from {next_day.isoformat()}, a date in {year}, and would "
+        f"change the water use already counted for {next_day.isoformat()}. An administrator can "
+        f"reopen {year} on the water year page. Then enter the reading again."
+    )
+
+
 def box_key(day, value, reason):
     """What the box beside an odd reading carries: the date, the figure and the question.
 

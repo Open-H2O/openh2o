@@ -182,10 +182,13 @@ class MeterReadingForm(forms.Form):
         self.following = current.filter(reading_date__gt=self.moment).order_by("reading_date").first()
         if self.following is None:
             return True
+        next_day = timezone.localtime(self.following.reading_date).date()
         try:
-            refuse_if_finalized(timezone.localtime(self.following.reading_date).date())
+            refuse_if_finalized(next_day)
         except PeriodFinalized as exc:
-            self.add_error("reading_date", str(exc))
+            self.add_error(
+                "reading_date", readings.before_finalized_sentence(exc.period.name, next_day)
+            )
             return False
         if self.meter.meter_type == "totalizer" and value > self.following.current_value:
             self.add_error(

@@ -615,7 +615,7 @@ Take each file through these steps, one file at a time. [Load a file with a comm
 
    Also stop when `import_parcels` lists anything in `refused`. Its real run can save nothing until the file is fixed.
 
-3. Show the person every entry in `changed` and `check`, with its old value, its new value and its reason. Show them the notes too: a row that becomes a new well, a use area linked to a point, a new meter, a sign that was reversed. Ask the person for a yes or a no.
+3. Show the person every entry in `changed` and `check`, with its old value, its new value and its reason. Show them the notes too: a row that becomes a new well, a use area linked to a point, a new meter, a sign that was reversed. Show them each reading in `no_serial` with its meter, because a replaced meter's reading can land on the old one. Ask the person for a yes or a no.
 
    Do not decide for them. A change may be a revision, a mistake or a file that covers part of a month. A reading that waits may be right.
 

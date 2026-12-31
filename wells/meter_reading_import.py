@@ -210,14 +210,7 @@ class Book:
         year = next(
             (name for start, end, name in self.spans if start <= next_day <= end), None
         )
-        if year is None:
-            return ""
-        return (
-            f"This reading is not saved because {year} is finalized and cannot change. The "
-            f"reading comes before a saved reading from {next_day.isoformat()}, a date in {year}, "
-            f"and would change the water use already counted for {next_day.isoformat()}. An "
-            f"administrator can reopen {year} on the water year page. Then enter the reading again."
-        )
+        return "" if year is None else readings.before_finalized_sentence(year, next_day)
 
     def capacity(self, row):
         """The capacity of the row's well; a row is judged only while its meter is on it."""

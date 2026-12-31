@@ -25,7 +25,7 @@ from django.utils import timezone
 from core import corrections
 from measurements import readings
 from measurements.models import Meter, MeterReading
-from tests.factories import WellFactory
+from tests.factories import ReportingPeriodFactory, WellFactory
 from wells import meter_reading_import
 from wells.forms import MeterReadingForm
 from wells.models import Well, WellMeter
@@ -342,6 +342,27 @@ def test_a_gallons_meter_stores_a_volume_over_a_hundred_million(tmp_path, capsys
     assert readings.acre_feet("gallons", stored.calculated_volume).quantize(Decimal("0.0001")) == (
         Decimal("460.3331")
     )
+
+
+def test_the_well_form_names_the_later_reading_when_that_reading_is_in_a_finalized_year():
+    well = _well()
+    _link(well)
+    _read("ZS1", "2024-08-31", "1000")
+    _read("ZS1", "2024-10-31", "1100", "1000")
+    ReportingPeriodFactory(
+        name="FY2099", start_date=day("2024-10-01"), end_date=day("2025-09-30"), is_finalized=True
+    )
+    client = _client()
+
+    errors, _key = _form(client, well, "1050", "2024-09-30")
+    [said] = errors["reading_date"]
+    assert said.count("2024-10-31") == 2 and said.count("FY2099") == 3
+
+    # A date inside the finalized year is refused for itself, in the lock's own sentence.
+    errors, _key = _form(client, well, "1150", "2024-11-30")
+    [said] = errors["reading_date"]
+    assert said.count("FY2099") == 1 and "2024-10-31" not in said
+    assert _values() == [Decimal("1000"), Decimal("1100")]
 
 
 def test_a_volume_past_the_column_is_refused_in_the_meters_unit(tmp_path, capsys):

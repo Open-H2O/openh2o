@@ -299,7 +299,7 @@ def write_comparison(stdout, comparison, names=None, *, notes=True):
         )
         _write_list(stdout, heading, entries, _comparison_line)
     _write_list(
-        stdout, "Readings with no serial number, given to the well's current meter:",
+        stdout, "Readings with no serial number, with the well's current meter:",
         comparison.no_serial or [], _serial_line,
     )
     _write_list(stdout, "Records OpenH2O did not save:", comparison.not_saved, _reason_line)

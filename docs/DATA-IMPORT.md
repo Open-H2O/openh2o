@@ -262,6 +262,7 @@ Each entry in a list gives the row numbers, the record, the old and new values, 
 | `finalized` | Rows in a finalized water year |
 | `unclear` | Rows that could match more than one record |
 | `refused` | Rows with errors |
+| `no_serial` | Meter readings from rows with no serial number, each with its meter |
 | `missing` | Records saved in OpenH2O that the file does not have |
 | `notes` | Remarks on rows |
 | `counts` | The number of rows of each kind |

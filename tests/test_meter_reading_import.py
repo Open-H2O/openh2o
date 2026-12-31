@@ -621,7 +621,7 @@ def test_the_screen_lists_the_meter_of_a_row_with_no_serial_number(client):
     card = page[page.index("Readings with no serial number") :]
     card = card[: card.index("</table>")]
     assert all(text in card for text in ("Meter", "North", "2025-07-31", "1080", "SN-1", "SN-3"))
-    assert "Nothing is saved yet." in card
+    assert "will go to the well's current meter" in card
 
     result = _commit(client, preview)
     listed = result.context["compared"]["no_serial"]
@@ -629,7 +629,7 @@ def test_the_screen_lists_the_meter_of_a_row_with_no_serial_number(client):
     page = result.content.decode()
     card = page[page.index("Readings with no serial number") :]
     card = card[: card.index("</table>")]
-    assert "SN-1" in card and "SN-3" not in card and "Nothing is saved yet." not in card
+    assert "SN-1" in card and "SN-3" not in card and "will go to" not in card
 
 
 def test_a_file_that_gives_every_serial_number_has_no_such_list(client):
