@@ -65,7 +65,7 @@ not saved keeps what was typed, with its reason on the line under it.
       </div>
       {% endif %}
       <div class="table-scroll">
-        <table class="data-table">
+        <table class="data-table data-table--stack">
           <thead>
             <tr>
               <th>Well</th><th>Meter</th><th>Unit</th><th class="th-right">Last reading</th><th>Date</th>
@@ -75,20 +75,20 @@ not saved keeps what was typed, with its reason on the line under it.
           <tbody>
             {% for row in rows %}
             <tr>
-              <td class="col-name"><a href="{% url 'wells:detail' row.link.well_id %}" class="data-table-link">{{ row.link.well.name }}</a></td>
-              <td>{{ row.link.meter.serial_number }}</td>
+              <td class="col-name stack-full"><a href="{% url 'wells:detail' row.link.well_id %}" class="data-table-link">{{ row.link.well.name }}</a></td>
+              <td class="stack-full">{{ row.link.meter.serial_number }}</td>
               <td>{{ row.link.meter.get_unit_display }}</td>
-              <td class="td-num">{% if row.last %}{{ row.last.current_value|floatformat:"2g" }}{% else %}None{% endif %}</td>
-              <td>{% if row.last %}{{ row.last.reading_date|date:"M j, Y" }}{% endif %}</td>
+              <td class="td-num" data-label="Last reading">{% if row.last %}{{ row.last.current_value|floatformat:"2g" }}{% else %}None{% endif %}</td>
+              <td{% if row.last %} data-label="on"{% endif %}>{% if row.last %}{{ row.last.reading_date|date:"M j, Y" }}{% endif %}</td>
               {% if user_can_write %}
-              <td><input type="number" step="0.0001" name="{{ row.link.pk }}-current_value" value="{{ row.current_value }}" class="form-input" style="min-width: 9rem;" aria-label="New reading for {{ row.link.well.name }}, meter {{ row.link.meter.serial_number }}"></td>
-              <td><input type="date" name="{{ row.link.pk }}-reading_date" value="{{ row.reading_date }}" class="form-input js-row-date" aria-label="Date read for {{ row.link.well.name }}, meter {{ row.link.meter.serial_number }}"></td>
-              <td><input type="checkbox" name="{{ row.link.pk }}-estimated"{% if row.estimated %} checked{% endif %} aria-label="Estimated reading for {{ row.link.well.name }}, meter {{ row.link.meter.serial_number }}"></td>
+              <td class="stack-full" data-label="New reading"><input type="number" step="0.0001" name="{{ row.link.pk }}-current_value" value="{{ row.current_value }}" class="form-input" style="min-width: 9rem;" aria-label="New reading for {{ row.link.well.name }}, meter {{ row.link.meter.serial_number }}"></td>
+              <td class="stack-full" data-label="Date read"><input type="date" name="{{ row.link.pk }}-reading_date" value="{{ row.reading_date }}" class="form-input js-row-date" aria-label="Date read for {{ row.link.well.name }}, meter {{ row.link.meter.serial_number }}"></td>
+              <td class="stack-full" data-label="Estimated"><input type="checkbox" name="{{ row.link.pk }}-estimated"{% if row.estimated %} checked{% endif %} aria-label="Estimated reading for {{ row.link.well.name }}, meter {{ row.link.meter.serial_number }}"></td>
               {% endif %}
             </tr>
             {% if row.reason %}
-            <tr>
-              <td colspan="8">
+            <tr class="stack-attached">
+              <td colspan="8" class="stack-full">
                 <span class="text-sm" style="color: var(--color-error);">{{ row.reason }}</span>
                 {% if row.odd_key %}
                 <label class="radio-option"><input type="checkbox" name="{{ row.link.pk }}-accept_odd" value="{{ row.odd_key }}"><span class="text-secondary text-base">Save this reading as it is</span></label>

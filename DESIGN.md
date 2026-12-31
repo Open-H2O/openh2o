@@ -472,6 +472,7 @@ The card's classes are `.statement-*`.
 - One-control cards stay in a single column, as on the settings page and the wizard's two boundary cards. Two or three across at their content's height come out unequal.
 - A record's fields across a wide card sit on `.field-grid-auto`, as many 280 px tracks as fit, never in two columns 700 px apart. The facility page uses it.
 - `.tfoot-figures` on a footer cell that holds several figures lets them wrap. A `nowrap` sentence in a `colspan` cell sets a floor under every column it spans.
+- A table whose rows hold fields to type in takes `.data-table--stack`: below 768 px each row is its own block, with no sideways scroll, and each cell's `data-label` names it. Meter readings uses it.
 - A table wider than its card scrolls inside the card, never the page.
   - `static/js/table-scroll.js` marks each `.table-scroll` wrapper `data-overflow` on load, on resize and after every HTMX swap.
   - A wrapper that fits is `overflow-x: visible`, so `.data-table thead th { position: sticky }` pins to the document scroll.

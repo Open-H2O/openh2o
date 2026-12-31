@@ -870,11 +870,11 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
 }
 
 /* The Home page's task tiles: a linked card each, drawn like every linked card
-   (a control's outline, no fill), six across at 1,730. The mark is a quiet
+   (a control's outline, no fill), seven across at 1,730. The mark is a quiet
    18 px icon, no chip; the first tile is drawn like the others. */
 .home-task-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
     gap: 12px;
 }
 
@@ -1499,6 +1499,22 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
 
 .data-table tbody tr:focus-within td {
     background-color: var(--color-row-focus);
+}
+
+/* A table whose rows hold fields to type in (Meter readings). On a phone each
+   row is its own block, nothing scrolls sideways, and a cell's data-label names
+   what it holds. `.stack-full` takes a line of its own, its label above it; a
+   `tr.stack-attached` belongs to the row before it. */
+@media (max-width: 767px) {
+    .data-table--stack,
+    .data-table--stack tbody { display: block; }
+    .data-table--stack thead { display: none; }
+    .data-table--stack tbody tr { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--space-sm); padding: var(--space-sm) 0; border-top: 1px solid var(--color-row-rule); }
+    .data-table--stack tbody tr.stack-attached { border-top: 0; padding-top: 0; }
+    .data-table--stack tbody tr td { display: block; height: auto; padding: 2px 0; border: 0; text-align: left; background-color: transparent; }
+    .data-table--stack td[data-label]::before { content: attr(data-label) " "; font-size: var(--fs-xs); font-weight: 600; color: var(--color-text-tertiary); }
+    .data-table--stack td.stack-full { flex: 1 0 100%; min-width: 0; }
+    .data-table--stack td.stack-full[data-label]::before { display: block; }
 }
 
 /* A full-width divider naming the kind of row or the year that follows (the

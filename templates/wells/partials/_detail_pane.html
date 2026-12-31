@@ -179,6 +179,9 @@
               <label class="field-label" for="{{ reading_form.current_value.id_for_label }}">Meter reading</label>
               {{ reading_form.current_value }}
               {% if reading_form.current_value.errors %}<span class="text-xs" style="color: var(--color-error);">{{ reading_form.current_value.errors|join:", " }}</span>{% endif %}
+              {% if reading_form.odd_key %}
+              <label class="radio-option"><input type="checkbox" name="accept_odd" value="{{ reading_form.odd_key }}"><span class="text-secondary text-base">Save this reading as it is</span></label>
+              {% endif %}
               <span class="text-xs text-tertiary">Enter the reading in the meter's own unit.</span>
             </div>
             <fieldset class="quality-choice form-group form-span-2">
@@ -189,9 +192,6 @@
               <label class="field-label" for="{{ reading_form.notes.id_for_label }}">Notes</label>
               {{ reading_form.notes }}
             </div>
-            {% if reading_form.odd_key %}
-            <label class="radio-option form-span-2"><input type="checkbox" name="accept_odd" value="{{ reading_form.odd_key }}"><span class="text-secondary text-base">Save this reading as it is</span></label>
-            {% endif %}
             <div class="form-span-2"><button type="submit" class="btn-primary btn-sm">Save reading</button></div>
           </form>
           {% endif %}
