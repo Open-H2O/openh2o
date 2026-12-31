@@ -46,6 +46,7 @@ COLUMN_NAMES = ["month", *COLUMN_TYPES]
 
 class Command(ComparingImportCommand):
     import_name = "production"
+    loads = "Production"
     help = (
         "Import production by month and source (the state's eAR export or "
         "the operator's own monthly log) from a CSV file."

@@ -27,6 +27,7 @@ NOUNS = {
 
 class Command(import_commands.ComparingImportCommand):
     import_name = "infrastructure"
+    loads = "Wells, diversions and recharge sites"
     file_argument = "file"
     file_help = "The path of the file inside the container."
     dry_run_help = (

@@ -25,6 +25,7 @@ from core.import_compare import rolled_back
 
 class Command(import_commands.ComparingImportCommand):
     import_name = "accounts"
+    loads = "Accounts and their use areas"
     help = "Import water accounts and the use areas in each from a CSV file."
     file_argument = "path"
     accept_changes_help = (

@@ -111,6 +111,8 @@ class ComparingImportCommand(BaseCommand):
     """
 
     import_name = ""
+    #: What the file holds, as the Saved imports page names it.
+    loads = ""
     file_argument = "file_path"
     file_flags = None
     file_help = "Path to the CSV file."

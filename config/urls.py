@@ -6,7 +6,7 @@ from django.shortcuts import redirect
 from django.urls import include, path
 
 from core.modules import enabled_modules, url_specs_for
-from core.views import change_history, choose_password, persistent_identifier
+from core.views import change_history, choose_password, persistent_identifier, saved_imports_page
 from core.oauth import (
     google_callback_guard,
     google_login_by_token_guard,
@@ -98,6 +98,10 @@ urlpatterns = [
     # Change history. Top-level for the same reason as /id/ above:
     # `core` is in every deployment, and every signed-in role reads it.
     path("changes/", change_history, name="change_history"),
+    # How each file is loaded. In every deployment, and every signed-in role reads it.
+    # The route name leaves out "import", which marks a page a viewer may not open
+    # (core/access.py).
+    path("saved-imports/", saved_imports_page, name="saved_loads"),
     path("", index, name="index"),
 ]
 

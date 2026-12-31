@@ -101,6 +101,7 @@ NO_BIND_MOUNT_MESSAGE = (
 
 class Command(import_commands.ComparingImportCommand):
     import_name = "wells"
+    loads = "Wells"
     help = "Import wells from CSV or Shapefile."
     file_help = "Path to the input file (CSV or Shapefile)."
     dry_run_help = "Report what would be imported without writing to the database."

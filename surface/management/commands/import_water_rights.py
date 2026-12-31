@@ -18,6 +18,7 @@ from surface import importer
 
 class Command(import_commands.ComparingImportCommand):
     import_name = "water_rights"
+    loads = "Water rights"
     file_argument = "file"
     file_help = "The path of the CSV file inside the container."
     dry_run_help = (

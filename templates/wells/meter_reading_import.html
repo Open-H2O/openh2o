@@ -19,7 +19,10 @@
 {% block content %}
 <div class="page-stack page-medium">
 
-  <a href="{% url 'wells:list' %}" class="back-link">&larr; Back to Wells</a>
+  <div class="row-between">
+    <a href="{% url 'wells:list' %}" class="back-link">&larr; Back to Wells</a>
+    <a href="{% url 'saved_loads' %}" class="back-link">Saved imports</a>
+  </div>
 
   <div class="card-raised">
     <h2 class="card-header-ruled">One row a reading</h2>

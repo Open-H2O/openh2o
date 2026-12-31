@@ -52,6 +52,7 @@ def _comparison(plan, file_name, dry_run):
 
 class Command(import_commands.ComparingImportCommand):
     import_name = "schedule"
+    loads = "Sampling schedule"
     file_argument = "file"
     file_help = "Path to the Excel (.xlsx) or CSV file inside the container."
     dry_run_help = (

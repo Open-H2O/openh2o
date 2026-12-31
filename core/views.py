@@ -407,6 +407,28 @@ def change_history(request):
 
 @login_required
 @require_safe
+def saved_imports_page(request):
+    """How each saved file is loaded, and when it last was. Read only.
+
+    The commands ``save_import`` and ``load_saved_import`` write these records.
+    """
+    from core import saved_imports
+    from core.models import SavedImport
+
+    return render(
+        request,
+        "core/saved_imports.html",
+        {
+            "records": [
+                saved_imports.for_page(record)
+                for record in SavedImport.objects.order_by("name")
+            ],
+        },
+    )
+
+
+@login_required
+@require_safe
 def pending_import_status(request, token):
     """What a bulk import's polling block gets back (core/pending_imports.py)."""
     return pending_imports.status_response(request, token)

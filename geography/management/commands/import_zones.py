@@ -20,6 +20,7 @@ from geography.models import Zone
 
 class Command(import_commands.ComparingImportCommand):
     import_name = "zones"
+    loads = "Zone outlines"
     help = "Import zones from a map file, one zone for each name in it."
     file_argument = "path"
     takes_accept_changes = False

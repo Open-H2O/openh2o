@@ -19,7 +19,10 @@
 {% block content %}
 <div class="page-stack page-medium">
 
-  <a href="{% url 'wells:list' %}" class="back-link">&larr; Back to Wells</a>
+  <div class="row-between">
+    <a href="{% url 'wells:list' %}" class="back-link">&larr; Back to Wells</a>
+    <a href="{% url 'saved_loads' %}" class="back-link">Saved imports</a>
+  </div>
 
   <div class="card-raised">
     {% comment %} The heading is the quantity alone, the remainder after the title "Import water levels" (copy rule 13). The first sentence is the diversion import's; the second says what the import skips. The columns table has a DWR's column so DWR's names are recognised without a sentence saying so. {% endcomment %}

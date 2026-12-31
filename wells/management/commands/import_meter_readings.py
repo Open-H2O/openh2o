@@ -17,6 +17,7 @@ from wells import meter_reading_import
 
 class Command(import_commands.ComparingImportCommand):
     import_name = "meter_readings"
+    loads = "Meter readings"
     dry_run_help = (
         "Report what the import would do. "
         "The command does not save any record during a dry run."

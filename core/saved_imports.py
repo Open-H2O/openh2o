@@ -219,6 +219,31 @@ def as_dict(record):
     }
 
 
+#: The counts of a load as the page words them, in the order it prints them.
+_COUNT_WORDS = (
+    ("new", "new"), ("changed", "changed"), ("unchanged", "unchanged"),
+    ("repeated", "repeated"), ("check", "to check"), ("kept", "kept as they were"),
+    ("finalized", "in a finalized year"), ("unclear", "unclear"), ("refused", "not saved"),
+)
+
+
+def for_page(record):
+    """A saved import as the Saved imports page shows it."""
+    try:
+        loads = command_for(record.command).loads
+    except CommandError:
+        loads = ""
+    counts = record.last_result.get("counts", {})
+    return {
+        "record": record,
+        "loads": loads,
+        "columns": sorted(record.columns.items()),
+        "counts": ", ".join(f"{counts[key]} {word}" for key, word in _COUNT_WORDS if counts.get(key)),
+        "waiting": record.last_result.get("exit_code") == 3,
+        "incomplete": record.last_result.get("exit_code") == 1,
+    }
+
+
 def write_record(stdout, record):
     stdout.write(record.name)
     stdout.write(f"  Command: {record.command}")

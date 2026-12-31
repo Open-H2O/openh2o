@@ -27,6 +27,7 @@ NO_WATER_YEAR = "No water year assigned"
 
 class Command(ComparingImportCommand):
     import_name = "diversions"
+    loads = "Diversion volumes"
     help = "Import diversion records (the state's Water Use Reported layout or a ditch tender's book) from a CSV file."
 
     def add_import_arguments(self, parser):

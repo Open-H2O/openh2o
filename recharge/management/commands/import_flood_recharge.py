@@ -28,6 +28,7 @@ def _counted(counts):
 class Command(import_commands.ComparingImportCommand):
     takes_column_matches = False
     import_name = "flood_recharge"
+    loads = "Flood diversion records"
     file_argument = "file"
     file_help = "The path of the JSON file inside the container."
     dry_run_help = (

@@ -71,6 +71,7 @@ WORDS = {
 
 class Command(import_commands.ComparingImportCommand):
     import_name = "boundary"
+    loads = "Boundary"
     file_flags = ("--file",)
     file_help = "The path of the boundary file inside the container."
     dry_run_help = "Parse and report what would be created or updated; write nothing."

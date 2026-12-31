@@ -65,6 +65,7 @@ def _agency_lines(agency, dry_run):
 
 class Command(import_commands.ComparingImportCommand):
     import_name = "lab_results"
+    loads = "Lab results"
     file_help = "The path of the file inside the container."
     dry_run_help = (
         "Report what the import would do. "

@@ -33,6 +33,14 @@
       <p class="settings-row-sentence">{{ row.sentence }}</p>
     </div>
     {% endif %}{% endwith %}{% endfor %}
+    {% comment %} Read by every signed-in role, so it is not one of the registry's settings entries. {% endcomment %}
+    <div class="settings-row">
+      <a href="{% url 'saved_loads' %}" class="settings-row-label">
+        {% include "partials/_nav_icon.html" with icon_key="ledger" %}
+        Saved imports
+      </a>
+      <p class="settings-row-sentence">See how each saved file is loaded.</p>
+    </div>
   </div>
 </div>
 {% endblock %}

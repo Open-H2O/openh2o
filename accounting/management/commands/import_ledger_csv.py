@@ -26,6 +26,7 @@ from core.import_commands import ComparingImportCommand, write_comparison
 
 class Command(ComparingImportCommand):
     import_name = "ledger"
+    loads = "Ledger entries"
     #: A download may put a line above the headings.
     heading_lines = 3
     help = "Import ledger entries from a CSV file."

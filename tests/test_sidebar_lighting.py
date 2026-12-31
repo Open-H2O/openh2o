@@ -171,6 +171,8 @@ EXPECTED_LIT = {
     "/users/<int:pk>/email/": "Users",
     "/users/<int:pk>/temporary-password/": "Users",
     "/wells/": "Wells",
+    "/wells/meter-readings/": "Wells",
+    "/wells/meter-readings/import/": "Wells",
     "/wells/<int:pk>/": "Wells",
     "/wells/water-levels/import/": "Wells",
 }
@@ -196,6 +198,11 @@ NO_ENTRY_BY_DESIGN = {
         "reached from the Users page only (147-02); it lights nothing, so its "
         "crumb has no section root",
         "Change History",
+    ),
+    "/saved-imports/": (
+        "reached from the Settings page and the import screens; every role reads it, "
+        "so it lights nothing and its crumb has no section root",
+        "Saved Imports",
     ),
     "/search/": ("the search box's results, not a place in the sidebar", None),
     "/id/<slug:kind>/<int:pk>/": (
