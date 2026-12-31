@@ -38,6 +38,15 @@ class Command(import_commands.ComparingImportCommand):
         "The command does not save any record during a dry run."
     )
 
+    def headings_read(self, columns, options):
+        fields = [field for field, _, _ in account_import.FIELDS]
+        return import_commands.mapped_headings(
+            account_import.auto_map, columns, options["column"], fields
+        )
+
+    def heading_names(self, options):
+        return import_commands.alias_names(account_import.HEADINGS)
+
     def add_import_arguments(self, parser):
         parser.add_argument("--account-type", required=True, choices=[value for value, _ in UNIT_KIND_CHOICES])
         parser.add_argument("--column", action="append", default=[])

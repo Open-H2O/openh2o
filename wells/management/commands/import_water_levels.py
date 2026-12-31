@@ -31,6 +31,15 @@ class Command(import_commands.ComparingImportCommand):
         "The Import water levels screen reads the same files."
     )
 
+    def headings_read(self, columns, options):
+        names = [name for name, _label in water_level_import.FIELDS]
+        return import_commands.mapped_headings(
+            water_level_import.auto_map, columns, options["column"], names
+        )
+
+    def heading_names(self, options):
+        return import_commands.alias_names(water_level_import.ALIASES)
+
     def add_import_arguments(self, parser):
         parser.add_argument(
             "--column", action="append", metavar="FIELD=COLUMN",
@@ -44,6 +53,10 @@ class Command(import_commands.ComparingImportCommand):
         names = [name for name, _label in water_level_import.FIELDS]
         overrides = import_commands.column_overrides(options["column"], names)
         import_commands.require_file(path)
+        if not path.lower().endswith(".csv"):
+            raise CommandError(
+                "The command imports CSV files only. Save the file as CSV and run the command again."
+            )
         try:
             with open(path, "rb") as handle:
                 columns, rows = water_level_import.parse_csv(handle, os.path.basename(path))

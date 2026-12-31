@@ -52,6 +52,19 @@ def column_overrides(values, field_names):
     return overrides
 
 
+def mapped_headings(auto_map, columns, values, field_names):
+    """The headings a ``{field: column}`` import reads: its own guess, then ``--column``."""
+    return set({**auto_map(columns), **column_overrides(values, field_names)}.values())
+
+
+def alias_names(table):
+    """Every name in an import's own ``{field: names}`` table, in its order."""
+    found = []
+    for names in table.values():
+        found.extend(sorted(names) if isinstance(names, (set, frozenset)) else names)
+    return list(dict.fromkeys(found))
+
+
 def check_columns(overrides, columns):
     """Raise a CommandError (row 33) for an override column the file lacks."""
     for column in overrides.values():
@@ -130,6 +143,22 @@ class ComparingImportCommand(BaseCommand):
         "Save the changed figures as corrections. The command saves new records and "
         "only lists changed figures when run without this option."
     )
+
+    def headings_read(self, columns, options):
+        """Which of a CSV file's headings this import reads its values from.
+
+        Every command that takes column matches answers with its import's own
+        matching code.
+        """
+        raise NotImplementedError
+
+    def heading_names(self, options):
+        """The headings the import reads, for a person to choose from."""
+        raise NotImplementedError
+
+    def could_read(self, heading, options):
+        """Whether any file could have its values read from ``heading``."""
+        return heading in self.headings_read([heading], options)
 
     def add_arguments(self, parser):
         if self.file_flags:

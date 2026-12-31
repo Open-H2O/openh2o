@@ -29,7 +29,7 @@ from drinking.models import (
     SamplingPoint,
     SamplingSchedule,
 )
-from drinking.schedule_file import STATE_HEADINGS, column_name
+from drinking.schedule_file import KNOWN_COLUMNS, STATE_HEADINGS, column_name
 
 REQUIRED_COLUMNS = ["PSCODE", "ANALYTE", "FREQ MONTHS", "NEXT SAMPLE DUE"]
 
@@ -95,6 +95,18 @@ def _older_layout(columns):
     """Whether the file's headings are mostly the older layout's (PSCODE, FREQ MONTHS)."""
     names = {" ".join(column.split()).upper() for column in columns}
     return len(names & set(STATE_HEADINGS.values())) > len(names & set(STATE_HEADINGS))
+
+
+def headings_read(columns):
+    """The headings a file's values are read from: the first of each name the import knows."""
+    return {
+        column for name, column in _column_map(columns).items()
+        if name in KNOWN_COLUMNS
+    }
+
+
+def heading_names():
+    return sorted(KNOWN_COLUMNS | set(STATE_HEADINGS))
 
 
 def missing_columns(columns):

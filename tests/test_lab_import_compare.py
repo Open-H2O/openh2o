@@ -1431,3 +1431,38 @@ def test_a_row_without_a_time_on_a_day_with_no_sample_is_a_new_one(point):
     _import(timed_csv(TIMED))
     comparison = _compare(csv_of(row(day="2031-04-05", analysed="2031-04-07")))
     assert (comparison.new, _samples()) == (1, 2)
+
+
+def test_the_row_goes_to_the_one_sample_with_that_analyte(point):
+    # One file, the time given for nitrate only: it makes two samples.
+    _import(timed_csv([*row(), "08:00", ""], [*row("3", analyte="Arsenic"), "", ""]))
+    assert _samples() == 2
+
+    comparison = _compare(csv_of(row("4", analyte="Arsenic")))
+
+    assert (len(comparison.changed), comparison.unclear, _samples()) == (1, [], 2)
+
+
+def test_a_sample_whose_results_are_all_voided_does_not_count(point, person):
+    _import(timed_csv(TIMED, [*row("6"), "14:00", "special"]))
+    corrections.void(
+        SampleResult.objects.get(result_value=Decimal("6")), user=person, reason="wrong bottle"
+    )
+
+    comparison = _compare(csv_of(row("3", analyte="Arsenic")))
+
+    assert (comparison.new, comparison.unclear) == (1, [])
+    assert str(SampleResult.objects.current().get(result_value=3).event.sample_time) == "10:30:00"
+
+
+def test_an_old_file_repeating_a_voided_figure_is_kept(point, person):
+    _import(timed_csv(TIMED, [*row("6"), "14:00", "special"]))
+    corrections.void(
+        SampleResult.objects.get(result_value=Decimal("6")), user=person, reason="wrong bottle"
+    )
+
+    comparison = _compare(csv_of(row("6")))
+
+    assert (comparison.new, len(comparison.kept), comparison.changed, comparison.unclear) == (
+        0, 1, [], []
+    )

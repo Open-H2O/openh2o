@@ -24,6 +24,7 @@ from core.import_commands import (
     write_columns,
     write_comparison,
 )
+from drinking import production_import
 from drinking.models import WaterSystem
 from drinking.production_import import (
     import_production_rows,
@@ -51,6 +52,18 @@ class Command(ComparingImportCommand):
         "Import production by month and source (the state's eAR export or "
         "the operator's own monthly log) from a CSV file."
     )
+
+    def headings_read(self, columns, options):
+        overrides = column_overrides(options["column"], COLUMN_NAMES)
+        return production_import.headings_read(columns, overrides.values())
+
+    def heading_names(self, options):
+        overrides = column_overrides(options["column"], COLUMN_NAMES)
+        return production_import.heading_names(overrides.values())
+
+    def could_read(self, heading, options):
+        # The layout is told from the whole first line, so one heading cannot answer.
+        return heading in self.heading_names(options)
 
     def add_import_arguments(self, parser):
         parser.add_argument(

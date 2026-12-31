@@ -375,6 +375,16 @@ def _normalize(col):
     return "".join(out).strip("_")
 
 
+def columns_read(mapping):
+    """The columns of a CSV file a mapping takes values from.
+
+    A geometry column is read before latitude and longitude, so beside one they
+    are not.
+    """
+    passed_over = {"latitude", "longitude"} if mapping.get("geometry") else set()
+    return {column for field, column in mapping.items() if field not in passed_over}
+
+
 def auto_map_columns(columns, infra_type):
     """Best-effort {model_field: source_column} guess; unmatched columns absent.
 

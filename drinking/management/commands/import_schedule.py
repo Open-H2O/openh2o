@@ -72,6 +72,12 @@ class Command(import_commands.ComparingImportCommand):
         "lists each change, counts the rows it would add and saves nothing."
     )
 
+    def headings_read(self, columns, options):
+        return schedule_import.headings_read(columns)
+
+    def heading_names(self, options):
+        return schedule_import.heading_names()
+
     def add_import_arguments(self, parser):
         parser.add_argument(
             "--pwsid",

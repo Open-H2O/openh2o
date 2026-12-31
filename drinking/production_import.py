@@ -54,7 +54,7 @@ import re
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
 
-from django.db import transaction
+from django.db import DatabaseError, transaction
 
 from accounting.locks import finalized_span_message, finalized_spans
 from core.import_compare import (
@@ -181,6 +181,29 @@ def recognise_layout(columns):
         return "operator_log"
 
     return "mapped"
+
+
+def headings_read(columns, mapped):
+    """The headings of a file the figures are read from, by its exact names.
+
+    ``mapped`` are the headings the person named, for a log with its own.
+    DateStartOfMonth is left out: the Month column is read in its place.
+    """
+    layout = recognise_layout(columns)
+    if layout == "ear":
+        names = (*_EAR_REQUIRED, "Units of Measure As Reported")
+    elif layout == "operator_log":
+        names = ("Date/Month", *_OPERATOR_SOURCE_COLUMNS)
+    else:
+        names = mapped
+    return set(columns) & set(names)
+
+
+def heading_names(mapped):
+    return [
+        *sorted(_EAR_REQUIRED), "Units of Measure As Reported",
+        "Date/Month", *_OPERATOR_SOURCE_COLUMNS, *mapped,
+    ]
 
 
 def normalise_unit(value):
@@ -628,14 +651,14 @@ def commit_rows(built, *, system, provenance, dry_run=False, accept_changes=Fals
             comparison.tick_stale = True
     if comparison.accept_changes:
         # A January that months wait on is saved with them, not on its own.
-        with_months = [change for change, _months in held]
+        with_months = [change for change, _months, _listed in held]
         comparison.changed = [c for c in comparison.changed if c not in with_months]
 
     if dry_run:
         comparison.new = len(survivors)
         apply_changes(comparison, user=user)
         if comparison.accept_changes:
-            for change, months in held:
+            for change, months, _listed in held:
                 comparison.changed.append(change)
                 comparison.changes_saved += 1
                 comparison.new += len(months)
@@ -645,10 +668,11 @@ def commit_rows(built, *, system, provenance, dry_run=False, accept_changes=Fals
             comparison.new = _save_survivors(survivors, system, provenance, errors)
             apply_changes(comparison, user=user)
             if comparison.accept_changes:
-                for change, months in held:
+                for change, months, listed in held:
                     _save_with_january(
-                        change, months, comparison, system, provenance, user=user
+                        change, months, listed, comparison, system, provenance, user=user
                     )
+            _clear_year_marks(system, built)
 
     errors.extend(
         {"line": ", ".join(str(n) for n in r["rows"]), "message": r["reason"]}
@@ -912,15 +936,17 @@ def _hold_for_january(built, system, comparison, survivors, errors):
         change = next((c for c in comparison.changed if c.record in records), None)
         waiting.extend(months)
         if change is not None:
-            held.append((change, months))
+            listed = []
+            held.append((change, months, listed))
             for c in months:
-                comparison.check.append(entry(
+                listed.append(entry(
                     c["source_lines"], _label(year, c["month"], type_code), new=_figures(c),
                     reason=(
                         "The January figure on file stands for the whole year, so this month is "
                         "saved only with January's change."
                     ),
                 ))
+            comparison.check.extend(listed)
             continue
         why = (
             "this file has no January figure" if january is None
@@ -943,7 +969,28 @@ class _NotTogether(Exception):
     pass
 
 
-def _save_with_january(change, months, comparison, system, provenance, *, user):
+def _clear_year_marks(system, built):
+    """A January saved with other months of its year and type is one month, so its
+    whole-year mark is cleared."""
+    for year, type_code in {
+        (c["year"], c["type_code"]) for c in built["candidates"] if c["month"] not in (None, 1)
+    }:
+        of_the_year = SystemProduction.objects.current().filter(
+            system=system, year=year, type_code=type_code, facility=None
+        )
+        marked = list(of_the_year.filter(month=1, annual_in_january=True).values_list(
+            "pk", flat=True
+        ))
+        if not marked or not of_the_year.filter(month__gt=1).exists():
+            continue
+        try:
+            with transaction.atomic():
+                SystemProduction.objects.filter(pk__in=marked).update(annual_in_january=False)
+        except DatabaseError:
+            pass  # A January in a finalized year keeps its mark.
+
+
+def _save_with_january(change, months, listed, comparison, system, provenance, *, user):
     """Save January's change and the months that wait on it, or none of them."""
     lines = [c["source_lines"] for c in months]
     problems = []
@@ -960,8 +1007,9 @@ def _save_with_january(change, months, comparison, system, provenance, *, user):
                 raise _NotTogether
     except _NotTogether:
         change.saved, change.reason = False, None
+        # By entry: in a log one row holds several types.
         comparison.check = [
-            item for item in comparison.check if item["rows"] not in lines
+            item for item in comparison.check if not any(item is one for one in listed)
         ]
         reason = (
             "January's change and the months that wait on it are saved together or not at all. "

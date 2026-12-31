@@ -31,6 +31,15 @@ class Command(import_commands.ComparingImportCommand):
         "date, reading, and optionally estimated and notes."
     )
 
+    def headings_read(self, columns, options):
+        names = [name for name, _label in meter_reading_import.FIELDS]
+        return import_commands.mapped_headings(
+            meter_reading_import.auto_map, columns, options["column"], names
+        )
+
+    def heading_names(self, options):
+        return import_commands.alias_names(meter_reading_import.ALIASES)
+
     def add_import_arguments(self, parser):
         parser.add_argument(
             "--unit", choices=meter_reading_import.UNITS, default="",
@@ -48,6 +57,10 @@ class Command(import_commands.ComparingImportCommand):
         names = [name for name, _label in meter_reading_import.FIELDS]
         overrides = import_commands.column_overrides(options["column"], names)
         import_commands.require_file(path)
+        if not path.lower().endswith(".csv"):
+            raise CommandError(
+                "The command imports CSV files only. Save the file as CSV and run the command again."
+            )
         try:
             with open(path, "rb") as handle:
                 columns, rows = meter_reading_import.parse_csv(handle, os.path.basename(path))

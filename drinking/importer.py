@@ -337,6 +337,9 @@ ALIASES = {
     "dlr_as_reported": ("dlr",),
 }
 
+#: Fields matched to a column that no row's value is read from.
+NEVER_READ = frozenset({"sampling_point_name"})
+
 # Human-readable labels for the preview's "columns we recognised" summary.
 FIELD_LABELS = {
     "ps_code": "PS Code",
@@ -404,6 +407,13 @@ def auto_map_columns(columns):
                 mapping[field] = norm_to_source[norm_alias]
                 break
     return mapping
+
+
+def headings_read(columns):
+    """The headings a file's values are read from."""
+    return {
+        column for field, column in auto_map_columns(columns).items() if field not in NEVER_READ
+    }
 
 
 def missing_required(mapping):
@@ -847,6 +857,7 @@ def _batch_lookups() -> dict:
         "gone": gone,
         "existing_events": existing_events,
         "events_by_day": events_by_day,
+        "events_with_results": {event for event, _analyte in by_sample},
         # The finalized water years, read once: a result sampled inside one is
         # refused as a row error (empty inside accounting.locks.override()).
         "finalized_spans": finalized_spans(),
@@ -1087,24 +1098,42 @@ def _batch_key(data: dict) -> tuple:
 def _join_sample(data, lookups):
     """Point a row that gives no sample time or no type at the sample on file.
 
-    One sample on file for its point and day that agrees with what the row does
-    give: the row takes that sample's time and type. With two or more the row
-    names them all in ``candidate_events``. With none it stays as read.
+    Among the samples of its point and day that agree with what the row does give:
+    the only one; else the only one with a current result for the row's analyte;
+    else the only one with any current result, since a sample whose results are all
+    voided does not count as on file. A row repeating such a sample's voided figure
+    goes to that sample, so the figure is not added back. With two or more left the
+    row names them all in ``candidate_events``. With none it stays as read.
     """
     if data["time_given"] and data["type_given"]:
         return
-    found = [
-        (time, stype, pk)
+    found = {
+        pk: (time, stype)
         for time, stype, pk in lookups["events_by_day"].get(
             (data["sampling_point_id"], data["sample_date"]), ()
         )
         if (not data["time_given"] or time == data["sample_time"])
         and (not data["type_given"] or stype == data["sample_type"])
-    ]
-    if len(found) == 1:
-        data["sample_time"], data["sample_type"], _pk = found[0]
-    elif found:
-        data["candidate_events"] = [pk for _time, _type, pk in found]
+    }
+    chosen = list(found)
+    if len(chosen) > 1:
+        analyte = data.get("analyte_id")
+        having = [pk for pk in found if lookups["by_sample"].get((pk, analyte))]
+        live = [pk for pk in found if pk in lookups["events_with_results"]]
+        said = any(
+            _same_figure(data, record)
+            for pk in having for record in lookups["by_sample"][(pk, analyte)]
+        )
+        voided = [] if said else [
+            record["event_id"] for record in lookups["gone"]
+            if record["event_id"] in found and record["event_id"] not in live
+            and record["analyte_id"] == analyte and _same_figure(data, record)
+        ]
+        chosen = voided[:1] or having or live
+    if len(chosen) == 1:
+        data["sample_time"], data["sample_type"] = found[chosen[0]]
+    elif chosen:
+        data["candidate_events"] = chosen
 
 
 def _event_pk(data, lookups):

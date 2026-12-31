@@ -18,6 +18,7 @@ import os
 from django.core.management.base import CommandError
 
 from core.import_commands import ComparingImportCommand, write_comparison
+from surface import diversion_import
 from surface.diversion_import import import_diversion_rows, parse_csv
 from surface.models import DiversionRecord, PointOfDiversion
 
@@ -29,6 +30,15 @@ class Command(ComparingImportCommand):
     import_name = "diversions"
     loads = "Diversion volumes"
     help = "Import diversion records (the state's Water Use Reported layout or a ditch tender's book) from a CSV file."
+
+    def headings_read(self, columns, options):
+        return diversion_import.headings_read(columns)
+
+    def heading_names(self, options):
+        return diversion_import.heading_names()
+
+    def could_read(self, heading, options):
+        return heading.strip().lower() in self.heading_names(options)
 
     def add_import_arguments(self, parser):
         parser.add_argument(

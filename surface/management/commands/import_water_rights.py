@@ -34,6 +34,15 @@ class Command(import_commands.ComparingImportCommand):
         "The Water Rights Import screen reads the same file."
     )
 
+    def headings_read(self, columns, options):
+        fields = [field for field, _label in importer.import_fields()]
+        return import_commands.mapped_headings(
+            importer.auto_map_columns, columns, options["column"], fields
+        )
+
+    def heading_names(self, options):
+        return import_commands.alias_names(importer.RIGHT_FIELD_ALIASES)
+
     def add_import_arguments(self, parser):
         parser.add_argument(
             "--column",

@@ -44,6 +44,20 @@ class Command(import_commands.ComparingImportCommand):
         "The Import screen reads the same files."
     )
 
+    def headings_read(self, columns, options):
+        infra_type = options["infra_type"]
+        fields = [field for field, _label, _required in importer.import_fields(infra_type)]
+        mapping = {
+            **importer.auto_map_columns(columns, infra_type),
+            **import_commands.column_overrides(options["column"], fields),
+        }
+        return importer.columns_read(mapping)
+
+    def heading_names(self, options):
+        return import_commands.alias_names(
+            {f: n for f, n in importer.ALIASES[options["infra_type"]].items()}
+        )
+
     def add_import_arguments(self, parser):
         parser.add_argument(
             "--type",

@@ -134,7 +134,7 @@ with the changed figures, their box and the Import button under it.
   </div>
 
   {% if compared.changed.count %}
-  <div class="mt-lg">
+  <div class="page-stack mt-lg">
     {% include "core/partials/_import_changed.html" with box_value=compared.token production=True %}
   </div>
   {% endif %}

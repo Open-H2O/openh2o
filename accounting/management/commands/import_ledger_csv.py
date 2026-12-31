@@ -19,6 +19,7 @@ import os
 from django.core.management.base import CommandError
 from django.urls import reverse
 
+from accounting import ledger_import
 from accounting.ledger_import import import_ledger_rows
 from accounting.models import ReportingPeriod
 from core.import_commands import ComparingImportCommand, write_comparison
@@ -30,6 +31,12 @@ class Command(ComparingImportCommand):
     #: A download may put a line above the headings.
     heading_lines = 3
     help = "Import ledger entries from a CSV file."
+
+    def headings_read(self, columns, options):
+        return ledger_import.headings_read(columns)
+
+    def heading_names(self, options):
+        return list(ledger_import.READ_COLUMNS)
 
     def add_import_arguments(self, parser):
         parser.add_argument(

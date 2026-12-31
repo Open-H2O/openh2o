@@ -76,6 +76,14 @@ class Command(import_commands.ComparingImportCommand):
         "The Import lab results screen reads the same files."
     )
 
+    def headings_read(self, columns, options):
+        return importer.headings_read(columns)
+
+    def heading_names(self, options):
+        return import_commands.alias_names(
+            {f: n for f, n in importer.ALIASES.items() if f not in importer.NEVER_READ}
+        )
+
     def add_import_arguments(self, parser):
         pass
 

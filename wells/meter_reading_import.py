@@ -57,11 +57,14 @@ FIELDS = (
 #: The column names each field is matched from, lower case, best guess first.
 ALIASES = {
     "well": ("well", "well_name", "well name", "name", "state_well_number",
-             "well_reg_id", "registration id", "wcr_number"),
+             "state well number", "well_reg_id", "well reg id", "registration id",
+             "registration_id", "wcr_number", "wcr number"),
     "meter": ("meter", "meter serial number", "meter_serial_number", "serial_number",
-              "serial number", "meter_serial"),
-    "date": ("date", "reading_date", "read_date", "date read"),
-    "reading": ("reading", "meter reading", "meter_reading", "current_reading", "current_value"),
+              "serial number", "meter_serial", "meter serial"),
+    "date": ("date", "reading_date", "reading date", "read_date", "read date", "date read",
+             "date_read"),
+    "reading": ("reading", "meter reading", "meter_reading", "current_reading", "current reading",
+                "current_value", "current value"),
     "estimated": ("estimated",),
     "notes": ("notes",),
 }

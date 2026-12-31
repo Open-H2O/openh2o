@@ -105,6 +105,13 @@ def test_renamed_headings_load_the_same(command, tmp_path):
     (tmp_path / "renamed").mkdir()
     renamed = _file(tmp_path / "renamed", sample["file"], text)
     # Capitals and outer spaces in a saved heading are set aside.
+    # A report may hold columns no import reads; a match for one of those is refused.
+    args = dict(zip(sample["args"][::2], sample["args"][1::2]))
+    options = {"infra_type": args.get("--type"), "column": None, "name_field": "WELL_NAME",
+               "lat_field": "LATITUDE", "lon_field": "LONGITUDE", "reg_id_field": "WELL_REG_ID"}
+    reader = saved_imports.command_for(command)
+    matches = [(t, m) for t, m in matches if reader.could_read(t, options)]
+    assert matches
     _save("monthly", command, sample["args"], [(t, f"  {m.upper()} ") for t, m in matches])
 
     code, out, _error = _run("load_saved_import", "monthly", renamed, "--json")
@@ -321,3 +328,64 @@ def test_a_word_the_command_does_not_know_is_not_printed_back():
     with pytest.raises(CommandError) as refused:
         call_command("save_import", "x", f"--locaton=https://user:{SECRET}@host/x")
     assert SECRET not in str(refused.value)
+
+
+@pytest.mark.parametrize("text", [
+    f"https://bob%3A{SECRET}%40h.org/x",
+    f"https://h.org/x?token%3D{SECRET}",
+    f"https://h.org/x%3Ftoken%3D{SECRET}",
+    f"https://h.org/x?next=https%3A%2F%2Fh.org%2Fx%3Ftoken%3D{SECRET}",
+    f"https://h.org/x?next=https%253A%252F%252Fh.org%252Fx%253Ftoken%253D{SECRET}",
+    f"https://h.org/x?username={SECRET}",
+    f"https://h.org/x?user={SECRET}",
+    f"https://h.org/x?login={SECRET}",
+    f"https://h.org/x?jwt={SECRET}",
+    f"https://h.org/x?session={SECRET}",
+    f"https://h.org/x?sessionid={SECRET}",
+    f"https://h.org/x?code={SECRET}",
+    f"https://h.org/x?apikey={SECRET}",
+    f"https://h.org/x?AccountKey={SECRET}",
+    f"https://h.org/x?token ={SECRET}",
+    f"https://h.org/x? token = {SECRET}",
+    f"https://h.org/x?\ntoken={SECRET}",
+    f"password={SECRET};server=h",
+    f"Server=h;Pwd={SECRET}",
+    f"curl -u bob:{SECRET} https://h.org/x",
+    f"curl -H 'Authorization: Bearer {SECRET}' https://h.org/x",
+    f"Send the header Bearer {SECRET}",
+    f"password: {SECRET}",
+    f"Password = {SECRET}",
+    f"passwd: {SECRET}",
+    f"pwd = {SECRET}",
+    f"passcode: {SECRET}",
+    f"token: {SECRET}",
+    f"API key: {SECRET}",
+    f"secret = {SECRET}",
+])
+def test_a_secret_written_another_way_is_refused(text):
+    assert saved_imports.secret_in(text), text
+    out = io.StringIO()
+    with pytest.raises(CommandError) as refused:
+        call_command(
+            "save_import", "x", "--command", "import_wells", "--how-to-get", text,
+            stdout=out, stderr=out,
+        )
+    assert SECRET not in str(refused.value) + out.getvalue()
+
+
+@pytest.mark.parametrize("text", [
+    "https://h.org/s?keyword=wells",
+    "https://h.org/s?author=bob",
+    "https://h.org/s?monkey=1",
+    "https://h.org/s?zip_code=95814",
+    "Ping bob@office",
+    "Each pump gives 2@500 gpm",
+    "Read at 10:30@noon",
+    "jane@district.org/bob@district.org",
+    "Ask lab@example.com for the file.",
+    "The password is kept in the office safe.",
+    "Ask for the password.",
+    "The key account has its own token folder.",
+])
+def test_ordinary_text_is_kept(text):
+    assert saved_imports.secret_in(text) == ""

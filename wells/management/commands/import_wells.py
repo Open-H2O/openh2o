@@ -110,6 +110,16 @@ class Command(import_commands.ComparingImportCommand):
         "and only lists the differences when run without this option."
     )
 
+    def headings_read(self, columns, options):
+        # Each column is read by its exact name, the four of them as the options give it.
+        return set(columns) & set(self.heading_names(options))
+
+    def heading_names(self, options):
+        return [
+            *(options[f"{key}_field"] for key in ("name", "lat", "lon", "reg_id")),
+            *EXTRA_COLUMNS.values(),
+        ]
+
     def add_import_arguments(self, parser):
         parser.add_argument(
             "--format",

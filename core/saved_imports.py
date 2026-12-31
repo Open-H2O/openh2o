@@ -14,6 +14,7 @@ import os
 import re
 import shutil
 import tempfile
+import unicodedata
 from urllib.parse import unquote
 
 from django.core.management import call_command, get_commands, load_command_class
@@ -43,26 +44,59 @@ _SIGN_IN = "a user name or password before an @ in an address"
 _SIGN_IN_PATTERNS = [re.compile(pattern, re.IGNORECASE) for pattern in (
     # scheme://name@host and //name@host
     r"//[^/\s?#]*[^/\s?#@]@",
-    # name:password@host
-    r"(?<![\w/.+-])(?!mailto:)[\w.+%-]+:[^\s/@]+@[\w\[]",
-    # name@host:path and name@host/path
-    r"(?<![\w.+-])[\w.+-]+@[\w.-]+(?::(?=\S)|/)",
-    # name@host where the host has no domain or is a number
-    r"(?<![\w.+-])[\w.+-]+@(?:[A-Za-z0-9-]+(?![\w.-])|\d{1,3}(?:\.\d{1,3}){3})",
+    # name:password@host; two numbers, as a time of day is, are not one
+    r"(?<![\w/.+-])(?!mailto:)(?!\d+:\d+@)[\w.+%-]+:[^\s/@]+@[\w\[]",
+    # name@host:path and name@host/path; a second address after the slash is not a path
+    r"(?<![\w.+-])[\w.+-]+@[\w.-]+(?::(?=\S)|/(?![^\s/]*@))",
+    # name@ a numbered host
+    r"(?<![\w.+-])[\w.+-]+@\d{1,3}(?:\.\d{1,3}){3}",
     # sftp name@host
     r"\b(?:ssh|sftp|scp|rsync|ftp)\b(?:\s+-\S+(?:\s+\S+)?)*\s+[^\s@]+@",
 )]
-_NAMED_IN_AN_ADDRESS = re.compile(r"[?&#;]([^\s=&#?;/]+)=")
-_SECRET_NAME = re.compile(r"pass|pwd|token|key|signature|secret|auth|credential|^sig$", re.IGNORECASE)
+_WRITTEN_DOWN = "a password, token or key"
+_WRITTEN_DOWN_PATTERNS = [
+    # curl -u name:password
+    re.compile(r"(?<!\S)(?:-u|--user)(?:\s+|=)?['\"]?[^\s:'\"]+:[^\s'\"]+"),
+    re.compile(r"\bauthorization\s*:\s*\S", re.IGNORECASE),
+    re.compile(r"\bBearer\s+\S"),
+    re.compile(
+        r"\b(?:password|passwd|pwd|passcode|token|api[\s_-]?key|secret)\s*[:=]\s*\S",
+        re.IGNORECASE,
+    ),
+]
+#: A name and its "=" in an address, or in a list of settings parted by semicolons.
+_NAMED_IN_AN_ADDRESS = re.compile(r"(?:^|[?&#;])\s*([\w.-]+)\s*=")
+#: A name holding one of these whole words names a secret.
+_SECRET_WORDS = {
+    "password", "passwd", "pwd", "passcode", "pass", "token", "secret", "signature", "sig",
+    "key", "auth", "oauth", "credential", "credentials", "jwt",
+}
+#: A name that is one of these, its separators aside, names one too.
+_SECRET_NAMES = {
+    "username", "user", "login", "session", "sessionid", "code", "apikey", "accesskey",
+    "accountkey", "sharedaccesskey", "subscriptionkey", "secretkey", "privatekey", "authkey",
+    "rlkey", "accesstoken", "authtoken", "sessiontoken", "clientsecret",
+}
+
+
+def _names_a_secret(name):
+    words = [
+        word.lower()
+        for word in re.findall(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+|\d+", name)
+    ]
+    return bool(_SECRET_WORDS & set(words)) or "".join(words) in _SECRET_NAMES
 
 
 def secret_in(text):
     """The kind of secret ``text`` holds, or "". The secret itself is never returned."""
+    # Twice: an address carried inside an address is encoded once more.
+    text = unquote(unquote(unicodedata.normalize("NFKC", text)))
     if any(pattern.search(text) for pattern in _SIGN_IN_PATTERNS):
         return _SIGN_IN
-    for name in _NAMED_IN_AN_ADDRESS.findall(text):
-        if _SECRET_NAME.search(unquote(name)):
-            return "a password, token, key or signature in an address"
+    if any(_names_a_secret(name) for name in _NAMED_IN_AN_ADDRESS.findall(text)):
+        return "a password, token, key or signature in an address"
+    if any(pattern.search(text) for pattern in _WRITTEN_DOWN_PATTERNS):
+        return _WRITTEN_DOWN
     return ""
 
 
@@ -149,7 +183,7 @@ def check_record(record):
         ("name", record.name),
         ("location", record.location),
         ("text of how to get the file", record.how_to_get),
-        *(("column match", f"{a}={b}") for a, b in record.columns.items()),
+        *(("column match", side) for pair in record.columns.items() for side in pair),
         *(("value of an option", value) for value in _values(record.options)),
     ])
     known = _options_of(command, record.command)
@@ -175,6 +209,13 @@ def check_record(record):
                 "Column matches are for CSV files. For a map file, a JSON file or an Excel "
                 "file, save the command's own options with --option."
             )
+        options = _parsed(command, record)
+        for theirs in record.columns:
+            if not command.could_read(theirs, options):
+                raise CommandError(
+                    f"{record.command} does not read a column headed {theirs}. It reads: "
+                    f"{', '.join(command.heading_names(options))}."
+                )
 
 
 def _values(options):
@@ -280,7 +321,13 @@ def _decoded(raw):
 
 
 def rename_headings(data, columns, delimiter, heading_lines, name):
-    """``data`` with the file's headings renamed to the import's, every other byte as it was.
+    """The file of :func:`_renamed`, without the headings."""
+    return _renamed(data, columns, delimiter, heading_lines, name)[0]
+
+
+def _renamed(data, columns, delimiter, heading_lines, name):
+    """``(data with the file's headings renamed to the import's, the headings)``; every
+    other byte stays as it was.
 
     ``columns`` is ``{the import's heading: the file's}``; ``heading_lines`` how many
     of the first records may be the one holding the headings; ``name`` the saved
@@ -341,7 +388,8 @@ def rename_headings(data, columns, delimiter, heading_lines, name):
         heading = line.getvalue().encode(encoding)
     except UnicodeEncodeError:
         heading = line.getvalue().encode("utf-8")
-    return mark + text[:start].encode("latin-1") + heading + text[end:].encode("latin-1")
+    copy = mark + text[:start].encode("latin-1") + heading + text[end:].encode("latin-1")
+    return copy, renamed
 
 
 def _delimiter(data, path, options):
@@ -383,6 +431,12 @@ class _Restored(io.TextIOBase):
         return len(text)
 
 
+def _parsed(command, record):
+    """The command's options as the saved import would give them."""
+    parser = _parser(command, record.command)
+    return vars(parser.parse_args(_argv(command, record, "file.csv", [])))
+
+
 def _argv(command, record, path, flags):
     parser = _parser(command, record.command)
     file_action = _file_action(command, parser)
@@ -405,10 +459,18 @@ def _temporary_copy(command, record, path, folder):
     import_commands.require_file(path)
     with open(path, "rb") as handle:
         data = handle.read()
-    renamed = rename_headings(
+    renamed, headings = _renamed(
         data, record.columns, _delimiter(data, path, record.options),
         command.heading_lines, record.name,
     )
+    # A match the import would pass over, for another column or altogether, stops the load.
+    read = command.headings_read(headings, _parsed(command, record))
+    for theirs, mine in record.columns.items():
+        if theirs not in read:
+            raise CommandError(
+                f"The saved import {record.name} reads the file's column {mine} as {theirs}, "
+                f"and {record.command} would not read it from this file. Nothing was loaded."
+            )
     copy = os.path.join(folder, os.path.basename(path))
     with open(copy, "wb") as handle:
         handle.write(renamed)
@@ -430,9 +492,11 @@ def load(record, path, *, dry_run, accept_changes, as_json, stdout):
         if record.columns:
             folder = tempfile.mkdtemp()
             run_on = _temporary_copy(command, record, path, folder)
-    except CommandError as exc:
+    except Exception as exc:
         if folder:
             shutil.rmtree(folder, ignore_errors=True)
+        if not isinstance(exc, CommandError):
+            exc = CommandError(f"{type(exc).__name__}: {exc}")
         if as_json:
             stdout.write(json.dumps({
                 "import": getattr(command, "import_name", ""),
@@ -440,7 +504,7 @@ def load(record, path, *, dry_run, accept_changes, as_json, stdout):
                 "error": str(exc),
                 "saved_import": record.name,
             }))
-        raise
+        raise exc
 
     original = os.path.join(os.path.dirname(path), "")
     stream = _Restored(held if as_json else stdout, folder, original)
@@ -492,7 +556,7 @@ def _print_with_name(stdout, text, name):
 
 
 def saved(name):
-    record = SavedImport.objects.filter(name=name).first()
+    record = SavedImport.objects.filter(name=name.strip()).first()
     if record is None:
         names = ", ".join(SavedImport.objects.order_by("name").values_list("name", flat=True))
         raise CommandError(f"No saved import has that name. Saved imports: {names or 'none'}.")

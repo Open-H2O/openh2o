@@ -810,3 +810,79 @@ def test_the_screen_shows_the_waiting_months_and_saves_them_with_the_tick(client
     done = _press_import(client_in, preview, accept_changes=_value_of(preview))
     assert done.context["compared"]["checks_saved"] == 1
     assert _year(system) == 17
+
+
+def _marked(system):
+    return list(
+        SystemProduction.objects.current()
+        .filter(system=system, month=1)
+        .values_list("annual_in_january", flat=True)
+    )
+
+
+@pytest.mark.parametrize("january,year", [("8", 24), ("100", 116)], ids=["changed", "the-same"])
+def test_loading_januarys_row_too_is_the_way_out_of_the_refusal(system, january, year):
+    _import(JAN_100, system)
+    assert _import(csv_of(("February", "9"), ("March", "7")), system)["created"] == 0
+
+    result = _import(
+        csv_of(("January", january), ("February", "9"), ("March", "7")), system, accept=True
+    )
+
+    assert result["errors"] == []
+    assert _year(system) == year
+    assert _marked(system) == [False]
+
+
+def test_a_month_loaded_alone_is_saved_once_januarys_mark_is_cleared(system, person):
+    _import(JAN_100, system)
+    _import(csv_of(("January", "8"), ("February", "9"), ("March", "7")), system, accept=True)
+    for record in SystemProduction.objects.current().filter(system=system, month__gt=1):
+        corrections.void(record, user=person, reason="loaded from the wrong book")
+
+    result = _import(csv_of(("February", "6")), system)
+
+    assert (result["errors"], result["created"]) == ([], 1)
+    assert _year(system) == 14
+
+
+def test_a_preview_leaves_januarys_mark(system):
+    _import(JAN_100, system)
+    _import(MONTHLY, system, accept=True, dry_run=True)
+    assert _marked(system) == [True]
+
+
+def test_one_types_failure_does_not_take_the_other_types_months_off_the_count(
+    tmp_path, system, monkeypatch
+):
+    # A log: one row holds both types. Groundwater 100 and surface water 10 stand for the year.
+    _record(system, 1, "100")
+    _record(system, 1, "10")
+    first, second = SystemProduction.objects.order_by("pk")
+    SystemProduction.objects.filter(pk=first.pk).update(annual_in_january=True)
+    SystemProduction.objects.filter(pk=second.pk).update(type_code="SW", annual_in_january=True)
+    real = SystemProduction.objects.create
+
+    def refuse_groundwater(**kwargs):
+        if kwargs["type_code"] == "GW":
+            raise DatabaseError("no room")
+        return real(**kwargs)
+
+    monkeypatch.setattr(SystemProduction.objects, "create", refuse_groundwater)
+    columns, rows = production_import.parse_csv(
+        io.StringIO("When,Wells,River\n2031-01,8,9\n2031-02,7,6\n")
+    )
+
+    result = production_import.import_production_rows(
+        columns, rows, system=system, operator_unit="MG", accept_changes=True,
+        mapping={"month": "When", "columns": {"Wells": "GW", "River": "SW"}},
+    )
+
+    comparison = result["comparison"]
+    assert (len(comparison.check), comparison.checks_saved, comparison.waiting) == (1, 1, 0)
+    figures = dict.fromkeys(("GW", "SW"), Decimal(0))
+    for type_code, volume in SystemProduction.objects.current().values_list(
+        "type_code", "volume_as_reported"
+    ):
+        figures[type_code] += volume
+    assert figures == {"GW": Decimal("100"), "SW": Decimal("15")}

@@ -22,6 +22,7 @@ from django.utils import timezone
 from core import corrections
 from measurements.models import Meter, MeterReading
 from tests.factories import ReportingPeriodFactory, WellFactory
+from wells import meter_reading_import
 from wells.models import WellMeter
 
 pytestmark = pytest.mark.django_db
@@ -423,3 +424,13 @@ def test_the_screen_asks_about_an_odd_reading_before_it_saves_it(client):
 
 def test_the_import_page_is_there(client):
     assert client.get(reverse("wells:meter_reading_import")).status_code == 200
+
+
+@pytest.mark.parametrize("heading,field", [
+    ("Reading Date", "date"), ("Read Date", "date"), ("date_read", "date"),
+    ("state well number", "well"), ("well reg id", "well"), ("registration_id", "well"),
+    ("wcr number", "well"), ("meter serial", "meter"), ("current reading", "reading"),
+    ("current value", "reading"),
+])
+def test_a_heading_is_read_with_a_space_or_an_underscore(heading, field):
+    assert meter_reading_import.auto_map([heading]) == {field: heading}

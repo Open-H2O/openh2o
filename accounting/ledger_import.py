@@ -96,6 +96,17 @@ REQUIRED_COLUMNS = {
 }
 
 
+#: Every column a row is read from, matched in any capitals.
+READ_COLUMNS = (
+    "parcel_number", "effective_date", "amount_acre_feet", "source_type", "water_type_code",
+    "description", "transaction_date",
+)
+
+
+def headings_read(columns):
+    return {c for c in columns if c.strip().lower() in READ_COLUMNS}
+
+
 def parse_date(date_str):
     """Parse a date string in YYYY-MM-DD or MM/DD/YYYY format, or return None."""
     for fmt in ("%Y-%m-%d", "%m/%d/%Y"):

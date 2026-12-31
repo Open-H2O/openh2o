@@ -188,6 +188,50 @@ def parse_csv(file_obj, filename=""):
     return columns, rows
 
 
+#: A book's columns that are read whatever else the file has.
+_BOOK_COLUMNS = ("date", "type", "returned", "flow_cfs", "appl_pod", "appl_id")
+#: Columns read only when none of the columns before them is in the file.
+_BOOK_IN_TURN = (
+    (("date",), "month"),
+    (("acre_feet",), "af"),
+    (_VOLUME_COLUMNS, "volume"),
+    (_VOLUME_COLUMNS, "unit"),
+    (_VOLUME_COLUMNS + ("volume",), "hours"),
+)
+_STATE_COLUMNS = tuple(sorted(name.lower() for name in _STATE_REQUIRED)) + (
+    "calendar_month", "appl_pod",
+)
+
+
+def headings_read(columns):
+    """The headings of a file the import takes values from, as its row readers choose
+    them: a column another one is read in place of is left out.
+    """
+    try:
+        layout = recognise_layout(columns)
+    except ImportError:
+        return set(columns)  # The import refuses the file itself.
+    present = {c.strip().lower() for c in columns if c}
+    if layout == "state":
+        names = set(_STATE_COLUMNS)
+    else:
+        names = {*_BOOK_COLUMNS, "acre_feet"}
+        names.update(
+            name for before, name in _BOOK_IN_TURN if not present & set(before)
+        )
+    # A point column is read when neither the state's point or right is, nor one before it.
+    if not present & {"appl_pod", "appl_id"}:
+        names.update(next(([name] for name in _POINT_COLUMNS if name in present), []))
+    return {c for c in columns if c and c.strip().lower() in names}
+
+
+def heading_names():
+    return list(dict.fromkeys(
+        (*_BOOK_COLUMNS, "acre_feet", *(name for _before, name in _BOOK_IN_TURN),
+         *_POINT_COLUMNS, *_STATE_COLUMNS)
+    ))
+
+
 def recognise_layout(columns):
     """'state' or 'book', by header alone. Raises ImportError naming the
 
