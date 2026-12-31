@@ -187,6 +187,15 @@ class MeterReadingForm(forms.Form):
         return reading
 
 
+class MeterReadingRowForm(forms.Form):
+    """One meter's row on the Meter readings page. A blank reading is a row left out."""
+
+    current_value = forms.DecimalField(required=False, max_digits=14, decimal_places=4)
+    reading_date = forms.DateField(required=False)
+    estimated = forms.BooleanField(required=False)
+    accept_odd = forms.CharField(required=False)
+
+
 def level_name(well):
     """The name a well's depth-to-water record carries: its registration ID, else its name."""
     return f"{well.well_registration_id or well.name} depth to water"

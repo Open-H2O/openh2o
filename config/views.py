@@ -13,7 +13,7 @@ from datasync import freshness
 from datasync.models import MANUAL_SOURCE_CODE, DataSyncLog, MonitoredStation
 from geography.models import Zone
 from parcels.models import Parcel
-from wells.models import Well
+from wells.models import Well, WellMeter
 from accounting.models import ReportingPeriod, WaterAccount
 from core.models import SiteConfig
 from core.modules import is_enabled
@@ -196,6 +196,8 @@ def _add_signed_in_context(context: dict) -> None:
         sampling["passed"] + sampling["this_month_count"] + sampling["next_month_count"]
     )
     context["recent_changes"] = _home_changes()
+    if is_enabled("wells"):
+        context["has_meter"] = WellMeter.objects.filter(is_current=True).exists()
     # The counters only the signed-in page shows. Monitoring stations reuse
     # `station_count`, built above for the public landing, rather than count
     # the same table twice. `surface` and `drinking` are truly removable, so

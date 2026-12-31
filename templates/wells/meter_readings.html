@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% comment %}
+One row for each current meter, and the month's readings in one save
+(wells/views.py meter_readings). A saved row comes back blank; a row that was
+not saved keeps what was typed, with its reason on the line under it.
+{% endcomment %}
+
+{% block title %}Meter readings · OpenH2O{% endblock %}
+{% block page_title %}Meter readings{% endblock %}
+
+{% block page_actions %}
+{% if user_can_write %}
+<a href="{% url 'wells:meter_reading_import' %}" class="btn-secondary btn-sm">Import meter readings</a>
+{% endif %}
+{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumb-bar">
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    {% include "partials/_crumb_root.html" %}
+    <a href="{% url 'wells:list' %}">Wells</a>
+    <span class="breadcrumb-separator">/</span>
+    <span class="breadcrumb-current">Meter Readings</span>
+  </nav>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="page-stack page-wide">
+
+  {% if saved %}
+  <div class="card-raised" role="status">
+    <h2 class="card-header-ruled">Saved {{ saved|length }} meter reading{{ saved|length|pluralize }}.</h2>
+    {% if recalculation_line %}<p class="text-base text-secondary mt-md">{{ recalculation_line }}</p>{% endif %}
+    <div class="table-scroll mt-md">
+      <table class="data-table">
+        <thead><tr><th>Meter</th><th>Date read</th><th class="th-right">Reading</th><th class="th-right">Volume</th></tr></thead>
+        <tbody>
+          {% for row, volume in saved %}
+          <tr><td>{{ row.label }}</td><td>{{ row.day|date:"M j, Y" }}</td><td class="td-num">{{ row.value|floatformat:"2g" }}</td><td class="td-num">{% if volume is None %}None{% else %}{{ volume|floatformat:"1g" }} AF{% endif %}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if waiting_count %}
+  <div class="alert-error"><p>{{ waiting_count }} row{{ waiting_count|pluralize:" was,s were" }} not saved. The reason is under each one.</p></div>
+  {% endif %}
+  {% if nothing_typed %}
+  <div class="alert-error"><p>Enter at least one reading.</p></div>
+  {% endif %}
+
+  <div class="card-raised">
+    {% if not rows %}
+    <p class="text-base text-secondary">No well has a current meter.</p>
+    {% else %}
+    <form method="post" action="{% url 'wells:meter_readings' %}">
+      {% if user_can_write %}
+      {% csrf_token %}
+      <div class="form-group">
+        <label class="form-label" for="all-date">Date read, for every row</label>
+        <input type="date" id="all-date" name="all_date" value="{{ all_date }}" class="form-input" style="max-width: 14rem;">
+      </div>
+      {% endif %}
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Well</th><th>Meter</th><th>Unit</th><th class="th-right">Last reading</th><th>Date</th>
+              {% if user_can_write %}<th>New reading</th><th>Date read</th><th>Estimated</th>{% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in rows %}
+            <tr>
+              <td class="col-name"><a href="{% url 'wells:detail' row.link.well_id %}" class="data-table-link">{{ row.link.well.name }}</a></td>
+              <td>{{ row.link.meter.serial_number }}</td>
+              <td>{{ row.link.meter.get_unit_display }}</td>
+              <td class="td-num">{% if row.last %}{{ row.last.current_value|floatformat:"2g" }}{% else %}None{% endif %}</td>
+              <td>{% if row.last %}{{ row.last.reading_date|date:"M j, Y" }}{% endif %}</td>
+              {% if user_can_write %}
+              <td><input type="number" step="0.0001" name="{{ row.link.pk }}-current_value" value="{{ row.current_value }}" class="form-input" style="min-width: 9rem;" aria-label="New reading for {{ row.link.well.name }}, meter {{ row.link.meter.serial_number }}"></td>
+              <td><input type="date" name="{{ row.link.pk }}-reading_date" value="{{ row.reading_date }}" class="form-input js-row-date" aria-label="Date read for {{ row.link.well.name }}, meter {{ row.link.meter.serial_number }}"></td>
+              <td><input type="checkbox" name="{{ row.link.pk }}-estimated"{% if row.estimated %} checked{% endif %} aria-label="Estimated reading for {{ row.link.well.name }}, meter {{ row.link.meter.serial_number }}"></td>
+              {% endif %}
+            </tr>
+            {% if row.reason %}
+            <tr>
+              <td colspan="8">
+                <span class="text-sm" style="color: var(--color-error);">{{ row.reason }}</span>
+                {% if row.odd_key %}
+                <label class="radio-option"><input type="checkbox" name="{{ row.link.pk }}-accept_odd" value="{{ row.odd_key }}"><span class="text-secondary text-base">Save this reading as it is</span></label>
+                {% endif %}
+              </td>
+            </tr>
+            {% endif %}
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if user_can_write %}
+      <div class="row-start pt-sm mt-lg"><button type="submit" class="btn-primary">Save readings</button></div>
+      {% endif %}
+    </form>
+    {% endif %}
+  </div>
+
+</div>
+
+<script>
+  // The date at the top fills every row's date that has not been changed by hand.
+  (function() {
+    var all = document.getElementById('all-date');
+    if (!all) return;
+    var before = '';
+    function fill() {
+      document.querySelectorAll('.js-row-date').forEach(function(input) {
+        if (!input.value || input.value === before) input.value = all.value;
+      });
+      before = all.value;
+    }
+    all.addEventListener('change', fill);
+    if (all.value) fill();
+  })();
+</script>
+{% endblock %}

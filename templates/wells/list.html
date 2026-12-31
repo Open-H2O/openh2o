@@ -20,7 +20,9 @@
 {% endif %}
 {% if user_can_write %}
 <a href="{% url 'wells:water_level_import' %}" class="btn-secondary btn-sm">Import water levels</a>
+<a href="{% url 'wells:meter_reading_import' %}" class="btn-secondary btn-sm">Import meter readings</a>
 {% endif %}
+<a href="{% url 'wells:meter_readings' %}" class="btn-secondary btn-sm">Meter readings</a>
 {% if user_can_write and 'infrastructure' in enabled_modules %}
 <a href="{% url 'infrastructure:add' %}?type=well" class="btn-primary btn-sm">+ Add well</a>
 {% endif %}

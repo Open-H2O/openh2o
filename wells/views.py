@@ -12,7 +12,9 @@ from decimal import Decimal
 from urllib.parse import parse_qs
 
 from django.contrib import messages
+from django import forms
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.core.serializers import serialize
 from django.db.models import Q
@@ -34,7 +36,7 @@ from measurements import readings
 from measurements.models import Meter
 from wells import meter_reading_import as meter_reading_file
 from wells import water_level_import as water_level_file
-from wells.forms import MeterReadingForm, WaterLevelForm
+from wells.forms import MeterReadingForm, MeterReadingRowForm, WaterLevelForm
 from wells.models import (
     ACCURACY_BAND_CHOICES,
     DWR_DIRECT_OR_ESTIMATE_CHOICES,
@@ -675,6 +677,101 @@ def water_level_import_commit(request):
         request, "water_levels",
         {"mapping": mapping, "accept_changes": (request.POST.get("accept_changes") or "").strip()},
     )
+
+
+# ---------------------------------------------------------------------------
+# Meter readings: every current meter, saved at once
+# ---------------------------------------------------------------------------
+
+NO_DATE_SENTENCE = "Give the date this was read."
+
+
+def _typed_reading(link, form, all_date):
+    """``(Reading or None, reason)`` for one row; both empty for a row left blank."""
+    if not form.is_valid():
+        return None, " ".join(e for errors in form.errors.values() for e in errors)
+    value = form.cleaned_data["current_value"]
+    if value is None:
+        return None, ""
+    day = form.cleaned_data["reading_date"] or all_date
+    if day is None:
+        return None, NO_DATE_SENTENCE
+    return meter_reading_file.Reading(
+        line=link.pk, well_id=link.well_id, day=day, value=value.quantize(Decimal("0.0001")),
+        serial=link.meter.serial_number, meter=link.meter,
+        estimated=form.cleaned_data["estimated"],
+        label=f"{link.well.name}, {link.meter.serial_number}",
+    ), ""
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def meter_readings(request):
+    """One row for each current meter, and the month's readings in one save.
+
+    ``meter_reading_import.save_typed`` places each reading as a file import
+    does, so this page has no rule of its own. A row that is not saved stays
+    with what was typed and why; a saved row is blank again.
+    """
+    from measurements.models import MeterReading
+
+    links = list(
+        WellMeter.objects.filter(is_current=True)
+        .select_related("well", "meter")
+        .order_by("well__name", "meter__serial_number", "pk")
+    )
+    saved, reasons, keys, sentence = [], {}, {}, ""
+    all_date_text = request.POST.get("all_date", "")
+    nothing_typed = False
+    if request.method == "POST":
+        try:
+            all_date = forms.DateField(required=False).clean(all_date_text)
+        except ValidationError:
+            all_date = None
+        typed, accepted = [], {}
+        for link in links:
+            form = MeterReadingRowForm(request.POST, prefix=str(link.pk))
+            row, reason = _typed_reading(link, form, all_date)
+            if reason:
+                reasons[link.pk] = reason
+            elif row is not None:
+                typed.append(row)
+                accepted[link.pk] = form.cleaned_data["accept_odd"]
+        nothing_typed = not typed and not reasons
+        if typed:
+            pairs, waiting, sentence = meter_reading_file.save_typed(
+                typed, accepted, user=request.user
+            )
+            saved = [
+                (row, readings.acre_feet(row.meter.unit, record.calculated_volume))
+                for row, record in sorted(pairs, key=lambda pair: (pair[0].label, pair[0].line))
+            ]
+            for pk, (reason, key) in waiting.items():
+                reasons[pk], keys[pk] = reason, key
+
+    last = {
+        record.meter_id: record
+        for record in MeterReading.objects.current()
+        .filter(meter_id__in=[link.meter_id for link in links])
+        .order_by("meter_id", "-reading_date")
+        .distinct("meter_id")
+    }
+    rows = []
+    for link in links:
+        reason = reasons.get(link.pk, "")
+        typed_values = {
+            name: request.POST.get(f"{link.pk}-{name}", "") if reason else ""
+            for name in ("current_value", "reading_date", "estimated")
+        }
+        rows.append({
+            "link": link, "last": last.get(link.meter_id), "reason": reason,
+            "odd_key": keys.get(link.pk, ""), **typed_values,
+        })
+    return render(request, "wells/meter_readings.html", {
+        "rows": rows, "saved": saved, "all_date": all_date_text,
+        "waiting_count": len(reasons), "nothing_typed": nothing_typed,
+        "recalculation_line": sentence,
+    })
 
 
 # ---------------------------------------------------------------------------

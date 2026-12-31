@@ -43,7 +43,8 @@ urlpatterns = [
         views.water_level_import_commit,
         name="water_level_import_commit",
     ),
-    # Meter readings from a file.
+    # A month's meter readings on one page, or from a file.
+    path("meter-readings/", views.meter_readings, name="meter_readings"),
     path(
         "meter-readings/import/",
         views.meter_reading_import,
