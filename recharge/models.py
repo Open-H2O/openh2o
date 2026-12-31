@@ -290,6 +290,16 @@ class FloodRechargePoint(models.Model):
     )
     name = models.CharField("Name", max_length=200)
     location = models.PointField("Location", srid=4326, validators=[_on_the_globe])
+    # The database works these out of ``location`` however the point is written;
+    # change history keeps them, because it keeps no shape.
+    latitude = models.GeneratedField(
+        expression=models.Func(models.F("location"), function="ST_Y"),
+        output_field=models.FloatField(), db_persist=True, verbose_name="Latitude",
+    )
+    longitude = models.GeneratedField(
+        expression=models.Func(models.F("location"), function="ST_X"),
+        output_field=models.FloatField(), db_persist=True, verbose_name="Longitude",
+    )
     point_of_diversion = models.ForeignKey(
         "surface.PointOfDiversion", on_delete=models.SET_NULL, null=True, blank=True,
         related_name="flood_points", verbose_name="Point of diversion in OpenH2O",

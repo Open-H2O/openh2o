@@ -15,7 +15,10 @@ from django.contrib.gis.geos import Point
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 
+from django.urls import reverse
+
 from accounting.models import AccountCredit, AllocationCarryover, CalculationRequest, WaterAccount
+from core.changes import changes_for
 from core.corrections import correct, void
 from parcels.models import ParcelLedger
 from recharge.models import (
@@ -157,6 +160,33 @@ def test_the_record_and_each_child_keep_change_history():
     estimate = FloodRechargeEstimate.objects.create(diversion=record, as_of=dt.date(2026, 1, 5), acre_feet=D("50"))
     for row in (record, point, parcel, estimate):
         assert [e.pgh_label for e in row.events.all()] == ["insert"]
+
+
+def test_a_flood_points_coordinates_are_recorded_however_they_are_written():
+    point = FloodRechargePoint.objects.create(diversion=diversion(), name="Pump 1", location=Point(-121.84, 39.6))
+    FloodRechargePoint.objects.filter(pk=point.pk).update(location=Point(-121.85, 39.6, srid=4326))
+    assert [(e.pgh_label, e.latitude, e.longitude) for e in point.events.order_by("pgh_id")] == [
+        ("insert", 39.6, -121.84),
+        ("before_update", 39.6, -121.84),
+        ("update", 39.6, -121.85),
+    ]
+
+
+def test_a_longitude_changed_on_the_page_is_one_history_entry_with_the_reason(client):
+    record = diversion()
+    point = FloodRechargePoint.objects.create(diversion=record, name="Pump 1", location=Point(-121.84, 39.6))
+    client.force_login(person())
+    response = client.post(
+        reverse("recharge:flood_point_edit", args=[record.pk, point.pk]),
+        {"name": "Pump 1", "latitude": "39.6", "longitude": "-121.85", "point_of_diversion": "",
+         "reason": "Read from the pump's GPS tag."},
+    )
+    assert response.status_code == 302
+
+    changed, added = changes_for(point)
+    assert added.action == "added"
+    assert (changed.action, changed.note) == ("changed", "Read from the pump's GPS tag.")
+    assert [(c.name, c.before, c.after) for c in changed.changes] == [("Longitude", "-121.84", "-121.85")]
 
 
 def test_a_flood_record_writes_no_ledger_row_account_credit_or_pool_deposit():

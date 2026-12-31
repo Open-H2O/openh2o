@@ -17,6 +17,7 @@ from django.core.management.base import CommandError
 
 from accounting.models import AccountCredit, AllocationCarryover
 from core import corrections
+from core.changes import changes_for
 from parcels.models import ParcelLedger
 from recharge.models import (
     FloodRechargeDiversion,
@@ -316,6 +317,20 @@ def test_a_point_moved_over_a_metre_is_a_change_and_under_is_not(load):
 
     assert (code, counts(found, "changed", "changes_saved")) == (0, (1, 1))
     assert FloodRechargePoint.objects.get(name="Pump 1").location.y == 39.5001
+
+
+def test_an_accepted_longitude_is_one_history_entry_with_both_values_and_the_file(load):
+    load(record())
+    moved = record()
+    moved["points"][0]["longitude"] = -121.85
+
+    code, found = load(moved, "--accept-changes")
+
+    assert (code, counts(found, "changed", "changes_saved")) == (0, (1, 1))
+    changed, added = changes_for(FloodRechargePoint.objects.get(name="Pump 1"))
+    assert added.action == "added"
+    assert [(c.name, c.before, c.after) for c in changed.changes] == [("Longitude", "-121.8", "-121.85")]
+    assert "flood.json" in changed.note
 
 
 def test_the_point_name_ignores_capitals(load):

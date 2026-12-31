@@ -34,7 +34,9 @@ triggers rather than by Django signals.
   remove it. The one exception is the demonstration's own clean-up
   (``core/demonstration.py`` ``forget_events``);
 - geometry columns are never copied into history (GeoDjango support in the
-  library is undocumented, and a shape is not a figure);
+  library is undocumented). A model whose coordinates must be kept holds them in
+  database-generated number columns beside the shape, and those are copied
+  (``recharge.FloodRechargePoint`` latitude and longitude);
 - ``updated_at`` is never copied, so a save that changes nothing records nothing;
 - a foreign key is copied as the plain id of the record it pointed at, not as a
   second foreign key. The history row is a snapshot, not a live reference, and a
@@ -101,6 +103,17 @@ def _id_column_for(field):
     )
 
 
+def _plain_column_for(field):
+    """A plain column standing in for a database-generated one.
+
+    The history row keeps the figure the database worked out; it has no shape to
+    work it out from again.
+    """
+    _, _, args, kwargs = field.output_field.deconstruct()
+    kwargs.update(null=True, blank=True, verbose_name=field.verbose_name)
+    return type(field.output_field)(*args, **kwargs)
+
+
 def track_changes(*, exclude=(), fields=None):
     """Record every insert, update and delete of the decorated model.
 
@@ -132,6 +145,13 @@ def track_changes(*, exclude=(), fields=None):
             for f in local
             if f.name in kept and isinstance(f, models.ForeignKey)
         }
+        attrs.update(
+            {
+                f.name: _plain_column_for(f)
+                for f in local
+                if f.name in kept and isinstance(f, models.GeneratedField)
+            }
+        )
         return pghistory.track(
             pghistory.InsertEvent(),
             # An update records the row as it was AND as it became, so a

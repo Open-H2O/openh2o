@@ -281,7 +281,8 @@ class ListChange(Change):
     values: dict[str, Any] = field(default_factory=dict)
 
     def differing(self) -> list[str]:
-        # A location goes first: the change history does not keep the old one.
+        # A location goes first: the change history keeps no shape, and only a
+        # flood point's keeps its latitude and longitude.
         return sorted(self.new, key=lambda name: name != "location")
 
     def shown(self, name: str, value) -> str:
