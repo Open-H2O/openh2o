@@ -7,6 +7,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from accounting.locks import PeriodFinalized, refuse_if_finalized
+from measurements import readings
 from measurements.models import (
     NO_MEASUREMENT_REASONS,
     WATER_LEVEL_METHODS,
@@ -27,6 +28,9 @@ class MeterReadingForm(forms.Form):
     value beside it, and its volume (the change from the previous reading for
     a totalizer, the reading itself for any other meter) stored with it, so
     the month's calculation reads the volume rather than working it out again.
+    ``measurements.readings`` says what is refused and what is asked about: an
+    odd reading is saved only when ``accept_odd`` carries the date and figure
+    the question was about.
     """
 
     reading_date = forms.DateField(
@@ -51,6 +55,7 @@ class MeterReadingForm(forms.Form):
         required=False,
         widget=forms.Textarea(attrs={"class": "form-textarea", "rows": 2}),
     )
+    accept_odd = forms.CharField(required=False)
 
     def __init__(self, *args, well=None, meter=None, exclude_pk=None, **kwargs):
         """``meter`` and ``exclude_pk`` are for a correction: it keeps the record's own meter,
@@ -58,6 +63,9 @@ class MeterReadingForm(forms.Form):
         super().__init__(*args, **kwargs)
         self.well = well
         self.exclude_pk = exclude_pk
+        #: Set when the reading is odd and not yet accepted: what the box carries.
+        self.odd_key = ""
+        self.odd_reason = ""
         if meter is not None:
             self.meter = meter
             return
@@ -67,6 +75,12 @@ class MeterReadingForm(forms.Form):
             else None
         )
         self.meter = link.meter if link else None
+
+    def last_reading(self):
+        """The meter's latest reading that counts, or None."""
+        if self.meter is None:
+            return None
+        return MeterReading.objects.current().filter(meter=self.meter).order_by("-reading_date").first()
 
     def clean_quality(self):
         """A form that does not send the choice reads from the meter."""
@@ -91,26 +105,40 @@ class MeterReadingForm(forms.Form):
         earlier = MeterReading.objects.current().filter(meter=self.meter, reading_date__lt=moment)
         if self.exclude_pk:
             earlier = earlier.exclude(pk=self.exclude_pk)
-        previous = earlier.order_by("-reading_date").first()
+        history = readings.History(self.meter.meter_type)
+        previous_value = None
+        for taken, current in earlier.order_by("reading_date").values_list("reading_date", "current_value"):
+            history.add(timezone.localtime(taken).date(), current)
+            previous_value = current
         self.moment = moment
         self.following = None
         if not self.exclude_pk and not self._fits_the_later_reading(when, value):
             return cleaned
-        self.previous_value = previous.current_value if previous else None
-        if self.meter.meter_type == "totalizer" and self.previous_value is not None:
-            volume = value - self.previous_value
-            if volume < 0:
-                self.add_error(
-                    "current_value",
-                    f"The reading is below the previous reading of {self.previous_value:,.2f}.",
-                )
-                return cleaned
-            self.volume = volume
-        elif self.meter.meter_type == "totalizer":
-            self.volume = None
-        else:
-            self.volume = value
+        self.previous_value = previous_value
+        # A correction is neither asked about nor refused for its date.
+        judged = readings.judge(
+            self.meter.unit, when, value, history,
+            capacity_gpm=None if self.exclude_pk else self._capacity_on(when),
+            today=when if self.exclude_pk else None,
+        )
+        if judged.refusal:
+            field, sentence = judged.refusal
+            self.add_error("reading_date" if field == "date" else "current_value", sentence)
+            return cleaned
+        self.volume = judged.volume
+        if judged.odd and not self.exclude_pk:
+            key = f"{when.isoformat()}:{value:.4f}"
+            if cleaned.get("accept_odd") != key:
+                self.odd_key, self.odd_reason = key, judged.odd
+                self.add_error("current_value", judged.odd)
         return cleaned
+
+    def _capacity_on(self, day):
+        """The capacity of the well the meter is linked to on ``day``, or None."""
+        for link in self.meter.wellmeter_set.select_related("well").order_by("-is_current", "-pk"):
+            if link.counts_on(day):
+                return link.well.capacity_gpm
+        return None
 
     def _fits_the_later_reading(self, when, value):
         """Whether a new reading can stand before the meter's next one; adds the error if not.
@@ -135,7 +163,7 @@ class MeterReadingForm(forms.Form):
             return False
         if self.meter.meter_type == "totalizer" and value > self.following.current_value:
             self.add_error(
-                "current_value", f"The reading is above the next reading of {self.following.current_value:,.2f}."
+                "current_value", readings.above_sentence(self.following.current_value)
             )
             return False
         return True

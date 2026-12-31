@@ -166,6 +166,7 @@
           <form method="post" action="{% url 'wells:meter_reading_add' well.pk %}" class="form-grid" style="padding-top: var(--space-md); margin-top: var(--space-md); border-top: 1px solid var(--color-border);">
             {% csrf_token %}
             <h3 class="text-sm font-semibold text-secondary m-0 form-span-2">Record a meter reading</h3>
+            <p class="text-xs text-tertiary m-0 form-span-2">Unit: {{ reading_form.meter.get_unit_display }}.{% with last=reading_form.last_reading %}{% if last %} Last reading: {{ last.current_value|floatformat:"2g" }} on {{ last.reading_date|date:"M j, Y" }}.{% else %} No reading yet.{% endif %}{% endwith %}</p>
             {% if reading_form.non_field_errors %}
             <div class="text-xs form-span-2" style="color: var(--color-error);">{{ reading_form.non_field_errors|join:", " }}</div>
             {% endif %}
@@ -188,6 +189,9 @@
               <label class="field-label" for="{{ reading_form.notes.id_for_label }}">Notes</label>
               {{ reading_form.notes }}
             </div>
+            {% if reading_form.odd_key %}
+            <label class="radio-option form-span-2"><input type="checkbox" name="accept_odd" value="{{ reading_form.odd_key }}"><span class="text-secondary text-base">Save this reading as it is</span></label>
+            {% endif %}
             <div class="form-span-2"><button type="submit" class="btn-primary btn-sm">Save reading</button></div>
           </form>
           {% endif %}

@@ -30,6 +30,7 @@ from core.validation import FieldValidationError, coerce_decimal, coerce_int
 from core.workspace import detail_response, list_response, redirect_to_selected
 from core.modules import is_enabled
 from wells import measurement_history
+from measurements import readings
 from wells import water_level_import as water_level_file
 from wells.forms import MeterReadingForm, WaterLevelForm
 from wells.models import (
@@ -520,7 +521,11 @@ def meter_reading_add(request, pk):
             status=200,
         )
     reading = form.save(user=request.user)
-    messages.success(request, "Meter reading saved.")
+    volume = readings.acre_feet(reading.meter.unit, reading.calculated_volume)
+    messages.success(
+        request,
+        "Meter reading saved." if volume is None else f"Meter reading saved. Volume: {volume:,.1f} AF.",
+    )
     if is_enabled("accounting"):
         from accounting.engine_run import recalculation_sentence, request_for_months
 

@@ -1,0 +1,147 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""What a new meter reading states, whether it is refused and whether it looks wrong.
+
+The well page's form, the import of a file and the Meter readings page all ask
+:func:`judge`. Nothing here reads the database: a :class:`History` is fed the
+meter's earlier readings, oldest first.
+
+A reading is **odd** when the water it states is more than the well's capacity
+could pump in the days since the reading before. A well with no capacity on
+file is compared with its own past instead: more than three times the highest
+daily average of the meter, once it has three. An odd reading may be right, so
+a person is asked before it is saved.
+"""
+from __future__ import annotations
+
+import datetime as dt
+from dataclasses import dataclass
+from decimal import Decimal
+
+from django.utils import timezone
+
+_PER_ACRE_FOOT = {
+    "acre_feet": Decimal("1"),
+    "gallons": Decimal("325851"),
+    "cubic_feet": Decimal("43560"),
+}
+_GALLONS_PER_ACRE_FOOT = _PER_ACRE_FOOT["gallons"]
+
+#: A stored volume holds 12 digits, 4 after the point.
+_LARGEST_VOLUME = Decimal("100000000")
+
+FUTURE_SENTENCE = "The date read is after today."
+TOO_LARGE_SENTENCE = "The volume this reading states is too large for OpenH2O to store."
+
+
+def below_sentence(previous):
+    return f"The reading is below the previous reading of {previous:,.2f}."
+
+
+def above_sentence(following):
+    return f"The reading is above the next reading of {following:,.2f}."
+
+
+def acre_feet(unit, volume):
+    """``volume`` in the meter's unit as acre-feet, or None for a rate or no volume."""
+    per = _PER_ACRE_FOOT.get(unit)
+    return None if volume is None or per is None else volume / per
+
+
+def volume_of(meter_type, value, previous_value):
+    """The volume a reading states, in the meter's unit, or None.
+
+    A totalizer states the change from the reading before it, and none when
+    there is no reading before it or the change is below zero. Any other meter
+    states its reading. The same rule as ``core.corrections.refigure_next_reading``.
+    """
+    if meter_type != "totalizer":
+        return value
+    if previous_value is None or value < previous_value:
+        return None
+    return value - previous_value
+
+
+def days_between(earlier, later):
+    """The difference of two local calendar dates, at least 1."""
+    return max((later - earlier).days, 1)
+
+
+class History:
+    """A meter's readings up to now: the last one and the daily averages before it."""
+
+    def __init__(self, meter_type):
+        self.meter_type = meter_type
+        self.day: dt.date | None = None
+        self.value: Decimal | None = None
+        self.averages = 0
+        self.highest = Decimal("0")
+
+    def add(self, day, value):
+        volume = volume_of(self.meter_type, value, self.value)
+        if self.day is not None and volume is not None:
+            self.averages += 1
+            self.highest = max(self.highest, volume / days_between(self.day, day))
+        self.day, self.value = day, value
+
+
+@dataclass
+class Judgment:
+    #: In the meter's unit.
+    volume: Decimal | None = None
+    #: ``("date" or "value", sentence)`` when the reading cannot be saved.
+    refusal: tuple[str, str] | None = None
+    #: Why the reading looks wrong, else "".
+    odd: str = ""
+
+
+def judge(unit, day, value, history, *, capacity_gpm=None, next_value=None, today=None):
+    """The :class:`Judgment` of a new reading of ``value`` on ``day``.
+
+    ``history`` holds the readings before ``day``; ``next_value`` is the
+    meter's next reading after it, when there is one.
+    """
+    if day > (today or timezone.localdate()):
+        return Judgment(refusal=("date", FUTURE_SENTENCE))
+    totalizer = history.meter_type == "totalizer"
+    if totalizer and next_value is not None and value > next_value:
+        return Judgment(refusal=("value", above_sentence(next_value)))
+    if totalizer and history.value is not None and value < history.value:
+        return Judgment(refusal=("value", below_sentence(history.value)))
+    volume = volume_of(history.meter_type, value, history.value)
+    if volume is not None and abs(volume) >= _LARGEST_VOLUME:
+        return Judgment(refusal=("value", TOO_LARGE_SENTENCE))
+    return Judgment(volume=volume, odd=_odd(unit, day, volume, history, capacity_gpm))
+
+
+def _odd(unit, day, volume, history, capacity_gpm):
+    water = acre_feet(unit, volume)
+    if water is None or history.day is None:
+        return ""
+    days = days_between(history.day, day)
+    span = "1 day" if days == 1 else f"{days} days"
+    if capacity_gpm:
+        limit = capacity_gpm * 1440 * days / _GALLONS_PER_ACRE_FOOT
+        if water <= limit:
+            return ""
+        shown, most = _apart(water, limit)
+        return (
+            f"This reading is {shown} AF in {span}. The well's capacity of "
+            f"{capacity_gpm.normalize():,f} gpm can pump {most} AF in that time."
+        )
+    # The averages are in the meter's own unit, so compare in that unit.
+    if history.averages < 3 or history.highest <= 0 or volume / days <= 3 * history.highest:
+        return ""
+    rate, highest = _apart(water / days, acre_feet(unit, history.highest))
+    return (
+        f"This reading is {water:,.1f} AF in {span}, or {rate} AF a day. The highest daily "
+        f"average of this meter before it is {highest} AF."
+    )
+
+
+def _apart(first, second):
+    """Both figures to one decimal place, or to as many as tell them apart."""
+    for places in (1, 2, 3, 4):
+        shown = f"{first:,.{places}f}", f"{second:,.{places}f}"
+        if shown[0] != shown[1]:
+            break
+    return shown
