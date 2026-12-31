@@ -826,14 +826,12 @@ def test_the_drinking_crumbs_read_drinking_water_then_water_systems(walk):
 def test_the_lit_entry_is_scrolled_into_view_on_load(walk):
     """R-145: on Getting Started, Settings explained, Glossary and About the lit
     entry sat below the sidebar's visible box at 1,440 x 900 and nothing
-    scrolled it up."""
+    scrolled it up. It moves the sidebar's own scrollTop: scrollIntoView makes
+    Chromium start Tab at the lit entry, past "Skip to main content"."""
     _client, _response, html = sidebar_page(walk, "/help/glossary/")
-    nearest = re.compile(r"scrollIntoView\(\s*\{\s*block:\s*['\"]nearest['\"]\s*\}\s*\)")
     scripts = [s for s in _SCRIPT.findall(html) if "sidebar" in s and "active" in s]
-    assert any(nearest.search(s) for s in scripts), (
-        "no sidebar script scrolls the active link into view "
-        "(scrollIntoView({block: 'nearest'}))"
-    )
+    assert any("nav.scrollTop +=" in s for s in scripts), "no sidebar script scrolls to the active link"
+    assert not any(re.search(r"\.scrollIntoView\(", s) for s in scripts)
 
 
 # -- Rule 6: the names --------------------------------------------------------------------

@@ -5,6 +5,7 @@ The figures are worked by hand. Every well here is rated 950 gpm, which can pump
 130.1 AF in 31 days.
 """
 import datetime as dt
+import re
 from decimal import Decimal
 
 import pytest
@@ -119,6 +120,23 @@ def test_a_refused_row_stays_on_the_page_with_its_reason(value, day, words):
     [row] = response.context["rows"]
     assert words in row["reason"] and row["odd_key"] == ""
     assert len(_readings(north)) == 1
+
+
+def test_a_refused_rows_fields_point_at_their_reason():
+    """A screen reader reads the reason with the field, not only the eye below it."""
+    north, south = _metered("North", "SN-1"), _metered("South", "SN-2")
+
+    page = _save(_client(), [(north, "900")]).content.decode()
+
+    def field(link, name):
+        return re.search(rf'<input[^>]*name="{link.pk}-{name}"[^>]*>', page).group(0)
+
+    said = re.search(r'aria-describedby="([^"]+)"', field(north, "current_value")).group(1)
+    assert "1,000.00" in re.search(rf'<span[^>]*id="{said}"[^>]*>([^<]*)<', page).group(1)
+    assert f'aria-describedby="{said}"' in field(north, "reading_date")
+    assert 'aria-invalid="true"' in field(north, "current_value")
+    for name in ("current_value", "reading_date"):
+        assert "aria-describedby" not in field(south, name) and "aria-invalid" not in field(south, name)
 
 
 def test_a_viewer_reads_the_list_and_cannot_save():
