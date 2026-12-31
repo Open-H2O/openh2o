@@ -147,8 +147,9 @@ class TestImportPage:
         ) in body
         assert "OpenH2O saves nothing until you press Create." in body
         assert (
-            "OpenH2O compares a row with the well on file that has its registration ID, "
-            "WCR number or name, and saves a changed value only when you check the box."
+            "OpenH2O finds a saved well by its registration ID, "
+            "WCR number or name. A row for a saved well does not add a second well unless "
+            "its registration ID or WCR number is different."
         ) in body
         assert "To enter one well record by hand, use" in body
         assert (
@@ -162,9 +163,8 @@ class TestImportPage:
         body = auth_client.get(reverse("infrastructure:import") + "?type=diversion").content.decode()
         assert "This page imports point of diversion records from a CSV file" in body
         assert (
-            "OpenH2O compares a row with the record on file of the same name, and saves a "
-            "changed value only when you check the box. It skips a name that appears "
-            "earlier in the file."
+            "OpenH2O finds a saved site or point by its name. "
+            "A row with a saved name does not add a second record."
         ) in body
         assert "To enter one point of diversion record by hand, use" in body
 

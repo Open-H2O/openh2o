@@ -199,8 +199,9 @@ def _compare_on_file(rows, infra_type, comparison):
                     comparison.kept.append(entry(
                         [row.line], record.name,
                         reason=(
-                            f"Use area {numbers[value]} is not linked to this point. The link "
-                            "divides water, so add it on the point's page."
+                            f"The file links use area {numbers[value]} to this diversion point, but "
+                            "OpenH2O has no such link. A file cannot add it because the link "
+                            "changes how water is divided. An administrator can add the link in the admin site."
                         ),
                     ))
             elif name == "location":

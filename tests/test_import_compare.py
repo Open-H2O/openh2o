@@ -275,7 +275,7 @@ def test_the_screen_partial_names_what_was_not_saved_and_the_notes():
 @pytest.mark.parametrize(
     "context,says,never",
     [
-        ({"box_value": "token"}, "OpenH2O saves these only when you check the box", "did not save"),
+        ({"box_value": "token"}, "you check the box|Check the box under the list", "did not save"),
         ({}, "OpenH2O did not save these. To save them, upload the file again", "only when you"),
         ({"dry_run": True}, "To save them, clear Dry run, upload the file again", "only when you"),
     ],
@@ -288,4 +288,4 @@ def test_a_page_mentions_the_box_only_where_there_is_one(lists, context, says, n
         "core/partials/_import_changed.html", {"compared": compared, **context}
     )
 
-    assert says in html and never not in html
+    assert any(words in html for words in says.split("|")) and never not in html

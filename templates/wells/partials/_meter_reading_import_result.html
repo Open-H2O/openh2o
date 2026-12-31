@@ -15,7 +15,7 @@ the count of what was saved and skipped, with the row errors grouped by message.
     <span class="badge badge-count badge-green">New readings {{ created }}</span>
     {% if skipped_duplicates %}<span class="badge badge-count badge-orange">Already on file {{ skipped_duplicates }}</span>{% endif %}
     {% if compared.changes_saved %}<span class="badge badge-count badge-green">Changes saved {{ compared.changes_saved }}</span>{% endif %}
-    {% if compared.waiting %}<span class="badge badge-count badge-orange">Changed or held, not saved {{ compared.waiting }}</span>{% endif %}
+    {% if compared.waiting %}<span class="badge badge-count badge-orange">Changed or waiting, not saved {{ compared.waiting }}</span>{% endif %}
     {% if error_count %}<span class="badge badge-count badge-orange">Errors {{ error_count }}</span>{% endif %}
   </div>
 

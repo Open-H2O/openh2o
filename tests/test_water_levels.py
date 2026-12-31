@@ -435,7 +435,7 @@ def test_the_import_page_names_the_columns_it_reads():
     assert "Import water levels" in html
     assert "Depth to water" in html
     assert "OpenH2O saves nothing until you press Import on the preview." in html
-    assert "OpenH2O skips a row whose well, date and depth are already on file." in html
+    assert "Rows that repeat saved levels are safe to upload." in html
     assert "Columns OpenH2O reads" in html
     for dwr_column in ("WELL_NAME", "MSMT_DATE", "GSE_GWE", "WLM_QA_DESC", "WLM_DESC", "MSMT_CMT"):
         assert dwr_column in html

@@ -857,10 +857,9 @@ def _compare_candidates(built, system, comparison, errors):
             errors.append({
                 "line": ", ".join(str(n) for n in lines),
                 "message": (
-                    f"{_type_label(type_code)}, {when}: this year has a whole-year figure entered on "
-                    "the Production page, and the year's figure and the file's months would both "
-                    "count, so the months are not saved. Void the whole-year figure and import "
-                    "the file again."
+                    f"{_type_label(type_code)}, {when}: someone typed one figure for the whole year on "
+                    "the Production page. Void that figure and import the file again to use the "
+                    "months from this file."
                 ),
             })
         # With another month known, January is one month, whatever its record says.
@@ -870,9 +869,9 @@ def _compare_candidates(built, system, comparison, errors):
             errors.append({
                 "line": ", ".join(str(n) for n in lines),
                 "message": (
-                    "OpenH2O reads January as the whole year's production in the file or in the record "
-                    "on file, and as one month in the other. If the file is right, void the record "
-                    "on file and import the file again."
+                    "The file and the saved record disagree about January. One is read as the "
+                    "whole year's production and the other as one month's. Void the saved record and "
+                    "import the file again to keep the file's January."
                 ),
             })
         elif record:
@@ -942,8 +941,8 @@ def _hold_for_january(built, system, comparison, survivors, errors):
                 listed.append(entry(
                     c["source_lines"], _label(year, c["month"], type_code), new=_figures(c),
                     reason=(
-                        "January's old figure stands for the whole year, so this month is saved "
-                        "only with January's change."
+                        "The saved January figure counts as the whole year's production. This file "
+                        "corrects January and adds this month, so the two are saved together."
                     ),
                 ))
             comparison.check.extend(listed)
@@ -954,16 +953,16 @@ def _hold_for_january(built, system, comparison, survivors, errors):
             when = datetime(2000, c["month"], 1).strftime("%B") + f" {year}"
             if january is None and not unreadable:
                 message = (
-                    f"OpenH2O cannot save {kind} for {when} because it cannot find a January "
-                    f"{kind} figure for that year in this file. The year's figure on file and the "
-                    "months would count the same water twice. Load a file that has January's row "
-                    "as well."
+                    f"{kind} for {when} is not saved. The saved January figure counts as the whole "
+                    "year's production, and this file has no January row. Import a file that has "
+                    "January too."
                 )
             else:
                 message = (
-                    f"OpenH2O cannot save {kind} for {when} because the January figure in this "
-                    "file cannot be saved. The year's figure on file and the months would count "
-                    "the same water twice."
+                    f"{kind} for {when} is not saved. The saved January figure counts as the whole "
+                    "year's production, and the January row in this file cannot be saved. Fix the "
+                    "January row, or void the saved January record if the row is right, and import "
+                    "the file again."
                 )
             errors.append({
                 "line": ", ".join(str(n) for n in c["source_lines"]), "message": message,

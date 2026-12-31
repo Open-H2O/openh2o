@@ -264,7 +264,7 @@ def test_the_first_use_after_three_idle_readings_is_asked_about(tmp_path, capsys
 
     assert (code, out["counts"]["check"], out["counts"]["new"]) == (3, 1, 0)
     assert "407,701.0 AF used in 28 days" in _why(out, "check")
-    assert "are all zero" in _why(out, "check")
+    assert "showed no water use" in _why(out, "check")
     # No use is still not asked about.
     assert _file(tmp_path, capsys, HEAD + "ZA,ZS1,2023-03-28,100\n")[0] == 0
 
@@ -297,7 +297,7 @@ def test_an_odd_reading_the_database_refuses_is_not_counted_as_saved(monkeypatch
 
     compared = result.context["compared"]
     assert (result.context["created"], compared["checks_saved"], compared["check"]["count"]) == (0, 0, 0)
-    assert "Held readings saved" not in result.content.decode()
+    assert "Readings that look too high, saved" not in result.content.decode()
 
 
 # -- a meter the import adds ----------------------------------------------------------------------
@@ -368,7 +368,7 @@ def test_with_a_refused_row_the_last_line_still_says_what_waits(tmp_path, capsys
     code, message = _file(tmp_path, capsys, text, json_out=False)
 
     assert code == 1
-    assert "1 changed figure and 1 held reading waiting" in message
+    assert "1 changed figure and 1 reading that looks too high waiting" in message
 
 
 # -- below zero -----------------------------------------------------------------------------------
@@ -520,14 +520,15 @@ def test_a_held_sentence_never_prints_a_figure_above_zero_as_zero():
         "gallons", dt.date(2031, 2, 10), Decimal("9000"), history, today=dt.date(2031, 3, 1)
     )
 
-    assert "shows 0.02 AF used in 10 days at 0.002 AF a day" in judged.odd
+    assert "shows 0.02 AF used in 10 days, or 0.002 AF a day" in judged.odd
     assert "is 0.0003 AF a day" in judged.odd
 
 
 @pytest.mark.parametrize("dry_run,heading", [
-    (False, "Held readings, not saved:"), (True, "Held readings that would be saved:"),
+    (False, "Readings that look too high, not saved:"),
+    (True, "Readings that look too high and would be saved:"),
 ])
-def test_the_text_report_says_held_as_the_screens_do(tmp_path, capsys, dry_run, heading):
+def test_the_text_report_names_the_readings_as_the_screens_do(tmp_path, capsys, dry_run, heading):
     _link(_well(capacity=SLOW))
     _read("ZS1", "2022-12-31", "400")
     _read("ZS1", "2023-01-31", "500", "400")

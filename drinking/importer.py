@@ -1300,7 +1300,8 @@ def _listed_figures(found):
 
 
 _CANNOT_TELL = (
-    "OpenH2O cannot tell which result this row revises, or whether it is a second analysis."
+    "This could be the lab's revision of a saved result or a second analysis. The lab's report "
+    "tells which."
 )
 
 
@@ -1474,8 +1475,8 @@ def _compare_open_rows(open_rows, lookups, taken):
         ):
             _list_row(
                 data, "kept", [],
-                "A person changed this result's unit or reporting level in OpenH2O, so the file's "
-                "figure for the earlier unit or level is not saved.",
+                "Someone changed this result's details in OpenH2O, so the file's figure is not "
+                "saved.",
             )
         else:
             waiting.append((result, unmatched, same))
@@ -1704,10 +1705,10 @@ def _revise(result, record):
     data = result["data"]
     if data["result_kind"] == RESULT_KIND_PRESENCE_ABSENCE:
         result["errors"].append(
-            "This row's present or absent result differs from the one on file, and OpenH2O "
-            "does not change this result from a file. Void the result on its page, "
+            "This answer differs from the saved one, and a file cannot change a present/absent "
+            "result. Void the saved result on its page, "
             f"{reverse('drinking:result_detail', args=[record['pk']])}, and import the "
-            "file again to save the new one."
+            "file again."
         )
         data["named_pks"] = [record["pk"]]
         return

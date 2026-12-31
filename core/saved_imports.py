@@ -285,7 +285,7 @@ def as_dict(record):
 #: The counts of a load as the page words them, in the order it prints them.
 _COUNT_WORDS = (
     ("new", "new"), ("changed", "changed"), ("unchanged", "unchanged"),
-    ("repeated", "repeated"), ("check", "held"), ("kept", "kept as they were"),
+    ("repeated", "repeated"), ("check", "waiting"), ("kept", "kept as they were"),
     ("finalized", "in a finalized year"), ("unclear", "unclear"), ("refused", "not saved"),
 )
 
@@ -556,8 +556,11 @@ def load(record, path, *, dry_run, accept_changes, as_json, stdout):
     if comparison is not None and not comparison.error and not dry_run:
         record.last_loaded_at = timezone.now()
         record.last_file = os.path.basename(path)[:255]
+        counts = comparison.as_json()["counts"]
+        # Readings saved on a yes are counted in "new" and no longer wait.
+        counts["check"] -= comparison.checks_saved
         record.last_result = {
-            "counts": comparison.as_json()["counts"],
+            "counts": counts,
             "exit_code": error.returncode if error else 0,
         }
         record.save(update_fields=["last_loaded_at", "last_file", "last_result"])

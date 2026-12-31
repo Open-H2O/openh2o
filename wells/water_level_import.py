@@ -234,7 +234,7 @@ _NOON = dt.time(12, 0)
 
 #: Why a row is listed as unclear, for a caller that prints the reasons.
 _CANNOT_TELL = (
-    "OpenH2O cannot tell which level this row revises, or whether it is another measurement."
+    "This could be a revision of a saved level or another measurement."
 )
 
 
@@ -493,8 +493,9 @@ def _compare_levels(parsed, comparison, unreadable):
             if any(_same_time(level["time"], when) for when in moved.get(level["key"], ())):
                 comparison.kept.append(entry(
                     [level["line"]], label, {}, figure,
-                    "A person moved this level to another date or time, so saving this row may count one "
-                    "visit twice. Add it on the well's page if it is another visit.",
+                    "Someone moved this water level to another date or time, and this row still has "
+                    "the old one. It is not saved because it may be the same visit. Add a level "
+                    "from a separate visit on the well's page.",
                 ))
                 kept_keys.add(level["key"])
             else:

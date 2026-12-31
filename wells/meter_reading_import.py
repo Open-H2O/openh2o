@@ -774,8 +774,9 @@ def _compare(rows, book, comparison):
             if key in moved:
                 comparison.kept.append(entry(
                     [row.line], row.label, {}, new,
-                    "A person moved this reading to another date or meter. Add it on the well's "
-                    "page if it is another reading.",
+                    "Someone moved this meter reading to another date or meter, and this row still "
+                    "has the old one. It is not saved because it may be the same reading. Add a "
+                    "separate reading on the well's page.",
                 ))
                 held_keys.add(key)
             else:

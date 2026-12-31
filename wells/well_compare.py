@@ -165,8 +165,8 @@ def _find(row: WellRow, on_file: _OnFile, comparison):
             return None, TWO_RECORDS, ""
         if _differs(v, found[0], "well_registration_id"):
             return None, (
-                f"The well on file with WCR number {wcr} has Local registration ID "
-                f"{found[0].well_registration_id}, and the row gives {reg}."
+                f"The saved well with WCR number {wcr} has registration ID "
+                f"{found[0].well_registration_id}, but this row gives {reg}."
             ), ""
         return found[0], "", "wcr_number"
     if name:
@@ -183,14 +183,14 @@ def _find(row: WellRow, on_file: _OnFile, comparison):
         if named:
             other = named[0]
             held = (
-                f"Local registration ID {other.well_registration_id}"
+                f"registration ID {other.well_registration_id}"
                 if _differs(v, other, "well_registration_id")
                 else f"WCR number {other.wcr_number}"
             )
             comparison.note(
                 [row.line],
-                f"Another well named {other.name} is on file with {held}. OpenH2O treats "
-                "this row as a new well.",
+                f"This row has the same name as the saved well {other.name} but a different "
+                f"number. The saved well has {held}, so OpenH2O treats this row as a different well.",
             )
         return None, "", ""
     if not reg and not wcr and row.location is not None:
@@ -277,8 +277,10 @@ def compare_wells(rows: list[WellRow], comparison) -> list[WellRow]:
     for item in listed:
         if item.group[:2] == ("new", "name") and item.group[2] in numbered:
             item.unclear = (
-                "Another row of the file has this name with a registration ID or WCR "
-                "number, so this row may be the same well."
+                "This row has no number, but another row with the same name has one. The two "
+                "may be the same well, so this row is not saved. Delete the row if it is the "
+                "same well, or add its own number if it is a different one, and import the file "
+                "again."
             )
     new = []
     for item in _one_well_an_id(one_row_a_record(listed, comparison), comparison):
@@ -317,8 +319,10 @@ def _doubt_the_nameless(listed) -> None:
         on_named = item.record is not None and item.record.pk in named_wells
         if on_named or (item.record is None and _near(named_places, row.location)):
             item.unclear = (
-                "Another row of the file names a well at this place, so this row may be the "
-                "same well."
+                "This row has no name or number and is at the same place as a named well in "
+                "another row. The two may be the same well, so this row is not saved. "
+                "Delete the row if it is the same well, or add its own name or number if it is a "
+                "different one, and import the file again."
             )
 
 
@@ -340,7 +344,7 @@ def _one_well_an_id(items, comparison):
             clash.add(item.line)
             comparison.unclear.append(entry(
                 [item.line], item.label,
-                reason=f"Two or more rows of the file give the Local registration ID {reg}.",
+                reason=f"Two or more rows of the file give the registration ID {reg}.",
             ))
     return [item for item in items if item.line not in clash]
 

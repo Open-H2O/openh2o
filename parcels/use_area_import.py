@@ -266,8 +266,8 @@ OUTLINE_SHARE = 0.001
 OUTLINE_ACRES = 0.1
 
 OUTLINE_REASON = (
-    "OpenH2O does not change an outline from a file, because its water figures use "
-    "the acres. If the file is right, change the area on the use area's page."
+    "The outline in the file does not match the saved one, and a file cannot "
+    "change an outline. You can change the area on the use area's page to match the file."
 )
 
 

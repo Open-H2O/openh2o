@@ -435,9 +435,13 @@ class Comparison:
     checks_saved: int = 0
     #: What a command calls ``check``'s rows, one and many, and its three headings:
     #: not saved, would be saved, saved.
-    check_noun: tuple[str, str] = ("held reading", "held readings")
+    check_noun: tuple[str, str] = (
+        "reading that looks too high", "readings that look too high",
+    )
     check_headings: tuple[str, str, str] = (
-        "Held readings, not saved:", "Held readings that would be saved:", "Held readings saved:",
+        "Readings that look too high, not saved:",
+        "Readings that look too high and would be saved:",
+        "Readings that look too high, saved:",
     )
     kept: list[dict[str, Any]] = field(default_factory=list)
     finalized: list[dict[str, Any]] = field(default_factory=list)

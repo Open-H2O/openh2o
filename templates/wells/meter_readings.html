@@ -91,7 +91,7 @@ not saved keeps what was typed, with its reason on the line under it.
               <td colspan="8" class="stack-full">
                 <span class="text-sm" style="color: var(--color-error);">{{ row.reason }}</span>
                 {% if row.odd_key %}
-                <label class="radio-option"><input type="checkbox" name="{{ row.link.pk }}-accept_odd" value="{{ row.odd_key }}"><span class="text-secondary text-base">Save this held reading as typed</span></label>
+                <label class="radio-option"><input type="checkbox" name="{{ row.link.pk }}-accept_odd" value="{{ row.odd_key }}"><span class="text-secondary text-base">Save this reading as typed</span></label>
                 {% endif %}
               </td>
             </tr>

@@ -11,9 +11,11 @@ from django.db import transaction
 
 from core import saved_imports
 from core.models import SavedImport
+from core.saved_imports import for_page
 from measurements.models import MeterReading
 from tests.factories import SamplingPointFactory
 from tests.test_import_commands_contract import PS, SAMPLES
+from wells.models import Well
 
 pytestmark = pytest.mark.django_db
 
@@ -138,6 +140,21 @@ def test_a_changed_figure_exits_3_and_names_the_persons_file(tmp_path):
     code, _out, _error = _run("load_saved_import", "meters", second, "--accept-changes")
     assert code == 0
     assert MeterReading.objects.current().get().change_reason.startswith("From the file july.csv: ")
+
+
+def test_a_reading_saved_on_a_yes_no_longer_counts_as_waiting(tmp_path):
+    SAMPLES["import_meter_readings"](tmp_path)
+    Well.objects.update(capacity_gpm=1)
+    _save("meters", "import_meter_readings", columns=[("reading", "Dial")])
+    first = _file(tmp_path, "june.csv", "well,meter,date,Dial\nProbe,SN-1,2025-06-30,100\n")
+    assert _run("load_saved_import", "meters", first)[0] == 0
+    second = _file(tmp_path, "july.csv", "well,meter,date,Dial\nProbe,SN-1,2025-07-31,999999\n")
+
+    assert _run("load_saved_import", "meters", second)[0] == 3
+    assert "1 waiting" in for_page(SavedImport.objects.get())["counts"]
+
+    assert _run("load_saved_import", "meters", second, "--accept-changes")[0] == 0
+    assert "waiting" not in for_page(SavedImport.objects.get())["counts"]
 
 
 def test_a_missing_heading_stops_the_load_by_name(tmp_path):
