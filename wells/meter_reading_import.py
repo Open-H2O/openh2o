@@ -33,6 +33,7 @@ from core.import_compare import (
     entry,
     moved_from,
     past_states,
+    plain,
 )
 from core.modules import is_enabled
 from measurements import readings
@@ -204,6 +205,20 @@ class Book:
     def finalized(self, day):
         return finalized_span_message(day, self.spans)
 
+    def before_finalized(self, next_day):
+        """Why a reading cannot go in before a saved reading dated ``next_day``, else ""."""
+        year = next(
+            (name for start, end, name in self.spans if start <= next_day <= end), None
+        )
+        if year is None:
+            return ""
+        return (
+            f"This reading is not saved because {year} is finalized and cannot change. The "
+            f"reading comes before a saved reading from {next_day.isoformat()}, a date in {year}, "
+            f"and would change the water use already counted for {next_day.isoformat()}. An "
+            f"administrator can reopen {year} on the water year page. Then enter the reading again."
+        )
+
     def capacity(self, row):
         """The capacity of the row's well; a row is judged only while its meter is on it."""
         return self.wells[row.well_id][1]
@@ -230,7 +245,6 @@ class Placed:
     new: list = field(default_factory=list)
     check: list = field(default_factory=list)
     refused: list = field(default_factory=list)
-    finalized: list = field(default_factory=list)
     #: ``(row, record)`` for each changed reading that can stand; ``row.reason``
     #: says why it looks wrong, else "".
     changes: list = field(default_factory=list)
@@ -246,7 +260,7 @@ def place(book, fresh, changes=()):
         by_meter.setdefault(row.meter.serial_number, ([], []))[1].append((row, record))
     for serial, (rows, changed) in by_meter.items():
         _place_meter(book, book.on_file.get(serial, []), rows, changed, placed)
-    for name in ("new", "check", "refused", "finalized"):
+    for name in ("new", "check", "refused"):
         getattr(placed, name).sort(key=lambda row: row.line)
     placed.changes.sort(key=lambda pair: pair[0].line)
     return placed
@@ -276,8 +290,8 @@ def _place_meter(book, records, rows, changed, placed):
             row.reason = judged.refusal[1]
             placed.refused.append(row)
         elif following and book.finalized(days[at]):
-            row.reason = book.finalized(days[at])
-            placed.finalized.append(row)
+            row.reason = book.before_finalized(days[at])
+            placed.refused.append(row)
         elif judged.odd:
             row.reason = judged.odd
             check.append(row)
@@ -610,9 +624,14 @@ def _find_meters(rows, book, unit, comparison):
         if meter is None:
             before = book.removed_after(row)
             if current:
+                serials = " and ".join(link.meter.serial_number for link in current)
                 drop(comparison.unclear, row,
-                     f"OpenH2O cannot add meter {row.serial} because the well already has a "
-                     "current meter.")
+                     f"This reading is not saved. The file gives a new serial number, {row.serial}, "
+                     f"and the well still has a current meter, {serials}. Correct a typing mistake "
+                     f"in {row.serial} in the file. {row.serial} may instead be a new meter that "
+                     f"replaced {serials}. A replaced meter needs a host administrator, who enters "
+                     "the date the old meter was removed and clears Is current on that meter's "
+                     "record in the admin site. Then import the file again.")
             elif before:
                 drop(comparison.unclear, row,
                      f"New meter {row.serial} cannot have a reading before "
@@ -798,7 +817,10 @@ def _compare(rows, book, comparison):
                 (r for r in book.on_file[key[0]] if _day_of(r.reading_date) > row.day), None
             )
             if later is not None and book.finalized(_day_of(later.reading_date)):
-                comparison.finalized.append(entry([row.line], row.label, old, new))
+                comparison.refused.append(entry(
+                    [row.line], row.label,
+                    reason=book.before_finalized(_day_of(later.reading_date)),
+                ))
             else:
                 changes.append((row, record))
     return fresh, changes, matched, held_keys
@@ -827,6 +849,19 @@ def _list_missing(rows, book, comparison, matched, held_keys):
                 comparison.missing.append(entry(
                     [], f"{well}, {serial}, {day.isoformat()}", _sides(record.current_value)
                 ))
+
+
+def _without_serial(book, rows):
+    """What the report lists for the rows that gave no serial number: the meter of each."""
+    found = []
+    for row in sorted((r for r in rows if not r.serial), key=lambda r: r.line):
+        item = entry([row.line], row.label, {}, {"current_value": plain(row.value)})
+        item.update(
+            well=book.wells[row.well_id][0], date=row.day.isoformat(),
+            meter=row.meter.serial_number,
+        )
+        found.append(item)
+    return found
 
 
 def import_readings(rows, mapping, *, unit="", file_name="", accept_changes=False,
@@ -862,10 +897,6 @@ def import_readings(rows, mapping, *, unit="", file_name="", accept_changes=Fals
 
         for row in placed.refused:
             comparison.refused.append(entry([row.line], row.label, reason=row.reason))
-        comparison.finalized.extend(
-            entry([row.line], row.label, {}, _sides(row.value), row.reason)
-            for row in placed.finalized
-        )
         comparison.check = [
             entry([row.line], row.label, {}, _sides(row.value), row.reason) for row in placed.check
         ]
@@ -899,6 +930,15 @@ def import_readings(rows, mapping, *, unit="", file_name="", accept_changes=Fals
                 rows_saved = {row for row, _record in saved}
                 kept = [item for item, row in zip(kept, placed.check) if row in rows_saved]
             comparison.check, comparison.checks_saved = kept, len(kept)
+
+        # A preview lists what would be given to a meter, an import what was saved.
+        if dry_run:
+            listed = placed.new + placed.check + [row for row, _record in placed.changes]
+        else:
+            changed = {line for change in comparison.changed if change.saved for line in change.rows}
+            listed = [row for row, _record in saved]
+            listed += [row for row, _record in placed.changes if row.line in changed]
+        comparison.no_serial = _without_serial(book, listed)
 
     sentence = ""
     if not dry_run:
@@ -974,7 +1014,7 @@ def save_typed(rows, accepted, *, user):
                 continue
             waiting[row.line] = (reason, "")
         placed = place(book, fresh)
-        for row in placed.refused + placed.finalized:
+        for row in placed.refused:
             waiting[row.line] = (row.reason, "")
         going = list(placed.new)
         for row in placed.check:

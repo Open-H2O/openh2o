@@ -68,8 +68,10 @@ def box_key(day, value, reason):
 
 def below_sentence(previous):
     return (
-        f"This reading cannot be lower than the earlier reading of {previous:,.2f}. "
-        "Check this reading and its date."
+        f"This reading is not saved because it is lower than the one before it, {previous:,.2f}. "
+        "Correct a wrong reading or date. A replaced meter needs a host administrator, who enters "
+        "the date the old meter was removed and clears Is current on that meter's record in the "
+        "admin site. Then the reading can go in with the new meter's serial number."
     )
 
 

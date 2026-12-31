@@ -449,6 +449,9 @@ class Comparison:
     unclear: list[dict[str, Any]] = field(default_factory=list)
     refused: list[dict[str, Any]] = field(default_factory=list)
     missing: list[dict[str, Any]] = field(default_factory=list)
+    #: The meter readings of rows that gave no serial number, each with ``well``,
+    #: ``date`` and ``meter`` beside the usual keys; None for every other import.
+    no_serial: list[dict[str, Any]] | None = None
     #: The sentence when the whole file could not be read, else "".
     error: str = ""
     #: A tick was sent for a list that is no longer the list: no change was saved.
@@ -530,6 +533,10 @@ class Comparison:
             "repeated": self.repeated,
         }
         counts.update({name: len(getattr(self, name)) for name in LISTS[1:]})
+        extra = {}
+        if self.no_serial is not None:
+            counts["no_serial"] = len(self.no_serial)
+            extra["no_serial"] = self.no_serial
         return {
             "import": self.import_name,
             "file": self.file_name,
@@ -537,6 +544,7 @@ class Comparison:
             "accept_changes": self.accept_changes,
             "counts": counts,
             **{name: self.entries(name) for name in LISTS},
+            **extra,
             "notes": self.notes,
         }
 

@@ -69,6 +69,7 @@ Import button. `error`: the matches cannot make a reading; no counts then.
 </div>
 
 {% if planned %}
+{% include "wells/partials/_meter_reading_import_no_serial.html" %}
 <div class="card-raised">
   <h3 class="section-header-sm">What the import would do</h3>
   <div class="row-start" style="gap: var(--space-sm); margin-top: var(--space-md);">

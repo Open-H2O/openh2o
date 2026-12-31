@@ -533,7 +533,7 @@ Check three things before you load it:
 
 - **The readings are dial numbers.** A spreadsheet that lists gallons used each month will not work, because OpenH2O would read each amount as a number on the dial.
 - **Dials that read in thousands are multiplied out.** The column has to hold the full number.
-- **The serial numbers are there.** They are how OpenH2O can tell that a meter has been replaced. A host administrator has to give the old meter a removed date and clear **Is current** before the new meter's readings can go in.
+- **The serial numbers are there.** A row without one goes to the well's current meter, and the import lists which meter that was. Use that list to find readings that belong to a new meter. A host administrator has to give the old meter a removed date and clear **Is current** in the admin site before those readings can go in.
 
 #### Load the file
 

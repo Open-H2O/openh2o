@@ -298,6 +298,10 @@ def write_comparison(stdout, comparison, names=None, *, notes=True):
             else comparison.entries(name)
         )
         _write_list(stdout, heading, entries, _comparison_line)
+    _write_list(
+        stdout, "Readings with no serial number, given to the well's current meter:",
+        comparison.no_serial or [], _serial_line,
+    )
     _write_list(stdout, "Records OpenH2O did not save:", comparison.not_saved, _reason_line)
     if notes:
         _write_list(stdout, "Notes on rows:", comparison.unlisted_notes, _reason_line)
@@ -311,6 +315,10 @@ def _write_list(stdout, heading, entries, line):
         stdout.write(line(item))
     if len(entries) > LINES_PER_LIST:
         stdout.write(f"    and {len(entries) - LINES_PER_LIST} more")
+
+
+def _serial_line(item):
+    return f"    Row {item['rows'][0]}: {item['record']}; {item['new']['current_value']}"
 
 
 def _reason_line(item):

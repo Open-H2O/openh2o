@@ -16,7 +16,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from measurements.models import Meter, MeterReading
-from tests.factories import ParcelFactory, WellFactory
+from tests.factories import ParcelFactory, ReportingPeriodFactory, WellFactory
 from wells.models import WellMeter
 
 pytestmark = pytest.mark.django_db
@@ -173,3 +173,30 @@ def test_the_wells_page_links_to_the_readings_and_the_import():
 
     assert f'href="{reverse("wells:meter_readings")}"' in page
     assert f'href="{reverse("wells:meter_reading_import")}"' in page
+
+
+def test_a_typed_reading_below_the_last_one_names_the_way_out_for_a_replaced_meter():
+    north = _metered("North", "SN-1")
+
+    [row] = _save(_client(), [(north, "20")]).context["rows"]
+
+    assert "1,000.00" in row["reason"] and "host administrator" in row["reason"]
+    assert len(_readings(north)) == 1
+
+
+def test_a_typed_reading_before_a_finalized_year_is_refused_for_the_later_reading():
+    north = _metered("North", "SN-1")
+    MeterReading.objects.create(
+        meter=north.meter, current_value=Decimal("1100"), previous_value=Decimal("1000"),
+        calculated_volume=Decimal("100"),
+        reading_date=timezone.make_aware(dt.datetime(2026, 10, 31, 12)),
+    )
+    ReportingPeriodFactory(
+        name="FY2099", start_date=dt.date(2026, 10, 1), end_date=dt.date(2027, 9, 30),
+        is_finalized=True,
+    )
+
+    [row] = _save(_client(), [(north, "1050")], all_date="2026-09-15").context["rows"]
+
+    assert "2026-10-31" in row["reason"] and "FY2099" in row["reason"] and row["odd_key"] == ""
+    assert len(_readings(north)) == 2

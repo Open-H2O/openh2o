@@ -249,12 +249,16 @@ def test_a_late_reading_that_would_move_a_finalized_year_is_finalized(tmp_path, 
     _read("SN-1", "2024-08-31", "1000")
     _read("SN-1", "2024-10-31", "1100", "1000")
     ReportingPeriodFactory(
-        start_date=dt.date(2024, 10, 1), end_date=dt.date(2025, 9, 30), is_finalized=True
+        name="FY2099", start_date=dt.date(2024, 10, 1), end_date=dt.date(2025, 9, 30),
+        is_finalized=True,
     )
 
     code, out = _run(tmp_path, capsys, HEAD + "North,SN-1,2024-09-30,1050\n")
 
-    assert (code, out["counts"]["finalized"], MeterReading.objects.count()) == (0, 1, 2)
+    assert (code, out["counts"]["finalized"], out["counts"]["refused"]) == (1, 0, 1)
+    assert MeterReading.objects.count() == 2
+    # The row's own date is in an open year: the reason is the later reading's.
+    assert "2024-10-31" in _reasons(out) and "FY2099" in _reasons(out)
 
 
 # -- which meter --------------------------------------------------------------------------------
@@ -522,3 +526,144 @@ def test_the_import_page_is_there(client):
 ])
 def test_a_heading_is_read_with_a_space_or_an_underscore(heading, field):
     assert meter_reading_import.auto_map([heading]) == {field: heading}
+
+
+def test_a_changed_reading_before_a_finalized_year_is_refused_for_the_later_reading(tmp_path, capsys):
+    _well()
+    _read("SN-1", "2024-08-31", "1000")
+    _read("SN-1", "2024-09-15", "1040", "1000")
+    _read("SN-1", "2024-10-31", "1100", "1040")
+    ReportingPeriodFactory(
+        name="FY2099", start_date=dt.date(2024, 10, 1), end_date=dt.date(2025, 9, 30),
+        is_finalized=True,
+    )
+
+    code, out = _run(tmp_path, capsys, HEAD + "North,SN-1,2024-09-15,1050\n", "--accept-changes")
+
+    assert (code, out["counts"]["finalized"], out["counts"]["refused"]) == (1, 0, 1)
+    assert "2024-10-31" in _reasons(out) and "FY2099" in _reasons(out)
+    assert [v for _d, v, _vol in _volumes()] == [D("1000"), D("1040"), D("1100")]
+
+
+# -- which meter a row with no serial number went to ---------------------------------------------
+
+
+def _three_wells():
+    for name, serial, first in (("North", "SN-1", "1000"), ("South", "SN-2", "500"), ("East", "SN-3", "100")):
+        _well(name, serial=serial)
+        _read(serial, "2025-06-30", first)
+
+
+#: One row already saved, one new, one changed, one that looks too high, and one with a serial.
+NO_SERIAL = HEAD + (
+    "North,,2025-06-30,1000\n"
+    "North,,2025-07-31,1080\n"
+    "South,,2025-06-30,510\n"
+    "East,,2025-07-31,900\n"
+    "North,SN-1,2025-08-31,1150\n"
+)
+
+
+def _no_serial(out):
+    return [
+        (item["rows"], item["well"], item["date"], D(item["new"]["current_value"]), item["meter"])
+        for item in out["no_serial"]
+    ]
+
+
+NEW_ROW = ([3], "North", "2025-07-31", D("1080"), "SN-1")
+CHANGED_ROW = ([4], "South", "2025-06-30", D("510"), "SN-2")
+WAITING_ROW = ([5], "East", "2025-07-31", D("900"), "SN-3")
+
+
+def test_a_row_with_no_serial_number_is_listed_with_its_meter(tmp_path, capsys):
+    _three_wells()
+
+    _code, out = _run(tmp_path, capsys, NO_SERIAL, "--dry-run")
+    assert _no_serial(out) == [NEW_ROW, CHANGED_ROW, WAITING_ROW]
+    assert out["counts"]["no_serial"] == 3
+
+    # An import lists only what it saved.
+    _code, out = _run(tmp_path, capsys, NO_SERIAL)
+    assert _no_serial(out) == [NEW_ROW]
+
+    _code, out = _run(tmp_path, capsys, NO_SERIAL, "--accept-changes")
+    assert _no_serial(out) == [CHANGED_ROW, WAITING_ROW]
+
+
+def test_the_printed_report_lists_the_meter_of_a_row_with_no_serial_number(tmp_path, capsys):
+    _three_wells()
+    path = tmp_path / "readings.csv"
+    path.write_text(NO_SERIAL)
+    capsys.readouterr()
+
+    with pytest.raises(CommandError):
+        call_command("import_meter_readings", str(path), "--dry-run")
+
+    lines = capsys.readouterr().out.splitlines()
+    at = next(n for n, line in enumerate(lines) if "Readings with no serial number" in line)
+    assert [line.strip() for line in lines[at + 1 : at + 4]] == [
+        "Row 3: North, SN-1, 2025-07-31; 1080",
+        "Row 4: South, SN-2, 2025-06-30; 510",
+        "Row 5: East, SN-3, 2025-07-31; 900",
+    ]
+
+
+def test_the_screen_lists_the_meter_of_a_row_with_no_serial_number(client):
+    _three_wells()
+
+    preview = _preview(client, NO_SERIAL)
+    listed = preview.context["compared"]["no_serial"]
+    assert [(r["file_rows"], r["well"], r["meter"]) for r in listed["rows"]] == [
+        ([3], "North", "SN-1"), ([4], "South", "SN-2"), ([5], "East", "SN-3"),
+    ]
+    page = preview.content.decode()
+    card = page[page.index("Readings with no serial number") :]
+    card = card[: card.index("</table>")]
+    assert all(text in card for text in ("Meter", "North", "2025-07-31", "1080", "SN-1", "SN-3"))
+    assert "Nothing is saved yet." in card
+
+    result = _commit(client, preview)
+    listed = result.context["compared"]["no_serial"]
+    assert [(r["file_rows"], r["meter"]) for r in listed["rows"]] == [([3], "SN-1")]
+    page = result.content.decode()
+    card = page[page.index("Readings with no serial number") :]
+    card = card[: card.index("</table>")]
+    assert "SN-1" in card and "SN-3" not in card and "Nothing is saved yet." not in card
+
+
+def test_a_file_that_gives_every_serial_number_has_no_such_list(client):
+    _well()
+    _read("SN-1", "2025-06-30", "1000")
+
+    preview = _preview(client, HEAD + "North,SN-1,2025-07-31,1080\n")
+
+    assert preview.context["compared"]["no_serial"]["count"] == 0
+    assert "Readings with no serial number" not in preview.content.decode()
+
+
+# -- a meter that may have been replaced ---------------------------------------------------------
+
+
+def test_a_reading_below_the_one_before_says_how_a_replaced_meter_gets_in(tmp_path, capsys):
+    _well()
+    _read("SN-1", "2025-06-30", "1000")
+
+    _code, out = _run(tmp_path, capsys, HEAD + "North,SN-1,2025-07-31,20\n")
+
+    assert out["counts"]["refused"] == 1
+    reason = _reasons(out)
+    assert "1,000.00" in reason and "host administrator" in reason and "Is current" in reason
+
+
+def test_a_new_serial_on_a_well_with_a_meter_names_it_and_the_way_out(tmp_path, capsys):
+    _well()
+    two = _well("South", serial="SN-2")
+    WellMeter.objects.create(well=two, meter=Meter.objects.create(serial_number="SN-3", unit="acre_feet"))
+
+    _code, out = _run(tmp_path, capsys, HEAD + "North,NEW-1,2025-07-31,5\nSouth,NEW-2,2025-07-31,5\n")
+
+    assert out["counts"]["unclear"] == 2
+    north, south = (item["reason"] for item in out["unclear"])
+    assert "NEW-1" in north and "current meter, SN-1." in north and "host administrator" in north
+    assert "SN-3 and SN-2" in south or "SN-2 and SN-3" in south

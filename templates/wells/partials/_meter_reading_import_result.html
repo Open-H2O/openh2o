@@ -45,6 +45,7 @@ the count of what was saved and skipped, with the row errors grouped by message.
   </div>
 </div>
 
+{% include "wells/partials/_meter_reading_import_no_serial.html" with saved=True %}
 {% include "core/partials/_import_comparison.html" with meter_readings=True %}
 </div>
 {% endif %}

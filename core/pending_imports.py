@@ -386,6 +386,18 @@ def comparison_for_screen(comparison):
             "not_listed": not_listed,
         }
 
+    def serial_lines(items):
+        shown, not_listed = cap_error_rows(items)
+        return {
+            "rows": [
+                {"file_rows": i["rows"], "well": i["well"], "date": i["date"],
+                 "reading": i["new"]["current_value"], "meter": i["meter"]}
+                for i in shown
+            ],
+            "count": len(items),
+            "not_listed": not_listed,
+        }
+
     return {
         # A list record is updated, not corrected, so the partials word it so.
         "lists": comparison.lists,
@@ -399,6 +411,7 @@ def comparison_for_screen(comparison):
         **{name: lines(name) for name in ("changed", "check", "kept", "finalized", "unclear", "missing")},
         "not_saved": plain_lines(comparison.not_saved),
         "notes": plain_lines(comparison.unlisted_notes),
+        "no_serial": serial_lines(comparison.no_serial or []),
     }
 
 
