@@ -127,8 +127,10 @@ docker compose exec web python manage.py import_boundary --file /tmp/boundary.ge
 docker compose exec web python manage.py import_boundary --file /tmp/boundary.geojson
 ```
 
-`import_boundary` updates the boundary of the same name at once, or leaves it alone when
-nothing differs; it does not keep the old outline, so keep the old file.
+The command replaces a saved boundary of the same name at once. It changes nothing for a file
+that matches the saved boundary. The Setup Wizard shows a box to check before it replaces a
+saved boundary. Neither the command nor the Setup Wizard keeps the old outline, so keep the
+old file.
 
 ---
 
@@ -204,7 +206,7 @@ OpenH2O does not delete these records. The list is there so you can check whethe
 | Import | What it does |
 |---|---|
 | Sampling schedule import | Saves every change at once. |
-| `import_boundary` | Saves every change at once. The Setup Wizard adds a second boundary, so use this command to change one. |
+| `import_boundary` | Saves every change at once without asking first, including a new outline for a saved boundary of the same name. The Setup Wizard asks before it replaces a saved boundary. |
 | The Use Ledger's **Upload CSV** page | Saves new entries as soon as you upload the file, unless **Dry run** is checked. It lists the changed amounts with a box and a **Save changed figures** button. |
 
 The schedule screen lists its changes on the preview. Read them before you select Import, because there is no box.

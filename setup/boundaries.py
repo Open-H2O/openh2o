@@ -30,6 +30,7 @@ from django.contrib.gis.geos import (
     Polygon,
 )
 
+from core.import_compare import plain
 from core.geofiles import (
     GEOJSON_EXTENSIONS,
     NO_FEATURES_MESSAGE,
@@ -40,6 +41,7 @@ from core.geofiles import (
     features_from_upload,
     two_dimensional as _two_dimensional,
 )
+from geography.models import Boundary
 
 logger = logging.getLogger(__name__)
 
@@ -214,6 +216,37 @@ def boundary_from_geojson_text(raw_text, *, fallback_name):
     )
     top_name = geojson.get("name") if isinstance(geojson.get("name"), str) else ""
     return top_name or name, geom, attrs
+
+
+#: Said when a name means more than one saved boundary, by the wizard and the command.
+SEVERAL_NAMED = (
+    "Two or more boundaries named {name} are already saved, so OpenH2O cannot tell which one "
+    "to replace. Nothing was saved. Give the new boundary another name."
+)
+
+
+def boundaries_named(name):
+    """The saved boundaries ``name`` means.
+
+    Capitals and spaces at either end are ignored; a name written exactly as
+    given wins over one in other capitals.
+    """
+    wanted = name.strip()
+    found = [
+        b for b in Boundary.objects.all() if b.name.strip().casefold() == wanted.casefold()
+    ]
+    return [b for b in found if b.name.strip() == wanted] or found
+
+
+def boundary_differences(existing, geom, attrs):
+    """``(old, new)``: what ``geom`` and ``attrs`` hold differently from ``existing``."""
+    old, new = {}, {}
+    if existing.geometry is None or not existing.geometry.equals_exact(geom, 1e-9):
+        old["geometry"], new["geometry"] = "on file", "from the file"
+    for key, value in attrs.items():
+        if getattr(existing, key) != value:
+            old[key], new[key] = plain(getattr(existing, key)), plain(value)
+    return old, new
 
 
 NO_POLYGON_SENTENCE = "This file has only points or lines. The boundary must be a polygon."

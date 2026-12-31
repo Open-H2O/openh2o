@@ -41,6 +41,7 @@ from pathlib import Path
 
 import pytest
 from django.contrib.auth import get_user_model
+from django.contrib.messages import get_messages
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client
 from django.urls import reverse
@@ -239,9 +240,11 @@ class TestEachFormatThroughTheWizard:
         client = _admin_client()
         _assert_lands_on_confirm(_post(client, "square.zip"))
         from_4326 = Boundary.objects.get()
+        # Both squares carry one name, and a name keeps one boundary.
+        Boundary.objects.all().delete()
 
         _assert_lands_on_confirm(_post(client, "square3310.zip"))
-        from_3310 = Boundary.objects.exclude(pk=from_4326.pk).get()
+        from_3310 = Boundary.objects.get()
 
         assert from_3310.geometry.srid == 4326
         assert from_3310.geometry.geom_type == "MultiPolygon"
@@ -599,3 +602,124 @@ class TestAZipOfSeveralShapefiles:
 
     def test_one_shapefile_still_reads_as_before(self):
         _assert_lands_on_confirm(_post(_admin_client(), "square.zip"))
+
+
+# --------------------------------------------------------------------------
+# One name keeps one boundary
+# --------------------------------------------------------------------------
+
+#: Two outlines a file may give under one name, as (west, south, east, north).
+OLD_SQUARE = (-120.6, 37.2, -120.5, 37.3)
+NEW_SQUARE = (-120.6, 37.2, -120.4, 37.3)
+
+
+def _district(client, square=OLD_SQUARE, name="Feather District", **extra):
+    upload = _upload_file("district.kml", _kml(_kml_square(name, *square)))
+    return client.post(WIZARD_URL, {"action": "upload", FILE_FIELD: upload, **extra})
+
+
+def _corners(client, square=OLD_SQUARE, name="", **extra):
+    west, south, east, north = square
+    return client.post(WIZARD_URL, {
+        "action": "extent", "name": name, "north": str(north), "south": str(south),
+        "east": str(east), "west": str(west), **extra,
+    })
+
+
+def _said(response):
+    return [str(message) for message in get_messages(response.wsgi_request)]
+
+
+@pytest.mark.django_db
+class TestOneNameKeepsOneBoundary:
+
+    @pytest.mark.parametrize("send", [_district, _corners])
+    def test_the_same_boundary_twice_is_saved_once(self, send):
+        client = _admin_client()
+        _assert_lands_on_confirm(send(client))
+        saved = Boundary.objects.get()
+
+        again = send(client)
+
+        _assert_lands_on_confirm(again)
+        assert Boundary.objects.count() == 1
+        assert client.session[SESSION_KEY_BOUNDARY] == saved.pk
+        assert any(saved.name in said for said in _said(again))
+
+    @pytest.mark.parametrize("send, name", [(_district, "Feather District"), (_corners, "Typed extent")])
+    def test_a_changed_outline_waits_for_the_box(self, send, name):
+        client = _admin_client()
+        send(client)
+        saved = Boundary.objects.get()
+
+        response = send(client, NEW_SQUARE)
+
+        assert name in " ".join(_errors(response))
+        assert Boundary.objects.count() == 1
+        _assert_extent(Boundary.objects.get().geometry, OLD_SQUARE, 1e-6)
+        page = response.content.decode()
+        assert f'name="replace" value="{saved.pk}"' in page and page.count('name="replace"') == 1
+
+        _assert_lands_on_confirm(send(client, NEW_SQUARE, replace=saved.pk))
+
+        boundary = Boundary.objects.get()
+        assert (boundary.pk, boundary.name) == (saved.pk, name)
+        _assert_extent(boundary.geometry, NEW_SQUARE, 1e-6)
+        assert client.session[SESSION_KEY_BOUNDARY] == saved.pk
+
+    def test_typed_corners_keep_what_was_typed(self):
+        client = _admin_client()
+        _corners(client, name="Feather District")
+
+        page = _corners(client, NEW_SQUARE, name="Feather District").content.decode()
+
+        for typed in ("Feather District", "37.3", "37.2", "-120.4", "-120.6"):
+            assert f'value="{typed}"' in page
+
+    def test_capitals_and_end_spaces_do_not_make_a_second_name(self):
+        client = _admin_client()
+        _district(client)
+        saved = Boundary.objects.get()
+
+        response = _district(client, NEW_SQUARE, name="  feather district ", replace=saved.pk)
+
+        _assert_lands_on_confirm(response)
+        assert Boundary.objects.count() == 1
+        assert Boundary.objects.get().name == "Feather District"
+        _assert_extent(Boundary.objects.get().geometry, NEW_SQUARE, 1e-6)
+
+    def test_a_box_shown_for_one_boundary_does_not_replace_another(self):
+        client = _admin_client()
+        _district(client, name="North")
+        _district(client, name="South")
+        north, south = (Boundary.objects.get(name=name) for name in ("North", "South"))
+
+        response = _district(client, NEW_SQUARE, name="South", replace=north.pk)
+
+        assert "South" in " ".join(_errors(response))
+        for boundary in Boundary.objects.all():
+            _assert_extent(boundary.geometry, OLD_SQUARE, 1e-6)
+        assert f'name="replace" value="{south.pk}"' in response.content.decode()
+
+    def test_a_ticked_box_with_a_name_not_saved_adds_the_boundary(self):
+        client = _admin_client()
+        _district(client, name="North")
+        north = Boundary.objects.get()
+
+        _assert_lands_on_confirm(_district(client, NEW_SQUARE, name="South", replace=north.pk))
+
+        assert sorted(Boundary.objects.values_list("name", flat=True)) == ["North", "South"]
+
+    def test_two_saved_boundaries_of_one_name_are_both_left(self):
+        client = _admin_client()
+        _district(client)
+        first = Boundary.objects.get()
+        Boundary.objects.create(name="Feather District", geometry=first.geometry)
+
+        response = _district(client, NEW_SQUARE, replace=first.pk)
+
+        assert "Feather District" in " ".join(_errors(response))
+        assert Boundary.objects.count() == 2
+        for boundary in Boundary.objects.all():
+            _assert_extent(boundary.geometry, OLD_SQUARE, 1e-6)
+        assert 'name="replace"' not in response.content.decode()

@@ -244,3 +244,56 @@ def test_invalid_self_intersecting_polygon_is_repaired_to_valid(tmp_path):
 
     boundary = Boundary.objects.get()
     assert boundary.geometry.valid
+
+
+# ---------------------------------------------------------------------------
+# One name keeps one boundary, as in the Setup Wizard
+# ---------------------------------------------------------------------------
+
+
+def _load(tmp_path, name, properties=None):
+    out = StringIO()
+    path = _write_geojson(tmp_path, _feature(properties or {}))
+    call_command("import_boundary", file_path=path, name=name, json=True, stdout=out)
+    return json.loads(out.getvalue())
+
+
+@pytest.mark.django_db
+def test_capitals_and_end_spaces_do_not_make_a_second_boundary(tmp_path):
+    _load(tmp_path, "Feather District", {"areasqmi": 10})
+
+    found = _load(tmp_path, " feather district ", {"areasqmi": 12})
+
+    boundary = Boundary.objects.get()
+    assert (boundary.name, boundary.area_sq_miles) == ("Feather District", 12)
+    assert found["counts"]["changes_saved"] == 1
+
+
+@pytest.mark.django_db
+def test_an_exact_name_wins_over_one_in_other_capitals(tmp_path):
+    _load(tmp_path, "Feather", {"areasqmi": 10})
+    square = Boundary.objects.get().geometry
+    Boundary.objects.create(name="FEATHER", geometry=square, area_sq_miles=10)
+
+    _load(tmp_path, "FEATHER", {"areasqmi": 12})
+
+    assert sorted(Boundary.objects.values_list("name", "area_sq_miles")) == [
+        ("FEATHER", 12), ("Feather", 10),
+    ]
+
+
+@pytest.mark.django_db
+def test_two_boundaries_of_one_name_are_refused_and_both_left(tmp_path):
+    _load(tmp_path, "Feather", {"areasqmi": 10})
+    square = Boundary.objects.get().geometry
+    Boundary.objects.create(name="Feather", geometry=square, area_sq_miles=10)
+    out = StringIO()
+    path = _write_geojson(tmp_path, _feature({"areasqmi": 12}))
+
+    with pytest.raises(CommandError) as ended:
+        call_command("import_boundary", file_path=path, name="Feather", json=True, stdout=out)
+
+    found = json.loads(out.getvalue())
+    assert (ended.value.returncode, found["counts"]["refused"]) == (1, 1)
+    assert "Feather" in found["refused"][0]["reason"]
+    assert list(Boundary.objects.values_list("area_sq_miles", flat=True)) == [10, 10]

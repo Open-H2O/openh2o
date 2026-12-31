@@ -24,10 +24,9 @@ obvious next step is the one ``auto_populate`` already does well:
     python manage.py import_boundary --file district.geojson
     python manage.py auto_populate --boundary "District Name"
 
-Idempotent, matched by name — the same shape as
-``core/management/commands/seed_merced_base.py``: re-running against the same
-file updates the existing ``Boundary`` row in place rather than creating a
-duplicate.
+Idempotent, matched by name through the lookup and the comparison the Setup
+Wizard uses (``setup/boundaries.py``): re-running against the same file updates
+the existing ``Boundary`` row in place rather than creating a duplicate.
 
 Lives in the ``setup`` app, not ``geography``. ``setup`` already declares
 ``requires=("geography",)`` in ``core/modules.py``, so setup -> geography is a
@@ -49,11 +48,16 @@ from core.import_compare import (
     as_stored,
     cell,
     entry,
-    plain,
     rolled_back,
 )
 from geography.models import Boundary
-from setup.boundaries import boundary_from_geojson_text, boundary_from_upload
+from setup.boundaries import (
+    SEVERAL_NAMED,
+    boundaries_named,
+    boundary_differences,
+    boundary_from_geojson_text,
+    boundary_from_upload,
+)
 
 #: A file with one of these extensions goes through the wizard's
 #: ``boundary_from_upload``. Every other file keeps the GeoJSON path it always had.
@@ -133,7 +137,6 @@ class Command(import_commands.ComparingImportCommand):
             key: value for key, value in attrs.items()
             if not (isinstance(value, str) and not cell(value))
         }
-        existing = Boundary.objects.filter(name=name).first()
         try:
             attrs = {
                 key: as_stored(Boundary, key, value, WORDS.get(key, (key,))[0])
@@ -144,15 +147,31 @@ class Command(import_commands.ComparingImportCommand):
             comparison.refused.append(entry([], f"Boundary {name}", reason=str(exc)))
             self.stdout.write(self.style.ERROR(str(exc)))
             return comparison
-        change = self._change(existing, geom, attrs) if existing else None
+        matches = boundaries_named(name)
+        if len(matches) > 1:
+            message = SEVERAL_NAMED.format(name=name.strip())
+            comparison.refused.append(entry([], f"Boundary {name}", reason=message))
+            self.stdout.write(self.style.ERROR(message))
+            return comparison
+        existing = matches[0] if matches else None
+        change = None
+        if existing:
+            # The saved name is kept.
+            name = existing.name
+            old, new = boundary_differences(existing, geom, attrs)
+            if new:
+                change = ListChange([], f"Boundary {name}", existing, old, new, words=WORDS)
 
         if change or not existing:
             try:
                 # A dry run takes this same path and is undone.
                 with rolled_back(dry_run):
-                    Boundary.objects.update_or_create(
-                        name=name, defaults={"geometry": geom, **attrs},
-                    )
+                    if existing:
+                        for field, value in {"geometry": geom, **attrs}.items():
+                            setattr(existing, field, value)
+                        existing.save()
+                    else:
+                        Boundary.objects.create(name=name, geometry=geom, **attrs)
             except DatabaseError as exc:
                 comparison.refused.append(entry(
                     [], f"Boundary {name}", reason=f"{type(exc).__name__}: {exc}"
@@ -187,18 +206,6 @@ class Command(import_commands.ComparingImportCommand):
                 f"\nNext: python manage.py auto_populate --boundary \"{name}\""
             )
         return comparison
-
-    def _change(self, existing, geom, attrs):
-        """What the file has differently from the boundary on file, or None."""
-        old, new = {}, {}
-        if existing.geometry is None or not existing.geometry.equals_exact(geom, 1e-9):
-            old["geometry"], new["geometry"] = "on file", "from the file"
-        for key, value in attrs.items():
-            if getattr(existing, key) != value:
-                old[key], new[key] = plain(getattr(existing, key)), plain(value)
-        if not new:
-            return None
-        return ListChange([], f"Boundary {existing.name}", existing, old, new, words=WORDS)
 
     def _read_geojson(self, file_path, fallback_name):
         try:
