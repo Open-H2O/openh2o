@@ -285,7 +285,7 @@ def as_dict(record):
 #: The counts of a load as the page words them, in the order it prints them.
 _COUNT_WORDS = (
     ("new", "new"), ("changed", "changed"), ("unchanged", "unchanged"),
-    ("repeated", "repeated"), ("check", "to check"), ("kept", "kept as they were"),
+    ("repeated", "repeated"), ("check", "held"), ("kept", "kept as they were"),
     ("finalized", "in a finalized year"), ("unclear", "unclear"), ("refused", "not saved"),
 )
 

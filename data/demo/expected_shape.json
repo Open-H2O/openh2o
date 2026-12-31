@@ -154,6 +154,16 @@
       "tolerance": 0,
       "reason": "Change history is cleared before the demonstration loads (clear_change_history --golden-build), and the load deletes the history its steps wrote; a demonstration carries no invented history."
     },
+    "core.SavedImport": {
+      "expected": 0,
+      "tolerance": 0,
+      "reason": "A note a person or their operator saved on how one file is loaded (save_import). The demonstration is built by management commands that save none, so a golden carries none."
+    },
+    "core.SavedImportEvent": {
+      "expected": 0,
+      "tolerance": 0,
+      "reason": "Change history is cleared before the demonstration loads (clear_change_history --golden-build), and the load deletes the history its steps wrote; a demonstration carries no invented history."
+    },
     "core.SiteConfig": {
       "expected": 1,
       "tolerance": 0,

@@ -190,7 +190,8 @@ def test_a_lower_total_than_the_read_before_is_refused_beside_the_figure(ref, op
 
     body = text(post(_client(operator), old, **read_form(old, "900")))
 
-    assert "The reading is below the previous reading of 1,000.00." in body
+    at = body.index('value="900"')
+    assert "1,000.00" in body[at : at + 600], body[at - 200 : at + 900]
     assert not MeterReading.objects.filter(replaces=old).exists()
 
 

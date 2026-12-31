@@ -853,7 +853,7 @@ def import_readings(rows, mapping, *, unit="", file_name="", accept_changes=Fals
         for serial, group in adding.items():
             comparison.note(
                 [row.line for row in group],
-                f"OpenH2O adds meter {serial} to well {book.wells[group[0].well_id][0]} with "
+                f"OpenH2O adds meter {serial} to {book.wells[group[0].well_id][0]} with "
                 f"this import. The meter reads in {_UNIT_WORDS[group[0].meter.unit]}.",
             )
         months = set()
