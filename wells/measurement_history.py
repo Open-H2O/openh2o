@@ -10,7 +10,7 @@ September unless the site sets another month, named for the year it ends in,
 ``WY 2025-2026``) and listed newest
 first. A single year hides the comparison that makes the record worth having.
 
-* ``meter_history(well)`` — every current meter's totalizer reads, the read and
+* ``meter_history(well)`` — the totalizer reads of every meter that was on the well, the read and
   the delta the seed wrote into ``calculated_volume``. No arithmetic here: the
   delta is the stored column, and the ledger recomputes it from the two reads.
 * ``visit_history(well)``: the levels a person measured by hand or imported
@@ -72,15 +72,23 @@ def _local_date(when):
 
 
 def meter_history(well):
-    """Per current meter with at least one read: reads newest first, by water year."""
+    """Per meter that was on the well, current ones first: reads newest first, by water year.
+
+    A read is here when its meter was on this well that day (``WellMeter.counts_on``),
+    so a replaced meter keeps its reads and a meter moved from another well brings none.
+    """
     groups = []
     start_month = water_year_start_month()
     finalized = corrections.finalized_ranges()
-    links = well.wellmeter_set.filter(is_current=True).select_related("meter")
-    for link in links:
-        reads = list(
-            MeterReading.objects.filter(meter=link.meter).order_by("-reading_date", "-pk")
-        )
+    on_well = {}
+    for link in well.wellmeter_set.select_related("meter").order_by("-is_current", "pk"):
+        on_well.setdefault(link.meter, []).append(link)
+    for meter, links in on_well.items():
+        reads = [
+            read
+            for read in MeterReading.objects.filter(meter=meter).order_by("-reading_date", "-pk")
+            if any(link.counts_on(_local_date(read.reading_date)) for link in links)
+        ]
         if not reads:
             continue
         by_year = OrderedDict()
@@ -109,8 +117,8 @@ def meter_history(well):
             }
             for wy, rows in sorted(by_year.items(), reverse=True)
         ]
-        unit = UNIT_SHORT.get(link.meter.unit, link.meter.get_unit_display())
-        groups.append({"meter": link.meter, "unit": unit, "years": years})
+        unit = UNIT_SHORT.get(meter.unit, meter.get_unit_display())
+        groups.append({"meter": meter, "unit": unit, "years": years})
     return groups
 
 

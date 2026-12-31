@@ -31,12 +31,12 @@ below, never ``> 0`` and never a re-derivation of the page's own arithmetic
   monthly digest (151.6-04), so no change is printed.
 """
 import re
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 
 import pytest
 from django.contrib.auth.hashers import make_password
-from django.test import Client
+from django.test import Client, RequestFactory
 from django.urls import reverse
 from django.utils import timezone
 
@@ -49,6 +49,7 @@ from measurements.models import (
 )
 from standards.models import ObservedProperty
 from tests.factories import WellFactory, WellIrrigatedParcelFactory, ParcelFactory
+from wells.views import render_measurement_history
 from wells.models import WellMeter
 
 pytestmark = pytest.mark.django_db
@@ -301,3 +302,54 @@ def test_irrigated_parcel_shares_render_as_the_raw_fraction():
     html = _page(well)
     assert "share 1.0000" in html
     assert "share 0.2500" in html
+
+
+def _replaced_meter_well():
+    """OLD-1 read 40 AF until 1 April 2026, then NEW-1 read 25.5 AF."""
+    well = WellFactory(name="Swapped well")
+    old = Meter.objects.create(serial_number="OLD-1", unit="acre_feet")
+    new = Meter.objects.create(serial_number="NEW-1", unit="acre_feet")
+    WellMeter.objects.create(
+        well=well, meter=old, is_current=False, removed_date=date(2026, 4, 1)
+    )
+    WellMeter.objects.create(well=well, meter=new, installed_date=date(2026, 4, 1))
+    for meter, when, value, volume in (
+        (old, _at(2026, 3, 1), "1040", "40"),
+        (new, _at(2026, 7, 1), "525.5", "25.5"),
+        # Read before NEW-1 went on this well, so it is not this well's water.
+        (new, _at(2026, 2, 1), "500", "800"),
+    ):
+        MeterReading.objects.create(
+            meter=meter, reading_date=when, current_value=Decimal(value),
+            calculated_volume=Decimal(volume),
+        )
+    return well
+
+
+def test_a_replaced_meters_reads_and_their_total_stay_on_the_well_page():
+    html = _page(_replaced_meter_well())
+
+    for literal in ("Meter OLD-1", "Meter NEW-1", "1,040.00", "40.00", "25.50"):
+        assert literal in html, literal
+    assert "800.00" not in html
+
+
+def test_voiding_a_reading_of_a_meter_since_moved_redraws_the_well_it_counted_on():
+    first, second = WellFactory(name="First well"), WellFactory(name="Second well")
+    meter = Meter.objects.create(serial_number="MOVED-1", unit="acre_feet")
+    WellMeter.objects.create(
+        well=first, meter=meter, is_current=False, removed_date=date(2026, 4, 1)
+    )
+    WellMeter.objects.create(well=second, meter=meter, installed_date=date(2026, 4, 1))
+    early, _late = (
+        MeterReading.objects.create(
+            meter=meter, reading_date=when, current_value=Decimal(value),
+            calculated_volume=Decimal(value),
+        )
+        for when, value in ((_at(2026, 3, 1), "31"), (_at(2026, 5, 1), "77"))
+    )
+
+    response = render_measurement_history(RequestFactory().get("/"), early)
+
+    body = response.content.decode()
+    assert "31.00" in body and "77.00" not in body
