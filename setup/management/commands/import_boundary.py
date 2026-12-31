@@ -45,32 +45,24 @@ from core import import_commands
 from core.import_compare import (
     Comparison,
     ListChange,
-    as_stored,
-    cell,
     entry,
     rolled_back,
 )
 from geography.models import Boundary
 from setup.boundaries import (
     SEVERAL_NAMED,
+    WORDS,
     boundaries_named,
     boundary_differences,
     boundary_from_geojson_text,
     boundary_from_upload,
+    lock_boundary_names,
+    stored_facts,
 )
 
 #: A file with one of these extensions goes through the wizard's
 #: ``boundary_from_upload``. Every other file keeps the GeoJSON path it always had.
 MAP_FILE_EXTENSIONS = (".zip", ".kml")
-
-
-#: Each fact a file can carry: the name a person knows it by and its unit.
-WORDS = {
-    "geometry": ("outline", ""),
-    "area_sq_miles": ("area", "sq mi"),
-    "huc": ("HUC", ""),
-    "basin_code": ("basin code", ""),
-}
 
 
 class Command(import_commands.ComparingImportCommand):
@@ -132,52 +124,43 @@ class Command(import_commands.ComparingImportCommand):
             "boundary", os.path.basename(file_path), dry_run=dry_run, accept_changes=True,
             lists=True,
         )
-        # A blank word is no fact about the basin.
-        attrs = {
-            key: value for key, value in attrs.items()
-            if not (isinstance(value, str) and not cell(value))
-        }
         try:
-            attrs = {
-                key: as_stored(Boundary, key, value, WORDS.get(key, (key,))[0])
-                for key, value in attrs.items()
-            }
-            as_stored(Boundary, "name", name, "name")
+            attrs = stored_facts(name, attrs)
         except ValueError as exc:
             comparison.refused.append(entry([], f"Boundary {name}", reason=str(exc)))
             self.stdout.write(self.style.ERROR(str(exc)))
             return comparison
-        matches = boundaries_named(name)
+        existing = change = None
+        try:
+            # A dry run takes this same path and is undone.
+            with rolled_back(dry_run):
+                lock_boundary_names()
+                matches = boundaries_named(name)
+                if len(matches) == 1:
+                    existing = matches[0]
+                    # The saved name is kept.
+                    name = existing.name
+                    old, new, values = boundary_differences(existing, geom, attrs)
+                    if new:
+                        change = ListChange(
+                            [], f"Boundary {name}", existing, old, new, words=WORDS
+                        )
+                        for field, value in values.items():
+                            setattr(existing, field, value)
+                        existing.save()
+                elif not matches:
+                    Boundary.objects.create(name=name, geometry=geom, **attrs)
+        except DatabaseError as exc:
+            comparison.refused.append(entry(
+                [], f"Boundary {name}", reason=f"{type(exc).__name__}: {exc}"
+            ))
+            self.stdout.write(self.style.ERROR(str(exc)))
+            return comparison
         if len(matches) > 1:
             message = SEVERAL_NAMED.format(name=name.strip())
             comparison.refused.append(entry([], f"Boundary {name}", reason=message))
             self.stdout.write(self.style.ERROR(message))
             return comparison
-        existing = matches[0] if matches else None
-        change = None
-        if existing:
-            # The saved name is kept.
-            name = existing.name
-            old, new = boundary_differences(existing, geom, attrs)
-            if new:
-                change = ListChange([], f"Boundary {name}", existing, old, new, words=WORDS)
-
-        if change or not existing:
-            try:
-                # A dry run takes this same path and is undone.
-                with rolled_back(dry_run):
-                    if existing:
-                        for field, value in {"geometry": geom, **attrs}.items():
-                            setattr(existing, field, value)
-                        existing.save()
-                    else:
-                        Boundary.objects.create(name=name, geometry=geom, **attrs)
-            except DatabaseError as exc:
-                comparison.refused.append(entry(
-                    [], f"Boundary {name}", reason=f"{type(exc).__name__}: {exc}"
-                ))
-                self.stdout.write(self.style.ERROR(str(exc)))
-                return comparison
         if dry_run:
             verb = (
                 "create" if not existing else "update" if change else "leave unchanged"

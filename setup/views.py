@@ -27,12 +27,15 @@ from datasync.models import MonitoredStation
 from geography.models import Boundary
 from core.geofiles import NOT_GEOJSON_MESSAGE
 from setup.boundaries import (
+    EXTENT_DESCRIPTION,
     SEVERAL_NAMED,
     boundaries_named,
     boundary_differences,
     boundary_from_extent,
     boundary_from_upload,
+    lock_boundary_names,
     parse_extent_bounds,
+    stored_facts,
 )
 from parcels.parcel_list import ParcelListError, read_parcel_list
 from setup.services import (
@@ -105,9 +108,12 @@ def _save_boundary(request, form, name, geom, attrs, description=""):
     A name already saved adds nothing. When the file or the corners differ from
     the saved boundary, it is replaced only when the box names that boundary;
     otherwise ``boundary`` is None, ``error`` says why and ``replace`` is what
-    the box in ``form`` carries.
+    the box in ``form`` carries. Raises ``ValueError`` with the sentence when a
+    value or the name cannot be saved.
     """
+    attrs = stored_facts(name, attrs)
     with transaction.atomic():
+        lock_boundary_names()
         matches = boundaries_named(name)
         if len(matches) > 1:
             return None, SEVERAL_NAMED.format(name=name.strip()), None
@@ -117,7 +123,7 @@ def _save_boundary(request, form, name, geom, attrs, description=""):
             )
             return boundary, "", None
         saved = matches[0]
-        _old, new = boundary_differences(saved, geom, attrs)
+        _old, new, values = boundary_differences(saved, geom, attrs, description=description)
         if not new:
             messages.info(
                 request,
@@ -129,11 +135,10 @@ def _save_boundary(request, form, name, geom, attrs, description=""):
             error = (
                 "Nothing was saved. The outline or details of this boundary differ from those "
                 f"of the saved boundary named {saved.name}. OpenH2O does not keep the old "
-                "outline. Replace the saved boundary by checking the box and giving the file or "
-                "the corners again."
+                "outline. Check the box in the form below to replace the saved boundary."
             )
             return None, error, {"form": form, "pk": saved.pk, "name": saved.name}
-        for field, value in {"geometry": geom, **attrs}.items():
+        for field, value in values.items():
             setattr(saved, field, value)
         saved.save()
         return saved, "", None
@@ -218,10 +223,13 @@ def setup_wizard(request):
                 geom_name, geom, attrs = boundary_from_extent(
                     north=north, south=south, east=east, west=west, name=name,
                 )
-                boundary, error, replace = _save_boundary(
-                    request, "extent", geom_name, geom, attrs,
-                    description="Extent entered on the Setup Wizard",
-                )
+                try:
+                    boundary, error, replace = _save_boundary(
+                        request, "extent", geom_name, geom, attrs,
+                        description=EXTENT_DESCRIPTION,
+                    )
+                except ValueError as exc:
+                    boundary, error = None, str(exc)
                 if boundary is None:
                     errors.append(error)
                 else:

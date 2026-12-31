@@ -26,11 +26,13 @@ from django.contrib.gis.geos import (
     GeometryCollection,
     GEOSException,
     GEOSGeometry,
+    LinearRing,
     MultiPolygon,
     Polygon,
 )
+from django.db import connection
 
-from core.import_compare import plain
+from core.import_compare import as_stored, cell, plain
 from core.geofiles import (
     GEOJSON_EXTENSIONS,
     NO_FEATURES_MESSAGE,
@@ -218,6 +220,25 @@ def boundary_from_geojson_text(raw_text, *, fallback_name):
     return top_name or name, geom, attrs
 
 
+#: Each fact a file can carry: the name a person knows it by and its unit.
+WORDS = {
+    "geometry": ("outline", ""),
+    "area_sq_miles": ("area", "sq mi"),
+    "huc": ("HUC", ""),
+    "basin_code": ("basin code", ""),
+}
+
+#: The description of a boundary whose outline was typed as four corners.
+EXTENT_DESCRIPTION = "Extent entered on the Setup Wizard"
+
+#: Outlines whose corners lie within this many degrees are one outline; the
+#: margin past 1e-7 allows for the rounding in :func:`_one_way`.
+_SAME_PLACE_DEGREES = 1e-7 + 1e-12
+
+#: The fixed key of the advisory lock that lets one lookup and save by name run
+#: at a time (the eight bytes "OH:BOUND").
+_NAME_LOCK_KEY = int.from_bytes(b"OH:BOUND", "big")
+
 #: Said when a name means more than one saved boundary, by the wizard and the command.
 SEVERAL_NAMED = (
     "Two or more boundaries named {name} are already saved, so OpenH2O cannot tell which one "
@@ -238,15 +259,68 @@ def boundaries_named(name):
     return [b for b in found if b.name.strip() == wanted] or found
 
 
-def boundary_differences(existing, geom, attrs):
-    """``(old, new)``: what ``geom`` and ``attrs`` hold differently from ``existing``."""
-    old, new = {}, {}
-    if existing.geometry is None or not existing.geometry.equals_exact(geom, 1e-9):
+def lock_boundary_names():
+    """Wait for any other save by name to end. Call it inside a transaction."""
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT pg_advisory_xact_lock(%s)", [_NAME_LOCK_KEY])
+
+
+def stored_facts(name, attrs):
+    """A file's ``attrs`` as a saved boundary would hold them.
+
+    A blank word is no fact about the basin. Raises ``ValueError`` with the
+    sentence when saving would refuse a value or ``name``.
+    """
+    found = {
+        key: as_stored(Boundary, key, value, WORDS.get(key, (key,))[0])
+        for key, value in attrs.items()
+        if not (isinstance(value, str) and not cell(value))
+    }
+    as_stored(Boundary, "name", name, "name")
+    return found
+
+
+def _one_way(geom):
+    """A copy to seven decimal places, its rings and polygons written in one order."""
+    polygons = [geom] if isinstance(geom, Polygon) else geom
+    copy = MultiPolygon(
+        [
+            Polygon(*[
+                LinearRing([(round(point[0], 7), round(point[1], 7)) for point in ring.coords])
+                for ring in polygon
+            ])
+            for polygon in polygons
+        ],
+        srid=geom.srid,
+    )
+    copy.normalize()
+    return copy
+
+
+def boundary_differences(existing, geom, attrs, *, description=""):
+    """``(old, new, values)``: what a file or typed corners hold differently from ``existing``.
+
+    ``old`` and ``new`` list the differences, and ``values`` is what a replace
+    sets. A new outline with no area leaves none, because the old area was the
+    old outline's. ``description`` is what typed corners give; a file gives
+    none, which removes the one typed corners left.
+    """
+    old, new, values = {}, {}, {}
+    if existing.geometry is None or not _one_way(existing.geometry).equals_exact(
+        _one_way(geom), _SAME_PLACE_DEGREES
+    ):
         old["geometry"], new["geometry"] = "on file", "from the file"
+        values["geometry"] = geom
+        if "area_sq_miles" not in attrs and existing.area_sq_miles is not None:
+            old["area_sq_miles"], new["area_sq_miles"] = plain(existing.area_sq_miles), ""
+            values["area_sq_miles"] = None
     for key, value in attrs.items():
         if getattr(existing, key) != value:
             old[key], new[key] = plain(getattr(existing, key)), plain(value)
-    return old, new
+            values[key] = value
+    if new and (description or existing.description == EXTENT_DESCRIPTION):
+        values["description"] = description
+    return old, new, values
 
 
 NO_POLYGON_SENTENCE = "This file has only points or lines. The boundary must be a polygon."

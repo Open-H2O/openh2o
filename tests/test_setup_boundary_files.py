@@ -35,7 +35,9 @@ assertions read ``response.context["errors"]`` (the raw strings) and the new
 sentences carry no apostrophe at all.
 """
 import io
+import json
 import re
+import threading
 import zipfile
 from pathlib import Path
 
@@ -43,10 +45,14 @@ import pytest
 from django.contrib.auth import get_user_model
 from django.contrib.messages import get_messages
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.management import call_command
+from django.db import connections
 from django.test import Client
 from django.urls import reverse
 
 from geography.models import Boundary
+from setup import views as setup_views
+from setup.management.commands import import_boundary
 
 User = get_user_model()
 
@@ -723,3 +729,167 @@ class TestOneNameKeepsOneBoundary:
         for boundary in Boundary.objects.all():
             _assert_extent(boundary.geometry, OLD_SQUARE, 1e-6)
         assert 'name="replace"' not in response.content.decode()
+
+
+# --------------------------------------------------------------------------
+# A replace and the figures beside the outline
+# --------------------------------------------------------------------------
+
+
+def _ring(west, south, east, north):
+    return [[west, south], [east, south], [east, north], [west, north], [west, south]]
+
+
+def _geojson(client, *rings, name="Feather District", properties=None, **extra):
+    """Upload a GeoJSON boundary holding one polygon for each ring."""
+    features = [
+        {"type": "Feature", "properties": {"name": name, **(properties or {})},
+         "geometry": {"type": "Polygon", "coordinates": [ring]}}
+        for ring in rings
+    ]
+    data = json.dumps({"type": "FeatureCollection", "features": features}).encode()
+    upload = _upload_file("district.geojson", data)
+    return client.post(WIZARD_URL, {"action": "upload", FILE_FIELD: upload, **extra})
+
+
+@pytest.mark.django_db
+class TestAReplaceAndTheFiguresBesideTheOutline:
+
+    def test_a_new_outline_with_no_area_drops_the_old_area(self):
+        client = _admin_client()
+        _geojson(client, _ring(*OLD_SQUARE), properties={"areasqmi": 10, "huc8": "18020123"})
+        saved = Boundary.objects.get()
+
+        _geojson(client, _ring(*NEW_SQUARE), replace=saved.pk)
+
+        boundary = Boundary.objects.get()
+        assert (boundary.area_sq_miles, boundary.huc) == (None, "18020123")
+
+    def test_new_details_on_the_same_outline_keep_the_area(self):
+        client = _admin_client()
+        _geojson(client, _ring(*OLD_SQUARE), properties={"areasqmi": 10})
+        saved = Boundary.objects.get()
+
+        _geojson(client, _ring(*OLD_SQUARE), properties={"huc8": "18020123"}, replace=saved.pk)
+
+        boundary = Boundary.objects.get()
+        assert (boundary.area_sq_miles, boundary.huc) == (10, "18020123")
+
+    def test_the_description_follows_how_the_outline_was_given(self):
+        client = _admin_client()
+        _corners(client, name="Feather District")
+        saved = Boundary.objects.get()
+        typed = saved.description
+        assert typed
+
+        _geojson(client, _ring(*NEW_SQUARE), replace=saved.pk)
+        assert Boundary.objects.get().description == ""
+
+        _corners(client, name="Feather District", replace=saved.pk)
+        assert Boundary.objects.get().description == typed
+
+
+# --------------------------------------------------------------------------
+# One outline written another way is the same outline
+# --------------------------------------------------------------------------
+
+WEST_SQUARE = _ring(-120.6, 37.2, -120.5, 37.3)
+EAST_SQUARE = _ring(-120.4, 37.2, -120.3, 37.3)
+#: The first square again: another starting corner, the other way round, and each corner off
+#: by two billionths of a degree, as a conversion from another projection leaves it.
+WEST_AGAIN = [
+    [-120.499999998, 37.3], [-120.5, 37.199999998], [-120.599999998, 37.2],
+    [-120.6, 37.300000002], [-120.499999998, 37.3],
+]
+
+
+@pytest.mark.django_db
+class TestOneOutlineWrittenAnotherWay:
+
+    def test_it_adds_nothing_and_asks_nothing(self):
+        client = _admin_client()
+        _geojson(client, WEST_SQUARE, EAST_SQUARE)
+
+        response = _geojson(client, EAST_SQUARE, WEST_AGAIN)
+
+        _assert_lands_on_confirm(response)
+        assert Boundary.objects.count() == 1
+
+    def test_a_corner_moved_a_metre_still_asks(self):
+        client = _admin_client()
+        _geojson(client, WEST_SQUARE)
+        moved = [list(point) for point in WEST_SQUARE]
+        moved[1][0] += 0.00001
+
+        response = _geojson(client, moved)
+
+        assert "Feather District" in " ".join(_errors(response))
+        assert Boundary.objects.count() == 1
+
+
+# --------------------------------------------------------------------------
+# The wizard and the command read a file one way, and one at a time
+# --------------------------------------------------------------------------
+
+
+@pytest.mark.django_db
+def test_a_blank_word_is_no_detail_in_the_wizard_either():
+    _geojson(_admin_client(), _ring(*OLD_SQUARE), properties={"huc8": "N/A"})
+
+    assert Boundary.objects.get().huc == ""
+
+
+@pytest.mark.django_db
+def test_a_name_longer_than_the_column_is_refused_on_the_page():
+    response = _corners(_admin_client(), name="N" * 201)
+
+    assert "200" in " ".join(_errors(response))
+    assert not Boundary.objects.exists()
+
+
+@pytest.mark.django_db(transaction=True, serialized_rollback=True)
+def test_the_wizard_and_the_command_at_once_make_one_boundary(tmp_path, monkeypatch):
+    client = _admin_client()
+    path = tmp_path / "district.geojson"
+    path.write_text(json.dumps({"type": "Polygon", "coordinates": [_ring(*OLD_SQUARE)]}))
+    #: Both lookups wait here for each other; only one can arrive when they take turns.
+    meet = threading.Barrier(2)
+
+    def together(lookup):
+        def looked(name):
+            found = lookup(name)
+            try:
+                meet.wait(timeout=3)
+            except threading.BrokenBarrierError:
+                pass
+            return found
+
+        return looked
+
+    for module in (setup_views, import_boundary):
+        monkeypatch.setattr(module, "boundaries_named", together(module.boundaries_named))
+    failures = []
+
+    def run(action):
+        try:
+            action()
+        except Exception as exc:  # pragma: no cover - reported below
+            failures.append(exc)
+        finally:
+            connections.close_all()
+
+    threads = [
+        threading.Thread(target=run, args=(action,))
+        for action in (
+            lambda: _geojson(client, _ring(*OLD_SQUARE)),
+            lambda: call_command("import_boundary", file_path=str(path), name="Feather District",
+                                 stdout=io.StringIO()),
+        )
+    ]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(timeout=30)
+
+    assert failures == []
+    assert Boundary.objects.count() == 1

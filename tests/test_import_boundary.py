@@ -297,3 +297,33 @@ def test_two_boundaries_of_one_name_are_refused_and_both_left(tmp_path):
     assert (ended.value.returncode, found["counts"]["refused"]) == (1, 1)
     assert "Feather" in found["refused"][0]["reason"]
     assert list(Boundary.objects.values_list("area_sq_miles", flat=True)) == [10, 10]
+
+
+@pytest.mark.django_db
+def test_a_new_outline_with_no_area_drops_the_old_area_and_lists_it(tmp_path):
+    _load(tmp_path, "Feather", {"areasqmi": 10})
+    moved = _feature({})
+    moved["features"][0]["geometry"]["coordinates"][0][1] = [-122.4, 38.5]
+    out = StringIO()
+
+    call_command("import_boundary", file_path=_write_geojson(tmp_path, moved), name="Feather",
+                 json=True, stdout=out)
+
+    changed = json.loads(out.getvalue())["changed"][0]
+    assert (changed["old"]["area_sq_miles"], changed["new"]["area_sq_miles"]) == ("10.0", "")
+    assert Boundary.objects.get().area_sq_miles is None
+
+
+@pytest.mark.django_db
+def test_the_same_ring_started_elsewhere_is_unchanged(tmp_path):
+    _load(tmp_path, "Feather", {"areasqmi": 10})
+    turned = _feature({"areasqmi": 10})
+    ring = turned["features"][0]["geometry"]["coordinates"][0]
+    turned["features"][0]["geometry"]["coordinates"][0] = [ring[2], ring[1], ring[0], ring[3], ring[2]]
+    out = StringIO()
+
+    call_command("import_boundary", file_path=_write_geojson(tmp_path, turned), name="Feather",
+                 json=True, stdout=out)
+
+    found = json.loads(out.getvalue())
+    assert (found["counts"]["unchanged"], found["counts"]["changed"]) == (1, 0)
