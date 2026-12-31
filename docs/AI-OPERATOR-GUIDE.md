@@ -569,6 +569,27 @@ Ask the person for each value you do not have. Never guess an amount, a time or 
 4. Tell the person that they sign and send the filings. OpenH2O does not send anything to the state.
 5. Mark a filing sent only after the person says it was sent. Use the date and time the person gives you.
 
+**The first month's files**
+
+Follow these steps for any file the organization has not loaded before.
+
+1. Read the file's headings and a few rows. Find the file's row in the table above and its section in the Data import guide.
+2. Ask the person what the file cannot tell you:
+   - the unit of each figure
+   - whether meter readings are the full numbers on the dial
+   - whether the file covers the whole month
+   - where the file comes from
+3. Copy the file in and make a dry run. Match the columns whose headings differ from OpenH2O's names.
+4. Show the person what would be saved. Wait for the person to say yes before you go on.
+5. Run the same command without `--dry-run`.
+6. The report may say that records fall outside every water year. Ask the person for the water year's name and dates, then create it.
+
+   ```bash
+   docker compose exec web python manage.py create_water_year --name "WY 2026-2027" --start 2026-10-01 --end 2027-09-30
+   ```
+
+7. Make a saved import with `save_import`, so the next month starts from it.
+
 **The next month's files**
 
 You start each month with no memory of the month before. Each saved import says how to get and prepare its file. List them by running the command with no name:
@@ -599,6 +620,8 @@ Take each file through these steps, one file at a time. [Load a file with a comm
    Do not decide for them. A change may be a revision, a mistake or a file that covers part of a month. A reading that waits may be right.
 
    One yes covers the whole list. The person may say yes to only part of it. Take the rows they refused out of the file and start this file again at step 1. Clear only the refused cell in a row that also holds values they accepted. Do the same when the person refuses anything in the notes or a schedule change. A real run saves those without `--accept-changes`, so leaving the option off does not keep them out.
+
+   A person who refuses a row may give you the right number. Put that number in your copy of the file, start the file again, and ask the person to have the sender correct the original, because next month's file may repeat the wrong number.
 
 4. Run the same command once more without `--dry-run`. Run it soon after the answer.
 

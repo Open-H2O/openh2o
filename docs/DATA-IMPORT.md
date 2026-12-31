@@ -54,7 +54,7 @@ through the same screens and commands a person uses:
 
 - field-name flags such as `--parcel-number-field`, `--owner-field` and
   `--headgate-field`
-- the `--column` option of the infrastructure, water rights, production and accounts
+- the `--column` option of the infrastructure, water rights, production, accounts, meter readings, water levels and saved imports
   commands
 - the column choices in an import screen's mapping step
 
@@ -301,6 +301,8 @@ docker compose exec web python manage.py save_import meter-readings \
 
 Each `--column` gives OpenH2O's name for the column, an equals sign, and the heading in the file. Use `--location` and `--how-to-get` to note where the file is kept and how to get it.
 
+Running `save_import` again with the same name changes only the parts you give it, so the location and notes stay as they were. The Saved imports page shows a last load once `load_saved_import` has loaded a file.
+
 Column matches work for CSV and other text files. A saved import for an Excel, JSON or map file remembers everything else.
 
 #### Load next month's file
@@ -535,7 +537,7 @@ Check three things before you load it:
 
 #### Load the file
 
-1. Choose the file on the import screen and select **Upload & preview**. OpenH2O does not save anything yet.
+1. Choose the file on the import screen and select **Upload & preview**. OpenH2O does not save anything yet. The screen asks you to match any column it does not recognize.
 2. Read the preview. It shows what will not go in and why. The rest of the file still goes in.
 3. Look at any readings that are waiting for you.
    - Correct a wrong number in the spreadsheet and load the file again.
@@ -561,6 +563,8 @@ docker compose exec web python manage.py import_meter_readings /tmp/meter-readin
 ```
 
 Add `--accept-changes` to the last command to save the readings that are waiting.
+
+Add `--column` for each heading OpenH2O does not recognize, such as `--column "reading=Dial"`. Its names are `well`, `meter`, `date`, `reading`, `estimated` and `notes`.
 
 ### Water levels: the Import water levels screen
 
@@ -648,13 +652,29 @@ the Surface Diversions page (`/surface/diversion/import/`) or with the
 
 **How OpenH2O reads a book of deliveries**
 
-- `date` (the first of the month) or `month` gives the month.
+- `date` or `month` gives the month. Any day in the month will do.
 - `acre_feet` and `af` are in acre-feet.
 - A `volume` column needs a `unit` column that holds `af`, `gallons`, `ccf`, `mg` or
   `cfs_hours`.
 - Without a volume column, OpenH2O converts `flow_cfs` and `hours` at 1.9835 acre-feet
   per cfs-day.
 - The optional columns are `type` (direct, storage or use) and `returned`.
+
+**A book with its own headings**
+
+A saved import matches your book's headings to OpenH2O's names, so nobody has to retype them. Make it before the first load, then load the book as it came:
+
+```bash
+docker compose exec web python manage.py save_import deliveries \
+  --command import_diversion_records \
+  --column "point=Gate" --column "date=Day" \
+  --column "flow_cfs=CFS" --column "hours=Hours run"
+docker compose cp october-deliveries.csv web:/tmp/
+docker compose exec web python manage.py load_saved_import deliveries /tmp/october-deliveries.csv --dry-run
+docker compose exec web python manage.py load_saved_import deliveries /tmp/october-deliveries.csv
+```
+
+OpenH2O's names are `point`, `date`, and either `flow_cfs` and `hours` or `acre_feet`. The import screen reads only OpenH2O's names. [Saved imports](#saved-imports) explains the rest.
 
 OpenH2O looks for each row's point of diversion in this order:
 
