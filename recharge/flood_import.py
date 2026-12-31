@@ -10,7 +10,9 @@ letters and surrounding spaces aside) and the same start to the minute. Times
 are stored to the minute, as the edit form keeps them. The record, its points
 (by name) and its APNs follow the list rules of ``core.import_compare``; its
 estimates (by ``as_of``) follow the figure rules and are corrected through
-:func:`core.corrections.correct`. ``rows`` in every entry is the record's
+:func:`core.corrections.correct`. A point, an APN or a record that a person
+removed or renamed on the site is kept as the site has it: the change history
+says what each was called, and a file with the old name adds nothing. ``rows`` in every entry is the record's
 position in the file, from 1.
 
 The six sent times and the files are never written. An import credits nothing:
@@ -45,6 +47,7 @@ from core.import_compare import (
     fitted_reason,
     moved_from,
     one_row_a_record,
+    past_states,
     plain,
 )
 from parcels.models import Parcel
@@ -105,6 +108,14 @@ AFTER_2029 = (
 )
 NOTHING_UNDER_IT = " Its points, APNs and estimates were not saved."
 VOIDED = "This flood recharge record was voided."
+POINT_REMOVED = "This point was removed from the record in OpenH2O."
+APN_REMOVED = "This APN was removed from the record in OpenH2O."
+POINT_RENAMED = "A person renamed this point in OpenH2O to '{}'."
+APN_RENAMED = "A person changed this APN in OpenH2O to '{}'."
+RECORD_RENAMED = (
+    "A person changed the diverter, waterbody or start time of this record in OpenH2O. "
+    "It now reads: {}."
+)
 GSA_BOTH = "The file gives GSAs and also gives no_applicable_gsa as true. Give one of the two."
 GSA_ON_FILE = (
     "The record on file has No GSA applies checked, and the file names GSAs. "
@@ -221,6 +232,8 @@ class Part:
     values: dict
     label: str
     refuse: list = field(default_factory=list)
+    #: A point that gives no name, and so takes its point of diversion's.
+    named_by_pod: bool = False
 
     @property
     def same(self):
@@ -289,9 +302,15 @@ def _read_point(item, incoming, position):
         "longitude": _number(item, "longitude", refuse),
         "point_of_diversion": _text(item, "point_of_diversion", refuse),
     }
-    if not values["name"]:
+    named_by_pod = not values["name"] and bool(values["point_of_diversion"])
+    if named_by_pod:
+        values["name"] = values["point_of_diversion"]
+    elif not values["name"]:
         refuse.append("name is blank.")
-    return Part(values, f"{incoming.label}: point {values['name'] or position}", refuse)
+    return Part(
+        values, f"{incoming.label}: point {values['name'] or position}", refuse,
+        named_by_pod=named_by_pod,
+    )
 
 
 def _read_parcel(item, incoming, position):
@@ -339,6 +358,13 @@ def _read_estimate(item, incoming, position):
     return Part(values, f"{incoming.label}: estimate as of {as_of or written or position}", refuse)
 
 
+def _record_label(diverter, waterbody, started_at):
+    label = f"{diverter}, {waterbody}"
+    if started_at:
+        label += f", began {timezone.localtime(started_at):%Y-%m-%d %H:%M}"
+    return label
+
+
 def _read_record(raw, line):
     if not isinstance(raw, dict):
         return Incoming(line, f"Record {line}", {}, ["Each record must be an object."])
@@ -365,9 +391,9 @@ def _read_record(raw, line):
         refuse.append(GSA_BOTH)
 
     if values["diverter_name"] and values["waterbody"]:
-        label = f"{values['diverter_name']}, {values['waterbody']}"
-        if values["started_at"]:
-            label += f", began {timezone.localtime(values['started_at']):%Y-%m-%d %H:%M}"
+        label = _record_label(
+            values["diverter_name"], values["waterbody"], values["started_at"]
+        )
     else:
         label = f"Record {line}"
     incoming = Incoming(line, label, values, refuse)
@@ -448,6 +474,14 @@ def _one_named(found, written, thing, refuse):
     return None
 
 
+def _key(diverter_name, waterbody, started_at):
+    """A record's key, from a row on file or from a change history entry."""
+    return (
+        diverter_name.strip().casefold(), waterbody.strip().casefold(),
+        started_at.replace(second=0, microsecond=0),
+    )
+
+
 def _on_file(incoming):
     """``{key: [records]}`` for the records that start in the file's span of time."""
     starts = [i.values["started_at"] for i in incoming]
@@ -465,12 +499,65 @@ def _on_file(incoming):
     )
     found: dict = {}
     for record in records:
-        key = (
-            record.diverter_name.strip().casefold(), record.waterbody.strip().casefold(),
-            record.started_at.replace(second=0, microsecond=0),
-        )
+        key = _key(record.diverter_name, record.waterbody, record.started_at)
         found.setdefault(key, []).append(record)
     return found
+
+
+def _once_keyed(keys):
+    """``{key: record}`` for each of ``keys`` that a record held before a person changed it.
+
+    The record as it now stands; one that counts is chosen before a voided one.
+    """
+    if not keys:
+        return {}
+    starts = [key[2] for key in keys]
+    states = past_states(
+        FloodRechargeDiversion,
+        {
+            "started_at__gte": min(starts),
+            "started_at__lt": max(starts) + dt.timedelta(minutes=1),
+        },
+        ("diverter_name", "waterbody", "started_at"),
+    )
+    records = FloodRechargeDiversion.objects.in_bulk(list(states))
+    found: dict = {}
+    for record in sorted(records.values(), key=lambda r: (not r.is_struck, r.pk)):
+        for state in states[record.pk]:
+            key = _key(state["diverter_name"], state["waterbody"], state["started_at"])
+            if key in keys:
+                found[key] = record
+    return found
+
+
+def _held_names(model, name, records):
+    """``{record pk: {row pk: every value of name the row has held}}``, removed rows too."""
+    if not records:
+        return {}
+    wanted = {record.pk for record in records}
+    found: dict = {}
+    states = past_states(model, {"diversion__in": wanted}, ("diversion", name))
+    for pk, history in states.items():
+        for state in history:
+            if state["diversion"] in wanted:
+                found.setdefault(state["diversion"], {}).setdefault(pk, set()).add(state[name])
+    return found
+
+
+def _changed_on_the_site(written, rows, held, attribute, fold):
+    """The row that once was ``written`` and now is called something else (True, row),
+    one that was removed (True, None), or neither (False, None).
+    """
+    current = {row.pk: row for row in rows}
+    once = [pk for pk, names in held.items() if written in {fold(n) for n in names}]
+    for pk in once:
+        if pk in current:
+            return True, getattr(current[pk], attribute)
+    return bool(once), None
+
+
+def _name_key(name):
+    return name.strip().casefold()
 
 
 def _problems(exc, words):
@@ -600,13 +687,18 @@ def _location(values, held=None):
     )
 
 
-def _point(part, incoming, record, names, comparison, new_rows):
+def _point(part, incoming, record, held_names, names, comparison, new_rows):
     values = part.values
     refuse: list = []
-    found = [
-        p for p in (record.points.all() if record.pk else [])
-        if p.name.strip().casefold() == values["name"].casefold()
-    ]
+    on_record = list(record.points.all()) if record.pk else []
+    written = values["name"].casefold()
+    found = [p for p in on_record if _name_key(p.name) == written]
+    if not found:
+        changed, now = _changed_on_the_site(written, on_record, held_names, "name", _name_key)
+        if changed:
+            reason = POINT_REMOVED if now is None else POINT_RENAMED.format(now)
+            comparison.kept.append(entry([incoming.line], part.label, reason=reason))
+            return
     if len(found) > 1:
         comparison.unclear.append(entry([incoming.line], part.label, reason=TWO_RECORDS))
         return
@@ -615,16 +707,25 @@ def _point(part, incoming, record, names, comparison, new_rows):
         pod = _one_named(names.pods, values["point_of_diversion"], "point of diversion", refuse)
     exclude = ["diversion", "point_of_diversion"]
     held = found[0] if found else None
-    if held is None:
+    # With neither coordinate, a new point stands where its point of diversion does.
+    from_pod = (
+        held is None and pod is not None
+        and values["latitude"] is None and values["longitude"] is None
+    )
+    if held is None and not from_pod:
         for key in ("latitude", "longitude"):
             if values[key] is None:
                 refuse.append(f"{key} is blank.")
     if refuse:
         comparison.refuse_at_saving(entry([incoming.line], part.label, reason=" ".join(refuse)))
         return
-    location = _location(values, held.location if held else None)
+    location = (
+        pod.location.clone() if from_pod
+        else _location(values, held.location if held else None)
+    )
     if held is None:
-        point = FloodRechargePoint(name=values["name"], location=location, point_of_diversion=pod)
+        name = pod.name if part.named_by_pod else values["name"]
+        point = FloodRechargePoint(name=name, location=location, point_of_diversion=pod)
         refused = _invalid(point, POINT_WORDS, exclude)
         if refused:
             comparison.refuse_at_saving(entry([incoming.line], part.label, reason=refused))
@@ -656,9 +757,19 @@ def _point(part, incoming, record, names, comparison, new_rows):
         comparison.note([incoming.line], f"Point {values['name']}: {POSITIVE_LONGITUDE}")
 
 
-def _parcel(part, incoming, record, names, comparison, new_rows):
+def _parcel(part, incoming, record, held_names, names, comparison, new_rows):
     values = part.values
     refuse: list = []
+    on_record = list(record.parcels.all()) if record.pk else []
+    held = next((p for p in on_record if p.apn.strip() == values["apn"]), None)
+    if held is None:
+        changed, now = _changed_on_the_site(
+            values["apn"], on_record, held_names, "apn", str.strip
+        )
+        if changed:
+            reason = APN_REMOVED if now is None else APN_RENAMED.format(now)
+            comparison.kept.append(entry([incoming.line], part.label, reason=reason))
+            return
     parcel = None
     if values["parcel"]:
         parcel = names.parcels.get(values["parcel"])
@@ -667,10 +778,6 @@ def _parcel(part, incoming, record, names, comparison, new_rows):
                 f"No parcel on file has the number '{values['parcel']}'. "
                 "Add the parcel first, or correct the number in the file."
             )
-    held = next(
-        (p for p in (record.parcels.all() if record.pk else []) if p.apn.strip() == values["apn"]),
-        None,
-    )
     row = FloodRechargeParcel(apn=values["apn"], parcel=parcel)
     if not refuse and held is None:
         refused = _invalid(row, PARCEL_WORDS, ["diversion", "parcel"])
@@ -866,6 +973,13 @@ def import_flood_records(records, extra_keys, *, file_name, accept_changes, user
     going = [row.data for row in one_row_a_record(rows, comparison)]
     names = _names(going)
     on_file = _on_file(going)
+    once = _once_keyed({one.key for one in going if one.key not in on_file})
+    # What each point and APN of the records being compared has been called.
+    compared = [
+        record for one in going for record in on_file.get(one.key, []) if not record.is_struck
+    ]
+    point_names = _held_names(FloodRechargePoint, "name", compared)
+    apns = _held_names(FloodRechargeParcel, "apn", compared)
 
     for one in going:
         found = on_file.get(one.key, [])
@@ -875,6 +989,17 @@ def import_flood_records(records, extra_keys, *, file_name, accept_changes, user
             continue
         if found and not current:
             comparison.kept.append(entry([one.line], one.label, reason=VOIDED))
+            continue
+        if not found and one.key in once:
+            now = once[one.key]
+            reason = RECORD_RENAMED.format(
+                _record_label(now.diverter_name, now.waterbody, now.started_at)
+            )
+            if now.is_struck:
+                reason += f" {VOIDED}"
+            if one.count_parts() or one.bad_lists:
+                reason += NOTHING_UNDER_IT
+            comparison.kept.append(entry([one.line], one.label, reason=reason))
             continue
         refuse: list = []
         values = _record_values(one, names, refuse)
@@ -907,11 +1032,13 @@ def import_flood_records(records, extra_keys, *, file_name, accept_changes, user
         for part in _list_rows(
             one.points, one, lambda p: p.values["name"].casefold(), comparison
         ):
-            _point(part, one, record, names, comparison, points)
+            _point(
+                part, one, record, point_names.get(record.pk, {}), names, comparison, points
+            )
         same["points"] += comparison.unchanged - before
         before = comparison.unchanged
         for part in _list_rows(one.parcels, one, lambda p: p.values["apn"], comparison):
-            _parcel(part, one, record, names, comparison, parcels)
+            _parcel(part, one, record, apns.get(record.pk, {}), names, comparison, parcels)
         same["parcels"] += comparison.unchanged - before
         before = comparison.unchanged
         _estimates(one, record, comparison, estimates)
