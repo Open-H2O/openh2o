@@ -327,3 +327,20 @@ def test_the_same_ring_started_elsewhere_is_unchanged(tmp_path):
 
     found = json.loads(out.getvalue())
     assert (found["counts"]["unchanged"], found["counts"]["changed"]) == (1, 0)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("dry_run", [True, False])
+def test_the_printed_report_says_the_saved_area_is_removed(tmp_path, dry_run):
+    _load(tmp_path, "Feather", {"areasqmi": 38})
+    moved = _feature({})
+    moved["features"][0]["geometry"]["coordinates"][0][1] = [-122.4, 38.5]
+    out = StringIO()
+
+    call_command("import_boundary", file_path=_write_geojson(tmp_path, moved), name="Feather",
+                 dry_run=dry_run, stdout=out)
+
+    lines = out.getvalue().splitlines()
+    assert "  Area: not specified in the file, so the saved 38.0 sq mi is removed" in lines
+    assert "  Area: not specified in the file" not in lines
+    assert Boundary.objects.get().area_sq_miles == (38 if dry_run else None)

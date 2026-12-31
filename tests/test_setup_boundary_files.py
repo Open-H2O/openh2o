@@ -893,3 +893,18 @@ def test_the_wizard_and_the_command_at_once_make_one_boundary(tmp_path, monkeypa
 
     assert failures == []
     assert Boundary.objects.count() == 1
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("send", [_district, _corners])
+def test_a_replace_leaves_a_description_a_person_wrote(send):
+    client = _admin_client()
+    _district(client)
+    saved = Boundary.objects.get()
+    Boundary.objects.update(description="Adopted by the district board, 2019")
+
+    extra = {"name": "Feather District"} if send is _corners else {}
+    _assert_lands_on_confirm(send(client, NEW_SQUARE, replace=saved.pk, **extra))
+
+    assert Boundary.objects.count() == 1
+    assert Boundary.objects.get().description == "Adopted by the district board, 2019"

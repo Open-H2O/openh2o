@@ -302,8 +302,8 @@ def boundary_differences(existing, geom, attrs, *, description=""):
 
     ``old`` and ``new`` list the differences, and ``values`` is what a replace
     sets. A new outline with no area leaves none, because the old area was the
-    old outline's. ``description`` is what typed corners give; a file gives
-    none, which removes the one typed corners left.
+    old outline's. ``description`` is what typed corners give and a file leaves
+    blank; it replaces only a blank or the wizard's own, never a person's.
     """
     old, new, values = {}, {}, {}
     if existing.geometry is None or not _one_way(existing.geometry).equals_exact(
@@ -318,7 +318,7 @@ def boundary_differences(existing, geom, attrs, *, description=""):
         if getattr(existing, key) != value:
             old[key], new[key] = plain(getattr(existing, key)), plain(value)
             values[key] = value
-    if new and (description or existing.description == EXTENT_DESCRIPTION):
+    if new and existing.description in ("", EXTENT_DESCRIPTION):
         values["description"] = description
     return old, new, values
 

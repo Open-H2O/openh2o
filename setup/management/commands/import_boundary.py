@@ -131,6 +131,8 @@ class Command(import_commands.ComparingImportCommand):
             self.stdout.write(self.style.ERROR(str(exc)))
             return comparison
         existing = change = None
+        #: The saved area a new outline with none takes away.
+        removed_area = None
         try:
             # A dry run takes this same path and is undone.
             with rolled_back(dry_run):
@@ -145,6 +147,8 @@ class Command(import_commands.ComparingImportCommand):
                         change = ListChange(
                             [], f"Boundary {name}", existing, old, new, words=WORDS
                         )
+                        if values.get("area_sq_miles", "") is None:
+                            removed_area = existing.area_sq_miles
                         for field, value in values.items():
                             setattr(existing, field, value)
                         existing.save()
@@ -182,7 +186,7 @@ class Command(import_commands.ComparingImportCommand):
             comparison.changes_saved = 1
         else:
             comparison.unchanged = 1
-        self._report(name, geom, attrs)
+        self._report(name, geom, attrs, removed_area)
 
         if not dry_run:
             self.stdout.write(
@@ -219,7 +223,7 @@ class Command(import_commands.ComparingImportCommand):
             # Specific, plain-language reason from parse_geojson_boundary.
             raise CommandError(str(exc))
 
-    def _report(self, name, geom, attrs):
+    def _report(self, name, geom, attrs, removed_area):
         """The parsed boundary's facts, in the style of seed_merced_base.
 
         Says plainly when the file carried no area rather than printing a
@@ -230,6 +234,10 @@ class Command(import_commands.ComparingImportCommand):
         """
         if "area_sq_miles" in attrs:
             self.stdout.write(f"  Area: {attrs['area_sq_miles']} sq mi (from the file)")
+        elif removed_area is not None:
+            self.stdout.write(
+                f"  Area: not specified in the file, so the saved {removed_area} sq mi is removed"
+            )
         else:
             self.stdout.write("  Area: not specified in the file")
         if "huc" in attrs:
