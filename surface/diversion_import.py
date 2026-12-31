@@ -203,25 +203,46 @@ _STATE_COLUMNS = tuple(sorted(name.lower() for name in _STATE_REQUIRED)) + (
 )
 
 
-def headings_read(columns):
+def headings_read(columns, rows=()):
     """The headings of a file the import takes values from, as its row readers choose
-    them: a column another one is read in place of is left out.
+    them. The readers choose row by row, so a column is left out only when the layout
+    never reads it, or some row of ``rows`` fills both it and a column read before it.
     """
     try:
         layout = recognise_layout(columns)
     except ImportError:
         return set(columns)  # The import refuses the file itself.
-    present = {c.strip().lower() for c in columns if c}
     if layout == "state":
         names = set(_STATE_COLUMNS)
     else:
-        names = {*_BOOK_COLUMNS, "acre_feet"}
-        names.update(
-            name for before, name in _BOOK_IN_TURN if not present & set(before)
+        names = {*_BOOK_COLUMNS, "acre_feet", *(name for _before, name in _BOOK_IN_TURN)}
+    names.update(_POINT_COLUMNS)
+
+    point_of_right: dict = {}
+
+    def gives_the_point(row_l, name):
+        """Whether the row's value under ``name`` settles what a later column would."""
+        value = row_l.get(name, "")
+        if name != "appl_id" or not value:
+            return bool(value)
+        # A right with no single point falls through to the point column.
+        if value not in point_of_right:
+            point_of_right[value] = PointOfDiversion.objects.filter(
+                water_right__right_id=value
+            ).count() == 1
+        return point_of_right[value]
+
+    befores = [(before, name) for before, name in _BOOK_IN_TURN] if layout == "book" else []
+    befores += [
+        (("appl_pod", "appl_id", *_POINT_COLUMNS[:position]), name)
+        for position, name in enumerate(_POINT_COLUMNS)
+    ]
+    for row in rows:
+        row_l = _lower_row(row)
+        names.difference_update(
+            name for before, name in befores
+            if row_l.get(name, "") and any(gives_the_point(row_l, one) for one in before)
         )
-    # A point column is read when neither the state's point or right is, nor one before it.
-    if not present & {"appl_pod", "appl_id"}:
-        names.update(next(([name] for name in _POINT_COLUMNS if name in present), []))
     return {c for c in columns if c and c.strip().lower() in names}
 
 

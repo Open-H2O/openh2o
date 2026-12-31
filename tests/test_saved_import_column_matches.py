@@ -12,7 +12,12 @@ from core.models import SavedImport
 from measurements.models import MeterReading, WaterMeasurement
 from parcels.models import ParcelLedger
 from surface.models import DiversionRecord
-from tests.factories import ParcelFactory, PointOfDiversionFactory, WellFactory
+from tests.factories import (
+    ParcelFactory,
+    PointOfDiversionFactory,
+    WaterRightFactory,
+    WellFactory,
+)
 from tests.test_import_commands_contract import SAMPLES
 from tests.test_saved_imports import _file, _run
 
@@ -195,3 +200,49 @@ def test_a_copy_that_cannot_be_made_leaves_no_folder_and_still_prints_json(
     assert json.loads(out)["saved_import"] == "s"
     assert json.loads(out)["error"]
     assert list(made.iterdir()) == []
+
+
+# -- a book whose rows are filled in more than one way ------------------------------------------
+
+
+@pytest.mark.parametrize("column,text,loaded", [
+    ("hours=Hrs", "date,acre_feet,flow_cfs,Hrs\n2031-10-05,10,,\n2031-11-05,,2,12\n", 2),
+    ("af=Zz", "date,acre_feet,Zz\n2031-10-05,,10\n", 1),
+])
+def test_a_column_is_passed_over_only_where_a_row_fills_both(tmp_path, column, text, loaded):
+    point = PointOfDiversionFactory()
+    assert _save("import_diversion_records", column, f"point={point.pk}")[0] == 0
+
+    code, error = _stopped(tmp_path, "book.csv", text)
+
+    assert code == 0, error
+    assert DiversionRecord.objects.count() == loaded
+
+
+def test_a_headgate_column_is_read_for_a_right_with_no_single_point(tmp_path):
+    right = WaterRightFactory(right_id="A000001")
+    PointOfDiversionFactory(water_right=right, local_name="North gate")
+    PointOfDiversionFactory(water_right=right, local_name="South gate")
+    assert _save("import_diversion_records", "headgate=Gate")[0] == 0
+
+    code, error = _stopped(
+        tmp_path, "state.csv",
+        "APPL_ID,YEAR,MONTH,DIVERSION_TYPE,AMOUNT,Gate\nA000001,2031,11,DIRECT,10,North gate\n",
+    )
+
+    assert code == 0, error
+    assert DiversionRecord.objects.get().point_of_diversion.local_name == "North gate"
+
+
+def test_a_headgate_match_stops_where_the_right_gives_the_point(tmp_path):
+    right = WaterRightFactory(right_id="A000001")
+    PointOfDiversionFactory(water_right=right, local_name="Only gate")
+    _save("import_diversion_records", "headgate=Gate")
+
+    code, error = _stopped(
+        tmp_path, "state.csv",
+        "APPL_ID,YEAR,MONTH,DIVERSION_TYPE,AMOUNT,Gate\nA000001,2031,11,DIRECT,10,Other\n",
+    )
+
+    assert (code, "Gate" in error) == (1, True)
+    assert not DiversionRecord.objects.exists()

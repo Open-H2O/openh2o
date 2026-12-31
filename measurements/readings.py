@@ -174,15 +174,26 @@ def _odd(unit, day, volume, history, capacity_gpm):
         )
     rate, highest = _apart(water / days, acre_feet(unit, history.highest))
     return (
-        f"This reading shows {water:,.1f} AF used in {span} at {rate} AF a day. This meter's "
+        f"This reading shows {_figure(water)} AF used in {span} at {rate} AF a day. This meter's "
         f"highest earlier daily average, held readings aside, is {highest} AF a day."
     )
 
 
+def _figure(value, places=1):
+    """``value`` to ``places`` decimal places, or to as many as keep it above zero."""
+    shown = f"{value:,.{places}f}"
+    while value and not Decimal(shown.replace(",", "")):
+        places += 1
+        shown = f"{value:,.{places}f}"
+    return shown
+
+
 def _apart(first, second):
-    """Both figures to one decimal place, or to as many as tell them apart."""
+    """Both figures to one decimal place, or to as many as tell them apart, neither
+    one above zero shown as zero.
+    """
     for places in (1, 2, 3, 4):
-        shown = f"{first:,.{places}f}", f"{second:,.{places}f}"
+        shown = _figure(first, places), _figure(second, places)
         if shown[0] != shown[1]:
             break
     return shown

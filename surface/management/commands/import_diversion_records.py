@@ -13,6 +13,8 @@ correction only with --accept-changes. The exit code is 0 when every row is on
 file or deliberately left, 1 when some rows were refused (the good ones are
 saved) and 3 when changed figures wait.
 """
+import csv
+import io
 import os
 
 from django.core.management.base import CommandError
@@ -33,6 +35,13 @@ class Command(ComparingImportCommand):
 
     def headings_read(self, columns, options):
         return diversion_import.headings_read(columns)
+
+    def headings_taken(self, columns, options, data):
+        try:
+            _columns, rows = diversion_import.parse_csv(io.BytesIO(data))
+        except (ImportError, UnicodeDecodeError, csv.Error):
+            rows = []  # The import refuses the file itself.
+        return diversion_import.headings_read(columns, rows)
 
     def heading_names(self, options):
         return diversion_import.heading_names()

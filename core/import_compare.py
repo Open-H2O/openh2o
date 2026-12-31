@@ -433,9 +433,9 @@ class Comparison:
     checks_saved: int = 0
     #: What a command calls ``check``'s rows, one and many, and its three headings:
     #: not saved, would be saved, saved.
-    check_noun: tuple[str, str] = ("odd reading", "odd readings")
+    check_noun: tuple[str, str] = ("held reading", "held readings")
     check_headings: tuple[str, str, str] = (
-        "Odd readings, not saved:", "Odd readings that would be saved:", "Odd readings saved:",
+        "Held readings, not saved:", "Held readings that would be saved:", "Held readings saved:",
     )
     kept: list[dict[str, Any]] = field(default_factory=list)
     finalized: list[dict[str, Any]] = field(default_factory=list)
@@ -472,13 +472,13 @@ class Comparison:
 
     @property
     def waiting(self) -> int:
-        """How many changed figures and odd readings are listed and not saved."""
+        """How many changed figures and held readings are listed and not saved."""
         return len(self.changed) - self.changes_saved + len(self.check) - self.checks_saved
 
     @property
     def token(self) -> str:
         """A digest of the changes listed (each record, its old and new figures) and of
-        the odd readings, or ""."""
+        the held readings, or ""."""
         if not self.changed and not self.check:
             return ""
         listed = sorted(

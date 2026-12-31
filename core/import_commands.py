@@ -152,6 +152,14 @@ class ComparingImportCommand(BaseCommand):
         """
         raise NotImplementedError
 
+    def headings_taken(self, columns, options, data):
+        """:meth:`headings_read` for this file, ``data`` being its bytes.
+
+        An import whose rows choose between columns looks at them; the others
+        answer from the headings.
+        """
+        return self.headings_read(columns, options)
+
     def heading_names(self, options):
         """The headings the import reads, for a person to choose from."""
         raise NotImplementedError

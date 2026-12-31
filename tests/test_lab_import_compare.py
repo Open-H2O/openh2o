@@ -1466,3 +1466,45 @@ def test_an_old_file_repeating_a_voided_figure_is_kept(point, person):
     assert (comparison.new, len(comparison.kept), comparison.changed, comparison.unclear) == (
         0, 1, [], []
     )
+
+
+def _nitrate_at(time):
+    return SampleResult.objects.current().get(analyte__name="Nitrate", event__sample_time=time)
+
+
+def _two_timed_samples():
+    _import(timed_csv(
+        [*row("2", analyte="Arsenic"), "08:00", ""],
+        [*row("5"), "08:00", ""],
+        [*row("7"), "10:00", ""],
+    ))
+    assert _samples() == 2
+
+
+def test_a_voided_figure_is_not_offered_to_the_other_samples_result(point, person):
+    _two_timed_samples()
+    corrections.void(_nitrate_at("08:00"), user=person, reason="wrong bottle")
+
+    comparison = _import(csv_of(row("5")), accept=True)["comparison"]
+
+    assert (len(comparison.kept), comparison.changed, comparison.unclear, comparison.new) == (
+        1, [], [], 0
+    )
+    assert _nitrate_at("10:00").result_value == Decimal("7")
+    assert _current() == [Decimal("2"), Decimal("7")]
+
+
+@pytest.mark.parametrize("time,old,new", [("10:00", "7", "8"), ("08:00", "5", "6")])
+def test_a_figure_since_corrected_is_kept_beside_another_live_sample(point, person, time, old, new):
+    _two_timed_samples()
+    corrections.correct(
+        _nitrate_at(time), user=person, reason="read the report again",
+        changes={"result_value": Decimal(new)},
+    )
+
+    comparison = _import(csv_of(row(old)), accept=True)["comparison"]
+
+    assert (len(comparison.kept), comparison.changed, comparison.unclear, comparison.new) == (
+        1, [], [], 0
+    )
+    assert _nitrate_at(time).result_value == Decimal(new)

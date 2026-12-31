@@ -1126,7 +1126,7 @@ def _join_sample(data, lookups):
         )
         voided = [] if said else [
             record["event_id"] for record in lookups["gone"]
-            if record["event_id"] in found and record["event_id"] not in live
+            if record["event_id"] in found
             and record["analyte_id"] == analyte and _same_figure(data, record)
         ]
         chosen = voided[:1] or having or live

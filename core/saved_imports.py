@@ -59,32 +59,54 @@ _WRITTEN_DOWN_PATTERNS = [
     re.compile(r"(?<!\S)(?:-u|--user)(?:\s+|=)?['\"]?[^\s:'\"]+:[^\s'\"]+"),
     re.compile(r"\bauthorization\s*:\s*\S", re.IGNORECASE),
     re.compile(r"\bBearer\s+\S"),
+    # name: X, name=X and "name": "X"; the name may end a longer one, as in DB_PASSWORD
     re.compile(
-        r"\b(?:password|passwd|pwd|passcode|token|api[\s_-]?key|secret)\s*[:=]\s*\S",
+        r"(?<![A-Za-z])(?:passwords?|passwd|pwd|passcode|passphrase|tokens?|secrets?"
+        r"|(?:api|access|secret|private)[\s_-]?key)['\"]?\s*[:=]\s*\S",
         re.IGNORECASE,
     ),
+    # "pass" and "pw" are words too ("second pass:"), so only where they open a clause
+    re.compile(r"(?:^|[^A-Za-z\s]|[,;.(]\s)\s*(?:pass|pw)['\"]?\s*[:=]\s*\S",
+               re.IGNORECASE | re.MULTILINE),
+    # --password X and --http-password X
+    re.compile(r"(?<!\S)--(?!ask-)(?:[\w-]*-)?password(?:\s+|=)\S"),
+    re.compile(r"\bsshpass\s+(?:-\S+\s+)*?-p\s*\S"),
 ]
-#: A name and its "=" in an address, or in a list of settings parted by semicolons.
-_NAMED_IN_AN_ADDRESS = re.compile(r"(?:^|[?&#;])\s*([\w.-]+)\s*=")
+#: A name and its "=" in an address, or in a list of settings parted by semicolons,
+#: with the mark before it.
+_NAMED_IN_AN_ADDRESS = re.compile(r"(^|[?&#;])\s*([\w.-]+)\s*=")
 #: A name holding one of these whole words names a secret.
 _SECRET_WORDS = {
-    "password", "passwd", "pwd", "passcode", "pass", "token", "secret", "signature", "sig",
-    "key", "auth", "oauth", "credential", "credentials", "jwt",
+    "passwd", "pwd", "passcode", "pass", "pw", "signature", "sig", "auth", "oauth",
+    "credential", "credentials", "jwt",
 }
+#: So does a name holding a word that ends in one of these.
+_SECRET_ENDINGS = ("password", "passphrase", "token", "tokens", "secret", "sessionid", "sessid")
 #: A name that is one of these, its separators aside, names one too.
 _SECRET_NAMES = {
-    "username", "user", "login", "session", "sessionid", "code", "apikey", "accesskey",
+    "username", "userid", "session", "authorization", "apikey", "accesskey",
     "accountkey", "sharedaccesskey", "subscriptionkey", "secretkey", "privatekey", "authkey",
-    "rlkey", "accesstoken", "authtoken", "sessiontoken", "clientsecret",
+    "rlkey",
 }
+#: These are also how a person explains a file ("Code = A means active"), so they
+#: name a secret only after "?", "&" or "#".
+_SECRET_IN_AN_ADDRESS_ONLY = {"key", "code", "user", "login", "sid", "pin"}
 
 
-def _names_a_secret(name):
+def _names_a_secret(mark, name):
     words = [
         word.lower()
         for word in re.findall(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+|\d+", name)
     ]
-    return bool(_SECRET_WORDS & set(words)) or "".join(words) in _SECRET_NAMES
+    whole = "".join(words)
+    if whole in _SECRET_IN_AN_ADDRESS_ONLY:
+        return mark in ("?", "&", "#")
+    if _SECRET_WORDS & set(words) or whole in _SECRET_NAMES:
+        return True
+    # A compound such as x_key, sessionToken or PHPSESSID.
+    return (len(words) > 1 and "key" in words) or any(
+        word.endswith(_SECRET_ENDINGS) for word in words
+    )
 
 
 def secret_in(text):
@@ -93,7 +115,7 @@ def secret_in(text):
     text = unquote(unquote(unicodedata.normalize("NFKC", text)))
     if any(pattern.search(text) for pattern in _SIGN_IN_PATTERNS):
         return _SIGN_IN
-    if any(_names_a_secret(name) for name in _NAMED_IN_AN_ADDRESS.findall(text)):
+    if any(_names_a_secret(*found) for found in _NAMED_IN_AN_ADDRESS.findall(text)):
         return "a password, token, key or signature in an address"
     if any(pattern.search(text) for pattern in _WRITTEN_DOWN_PATTERNS):
         return _WRITTEN_DOWN
@@ -464,7 +486,7 @@ def _temporary_copy(command, record, path, folder):
         command.heading_lines, record.name,
     )
     # A match the import would pass over, for another column or altogether, stops the load.
-    read = command.headings_read(headings, _parsed(command, record))
+    read = command.headings_taken(headings, _parsed(command, record), renamed)
     for theirs, mine in record.columns.items():
         if theirs not in read:
             raise CommandError(

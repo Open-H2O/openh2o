@@ -4,6 +4,7 @@
 Worked by hand: a well rated 2,263 gpm can pump 2,263 x 1,440 / 325,851 = 10.0007 AF
 a day, and one rated 226.3 gpm 1.0001 AF a day, so 28.0 AF in February 2023.
 """
+import contextlib
 import datetime as dt
 import json
 import threading
@@ -22,6 +23,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from core import corrections
+from measurements import readings
 from measurements.models import Meter, MeterReading
 from tests.factories import WellFactory
 from wells import meter_reading_import
@@ -295,7 +297,7 @@ def test_an_odd_reading_the_database_refuses_is_not_counted_as_saved(monkeypatch
 
     compared = result.context["compared"]
     assert (result.context["created"], compared["checks_saved"], compared["check"]["count"]) == (0, 0, 0)
-    assert "Odd readings saved" not in result.content.decode()
+    assert "Held readings saved" not in result.content.decode()
 
 
 # -- a meter the import adds ----------------------------------------------------------------------
@@ -366,7 +368,7 @@ def test_with_a_refused_row_the_last_line_still_says_what_waits(tmp_path, capsys
     code, message = _file(tmp_path, capsys, text, json_out=False)
 
     assert code == 1
-    assert "1 changed figure and 1 odd reading waiting" in message
+    assert "1 changed figure and 1 held reading waiting" in message
 
 
 # -- below zero -----------------------------------------------------------------------------------
@@ -503,3 +505,39 @@ def test_two_saves_at_once_leave_one_reading_for_the_date(monkeypatch, way):
     _together(*actions)
 
     assert _values() == [D("5")]
+
+
+# -- the figures and the words of a held reading ------------------------------------------------
+
+
+# not wording: the figures the held sentence prints, so that none above zero reads as zero.
+def test_a_held_sentence_never_prints_a_figure_above_zero_as_zero():
+    history = readings.History("totalizer")
+    for number, value in enumerate(("0", "1000", "2000", "3000")):
+        history.add(dt.date(2031, 1, 1) + dt.timedelta(days=10 * number), Decimal(value))
+
+    judged = readings.judge(
+        "gallons", dt.date(2031, 2, 10), Decimal("9000"), history, today=dt.date(2031, 3, 1)
+    )
+
+    assert "shows 0.02 AF used in 10 days at 0.002 AF a day" in judged.odd
+    assert "is 0.0003 AF a day" in judged.odd
+
+
+@pytest.mark.parametrize("dry_run,heading", [
+    (False, "Held readings, not saved:"), (True, "Held readings that would be saved:"),
+])
+def test_the_text_report_says_held_as_the_screens_do(tmp_path, capsys, dry_run, heading):
+    _link(_well(capacity=SLOW))
+    _read("ZS1", "2022-12-31", "400")
+    _read("ZS1", "2023-01-31", "500", "400")
+    path = tmp_path / "held.csv"
+    path.write_text(ASKED)
+    words = ["--dry-run", "--accept-changes"] if dry_run else []
+
+    with contextlib.suppress(CommandError):
+        call_command("import_meter_readings", str(path), *words)
+
+    out = capsys.readouterr().out
+    assert heading in out
+    assert "odd" not in out.lower()

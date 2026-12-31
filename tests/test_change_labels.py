@@ -37,6 +37,13 @@ UNITS_IN_BRACKETS = re.compile(r"\([^)]*\)")
 # plain words. Keyed "app.Model.field".
 PLAIN_WORDS = frozenset(
     {
+        "core.SavedImport.name",
+        "core.SavedImport.command",
+        "core.SavedImport.location",
+        "core.SavedImport.options",
+        "core.SavedImport.last_loaded_at",
+        "core.SavedImport.last_file",
+        "core.SavedImport.last_result",
         "accounting.AccountCredit.water_account",
         "accounting.AccountCredit.water_type",
         "accounting.AccountCredit.water_year",

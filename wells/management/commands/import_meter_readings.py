@@ -23,7 +23,7 @@ class Command(import_commands.ComparingImportCommand):
         "The command does not save any record during a dry run."
     )
     accept_changes_help = (
-        "Save the changed figures as corrections, and save the odd readings. The command saves "
+        "Save the changed figures as corrections, and save the held readings. The command saves "
         "the other new readings and only lists these when run without this option."
     )
     help = (
