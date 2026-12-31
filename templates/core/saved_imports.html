@@ -42,7 +42,7 @@
         <div class="field-label">Matched columns</div>
         {% if item.columns %}
         <table class="data-table mt-sm">
-          <thead><tr><th>Column in the file</th><th>Field in OpenH2O</th></tr></thead>
+          <thead><tr><th>Column in the file</th><th>OpenH2O's name</th></tr></thead>
           <tbody>
             {% for theirs, mine in item.columns %}
             <tr><td>{{ mine }}</td><td>{{ theirs }}</td></tr>

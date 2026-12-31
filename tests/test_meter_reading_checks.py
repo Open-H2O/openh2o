@@ -264,7 +264,7 @@ def test_the_first_use_after_three_idle_readings_is_asked_about(tmp_path, capsys
 
     assert (code, out["counts"]["check"], out["counts"]["new"]) == (3, 1, 0)
     assert "407,701.0 AF used in 28 days" in _why(out, "check")
-    assert "showed no water use" in _why(out, "check")
+    assert "did not show any water use" in _why(out, "check")
     # No use is still not asked about.
     assert _file(tmp_path, capsys, HEAD + "ZA,ZS1,2023-03-28,100\n")[0] == 0
 

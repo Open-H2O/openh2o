@@ -148,8 +148,8 @@ class TestImportPage:
         assert "OpenH2O saves nothing until you press Create." in body
         assert (
             "OpenH2O finds a saved well by its registration ID, "
-            "WCR number or name. A row for a saved well does not add a second well unless "
-            "its registration ID or WCR number is different."
+            "WCR number or name, and adds a new one when the registration ID or WCR "
+            "number is different."
         ) in body
         assert "To enter one well record by hand, use" in body
         assert (
