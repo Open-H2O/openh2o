@@ -5552,6 +5552,13 @@ summary > .text-tertiary {
 .coord-inputs .form-input {
     width: 130px;
 }
+/* Four boxes in one row run past a phone's right edge, where .app-content cuts them off. */
+@media (max-width: 767px) {
+    .coord-inputs {
+        display: grid;
+        grid-template-columns: repeat(2, 130px);
+    }
+}
 .coord-warning {
     margin: 0;
     padding: 0 var(--space-sm) var(--space-xs);
