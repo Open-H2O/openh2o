@@ -322,7 +322,7 @@ def _place_meter(book, records, rows, changed, placed):
 # ---------------------------------------------------------------------------
 
 
-def insert(book, rows, *, user, source_note=None):
+def insert(book, rows, *, user):
     """Save new readings, the meters they add and the readings that follow them.
 
     Returns ``(saved, refused, months)``: ``saved`` is ``(row, MeterReading)``
@@ -331,7 +331,7 @@ def insert(book, rows, *, user, source_note=None):
     """
     if not rows:
         return [], [], set()
-    _add_meters(book, rows, source_note)
+    _add_meters(rows)
     ids = {row.meter.pk for row in rows}
     on_file = {}
     for record in (
@@ -418,7 +418,7 @@ def insert(book, rows, *, user, source_note=None):
     return [pair for group in pairs.values() for pair in group], refused, months
 
 
-def _add_meters(book, rows, note):
+def _add_meters(rows):
     """Save the meters the rows name that are not on file, each on its well from its first date."""
     added = {}
     for row in rows:
