@@ -180,7 +180,7 @@
               {{ reading_form.current_value }}
               {% if reading_form.current_value.errors %}<span class="text-xs" style="color: var(--color-error);">{{ reading_form.current_value.errors|join:", " }}</span>{% endif %}
               {% if reading_form.odd_key %}
-              <label class="radio-option"><input type="checkbox" name="accept_odd" value="{{ reading_form.odd_key }}"><span class="text-secondary text-base">Save this reading as it is</span></label>
+              <label class="radio-option"><input type="checkbox" name="accept_odd" value="{{ reading_form.odd_key }}"><span class="text-secondary text-base">Save this held reading as typed</span></label>
               {% endif %}
               <span class="text-xs text-tertiary">Enter the reading in the meter's own unit.</span>
             </div>

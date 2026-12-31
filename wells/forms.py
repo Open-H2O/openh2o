@@ -31,7 +31,7 @@ def off_well_sentence(link, day):
         if when
     ]
     return (
-        f"Meter {link.meter.serial_number} was not on this well on {day.isoformat()}. "
+        f"{readings.not_on_well_sentence(link.meter.serial_number, day)} "
         f"It was {' and '.join(dates)}."
     )
 
@@ -176,7 +176,7 @@ class MeterReadingForm(forms.Form):
         current = MeterReading.objects.current().filter(meter=self.meter)
         if current.filter(reading_date__date=when).exists():
             self.add_error(
-                "reading_date", "This meter already has a reading for this date. Correct that reading instead."
+                "reading_date", readings.ON_FILE_SENTENCE
             )
             return False
         self.following = current.filter(reading_date__gt=self.moment).order_by("reading_date").first()

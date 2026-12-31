@@ -942,25 +942,31 @@ def _hold_for_january(built, system, comparison, survivors, errors):
                 listed.append(entry(
                     c["source_lines"], _label(year, c["month"], type_code), new=_figures(c),
                     reason=(
-                        "The January figure on file stands for the whole year, so this month is "
-                        "saved only with January's change."
+                        "January's old figure stands for the whole year, so this month is saved "
+                        "only with January's change."
                     ),
                 ))
             comparison.check.extend(listed)
             continue
-        why = (
-            "this file has no January figure" if january is None
-            else "this file's January figure cannot be saved"
-        )
+        unreadable = (year, 1, type_code) in built.get("unreadable", set())
+        kind = _type_label(type_code)
         for c in months:
             when = datetime(2000, c["month"], 1).strftime("%B") + f" {year}"
+            if january is None and not unreadable:
+                message = (
+                    f"OpenH2O cannot save {kind} for {when} because it cannot find a January "
+                    f"{kind} figure for that year in this file. The year's figure on file and the "
+                    "months would count the same water twice. Load a file that has January's row "
+                    "as well."
+                )
+            else:
+                message = (
+                    f"OpenH2O cannot save {kind} for {when} because the January figure in this "
+                    "file cannot be saved. The year's figure on file and the months would count "
+                    "the same water twice."
+                )
             errors.append({
-                "line": ", ".join(str(n) for n in c["source_lines"]),
-                "message": (
-                    f"{_type_label(type_code)}, {when}: the January figure on file stands for the "
-                    f"whole year, and {why}, so the year's figure and the file's months would both "
-                    "count and the months are not saved."
-                ),
+                "line": ", ".join(str(n) for n in c["source_lines"]), "message": message,
             })
     return [c for c in survivors if c not in waiting], held
 

@@ -34,15 +34,18 @@ _UNIT_WORDS = {
     "cfs": "cubic feet per second",
 }
 
-FUTURE_SENTENCE = "The date read is after today."
-BELOW_ZERO_SENTENCE = "A totalizer reading cannot be below zero."
+FUTURE_SENTENCE = "The date is after today. Enter the date the meter was read."
+BELOW_ZERO_SENTENCE = "This meter's reading cannot be below zero."
+ON_FILE_SENTENCE = "This meter already has a reading for this date. Correct that reading instead."
+
+
+def not_on_well_sentence(meter, day):
+    return f"Meter {meter} was not on this well on {day.isoformat()}."
 
 
 def too_large_sentence(unit):
-    return (
-        f"The volume this reading states is over the limit of what OpenH2O stores for one "
-        f"reading, which is under {_LARGEST_VOLUME:,} {_UNIT_WORDS.get(unit, unit)}."
-    )
+    limit = f"{_LARGEST_VOLUME:,} {_UNIT_WORDS.get(unit, unit)}"
+    return f"OpenH2O can store a reading only when its volume is under {limit}."
 
 
 def box_key(day, value, reason):
@@ -56,11 +59,17 @@ def box_key(day, value, reason):
 
 
 def below_sentence(previous):
-    return f"The reading is below the previous reading of {previous:,.2f}."
+    return (
+        f"This reading cannot be lower than the earlier reading of {previous:,.2f}. "
+        "Check this reading and its date."
+    )
 
 
 def above_sentence(following):
-    return f"The reading is above the next reading of {following:,.2f}."
+    return (
+        f"This reading cannot be higher than the later reading of {following:,.2f}. "
+        "Check this reading and its date."
+    )
 
 
 def acre_feet(unit, volume):
@@ -151,8 +160,8 @@ def _odd(unit, day, volume, history, capacity_gpm):
             return ""
         shown, most = _apart(water, limit)
         return (
-            f"This reading is {shown} AF in {span}. The well's capacity of "
-            f"{capacity_gpm.normalize():,f} gpm can pump {most} AF in that time."
+            f"This reading shows {shown} AF used in {span}. The well could pump at most {most} "
+            f"AF in that time at its capacity of {capacity_gpm.normalize():,f} gpm."
         )
     # The averages are in the meter's own unit, so compare in that unit.
     if history.averages < 3 or volume / days <= 3 * history.highest:
@@ -160,13 +169,13 @@ def _odd(unit, day, volume, history, capacity_gpm):
     if not history.highest:
         shown, _nothing = _apart(water, Decimal("0"))
         return (
-            f"This reading is {shown} AF in {span}. There is no water use in the earlier "
-            "readings of this meter."
+            f"This reading shows {shown} AF used in {span}. This meter's earlier daily averages, "
+            "held readings aside, are all zero."
         )
     rate, highest = _apart(water / days, acre_feet(unit, history.highest))
     return (
-        f"This reading is {water:,.1f} AF in {span}, or {rate} AF a day. The highest daily "
-        f"average of this meter before it is {highest} AF."
+        f"This reading shows {water:,.1f} AF used in {span} at {rate} AF a day. This meter's "
+        f"highest earlier daily average, held readings aside, is {highest} AF a day."
     )
 
 

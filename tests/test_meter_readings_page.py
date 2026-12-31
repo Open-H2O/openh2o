@@ -80,7 +80,7 @@ def test_good_rows_are_saved_an_odd_one_waits_and_a_blank_one_is_ignored():
     assert _readings(north)[-1] == (JULY, Decimal("1080"), Decimal("80"))
     assert (len(_readings(south)), len(_readings(west))) == (1, 1)
     page = response.content.decode()
-    assert "Saved 2 meter readings." in page and "80.0 AF" in page and "130.1 AF" in page
+    assert "2 readings saved" in page and "80.0 AF" in page and "130.1 AF" in page
     waiting = {row["link"].pk: row for row in response.context["rows"] if row["reason"]}
     assert list(waiting) == [south.pk]
     key = waiting[south.pk]["odd_key"]

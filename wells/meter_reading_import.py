@@ -70,12 +70,9 @@ ALIASES = {
 }
 
 MAPPING_REFUSAL = "Match a column to Well, Date and Reading, then press Import."
-CFS_SENTENCE = (
-    "This meter reads a rate in cubic feet per second, so its reading does not state a volume. "
-    "Record it on the well's page."
-)
-ON_FILE_SENTENCE = "This meter already has a reading for this date. Correct that reading instead."
-TAKEN_SENTENCE = "Another row on this page gives this meter a reading for this date."
+CFS_SENTENCE = "This meter reads in cubic feet per second. Enter its readings on the well's page."
+ON_FILE_SENTENCE = readings.ON_FILE_SENTENCE
+TAKEN_SENTENCE = "Another row on this page already gave this meter a reading for this date."
 
 _YES = {"yes", "y", "true", "1", "x", "estimated"}
 _NO = {"no", "n", "false", "0"}
@@ -578,21 +575,22 @@ def _find_meters(rows, book, unit, comparison):
                 drop(comparison.unclear, row,
                      " ".join(off_well_sentence(link, row.day) for link in current))
             elif current:
-                drop(comparison.unclear, row, "The well has more than one meter. Give a serial number.")
+                drop(comparison.unclear, row, "This row needs a serial number because the well has more than one meter.")
             else:
-                drop(comparison.refused, row, "The well has no meter, so this row needs a serial number.")
+                drop(comparison.refused, row, "This row needs a serial number because the well does not have a current meter.")
             continue
         meter = book.meter_named(row.serial)
         if meter is None:
             before = book.removed_after(row)
             if current:
                 drop(comparison.unclear, row,
-                     f"Meter {row.serial} is not on file, and the well already has a meter.")
+                     f"OpenH2O cannot add meter {row.serial} because the well already has a "
+                     "current meter.")
             elif before:
                 drop(comparison.unclear, row,
-                     f"Meter {before.meter.serial_number} counts on this well until it was removed "
-                     f"on {before.removed_date.isoformat()}, so meter {row.serial} cannot count "
-                     "the same days.")
+                     f"New meter {row.serial} cannot have a reading before "
+                     f"{before.removed_date.isoformat()} because meter "
+                     f"{before.meter.serial_number} was removed from this well on that date.")
             else:
                 adding.append(row)
         elif any(
@@ -602,7 +600,13 @@ def _find_meters(rows, book, unit, comparison):
             row.meter = meter
             found.append(row)
         else:
-            drop(comparison.unclear, row, f"Meter {row.serial} is not on this well on that date.")
+            here = [
+                link for link in book.links_of_meter.get(meter.serial_number, [])
+                if link.well_id == row.well_id
+            ]
+            drop(comparison.unclear, row, " ".join(
+                off_well_sentence(link, row.day) for link in here
+            ) or readings.not_on_well_sentence(row.serial, row.day))
 
     serials_of_well, wells_of_serial = {}, {}
     for row in adding:
@@ -612,13 +616,12 @@ def _find_meters(rows, book, unit, comparison):
     for row in adding:
         key = row.serial.casefold()
         if len(serials_of_well[row.well_id]) > 1:
-            drop(comparison.unclear, row, "The file gives this well two new serial numbers.")
+            drop(comparison.unclear, row, "This file has more than one new serial number for this well.")
         elif len(wells_of_serial[key]) > 1:
-            drop(comparison.unclear, row, "The file gives this new serial number to two wells.")
+            drop(comparison.unclear, row, "This file has this new serial number on more than one well.")
         elif not unit:
             drop(comparison.refused, row,
-                 f"Meter {row.serial} is not on file. Name the unit it reads in with --unit, "
-                 "or under Unit of a new meter on the import screen.")
+                 f"To add new meter {row.serial}, choose its unit in the menu or with --unit.")
         else:
             row.meter = made.setdefault(
                 key, Meter(serial_number=row.serial, unit=unit, meter_type="totalizer")
@@ -633,7 +636,8 @@ def _find_meters(rows, book, unit, comparison):
         elif unit and row.meter.unit != unit:
             drop(comparison.refused, row,
                  f"Meter {row.meter.serial_number} reads in "
-                 f"{row.meter.get_unit_display().lower()}, not {_UNIT_WORDS[unit]}.")
+                 f"{row.meter.get_unit_display().lower()}, but the unit chosen for this import "
+                 f"is {_UNIT_WORDS[unit]}.")
         else:
             kept.append(row)
     return sorted(kept, key=lambda row: row.line)
@@ -719,7 +723,7 @@ def _compare(rows, book, comparison):
         if len(group) > 1:
             comparison.unclear.extend(
                 entry([row.line], row.label, _listed(open_records), _sides(row.value),
-                      "Two or more rows of the file give different readings for one date.")
+                      "Two or more rows have different readings for this meter on this date.")
                 for row in left
             )
             matched.update(r.pk for r in records)
@@ -824,7 +828,8 @@ def import_readings(rows, mapping, *, unit="", file_name="", accept_changes=Fals
         held_keys |= _keys_named(unread, mapping, book)
         skipped = [name for name in (rows[0] if rows else {}) if name and name not in mapping.values()]
         if skipped:
-            comparison.note([], f"Columns not read: {', '.join(skipped)}.")
+            columns_word = "this column" if len(skipped) == 1 else "these columns"
+            comparison.note([], f"OpenH2O does not read {columns_word}: {', '.join(skipped)}.")
         placed = place(book, fresh, changes)
 
         for row in placed.refused:
@@ -848,8 +853,8 @@ def import_readings(rows, mapping, *, unit="", file_name="", accept_changes=Fals
         for serial, group in adding.items():
             comparison.note(
                 [row.line for row in group],
-                f"Meter {serial} is new on {book.wells[group[0].well_id][0]}, "
-                f"in {_UNIT_WORDS[group[0].meter.unit]}.",
+                f"OpenH2O adds meter {serial} to well {book.wells[group[0].well_id][0]} with "
+                f"this import. The meter reads in {_UNIT_WORDS[group[0].meter.unit]}.",
             )
         months = set()
         if dry_run:

@@ -395,6 +395,7 @@ def comparison_for_screen(comparison):
         "token": comparison.token,
         "tick_stale": comparison.tick_stale,
         "checks_saved": 0 if comparison.dry_run else comparison.checks_saved,
+        "unclear_reasons": any(item["reason"] for item in comparison.unclear),
         **{name: lines(name) for name in ("changed", "check", "kept", "finalized", "unclear", "missing")},
         "not_saved": plain_lines(comparison.not_saved),
         "notes": plain_lines(comparison.unlisted_notes),

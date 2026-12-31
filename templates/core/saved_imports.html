@@ -10,7 +10,7 @@
     {% include "partials/_crumb_root.html" %}
     <span class="breadcrumb-current">Saved Imports</span>
   </nav>
-  <p class="page-description">A saved import records how one file is loaded.</p>
+  <p class="page-description">A saved import is OpenH2O's note on how one file is found, prepared and loaded.</p>
 </div>
 {% endblock %}
 
@@ -21,35 +21,35 @@
     <h2 class="card-header-ruled field-value">{{ item.record.name }}</h2>
     <div class="field-grid-auto mt-md">
       <div class="field-group">
-        <div class="field-label">What it loads</div>
+        <div class="field-label">Loads</div>
         <div class="field-value">{% if item.loads %}{{ item.loads }}{% else %}{{ item.record.command }}{% endif %}</div>
       </div>
       <div class="field-group">
         <div class="field-label">Last loaded</div>
-        <div class="field-value">{% if item.record.last_loaded_at %}{{ item.record.last_loaded_at|date:"M j, Y, P" }} from {{ item.record.last_file }}{% else %}Not loaded yet{% endif %}</div>
-        {% if item.record.last_loaded_at %}<div class="text-sm text-secondary">{{ item.counts|default:"No rows" }}{% if item.waiting %}. Changes are waiting.{% elif item.incomplete %}. Some rows were not saved.{% endif %}</div>{% endif %}
+        <div class="field-value">{% if item.record.last_loaded_at %}{{ item.record.last_loaded_at|date:"M j, Y, P" }} from {{ item.record.last_file }}{% else %}This import has not been loaded.{% endif %}</div>
+        {% if item.record.last_loaded_at %}<div class="text-sm text-secondary">{{ item.counts|default:"No rows" }}{% if item.waiting %}. OpenH2O did not save the changed or held rows.{% elif item.incomplete %}. Some rows were refused or unclear and were not saved.{% endif %}</div>{% endif %}
       </div>
       <div class="field-group field-grid-2-span">
-        <div class="field-label">Where the file lives</div>
-        <div class="field-value">{{ item.record.location|default:"Not recorded" }}</div>
+        <div class="field-label">File location</div>
+        <div class="field-value">{{ item.record.location|default:"Not given" }}</div>
       </div>
       <div class="field-group field-grid-2-span">
-        <div class="field-label">Column matches</div>
+        <div class="field-label">Matched headings</div>
         {% for theirs, mine in item.columns %}
-        <div class="field-value">The file's “{{ mine }}” is read as “{{ theirs }}”</div>
+        <div class="field-value">The file's “{{ mine }}” is read as “{{ theirs }}”.</div>
         {% empty %}
         <div class="field-value">None</div>
         {% endfor %}
       </div>
       <div class="field-group field-grid-2-span">
-        <div class="field-label">How to get the file</div>
-        <div class="field-value">{% if item.record.how_to_get %}{{ item.record.how_to_get|linebreaksbr }}{% else %}Not recorded{% endif %}</div>
+        <div class="field-label">Getting and preparing the file</div>
+        <div class="field-value">{% if item.record.how_to_get %}{{ item.record.how_to_get|linebreaksbr }}{% else %}Not given{% endif %}</div>
       </div>
     </div>
   </div>
   {% empty %}
   <div class="card-raised">
-    <p class="text-base text-secondary">No import is saved yet.</p>
+    <p class="text-base text-secondary">There are no saved imports.</p>
   </div>
   {% endfor %}
 </div>

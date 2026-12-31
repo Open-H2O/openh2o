@@ -106,8 +106,8 @@ def refuse_secrets(values):
         kind = secret_in(text)
         if kind:
             raise CommandError(
-                f"The {what} holds {kind}. OpenH2O does not save passwords or keys. Take it "
-                "out, keep the sign-in somewhere else and save again."
+                f"The {what} has a user name, password, token or key in it. Take that part out, "
+                "then write in words where the sign-in is kept."
             )
 
 
@@ -367,8 +367,8 @@ def _renamed(data, columns, delimiter, heading_lines, name):
     for theirs, mine in columns.items():
         if _key(mine) not in present:
             raise CommandError(
-                f"The file has no column named {mine}, which the saved import {name} reads "
-                f"as {theirs}. Nothing was loaded."
+                f"OpenH2O did not load this file because it does not have the heading {mine}. "
+                f"Saved import {name} reads that heading as {theirs}."
             )
     renamed = [wanted.get(_key(c), c) for c in cells]
     changed = {_key(wanted[_key(c)]) for c in cells if _key(c) in wanted}

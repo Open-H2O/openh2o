@@ -261,8 +261,8 @@ def test_the_first_use_after_three_idle_readings_is_asked_about(tmp_path, capsys
     code, out = _file(tmp_path, capsys, HEAD + "ZA,ZS1,2023-03-28,407801\n")
 
     assert (code, out["counts"]["check"], out["counts"]["new"]) == (3, 1, 0)
-    assert "407,701.0 AF in 28 days" in _why(out, "check")
-    assert "no water use" in _why(out, "check")
+    assert "407,701.0 AF used in 28 days" in _why(out, "check")
+    assert "are all zero" in _why(out, "check")
     # No use is still not asked about.
     assert _file(tmp_path, capsys, HEAD + "ZA,ZS1,2023-03-28,100\n")[0] == 0
 
@@ -354,7 +354,7 @@ def test_the_columns_that_were_not_read_are_named(tmp_path, capsys):
     code, out = _file(tmp_path, capsys, text)
 
     assert code == 0
-    assert [n["reason"] for n in out["notes"]] == ["Columns not read: unit, reader."]
+    assert [n["reason"] for n in out["notes"]] == ["OpenH2O does not read these columns: unit, reader."]
 
 
 def test_with_a_refused_row_the_last_line_still_says_what_waits(tmp_path, capsys):
@@ -431,7 +431,7 @@ def test_a_row_is_not_told_a_reading_is_on_file_when_another_row_took_the_date()
 
     reasons = {row["link"].pk: row["reason"] for row in response.context["rows"]}
     assert "226.3 gpm" in reasons[first.pk]
-    assert reasons[second.pk] == "Another row on this page gives this meter a reading for this date."
+    assert reasons[second.pk] == "Another row on this page already gave this meter a reading for this date."
 
 
 def test_a_replacement_meter_does_not_count_the_old_meters_days_again(tmp_path, capsys):

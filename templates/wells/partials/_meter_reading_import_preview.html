@@ -40,10 +40,10 @@ Import button. `error`: the matches cannot make a reading; no counts then.
         </tr>
         {% endfor %}
         <tr>
-          <td>Unit of a new meter</td>
+          <td>Unit for new meters</td>
           <td>
             <select name="unit" class="form-select">
-              <option value="">The file does not add a meter</option>
+              <option value="">All meters on file</option>
               {% for value, label in unit_choices %}
               <option value="{{ value }}"{% if unit == value %} selected{% endif %}>{{ label }}</option>
               {% endfor %}
@@ -74,7 +74,7 @@ Import button. `error`: the matches cannot make a reading; no counts then.
   <div class="row-start" style="gap: var(--space-sm); margin-top: var(--space-md);">
     <span class="badge badge-count badge-green">New readings {{ new_count }}</span>
     {% if duplicate_count %}<span class="badge badge-count badge-orange">Already on file {{ duplicate_count }}</span>{% endif %}
-    {% if compared.check.count %}<span class="badge badge-count badge-orange">Odd readings {{ compared.check.count }}</span>{% endif %}
+    {% if compared.check.count %}<span class="badge badge-count badge-orange">Held readings {{ compared.check.count }}</span>{% endif %}
     {% if error_count %}<span class="badge badge-count badge-orange">Errors {{ error_count }}</span>{% endif %}
   </div>
 
