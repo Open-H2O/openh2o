@@ -1579,14 +1579,14 @@ document = "docs/DATA-IMPORT.md"
 heading = "When you import a file again"
 files = ["core/import_compare.py", "accounting/ledger_import.py", "surface/diversion_import.py", "drinking/production_import.py", "drinking/importer.py", "wells/water_level_import.py", "drinking/schedule_import.py", "setup/management/commands/import_boundary.py"]
 labels = []
-checked_at = "ff8c6ac0"
+checked_at = "e40e958c"
 
 [[section]]
 document = "docs/DATA-IMPORT.md"
 heading = "Accept the changes"
 files = ["core/import_compare.py", "core/import_commands.py", "accounting/views/ledger.py", "templates/core/partials/_import_changed.html", "parcels/use_area_import.py", "geography/zone_import.py", "accounting/ledger_import.py", "surface/diversion_import.py", "drinking/production_import.py", "drinking/importer.py", "wells/water_level_import.py"]
 labels = []
-checked_at = "ff8c6ac0"
+checked_at = "e40e958c"
 
 [[section]]
 document = "docs/DATA-IMPORT.md"
@@ -1607,14 +1607,14 @@ document = "docs/DATA-IMPORT.md"
 heading = "Records the file does not have"
 files = ["accounting/ledger_import.py", "surface/diversion_import.py", "drinking/production_import.py", "drinking/importer.py", "wells/water_level_import.py", "drinking/management/commands/import_schedule.py", "core/import_commands.py"]
 labels = []
-checked_at = "ff8c6ac0"
+checked_at = "e40e958c"
 
 [[section]]
 document = "docs/DATA-IMPORT.md"
 heading = "Run a command"
 files = ["core/import_commands.py", "core/import_compare.py", "parcels/management/commands/import_parcels.py", "geography/management/commands/import_zones.py", "drinking/management/commands/import_schedule.py", "setup/management/commands/import_boundary.py"]
 labels = []
-checked_at = "ff8c6ac0"
+checked_at = "e40e958c"
 
 [[section]]
 document = "docs/DATA-IMPORT.md"
@@ -1750,7 +1750,7 @@ labels = [
   { text = "No GSA applies", where = "recharge/models.py" },
   { text = "Sheet", where = "templates/recharge/flood/partials/_reports.html" },
 ]
-checked_at = "ff8c6ac0"
+checked_at = "e40e958c"
 
 [[section]]
 document = "docs/DATA-IMPORT.md"
@@ -1765,7 +1765,7 @@ files = [
 labels = [
   { text = "No GSA applies", where = "recharge/models.py" },
 ]
-checked_at = "ff8c6ac0"
+checked_at = "e40e958c"
 
 [[section]]
 document = "docs/DATA-IMPORT.md"
