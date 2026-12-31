@@ -151,9 +151,14 @@ def _printable(value):
     return str(value).encode("utf-8", "backslashreplace").decode().replace("\x00", "\\x00")
 
 
+def _composed(value):
+    """Text in its composed form, so one spelling compares equal however it was typed."""
+    return unicodedata.normalize("NFC", value) if isinstance(value, str) else value
+
+
 def _fold(name):
     """A name as it is matched: composed, single spaced, capital letters aside."""
-    return " ".join(unicodedata.normalize("NFC", name).split()).casefold()
+    return " ".join(_composed(name).split()).casefold()
 
 
 class _Unreadable(str):
@@ -300,7 +305,7 @@ class Part:
 
     @property
     def same(self):
-        return repr(sorted(self.values.items()))
+        return _composed(repr(sorted(self.values.items())))
 
 
 @dataclass
@@ -335,12 +340,12 @@ class Incoming:
 
     @property
     def same(self):
-        return repr((
+        return _composed(repr((
             sorted(self.values.items()),
             [p.same for p in self.points + self.parcels + self.estimates],
             self.bad_lists,
             sorted(self.unread),
-        ))
+        )))
 
 
 def _items(raw, key, incoming):
@@ -605,15 +610,16 @@ def _once_keyed(keys):
 
 def _overlapping(record, others):
     """The label of a record on file with this diverter and waterbody whose span meets
-    ``record``'s, else "". A record with no end is still running.
+    ``record``'s, else "". A record with no end is still running; one that starts at
+    the minute another ends does not meet it.
     """
     end = dt.datetime.max.replace(tzinfo=dt.timezone.utc)
     mine = _key(record.diverter_name, record.waterbody, record.started_at)
     for other in others:
         theirs = _key(other.diverter_name, other.waterbody, other.started_at)
         if mine[:2] == theirs[:2] and mine[2] != theirs[2] \
-                and record.started_at <= (other.ended_at or end) \
-                and other.started_at <= (record.ended_at or end):
+                and record.started_at < (other.ended_at or end) \
+                and other.started_at < (record.ended_at or end):
             return _record_label(other.diverter_name, other.waterbody, other.started_at)
     return ""
 
@@ -713,7 +719,7 @@ def _record_change(incoming, record, values):
             held = held.replace("\r\n", "\n").strip()
         if name == "ended_at" and held is not None:
             held = held.replace(second=0, microsecond=0)
-        if held == value:
+        if _composed(held) == _composed(value):
             continue
         sets[name] = value
         if name == "ended_at":
@@ -775,7 +781,10 @@ def _location(values, held=None):
 def _points(parts, incoming, record, held_names, names, comparison, new_rows):
     """Pair each point of the file with a point of the record, then compare them.
 
-    A row that gives no name is matched by its point of diversion before any name.
+    By name first, then by what the change history says a point was called. A
+    row that gives no name and finds neither takes the one point linked to its
+    point of diversion. When another row of the file is matched to that point,
+    both rows are unclear.
     """
     on_record = list(record.points.all()) if record.pk else []
     pairs = []
@@ -783,31 +792,39 @@ def _points(parts, incoming, record, held_names, names, comparison, new_rows):
         refuse: list = []
         written = part.values["point_of_diversion"]
         pod = _one_named(names.pods, written, "point of diversion", refuse) if written else None
-        found = [
-            p for p in on_record
-            if part.named_by_pod and pod is not None and p.point_of_diversion_id == pod.pk
-        ] or [p for p in on_record if _fold(p.name) == _fold(part.values["name"])]
-        pairs.append((part, found, pod, refuse))
-    taken = Counter(found[0].pk for _, found, _, _ in pairs if len(found) == 1)
+        name = _fold(part.values["name"])
+        found = [p for p in on_record if _fold(p.name) == name]
+        once = None if found else _changed_on_the_site(name, on_record, held_names, _fold, ())
+        pairs.append((part, found, pod, refuse, once))
     named = {_fold(p.values["name"]) for p in parts if not p.refuse}
-    claimed = set(taken) | {p.pk for p in on_record if _fold(p.name) in named}
-    for part, found, pod, refuse in pairs:
-        if len(found) == 1 and taken[found[0].pk] > 1:
+    claimed = {p.pk for p in on_record if _fold(p.name) in named}
+    shared, contested = set(), set()
+    for part, found, pod, refuse, once in pairs:
+        if found or once[0] or not part.named_by_pod or pod is None:
+            continue
+        linked = [p for p in on_record if p.point_of_diversion_id == pod.pk]
+        if len(linked) == 1:
+            if linked[0].pk in claimed:
+                shared.add(part.label)
+                contested.add(linked[0].pk)
+            else:
+                found.append(linked[0])
+                claimed.add(linked[0].pk)
+    for part, found, pod, refuse, once in pairs:
+        if part.label in shared or (len(found) == 1 and found[0].pk in contested):
             comparison.unclear.append(entry([incoming.line], part.label, reason=TWO_ROWS))
             continue
-        if not found:
-            once, now = _changed_on_the_site(
-                _fold(part.values["name"]), on_record, held_names, _fold, claimed
-            )
+        if not found and once[0]:
+            name = _fold(part.values["name"])
+            _, now = _changed_on_the_site(name, on_record, held_names, _fold, claimed)
             if now is not None and now.pk in claimed:
                 comparison.unclear.append(entry(
                     [incoming.line], part.label, reason=POINT_SHARED.format(now.name)
                 ))
-                continue
-            if once:
+            else:
                 reason = POINT_REMOVED if now is None else POINT_RENAMED.format(now.name)
                 comparison.kept.append(entry([incoming.line], part.label, reason=reason))
-                continue
+            continue
         _point(part, incoming, found, pod, refuse, comparison, new_rows)
 
 
@@ -923,6 +940,10 @@ def _figures(values):
     return {"acre_feet": values["acre_feet"], **({"note": values["note"]} if values["note"] else {})}
 
 
+def _same_figures(record, figures):
+    return all(_composed(getattr(record, n)) == _composed(v) for n, v in figures.items())
+
+
 def _shown(name, value):
     return f"{plain(value)} AF" if name == "acre_feet" else f"note {value or 'none'}"
 
@@ -930,6 +951,9 @@ def _shown(name, value):
 @dataclass(eq=False)
 class EstimateChange(Change):
     """A revised estimate, printed with its unit."""
+
+    def differing(self):
+        return [n for n in self.new if _composed(self.new[n]) != _composed(self.old.get(n))]
 
     @property
     def old_text(self):
@@ -953,7 +977,7 @@ def _estimate_entry(rows, label, record, figures, reason=None):
     old = {name: getattr(record, name) for name in figures or ["acre_feet"]} if record else {}
     new = figures or {}
     # Beside each other, only the values that differ are printed.
-    differ = [n for n in new if n in old and old[n] != new[n]]
+    differ = [n for n in new if n in old and _composed(old[n]) != _composed(new[n])]
     words = {
         f"{side}_text": ", ".join(
             _shown(n, v) for n, v in values.items() if not differ or n in differ
@@ -999,7 +1023,7 @@ def _estimates(incoming, record, comparison, new_rows):
         figures = _figures(part.values)
         found = [e for e in current if e.as_of == as_of]
         matched.update(e.pk for e in found)
-        if any(all(getattr(e, n) == v for n, v in figures.items()) for e in found):
+        if any(_same_figures(e, figures) for e in found):
             comparison.unchanged += 1
             continue
         one = found[-1] if found else None
@@ -1105,7 +1129,7 @@ def import_flood_records(records, extra_keys, *, file_name, accept_changes, user
     once = _once_keyed({one.key for one in going if one.key not in on_file})
     # The keys the file gives: a record on file that holds one is matched by it.
     given = {one.key for one in going}
-    standing = None  # the records on file, read once a new record needs them
+    created = []  # (line, record) for each new record, checked for overlaps at the end
     # What each point and APN of the records being compared has been called.
     compared = [
         record for one in going for record in on_file.get(one.key, []) if not record.is_struck
@@ -1175,9 +1199,6 @@ def import_flood_records(records, extra_keys, *, file_name, accept_changes, user
         same["estimates"] += comparison.unchanged - before
 
         if is_new:
-            if standing is None:
-                standing = list(FloodRechargeDiversion.objects.current())
-            overlap = _overlapping(record, standing)
             try:
                 with transaction.atomic():
                     record.save()
@@ -1190,8 +1211,7 @@ def import_flood_records(records, extra_keys, *, file_name, accept_changes, user
                 continue
             comparison.new += 1
             made["records"] += 1
-            if overlap:
-                comparison.note([one.line], OVERLAPS.format(overlap))
+            created.append((one.line, record))
         elif change is not None:
             comparison.changed.append(change)
         else:
@@ -1207,6 +1227,15 @@ def import_flood_records(records, extra_keys, *, file_name, accept_changes, user
             comparison.note([one.line], AFTER_2029)
 
     apply_changes(comparison, user=user)
+    if created:
+        # Read after the changes, so an accepted end counts.
+        standing = list(FloodRechargeDiversion.objects.current().exclude(
+            pk__in=[record.pk for _, record in created]
+        ))
+        for line, record in created:
+            overlap = _overlapping(record, standing)
+            if overlap:
+                comparison.note([line], OVERLAPS.format(overlap))
     return comparison, made, same
 
 #: One and many of each kind the import counts.
