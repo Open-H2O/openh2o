@@ -1106,7 +1106,7 @@ def test_the_name_is_matched_before_the_link(load):
     assert one.points.get(name="Pump 1").location.y == 39.5
 
 
-def test_a_link_two_points_share_is_not_used(load):
+def test_a_link_two_points_share_is_unclear(load):
     pod = PointOfDiversionFactory(name="Alder Intake")
     data = record()
     for point in data["points"]:
@@ -1115,8 +1115,8 @@ def test_a_link_two_points_share_is_not_used(load):
 
     code, found = load(record(points=[{"point_of_diversion": "Alder Intake"}]))
 
-    assert (code, counts(found, "new", "changed", "unclear")) == (0, (1, 0, 0))
-    assert FloodRechargePoint.objects.filter(point_of_diversion=pod).count() == 3
+    assert (code, counts(found, "new", "changed", "unclear")) == (1, (0, 0, 1))
+    assert FloodRechargePoint.objects.filter(point_of_diversion=pod).count() == 2
 
 
 # -- an overlap is judged after the accepted changes ----------------------------

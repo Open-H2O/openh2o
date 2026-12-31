@@ -784,7 +784,7 @@ def _points(parts, incoming, record, held_names, names, comparison, new_rows):
     By name first, then by what the change history says a point was called. A
     row that gives no name and finds neither takes the one point linked to its
     point of diversion. When another row of the file is matched to that point,
-    both rows are unclear.
+    both rows are unclear; so is the row when several points share the link.
     """
     on_record = list(record.points.all()) if record.pk else []
     pairs = []
@@ -810,6 +810,9 @@ def _points(parts, incoming, record, held_names, names, comparison, new_rows):
             else:
                 found.append(linked[0])
                 claimed.add(linked[0].pk)
+        else:
+            # Two or more could be it, which _point says; none leaves the row new.
+            found.extend(linked)
     for part, found, pod, refuse, once in pairs:
         if part.label in shared or (len(found) == 1 and found[0].pk in contested):
             comparison.unclear.append(entry([incoming.line], part.label, reason=TWO_ROWS))
