@@ -121,7 +121,7 @@ def test_json_round_trip_prints_figures_as_strings_and_dates_as_iso():
     assert out["dry_run"] is True
     assert out["accept_changes"] is False
     assert out["counts"] == {
-        "new": 1, "changed": 1, "changes_saved": 0, "unchanged": 2, "repeated": 3,
+        "new": 1, "changed": 1, "check": 0, "changes_saved": 0, "unchanged": 2, "repeated": 3,
         "kept": 0, "finalized": 0, "unclear": 0, "refused": 0, "missing": 1,
     }
     assert out["changed"][0]["rows"] == [2, 3]
@@ -130,7 +130,7 @@ def test_json_round_trip_prints_figures_as_strings_and_dates_as_iso():
     assert out["missing"][0]["old"] == {"month": "2031-09-01"}
     assert set(out) == {
         "import", "file", "dry_run", "accept_changes", "counts",
-        "changed", "kept", "finalized", "unclear", "refused", "missing", "notes",
+        "changed", "check", "kept", "finalized", "unclear", "refused", "missing", "notes",
     }
 
 

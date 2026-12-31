@@ -43,5 +43,21 @@ urlpatterns = [
         views.water_level_import_commit,
         name="water_level_import_commit",
     ),
+    # Meter readings from a file.
+    path(
+        "meter-readings/import/",
+        views.meter_reading_import,
+        name="meter_reading_import",
+    ),
+    path(
+        "meter-readings/import/preview/",
+        views.meter_reading_import_preview,
+        name="meter_reading_import_preview",
+    ),
+    path(
+        "meter-readings/import/commit/",
+        views.meter_reading_import_commit,
+        name="meter_reading_import_commit",
+    ),
     path("geojson/", views.wells_geojson, name="geojson"),
 ]

@@ -31,6 +31,8 @@ from core.workspace import detail_response, list_response, redirect_to_selected
 from core.modules import is_enabled
 from wells import measurement_history
 from measurements import readings
+from measurements.models import Meter
+from wells import meter_reading_import as meter_reading_file
 from wells import water_level_import as water_level_file
 from wells.forms import MeterReadingForm, WaterLevelForm
 from wells.models import (
@@ -672,6 +674,134 @@ def water_level_import_commit(request):
     return pending_imports.start_import(
         request, "water_levels",
         {"mapping": mapping, "accept_changes": (request.POST.get("accept_changes") or "").strip()},
+    )
+
+
+# ---------------------------------------------------------------------------
+# Import meter readings: page -> preview/match -> import
+# ---------------------------------------------------------------------------
+
+METER_READING_RESULT_TEMPLATE = "wells/partials/_meter_reading_import_result.html"
+METER_UNIT_CHOICES = [
+    (value, label) for value, label in Meter.UNIT_CHOICES if value in meter_reading_file.UNITS
+]
+
+
+@login_required
+@require_GET
+def meter_reading_import(request):
+    """The Import meter readings page: the columns it reads and the upload form."""
+    return render(request, "wells/meter_reading_import.html", {"unit_choices": METER_UNIT_CHOICES})
+
+
+def _meter_unit(request):
+    unit = request.POST.get("unit", "")
+    return unit if unit in meter_reading_file.UNITS else ""
+
+
+def _stored_meter_readings(pending):
+    """The stored file's columns and rows."""
+    with pending_imports.stored_file(pending) as file:
+        return meter_reading_file.parse_csv(file, pending.original_name)
+
+
+def _meter_reading_preview_context(pending, columns, rows, mapping, unit, error="", accepted=""):
+    """What the matching step shows for a stored file and a set of column matches.
+
+    The counts come from the same ``import_readings`` Import runs. A match that
+    cannot make a reading (``error``) shows the step with one sentence and no counts.
+    """
+    context = {
+        "token": pending.token,
+        "columns": columns,
+        "field_rows": [
+            {"field": field, "label": label, "guess": mapping.get(field, "")}
+            for field, label in meter_reading_file.FIELDS
+        ],
+        "unit": unit,
+        "unit_choices": METER_UNIT_CHOICES,
+        "row_count": len(rows),
+        "sample_table": [[row.get(col, "") for col in columns] for row in rows[:5]],
+        "sample_count": min(len(rows), 5),
+        "error": error,
+        "planned": False,
+    }
+    if not error:
+        comparison, errors, _sentence = meter_reading_file.import_readings(rows, mapping, unit=unit)
+        groups, not_listed = pending_imports.cap_error_rows(meter_reading_file.group_errors(errors))
+        context.update(
+            planned=True,
+            new_count=comparison.new,
+            duplicate_count=comparison.unchanged + comparison.repeated,
+            error_count=len(errors),
+            error_groups=groups,
+            error_groups_not_listed=not_listed,
+            compared=pending_imports.comparison_for_screen(comparison),
+        )
+        # The tick stays only while the list it was made on is the list.
+        context["accept_changes"] = accepted == context["compared"]["token"]
+    return context
+
+
+@login_required
+@require_POST
+def meter_reading_import_preview(request):
+    """Read the upload (or the stored file again, with changed matches) and show what Import would do."""
+    uploaded = request.FILES.get("file")
+    if uploaded:
+        try:
+            pending, (columns, rows) = pending_imports.receive(
+                request, "meter_readings", uploaded,
+                lambda file: meter_reading_file.parse_csv(file, uploaded.name),
+            )
+        except ImportError as exc:
+            return render(request, METER_READING_RESULT_TEMPLATE, {"error": str(exc)})
+        mapping = meter_reading_file.auto_map(columns)
+    elif request.POST.get("token"):
+        pending = pending_imports.previewed(request, "meter_readings")
+        if pending is None:
+            return pending_imports.refused(request, "meter_readings")
+        try:
+            columns, rows = _stored_meter_readings(pending)
+        except FileNotFoundError:
+            return pending_imports.refused(request, "meter_readings")
+        except ImportError as exc:
+            return render(request, METER_READING_RESULT_TEMPLATE, {"error": str(exc)})
+        mapping = meter_reading_file.posted_mapping(request.POST)
+    else:
+        return render(
+            request, METER_READING_RESULT_TEMPLATE, {"error": water_level_file.NO_FILE_MESSAGE},
+        )
+
+    context = _meter_reading_preview_context(
+        pending, columns, rows, mapping, _meter_unit(request),
+        error=meter_reading_file.mapping_refusal(mapping),
+        accepted=(request.POST.get("accept_changes") or "").strip(),
+    )
+    return render(request, "wells/partials/_meter_reading_import_preview.html", context)
+
+
+@login_required
+@require_POST
+def meter_reading_import_commit(request):
+    """Start writing the stored file with the confirmed column matches."""
+    mapping = meter_reading_file.posted_mapping(request.POST)
+    unit = _meter_unit(request)
+    refusal = meter_reading_file.mapping_refusal(mapping)
+    if refusal:
+        pending = pending_imports.previewed(request, "meter_readings")
+        if pending is None:
+            return pending_imports.refused(request, "meter_readings")
+        try:
+            columns, rows = _stored_meter_readings(pending)
+        except FileNotFoundError:
+            return pending_imports.refused(request, "meter_readings")
+        context = _meter_reading_preview_context(pending, columns, rows, mapping, unit, error=refusal)
+        return render(request, "wells/partials/_meter_reading_import_preview.html", context)
+    return pending_imports.start_import(
+        request, "meter_readings",
+        {"mapping": mapping, "unit": unit,
+         "accept_changes": (request.POST.get("accept_changes") or "").strip()},
     )
 
 

@@ -141,6 +141,12 @@ KINDS = {
         commit_url_name="wells:water_level_import_commit",
         extensions=(".csv",),
     ),
+    "meter_readings": Kind(
+        commit="wells.meter_reading_import:commit_stored_meter_readings",
+        result_template="wells/partials/_meter_reading_import_result.html",
+        commit_url_name="wells:meter_reading_import_commit",
+        extensions=(".csv",),
+    ),
     "use_areas": Kind(
         commit="parcels.use_area_import:commit_stored_use_areas",
         result_template="parcels/partials/_use_area_import_result.html",
@@ -202,7 +208,7 @@ KINDS = {
 #: have their own stopped-process rules.
 DATA_KINDS = frozenset({
     "water_rights", "diversions", "lab_results", "production", "schedule",
-    "infrastructure", "water_levels", "use_areas", "zones", "accounts",
+    "infrastructure", "water_levels", "meter_readings", "use_areas", "zones", "accounts",
 })
 
 
@@ -388,7 +394,8 @@ def comparison_for_screen(comparison):
         "waiting": comparison.waiting,
         "token": comparison.token,
         "tick_stale": comparison.tick_stale,
-        **{name: lines(name) for name in ("changed", "kept", "finalized", "unclear", "missing")},
+        "checks_saved": 0 if comparison.dry_run else comparison.checks_saved,
+        **{name: lines(name) for name in ("changed", "check", "kept", "finalized", "unclear", "missing")},
         "not_saved": plain_lines(comparison.not_saved),
         "notes": plain_lines(comparison.unlisted_notes),
     }

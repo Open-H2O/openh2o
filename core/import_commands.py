@@ -231,6 +231,17 @@ def write_comparison(stdout, comparison, names=None, *, notes=True):
         "unclear": "Rows OpenH2O could not match to one record:",
         "missing": "Records on file that no row matches:",
     }
+    if comparison.check:
+        kept_back = comparison.checks_saved < len(comparison.check)
+        headings = {
+            "changed": headings.pop("changed"),
+            "check": (
+                "Odd readings, not saved:" if kept_back
+                else "Odd readings that would be saved:" if comparison.dry_run
+                else "Odd readings saved:"
+            ),
+            **headings,
+        }
     for name, heading in headings.items():
         if names is not None and name not in names:
             continue
@@ -311,12 +322,17 @@ def finish(comparison):
             f"errors or could not be matched. {saved} {new} and {changed}."
         )
     else:
-        if comparison.lists:
+        changes = len(comparison.changed) - comparison.changes_saved
+        odd = len(comparison.check) - comparison.checks_saved
+        if comparison.lists or odd:
             them = "it" if comparison.waiting == 1 else "them"
         else:
             them = "it as a correction" if comparison.waiting == 1 else "them as corrections"
+        listed = [count(changes, one, many)] if changes or not odd else []
+        if odd:
+            listed.append(count(odd, "odd reading", "odd readings"))
         message = (
-            f"{count(comparison.waiting, one, many)} waiting; "
+            f"{' and '.join(listed)} waiting; "
             f"{saved.lower()} {new}. Run the command again with --accept-changes to save "
             f"{them}; records already saved are left as they are."
         )

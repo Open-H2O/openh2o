@@ -14,6 +14,7 @@ import pytest
 from django.core.management import call_command, get_commands, load_command_class
 from django.core.management.base import CommandError
 
+from measurements.models import Meter
 from tests.factories import (
     BoundaryFactory,
     ParcelFactory,
@@ -21,8 +22,10 @@ from tests.factories import (
     SamplingPointFactory,
     SystemFacilityFactory,
     WaterSystemFactory,
+    WellFactory,
 )
 from tests.schedule_files import state_csv, state_row
+from wells.models import WellMeter
 
 pytestmark = pytest.mark.django_db
 
@@ -151,6 +154,18 @@ def _schedule(tmp):
     }
 
 
+def _meter_readings(tmp):
+    well = WellFactory(name="Probe")
+    meter = Meter.objects.create(serial_number="SN-1", unit="acre_feet")
+    WellMeter.objects.create(well=well, meter=meter)
+    head = "well,meter,date,reading\n"
+    return {
+        "file": "readings.csv", "args": [],
+        "good": head + "Probe,SN-1,2025-06-30,100\n", "changed": head + "Probe,SN-1,2025-06-30,120\n",
+        "bad": head + "Nobody,SN-1,2025-06-30,100\n",
+    }
+
+
 def _rights(tmp):
     head = "APPLICATION_NUMBER,WATER_RIGHT_TYPE,PRIMARY_OWNER_NAME\n"
     return {
@@ -185,6 +200,7 @@ SAMPLES = {
     "import_infrastructure": _infrastructure,
     "import_lab_results": _lab,
     "import_ledger_csv": _ledger,
+    "import_meter_readings": _meter_readings,
     "import_parcels": _parcels,
     "import_production": _production,
     "import_schedule": _schedule,

@@ -17,6 +17,10 @@ A row lands in one place, decided in this order:
    list it showed, a command with ``--accept-changes``.
 8. **new**: saved.
 
+A meter reading file has one more place. A new reading that looks wrong
+(``measurements.readings``) is listed in **check** and saved only when the
+changes are accepted.
+
 **missing** lists current records inside what the file covers that no row matched.
 Only the figures the file carries are compared and changed.
 
@@ -67,7 +71,7 @@ _WITH_A_VOLUME = ("volume_as_reported", "unit_as_reported")
 _LAB_FIELDS = ("result_value", "less_than_rl", "reporting_level", "unit")
 
 #: The lists a :class:`Comparison` carries, in the order a report prints them.
-LISTS = ("changed", "kept", "finalized", "unclear", "refused", "missing")
+LISTS = ("changed", "check", "kept", "finalized", "unclear", "refused", "missing")
 
 
 def plain(value: Any) -> str:
@@ -423,6 +427,10 @@ class Comparison:
     unchanged: int = 0
     repeated: int = 0
     changed: list[Change] = field(default_factory=list)
+    #: New readings that look wrong: ``rows``, ``record``, ``new`` and ``reason``.
+    check: list[dict[str, Any]] = field(default_factory=list)
+    #: How many of ``check`` the accepted run saved (they are counted in ``new``).
+    checks_saved: int = 0
     kept: list[dict[str, Any]] = field(default_factory=list)
     finalized: list[dict[str, Any]] = field(default_factory=list)
     unclear: list[dict[str, Any]] = field(default_factory=list)
@@ -458,13 +466,14 @@ class Comparison:
 
     @property
     def waiting(self) -> int:
-        """How many changed figures are listed and not saved."""
-        return len(self.changed) - self.changes_saved
+        """How many changed figures and odd readings are listed and not saved."""
+        return len(self.changed) - self.changes_saved + len(self.check) - self.checks_saved
 
     @property
     def token(self) -> str:
-        """A digest of the changes listed (each record, its old and new figures), or ""."""
-        if not self.changed:
+        """A digest of the changes listed (each record, its old and new figures) and of
+        the odd readings, or ""."""
+        if not self.changed and not self.check:
             return ""
         listed = sorted(
             (
@@ -474,6 +483,11 @@ class Comparison:
             )
             for change in self.changed
         )
+        if self.check:
+            listed.append(sorted(
+                (item["record"], sorted((name, plain(value)) for name, value in item["new"].items()))
+                for item in self.check
+            ))
         return hashlib.sha256(json.dumps(listed).encode()).hexdigest()
 
     def exit_code(self) -> int:
@@ -611,6 +625,7 @@ def apply_changes(comparison: Comparison, *, user, accept_token: str | None = No
         else:
             comparison.tick_stale = True
     if not comparison.accept_changes or not comparison.changed:
+        # Odd readings in ``check`` are saved by the import that listed them.
         return
     if comparison.dry_run:
         comparison.changes_saved = len(comparison.changed)

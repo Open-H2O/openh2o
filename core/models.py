@@ -283,6 +283,7 @@ class PendingImport(models.Model):
         ("production", "Production"),
         ("infrastructure", "Wells, diversions and recharge sites"),
         ("water_levels", "Water levels"),
+        ("meter_readings", "Meter readings"),
         ("use_areas", "Use areas"),
         ("setup_parcels", "List of parcel numbers"),
         ("zones", "Zone outlines"),
