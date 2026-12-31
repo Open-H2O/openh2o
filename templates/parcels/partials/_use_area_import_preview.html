@@ -28,7 +28,7 @@ pressed. A count of zero has no row.
         <tr>
           <td>{{ fr.label }}{% if fr.required %} <span class="required-mark">*</span>{% endif %}</td>
           <td>
-            <select name="map:{{ fr.field }}" class="form-select"
+            <select name="map:{{ fr.field }}" class="form-select" aria-label="{{ fr.label }}"
               hx-post="{% url 'parcels:use_area_import_preview' %}"
               hx-trigger="change"
               hx-target="#import-area"

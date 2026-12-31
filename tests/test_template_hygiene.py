@@ -332,3 +332,18 @@ class TestEveryTemplateClassIsDefined:
             if name in defined or name not in used
         )
         assert not stale, f"remove these allowlist entries: {stale}"
+
+
+def test_every_drop_down_of_a_matching_step_has_a_name_a_screen_reader_can_say():
+    root = Path(__file__).resolve().parent.parent / "templates"
+    unnamed, seen = [], 0
+    for path in root.rglob("*.html"):
+        text = re.sub(r"\{% comment %\}.*?\{% endcomment %\}", "", path.read_text(), flags=re.S)
+        if 'name="map:' not in text:
+            continue
+        # A tag's attributes hold template tags, so it ends at the first ">" outside them.
+        for tag in re.findall(r"<select(?:\{%.*?%\}|\{\{.*?\}\}|[^>])*>", text, flags=re.S):
+            seen += 1
+            if "aria-label=" not in tag:
+                unnamed.append(f"{path.name}: {tag[:60]}")
+    assert (unnamed, seen) == ([], 8)

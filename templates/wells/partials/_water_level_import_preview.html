@@ -37,7 +37,7 @@ Reason); the step then shows one sentence and no counts.
         <tr>
           <td>{{ fr.label }}</td>
           <td>
-            <select name="map:{{ fr.field }}" class="form-select">
+            <select name="map:{{ fr.field }}" class="form-select" aria-label="{{ fr.label }}">
               <option value="">Not imported</option>
               {% for col in columns %}
               <option value="{{ col }}"{% if fr.guess == col %} selected{% endif %}>{{ col }}</option>

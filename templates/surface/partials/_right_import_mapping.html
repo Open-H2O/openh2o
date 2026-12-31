@@ -36,7 +36,7 @@ rows, and a button that posts the confirmed mapping to import/commit/.
         <tr>
           <td>{{ fr.label }}</td>
           <td>
-            <select name="map:{{ fr.field }}" class="form-select"
+            <select name="map:{{ fr.field }}" class="form-select" aria-label="{{ fr.label }}"
               hx-post="{% url 'surface:water_right_import_preview' %}"
               hx-trigger="change" hx-target="#right-import-area" hx-include="closest form">
               <option value="">Not imported</option>

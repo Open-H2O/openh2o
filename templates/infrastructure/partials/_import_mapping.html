@@ -39,7 +39,7 @@ location; the step comes back with one sentence saying why.
         <tr>
           <td>{{ fr.label }}</td>
           <td>
-            <select name="map:{{ fr.field }}" class="form-select"
+            <select name="map:{{ fr.field }}" class="form-select" aria-label="{{ fr.label }}"
               hx-post="{% url 'infrastructure:import_preview' %}"
               hx-trigger="change" hx-target="#import-area" hx-include="closest form">
               <option value="">Not imported</option>

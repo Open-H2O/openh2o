@@ -30,7 +30,7 @@ Import button. `error`: the matches cannot make a reading; no counts then.
         <tr>
           <td>{{ fr.label }}</td>
           <td>
-            <select name="map:{{ fr.field }}" class="form-select">
+            <select name="map:{{ fr.field }}" class="form-select" aria-label="{{ fr.label }}">
               <option value="">Not imported</option>
               {% for col in columns %}
               <option value="{{ col }}"{% if fr.guess == col %} selected{% endif %}>{{ col }}</option>
@@ -42,7 +42,7 @@ Import button. `error`: the matches cannot make a reading; no counts then.
         <tr>
           <td>Unit for new meters</td>
           <td>
-            <select name="unit" class="form-select">
+            <select name="unit" class="form-select" aria-label="Unit for new meters">
               <option value="">No new meters</option>
               {% for value, label in unit_choices %}
               <option value="{{ value }}"{% if unit == value %} selected{% endif %}>{{ label }}</option>

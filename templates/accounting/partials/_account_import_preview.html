@@ -25,7 +25,7 @@ pressed. A count of zero has no row.
         <tr>
           <td>{{ fr.label }}{% if fr.required %} <span class="required-mark">*</span>{% endif %}</td>
           <td>
-            <select name="map:{{ fr.field }}" class="form-select" hx-post="{% url 'accounting:account_import_preview' %}" hx-trigger="change" hx-target="#import-area" hx-include="closest form">
+            <select name="map:{{ fr.field }}" class="form-select" aria-label="{{ fr.label }}" hx-post="{% url 'accounting:account_import_preview' %}" hx-trigger="change" hx-target="#import-area" hx-include="closest form">
               {% if not fr.required %}<option value=""{% if not fr.guess %} selected{% endif %}>Not imported</option>{% endif %}
               {% for col in columns %}<option value="{{ col }}"{% if fr.guess == col %} selected{% endif %}>{{ col }}</option>{% endfor %}
             </select>
@@ -37,7 +37,7 @@ pressed. A count of zero has no row.
         <tr>
           <td>Account type <span class="required-mark">*</span></td>
           <td>
-            <select name="unit_kind" class="form-select" required>
+            <select name="unit_kind" class="form-select" aria-label="Account type" required>
               <option value=""{% if not unit_kind %} selected{% endif %}>Choose a type</option>
               {% for value, label in unit_kinds %}<option value="{{ value }}"{% if value == unit_kind %} selected{% endif %}>{{ label }}</option>{% endfor %}
             </select>
