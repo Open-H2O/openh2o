@@ -68,7 +68,7 @@ ALIASES = {
 
 MAPPING_REFUSAL = "Match a column to Well, Date and Reading, then press Import."
 CFS_SENTENCE = (
-    "This meter reads a rate in cubic feet per second, so its reading states no volume. "
+    "This meter reads a rate in cubic feet per second, so its reading does not state a volume. "
     "Record it on the well's page."
 )
 ON_FILE_SENTENCE = "This meter already has a reading for this date. Correct that reading instead."

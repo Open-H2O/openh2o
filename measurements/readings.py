@@ -160,8 +160,8 @@ def _odd(unit, day, volume, history, capacity_gpm):
     if not history.highest:
         shown, _nothing = _apart(water, Decimal("0"))
         return (
-            f"This reading is {shown} AF in {span}. The earlier readings of this meter show "
-            "no water use."
+            f"This reading is {shown} AF in {span}. There is no water use in the earlier "
+            "readings of this meter."
         )
     rate, highest = _apart(water / days, acre_feet(unit, history.highest))
     return (

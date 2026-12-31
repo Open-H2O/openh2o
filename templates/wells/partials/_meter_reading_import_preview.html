@@ -43,7 +43,7 @@ Import button. `error`: the matches cannot make a reading; no counts then.
           <td>Unit of a new meter</td>
           <td>
             <select name="unit" class="form-select">
-              <option value="">The file adds no meter</option>
+              <option value="">The file does not add a meter</option>
               {% for value, label in unit_choices %}
               <option value="{{ value }}"{% if unit == value %} selected{% endif %}>{{ label }}</option>
               {% endfor %}

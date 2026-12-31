@@ -131,7 +131,7 @@ def read_options(name, words):
             raise CommandError(f"{name} has no option by that name. Its options are: {listed}.")
         if action.nargs == 0:
             if separator:
-                raise CommandError(f"--option {key} takes no value.")
+                raise CommandError(f"--option {key} does not take a value.")
             options[key] = True
         elif not separator:
             raise CommandError(f"Write --option {key}=VALUE.")
