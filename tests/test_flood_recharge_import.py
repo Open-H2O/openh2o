@@ -1,0 +1,587 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""``import_flood_recharge``: flood recharge records from a JSON file.
+
+The record, its points and its APNs follow the list rules of an import (a change
+is listed and saved only when accepted); its estimates follow the figure rules
+(a changed figure is a correction). Sent times and files are never written.
+"""
+import copy
+import datetime as dt
+import json
+from decimal import Decimal as D
+from zoneinfo import ZoneInfo
+
+import pytest
+from django.core.management import call_command
+from django.core.management.base import CommandError
+
+from accounting.models import AccountCredit, AllocationCarryover
+from core import corrections
+from parcels.models import ParcelLedger
+from recharge.models import (
+    FloodRechargeDiversion,
+    FloodRechargeEstimate,
+    FloodRechargeParcel,
+    FloodRechargePoint,
+)
+
+from .factories import ParcelFactory, PointOfDiversionFactory, RechargeSiteFactory
+
+pytestmark = pytest.mark.django_db
+
+PT = ZoneInfo("America/Los_Angeles")
+
+RECORD = {
+    "diverter_name": "Alder Farms",
+    "facility_name": "North pumps",
+    "waterbody": "Butte Creek",
+    "county": "Butte",
+    "started_at": "2026-01-03T19:53:00-08:00",
+    "ended_at": "2026-01-10T01:00",
+    "notice_agency": "Alder Flood District",
+    "max_inundated_acres": 120.5,
+    "gsas": "Alder GSA",
+    "points": [
+        {"name": "Pump 1", "latitude": 39.5, "longitude": -121.8},
+        {"name": "Pump 2", "latitude": 39.501, "longitude": -121.801},
+    ],
+    "parcels": ["021-060-005-000", {"apn": "021-060-006-000"}],
+    "estimates": [
+        {"as_of": "2026-01-04", "acre_feet": 40},
+        {"as_of": "2026-01-10", "acre_feet": 210.25, "note": "at the end"},
+    ],
+}
+
+
+@pytest.fixture(autouse=True)
+def site_zone(settings):
+    settings.TIME_ZONE = "America/Los_Angeles"
+
+
+def record(**changes):
+    found = copy.deepcopy(RECORD)
+    for name, value in changes.items():
+        if value is None:
+            found.pop(name, None)
+        else:
+            found[name] = value
+    return found
+
+
+@pytest.fixture
+def load(tmp_path, capsys):
+    """Run the command on ``data``; returns ``(exit code, the JSON object)``."""
+
+    def run(data, *args):
+        path = tmp_path / "flood.json"
+        path.write_text(data if isinstance(data, str) else json.dumps(data))
+        capsys.readouterr()
+        try:
+            call_command("import_flood_recharge", str(path), "--json", *args)
+            code = 0
+        except CommandError as exc:
+            code = exc.returncode
+        return code, json.loads(capsys.readouterr().out)
+
+    return run
+
+
+def counts(found, *names):
+    return tuple(found["counts"][name] for name in names)
+
+
+def saved():
+    return tuple(
+        model.objects.count()
+        for model in (
+            FloodRechargeDiversion, FloodRechargePoint,
+            FloodRechargeParcel, FloodRechargeEstimate,
+        )
+    )
+
+
+def reasons(found, name):
+    return " | ".join(item["reason"] or "" for item in found[name])
+
+
+# -- new and identical ----------------------------------------------------------
+
+
+def test_a_new_record_is_saved_with_its_parts_and_credits_nothing(load):
+    code, found = load({"records": [record()]})
+
+    assert (code, counts(found, "new", "refused", "unclear")) == (0, (7, 0, 0))
+    assert saved() == (1, 2, 2, 2)
+    one = FloodRechargeDiversion.objects.get()
+    assert one.started_at == dt.datetime(2026, 1, 3, 19, 53, tzinfo=PT)
+    assert one.ended_at == dt.datetime(2026, 1, 10, 1, 0, tzinfo=PT)
+    assert one.max_inundated_acres == D("120.50")
+    point = one.points.get(name="Pump 1")
+    assert (point.location.y, point.location.x) == (39.5, -121.8)
+    assert one.estimates.get(as_of=dt.date(2026, 1, 10)).acre_feet == D("210.2500")
+    assert not ParcelLedger.objects.exists()
+    assert not AccountCredit.objects.exists()
+    assert not AllocationCarryover.objects.exists()
+
+
+@pytest.mark.parametrize("shape", [lambda r: r, lambda r: [r], lambda r: {"records": [r]}])
+def test_the_same_file_twice_writes_nothing(load, shape):
+    load(shape(record()))
+
+    code, found = load(shape(record()))
+
+    assert (code, counts(found, "new", "changed", "unchanged")) == (0, (0, 0, 7))
+    assert saved() == (1, 2, 2, 2)
+
+
+def test_a_dry_run_writes_nothing_and_counts_as_the_import(load):
+    code, found = load(record(), "--dry-run")
+
+    assert (code, found["dry_run"], found["counts"]["new"]) == (0, True, 7)
+    assert saved() == (0, 0, 0, 0)
+
+
+def test_seconds_are_dropped_so_an_edit_on_the_page_makes_no_duplicate(load):
+    data = record(started_at="2026-01-03T19:53:41-08:00", ended_at="2026-01-10T01:00:12-08:00")
+    load(data)
+    one = FloodRechargeDiversion.objects.get()
+    assert (one.started_at.second, one.ended_at.second) == (0, 0)
+
+    code, found = load(data)
+
+    assert (code, counts(found, "new", "changed")) == (0, (0, 0))
+
+
+def test_the_key_ignores_capitals_and_spaces(load):
+    load(record())
+
+    code, found = load(record(diverter_name=" ALDER farms ", waterbody="butte creek"))
+
+    assert (code, counts(found, "new", "changed")) == (0, (0, 0))
+
+
+# -- changes --------------------------------------------------------------------
+
+
+def test_a_changed_record_value_waits_and_is_saved_when_accepted(load):
+    load(record())
+    changed = record(county="Glenn")
+
+    code, found = load(changed)
+    assert (code, counts(found, "changed", "changes_saved")) == (3, (1, 0))
+    assert FloodRechargeDiversion.objects.get().county == "Butte"
+
+    code, found = load(changed, "--accept-changes")
+    assert (code, counts(found, "changed", "changes_saved")) == (0, (1, 1))
+    one = FloodRechargeDiversion.objects.get()
+    assert one.county == "Glenn"
+    assert one.events.order_by("pgh_id").last().pgh_context.metadata["change_reason"] \
+        .startswith("From the file flood.json: ")
+
+
+def test_a_blank_null_or_absent_value_never_clears(load):
+    load(record())
+    thin = record(facility_name="", county=None, gsas="NA", max_inundated_acres=None)
+    thin["ended_at"] = None
+    thin["notes"] = None
+
+    code, found = load(thin)
+
+    assert (code, counts(found, "changed", "new")) == (0, (0, 0))
+    one = FloodRechargeDiversion.objects.get()
+    assert (one.facility_name, one.county, one.gsas) == ("North pumps", "Butte", "Alder GSA")
+    assert one.ended_at is not None
+
+
+def test_a_revised_estimate_is_a_correction_saved_only_when_accepted(load):
+    load(record())
+    revised = record()
+    revised["estimates"][1]["acre_feet"] = 230
+
+    code, found = load(revised)
+    assert (code, counts(found, "changed", "changes_saved")) == (3, (1, 0))
+    assert found["changed"][0]["old"]["acre_feet"] == "210.25"
+    assert FloodRechargeEstimate.objects.count() == 2
+
+    code, found = load(revised, "--accept-changes")
+    assert (code, counts(found, "changes_saved")) == (0, (1,))
+    new = FloodRechargeEstimate.objects.current().get(as_of=dt.date(2026, 1, 10))
+    assert new.acre_feet == D("230")
+    assert new.change_reason == "From the file flood.json: 210.25 AF became 230 AF."
+    assert new.replaces.acre_feet == D("210.25")
+
+    # The old file again: the figure was replaced, so the site's own stands.
+    code, found = load(record())
+    assert (code, counts(found, "changed", "kept", "new")) == (0, (0, 1, 0))
+
+
+def test_a_record_change_and_an_estimate_correction_are_saved_together(load):
+    load(record())
+    both = record(county="Glenn")
+    both["estimates"][0]["acre_feet"] = 41
+
+    code, found = load(both, "--accept-changes")
+
+    assert (code, counts(found, "changed", "changes_saved")) == (0, (2, 2))
+    assert FloodRechargeDiversion.objects.get().county == "Glenn"
+    assert FloodRechargeEstimate.objects.current().get(as_of=dt.date(2026, 1, 4)).acre_feet == D("41")
+
+
+def test_a_voided_estimate_with_the_files_figure_is_kept(load, django_user_model):
+    load(record())
+    user = django_user_model.objects.create_user(username="c", email="c@example.org", password="x")
+    row = FloodRechargeEstimate.objects.get(as_of=dt.date(2026, 1, 4))
+    corrections.void(row, user=user, reason="typed on the wrong record")
+
+    code, found = load(record())
+
+    assert (code, counts(found, "new", "kept")) == (0, (0, 1))
+    assert FloodRechargeEstimate.objects.current().count() == 1
+
+
+def test_an_estimate_a_person_corrected_or_moved_is_kept(load, django_user_model):
+    load(record())
+    user = django_user_model.objects.create_user(username="c", email="c@example.org", password="x")
+    first = FloodRechargeEstimate.objects.get(as_of=dt.date(2026, 1, 4))
+    second = FloodRechargeEstimate.objects.get(as_of=dt.date(2026, 1, 10))
+    corrections.correct(first, user=user, reason="read the gauge again", changes={"acre_feet": D("44")})
+    corrections.correct(
+        second, user=user, reason="estimated a day earlier", changes={"as_of": dt.date(2026, 1, 9)}
+    )
+    revised = record()
+    revised["estimates"] = [
+        {"as_of": "2026-01-04", "acre_feet": 45}, {"as_of": "2026-01-10", "acre_feet": 215},
+    ]
+
+    code, found = load(revised, "--accept-changes")
+
+    assert (code, counts(found, "new", "changed", "kept")) == (0, (0, 0, 2))
+    assert "moved" in reasons(found, "kept") and "corrected" in reasons(found, "kept")
+
+
+def test_two_estimates_of_one_date_in_the_file_are_unclear(load):
+    data = record()
+    data["estimates"] = [
+        {"as_of": "2026-01-04", "acre_feet": 40}, {"as_of": "2026-01-04", "acre_feet": 41},
+    ]
+
+    code, found = load(data)
+
+    assert (code, counts(found, "unclear", "new")) == (1, (2, 5))
+    assert not FloodRechargeEstimate.objects.exists()
+
+
+def test_an_estimate_between_the_files_dates_that_no_row_has_is_missing(load):
+    data = record()
+    data["estimates"].insert(1, {"as_of": "2026-01-07", "acre_feet": 100})
+    load(data)
+
+    code, found = load(record())
+
+    assert (code, counts(found, "missing")) == (0, (1,))
+    assert "2026-01-07" in found["missing"][0]["record"]
+    assert FloodRechargeEstimate.objects.current().count() == 3
+
+
+def test_a_part_left_out_of_the_file_is_not_missing(load):
+    load(record())
+
+    code, found = load(record(points=[], parcels=[], estimates=[]))
+
+    assert (code, counts(found, "missing", "changed", "unchanged")) == (0, (0, 0, 1))
+
+
+def test_a_new_part_on_a_record_on_file_is_saved_without_accepting(load):
+    load(record())
+    more = record()
+    more["points"].append({"name": "Pump 3", "latitude": 39.502, "longitude": -121.802})
+    more["parcels"].append("021-060-007-000")
+    more["estimates"].append({"as_of": "2026-01-11", "acre_feet": 220})
+
+    code, found = load(more)
+
+    assert (code, counts(found, "new")) == (0, (3,))
+    assert saved() == (1, 3, 3, 3)
+
+
+def test_a_point_moved_over_a_metre_is_a_change_and_under_is_not(load):
+    load(record())
+    near = record()
+    near["points"][0]["latitude"] = 39.500004
+    assert load(near)[1]["counts"]["changed"] == 0
+
+    far = record()
+    far["points"][0]["latitude"] = 39.5001
+    code, found = load(far, "--accept-changes")
+
+    assert (code, counts(found, "changed", "changes_saved")) == (0, (1, 1))
+    assert FloodRechargePoint.objects.get(name="Pump 1").location.y == 39.5001
+
+
+def test_the_point_name_ignores_capitals(load):
+    load(record())
+    data = record()
+    data["points"][0]["name"] = "PUMP 1"
+
+    code, found = load(data)
+
+    assert (code, counts(found, "new", "changed")) == (0, (0, 0))
+
+
+# -- names on file --------------------------------------------------------------
+
+
+def test_names_on_file_are_linked(load):
+    site = RechargeSiteFactory(name="Alder Basin")
+    pod = PointOfDiversionFactory(name="Alder Intake")
+    parcel = ParcelFactory(parcel_number="UA-7")
+    data = record(recharge_site="alder basin")
+    data["points"][0]["point_of_diversion"] = "Alder Intake"
+    data["parcels"][0] = {"apn": "021-060-005-000", "parcel": "UA-7"}
+
+    code, _ = load(data)
+
+    assert code == 0
+    one = FloodRechargeDiversion.objects.get()
+    assert one.recharge_site == site
+    assert one.points.get(name="Pump 1").point_of_diversion == pod
+    assert one.parcels.get(apn="021-060-005-000").parcel == parcel
+
+
+def test_an_apn_is_not_linked_to_a_parcel_by_itself(load):
+    ParcelFactory(parcel_number="021-060-005-000")
+
+    load(record())
+
+    assert FloodRechargeParcel.objects.get(apn="021-060-005-000").parcel is None
+
+
+def test_a_name_not_on_file_is_refused(load):
+    data = record()
+    data["points"][0]["point_of_diversion"] = "No Such Intake"
+    data["parcels"][0] = {"apn": "021-060-005-000", "parcel": "UA-99"}
+
+    code, found = load(data)
+
+    assert (code, counts(found, "refused", "new")) == (1, (2, 5))
+    assert "No Such Intake" in reasons(found, "refused")
+    assert "UA-99" in reasons(found, "refused")
+
+    code, found = load(record(recharge_site="No Such Basin", diverter_name="Other"))
+    assert (code, counts(found, "refused", "new")) == (1, (1, 0))
+    assert "No Such Basin" in reasons(found, "refused")
+
+
+# -- refusals -------------------------------------------------------------------
+
+
+def test_one_bad_point_is_refused_alone(load):
+    data = record()
+    data["points"][0]["latitude"] = 95
+
+    code, found = load(data)
+
+    assert (code, counts(found, "refused", "new")) == (1, (1, 6))
+    assert "Pump 1" in found["refused"][0]["record"]
+    assert found["refused"][0]["rows"] == [1]
+    assert saved() == (1, 1, 2, 2)
+
+
+def test_rows_is_the_position_of_the_record(load):
+    second = record(diverter_name="Birch Ranch", waterbody="")
+
+    code, found = load([record(), second])
+
+    assert (code, found["refused"][0]["rows"]) == (1, [2])
+
+
+@pytest.mark.parametrize("changes", [
+    {"ended_at": "2026-01-01T00:00"},
+    {"max_inundated_acres": -1},
+    {"notice_link": "not a link"},
+    {"county": "x" * 101},
+    {"county": 7},
+    {"started_at": "2026-01-03"},
+    {"started_at": "2026-03-08T02:30"},
+    {"started_at": "2026-11-01T01:30"},
+    {"started_at": "soon"},
+    {"max_inundated_acres": True},
+    {"max_inundated_acres": "NaN"},
+    {"no_applicable_gsa": "yes"},
+    {"no_applicable_gsa": True},
+    {"waterbody": ""},
+])
+def test_a_bad_record_takes_all_its_parts_with_it(load, changes):
+    code, found = load(record(**changes))
+
+    assert (code, counts(found, "refused", "new")) == (1, (1, 0))
+    assert "None of its points, APNs or estimates was saved." in found["refused"][0]["reason"]
+    assert saved() == (0, 0, 0, 0)
+
+
+def test_a_repeated_local_time_is_read_with_its_offset(load):
+    code, _ = load(record(started_at="2025-11-02T01:30-07:00"))
+
+    assert code == 0
+    assert FloodRechargeDiversion.objects.get().started_at == dt.datetime(
+        2025, 11, 2, 8, 30, tzinfo=dt.timezone.utc
+    )
+
+
+@pytest.mark.parametrize("figure", ["NaN", "Infinity", "-Infinity", "true", "0", "-2", "1e99"])
+def test_an_estimate_that_is_no_amount_is_refused_alone(load, figure):
+    text = json.dumps(record(estimates=[{"as_of": "2026-01-04", "acre_feet": 12345}]))
+
+    code, found = load(text.replace("12345", figure))
+
+    assert (code, counts(found, "refused", "new")) == (1, (1, 5))
+    assert not FloodRechargeEstimate.objects.exists()
+
+
+def test_a_figure_is_read_as_written(load):
+    text = json.dumps(record(estimates=[{"as_of": "2026-01-04", "acre_feet": 12345}]))
+    load(text.replace("12345", "0.1000"))
+
+    assert FloodRechargeEstimate.objects.get().acre_feet == D("0.1")
+    code, found = load(text.replace("12345", "0.1"))
+    assert (code, found["counts"]["changed"]) == (0, 0)
+
+
+# -- no GSA applies -------------------------------------------------------------
+
+
+def test_accepting_no_gsa_applies_clears_the_gsas(load):
+    load(record())
+    none = record(no_applicable_gsa=True, gsas=None)
+
+    code, found = load(none, "--accept-changes")
+
+    assert (code, counts(found, "changed", "changes_saved")) == (0, (1, 1))
+    assert set(found["changed"][0]["new"]) == {"no_applicable_gsa", "gsas"}
+    one = FloodRechargeDiversion.objects.get()
+    assert (one.no_applicable_gsa, one.gsas) == (True, "")
+
+
+def test_gsas_on_a_record_that_says_none_applies_are_refused(load):
+    load(record(no_applicable_gsa=True, gsas=None))
+
+    code, found = load(record(), "--accept-changes")
+
+    assert (code, counts(found, "refused")) == (1, (1,))
+    assert FloodRechargeDiversion.objects.get().gsas == ""
+
+
+# -- voided and doubled records -------------------------------------------------
+
+
+def test_a_voided_record_is_kept_and_nothing_under_it_is_saved(load, django_user_model):
+    load(record())
+    user = django_user_model.objects.create_user(username="c", email="c@example.org", password="x")
+    corrections.void(FloodRechargeDiversion.objects.get(), user=user, reason="entered by mistake")
+    more = record()
+    more["parcels"].append("021-060-007-000")
+
+    code, found = load(more)
+
+    assert (code, counts(found, "kept", "new")) == (0, (1, 0))
+    assert saved() == (1, 2, 2, 2)
+
+
+def test_the_current_record_is_used_beside_a_voided_one(load, django_user_model):
+    load(record())
+    user = django_user_model.objects.create_user(username="c", email="c@example.org", password="x")
+    old = FloodRechargeDiversion.objects.get()
+    corrections.void(old, user=user, reason="entered by mistake")
+    FloodRechargeDiversion.objects.create(
+        diverter_name="Alder Farms", waterbody="Butte Creek",
+        started_at=dt.datetime(2026, 1, 3, 19, 53, tzinfo=PT),
+    )
+
+    code, found = load(record(points=[], parcels=[], estimates=[]), "--accept-changes")
+
+    assert (code, counts(found, "changed", "kept")) == (0, (1, 0))
+
+
+def test_two_current_records_with_one_key_are_unclear(load):
+    for _ in range(2):
+        FloodRechargeDiversion.objects.create(
+            diverter_name="Alder Farms", waterbody="Butte Creek",
+            started_at=dt.datetime(2026, 1, 3, 19, 53, tzinfo=PT),
+        )
+
+    code, found = load(record())
+
+    assert (code, counts(found, "unclear", "new")) == (1, (1, 0))
+    assert not FloodRechargePoint.objects.exists()
+
+
+def test_the_same_record_twice_in_a_file_is_repeated_and_two_that_differ_are_unclear(load):
+    code, found = load([record(), record()])
+    assert (code, counts(found, "new", "repeated")) == (0, (7, 1))
+
+    code, found = load([record(county="Glenn"), record(county="Yuba")])
+    assert (code, counts(found, "unclear", "changed")) == (1, (2, 0))
+
+
+# -- what is never written, and the warnings ------------------------------------
+
+
+def test_sent_times_files_and_unknown_keys_are_named_and_not_written(load):
+    data = record(notice_sent_board_at="2026-01-04T08:00", files=["map.pdf"], facilty_name="Typo")
+    data["points"][0]["lattitude"] = 1
+
+    code, found = load(data)
+
+    assert code == 0
+    one = FloodRechargeDiversion.objects.get()
+    assert one.notice_sent_board_at is None
+    assert not one.files.exists()
+    noted = " ".join(note["reason"] for note in found["notes"])
+    for key in ("notice_sent_board_at", "files", "facilty_name", "lattitude"):
+        assert f'"{key}"' in noted
+
+
+def test_a_positive_longitude_is_saved_and_warned(load):
+    data = record()
+    data["points"][0]["longitude"] = 121.8
+
+    code, found = load(data)
+
+    assert code == 0
+    assert FloodRechargePoint.objects.get(name="Pump 1").location.x == 121.8
+    assert "positive" in found["notes"][0]["reason"]
+
+
+def test_a_start_in_2029_is_saved_with_a_note(load):
+    code, found = load(record(started_at="2029-01-03T10:00", ended_at=None, estimates=[]))
+
+    assert code == 0
+    assert "January 1, 2029" in found["notes"][0]["reason"]
+
+
+# -- the printed report and whole-file failures ---------------------------------
+
+
+def test_the_printed_report_names_what_was_made_and_changed(tmp_path, capsys):
+    path = tmp_path / "flood.json"
+    path.write_text(json.dumps(record()))
+    call_command("import_flood_recharge", str(path))
+    assert "1 flood recharge record, 2 points, 2 APNs and 2 estimates" in capsys.readouterr().out
+
+    revised = record(county="Glenn")
+    revised["estimates"][0]["acre_feet"] = 41
+    path.write_text(json.dumps(revised))
+    with pytest.raises(CommandError) as raised:
+        call_command("import_flood_recharge", str(path))
+    printed = capsys.readouterr().out
+    assert raised.value.returncode == 3
+    assert "county Butte -> county Glenn" in printed
+    assert "40 AF -> 41 AF" in printed
+
+
+@pytest.mark.parametrize("text", ["not json", "3", "[]", '{"records": 3}'])
+def test_a_file_that_is_no_list_of_records_fails_whole(load, text):
+    code, found = load(text)
+
+    assert code == 1
+    assert found["error"]

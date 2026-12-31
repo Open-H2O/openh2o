@@ -78,6 +78,19 @@ def _diversions(tmp):
     }
 
 
+def _flood(tmp):
+    record = {
+        "diverter_name": "Alder Farms", "waterbody": "Butte Creek", "county": "Butte",
+        "started_at": "2031-01-03T19:53-08:00",
+    }
+    return {
+        "file": "flood.json", "args": [],
+        "good": json.dumps(record),
+        "changed": json.dumps({**record, "county": "Glenn"}),
+        "bad": json.dumps({**record, "waterbody": ""}),
+    }
+
+
 def _infrastructure(tmp):
     head = "name,lat,lon,owner_name\n"
     return {
@@ -168,6 +181,7 @@ SAMPLES = {
     "import_accounts": _accounts,
     "import_boundary": _boundary,
     "import_diversion_records": _diversions,
+    "import_flood_recharge": _flood,
     "import_infrastructure": _infrastructure,
     "import_lab_results": _lab,
     "import_ledger_csv": _ledger,
