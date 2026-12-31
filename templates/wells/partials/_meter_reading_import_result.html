@@ -11,7 +11,7 @@ the count of what was saved and skipped, with the row errors grouped by message.
 <div class="card-raised">
   <h2 class="card-header-ruled">Import complete</h2>
 
-  <div class="row-start" style="gap: var(--space-sm); margin-top: var(--space-md);">
+  <div class="row-start" style="flex-wrap: wrap; gap: var(--space-sm); margin-top: var(--space-md);">
     <span class="badge badge-count badge-green">New readings {{ created }}</span>
     {% if skipped_duplicates %}<span class="badge badge-count badge-orange">Already on file {{ skipped_duplicates }}</span>{% endif %}
     {% if compared.changes_saved %}<span class="badge badge-count badge-green">Changes saved {{ compared.changes_saved }}</span>{% endif %}
