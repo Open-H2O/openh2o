@@ -4,6 +4,7 @@ import datetime as dt
 
 from django import forms
 from django.db import transaction
+from django.db.models import BooleanField, ExpressionWrapper, F, Q
 from django.utils import timezone
 
 from accounting.locks import PeriodFinalized, refuse_if_finalized
@@ -83,8 +84,17 @@ class MeterReadingForm(forms.Form):
         if meter is not None:
             self.meter = meter
             return
+        # A meter with a removed date may still be marked current: it comes last,
+        # and of the others the newest installed comes first.
         link = (
-            well.wellmeter_set.filter(is_current=True).select_related("meter").first()
+            well.wellmeter_set.filter(is_current=True)
+            .select_related("meter")
+            .order_by(
+                ExpressionWrapper(Q(removed_date__isnull=False), output_field=BooleanField()),
+                F("installed_date").desc(nulls_last=True),
+                "-pk",
+            )
+            .first()
             if well is not None
             else None
         )
@@ -106,7 +116,7 @@ class MeterReadingForm(forms.Form):
             raise forms.ValidationError("This well does not have an active meter.")
         # Held until the save, so a second click cannot read the file as it was.
         if not self.exclude_pk and transaction.get_connection().in_atomic_block:
-            Meter.objects.select_for_update().filter(pk=self.meter.pk).first()
+            Meter.objects.select_for_update(no_key=True).filter(pk=self.meter.pk).first()
         when = cleaned.get("reading_date")
         value = cleaned.get("current_value")
         if when is None or value is None:

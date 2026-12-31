@@ -72,6 +72,7 @@ CFS_SENTENCE = (
     "Record it on the well's page."
 )
 ON_FILE_SENTENCE = "This meter already has a reading for this date. Correct that reading instead."
+TAKEN_SENTENCE = "Another row on this page gives this meter a reading for this date."
 
 _YES = {"yes", "y", "true", "1", "x", "estimated"}
 _NO = {"no", "n", "false", "0"}
@@ -191,7 +192,8 @@ class Book:
         meter waits here, then reads what the first one wrote.
         """
         ids = [self.meters[s].pk for s in serials if s in self.meters]
-        list(Meter.objects.select_for_update().filter(pk__in=ids).order_by("pk"))
+        # no_key: a correction's new row still passes its foreign key check.
+        list(Meter.objects.select_for_update(no_key=True).filter(pk__in=ids).order_by("pk"))
         records = MeterReading.objects.filter(meter_id__in=ids)
         self.counting = set(records.current().values_list("pk", flat=True))
         self.everything = list(records.select_related("meter").order_by("reading_date", "pk"))
@@ -205,6 +207,14 @@ class Book:
     def capacity(self, row):
         """The capacity of the row's well; a row is judged only while its meter is on it."""
         return self.wells[row.well_id][1]
+
+    def removed_after(self, row):
+        """The link of the row's well removed last, when the row is dated before that."""
+        found = [
+            link for links in self.links_of_meter.values() for link in links
+            if link.well_id == row.well_id and link.removed_date and row.day < link.removed_date
+        ]
+        return max(found, key=lambda link: link.removed_date, default=None)
 
     def link_of(self, row):
         """The link of the row's meter to the row's well, or None."""
@@ -436,7 +446,9 @@ def _add_meters(book, rows):
 
     A file does not say when a meter went in, so a well's first meter gets no
     installed date and counts for any date. A well that has had a meter before
-    gets the date of the first reading, so the two do not count the same days.
+    gets the date of the first reading. ``_find_meters`` holds back rows dated
+    before another meter of the well was removed, so where that date is on file
+    the two do not count the same days.
     """
     added = {}
     for row in rows:
@@ -569,9 +581,15 @@ def _find_meters(rows, book, unit, comparison):
             continue
         meter = book.meter_named(row.serial)
         if meter is None:
+            before = book.removed_after(row)
             if current:
                 drop(comparison.unclear, row,
                      f"Meter {row.serial} is not on file, and the well already has a meter.")
+            elif before:
+                drop(comparison.unclear, row,
+                     f"Meter {before.meter.serial_number} counts on this well until it was removed "
+                     f"on {before.removed_date.isoformat()}, so meter {row.serial} cannot count "
+                     "the same days.")
             else:
                 adding.append(row)
         elif any(
@@ -910,10 +928,10 @@ def save_typed(rows, accepted, *, user):
                 reason = off_well_sentence(book.link_of(row), row.day)
             elif book.finalized(row.day):
                 reason = book.finalized(row.day)
-            elif key in taken or any(
-                _day_of(r.reading_date) == row.day for r in book.on_file.get(key[0], [])
-            ):
+            elif any(_day_of(r.reading_date) == row.day for r in book.on_file.get(key[0], [])):
                 reason = ON_FILE_SENTENCE
+            elif key in taken:
+                reason = TAKEN_SENTENCE
             else:
                 taken.add(key)
                 fresh.append(row)

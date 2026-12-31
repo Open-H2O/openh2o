@@ -15,8 +15,9 @@ from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.core.management.base import CommandError
-from django.db import DatabaseError, connections
+from django.db import DatabaseError, connection, connections
 from django.test import Client
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
@@ -387,6 +388,63 @@ def test_a_totalizer_reading_below_zero_is_refused_in_all_three(tmp_path, capsys
     _read("ZS1", "2023-01-31", "5")
     code, out = _file(tmp_path, capsys, HEAD + "ZA,ZS1,2023-01-31,-5\n", "--accept-changes")
     assert (code, out["counts"]["refused"], _values()) == (1, 1, [D("5")])
+
+
+# -- the lock, the second meter, and the same days twice ------------------------------------------
+
+
+@pytest.mark.parametrize("way", ["page", "well page"])
+def test_the_lock_leaves_a_corrections_foreign_key_check_alone(way):
+    well = _well()
+    link = _link(well)
+    client = _client()
+
+    with CaptureQueriesContext(connection) as found:
+        if way == "page":
+            _page(client, link, "5", "2023-01-31")
+        else:
+            _form(client, well, "5", "2023-01-31")
+
+    locks = [q["sql"] for q in found if " FOR " in q["sql"] and '"measurements_meter"' in q["sql"]]
+    assert locks and all(sql.endswith("FOR NO KEY UPDATE") for sql in locks)
+
+
+def test_the_well_page_takes_the_meter_that_was_not_removed():
+    well = _well()
+    _link(well, serial="OLD", removed_date=day("2023-03-01"))
+    _link(well, serial="NEW", installed_date=day("2023-03-01"))
+
+    errors, _key = _form(_client(), well, "40", "2023-04-30")
+
+    assert (errors, _values("NEW"), _values("OLD")) == ({}, [D("40")], [])
+
+
+def test_a_row_is_not_told_a_reading_is_on_file_when_another_row_took_the_date():
+    slow, fast = _well("ZS1"), _well("ZS2")
+    first, second = _link(slow, serial="BOTH"), _link(fast, serial="BOTH")
+    _read("BOTH", "2023-01-31", "0")
+
+    response = _client().post(reverse("wells:meter_readings"), {
+        "all_date": "2023-02-28",
+        f"{first.pk}-current_value": "150", f"{second.pk}-current_value": "150",
+    })
+
+    reasons = {row["link"].pk: row["reason"] for row in response.context["rows"]}
+    assert "226.3 gpm" in reasons[first.pk]
+    assert reasons[second.pk] == "Another row on this page gives this meter a reading for this date."
+
+
+def test_a_replacement_meter_does_not_count_the_old_meters_days_again(tmp_path, capsys):
+    well = _well()
+    _link(well, serial="OLD", removed_date=day("2023-03-01"), is_current=False)
+    text = HEAD + "ZA,NEW,2023-01-31,0\nZA,NEW,2023-02-28,40\nZA,NEW,2023-03-31,60\n"
+
+    code, out = _file(tmp_path, capsys, text, "--unit", "acre_feet")
+
+    assert (code, out["counts"]["unclear"], out["counts"]["new"]) == (1, 2, 1)
+    assert "OLD" in _why(out, "unclear") and "2023-03-01" in _why(out, "unclear")
+    assert _values("NEW") == [D("60")]
+    assert WellMeter.objects.get(meter__serial_number="NEW").installed_date == day("2023-03-31")
 
 
 # -- two saves at one moment ----------------------------------------------------------------------
