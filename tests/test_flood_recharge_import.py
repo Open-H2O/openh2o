@@ -175,8 +175,8 @@ def test_a_changed_record_value_waits_and_is_saved_when_accepted(load):
     assert (code, counts(found, "changed", "changes_saved")) == (0, (1, 1))
     one = FloodRechargeDiversion.objects.get()
     assert one.county == "Glenn"
-    assert one.events.order_by("pgh_id").last().pgh_context.metadata["change_reason"] \
-        .startswith("From the file flood.json: ")
+    assert one.events.order_by("pgh_id").last().pgh_context.metadata["note"] \
+        == "From the file flood.json: county Butte became Glenn."
 
 
 def test_a_blank_null_or_absent_value_never_clears(load):
@@ -415,7 +415,7 @@ def test_a_bad_record_takes_all_its_parts_with_it(load, changes):
     code, found = load(record(**changes))
 
     assert (code, counts(found, "refused", "new")) == (1, (1, 0))
-    assert "None of its points, APNs or estimates was saved." in found["refused"][0]["reason"]
+    assert "Its points, APNs and estimates were not saved." in found["refused"][0]["reason"]
     assert saved() == (0, 0, 0, 0)
 
 
@@ -537,7 +537,7 @@ def test_sent_times_files_and_unknown_keys_are_named_and_not_written(load):
     assert one.notice_sent_board_at is None
     assert not one.files.exists()
     noted = " ".join(note["reason"] for note in found["notes"])
-    for key in ("notice_sent_board_at", "files", "facilty_name", "lattitude"):
+    for key in ("notice_sent_board_at", "files", "facilty_name", "points.lattitude"):
         assert f'"{key}"' in noted
 
 

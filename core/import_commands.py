@@ -219,6 +219,7 @@ def write_comparison(stdout, comparison, names=None, *, notes=True):
         ),
         "kept": "Values OpenH2O keeps as they are:",
         "unclear": "Rows OpenH2O could not match to one record:",
+        "missing": "Records on file that no row matches:",
     } if lists else {
         "changed": (
             "Changed figures that would be saved as corrections:" if saved and comparison.dry_run

@@ -615,15 +615,20 @@ def apply_changes(comparison: Comparison, *, user, accept_token: str | None = No
     if comparison.dry_run:
         comparison.changes_saved = len(comparison.changed)
         return
-    save = save_list_changes if comparison.lists else save_changes
-    saved, months, refused = save(
-        comparison.changed, user=user, file_name=comparison.file_name
-    )
+    # One file may hold both: list records updated on their rows and figures corrected.
+    listed = [change for change in comparison.changed if isinstance(change, ListChange)]
+    figures = [change for change in comparison.changed if not isinstance(change, ListChange)]
+    saved = 0
+    for save, changes in ((save_list_changes, listed), (save_changes, figures)):
+        if not changes:
+            continue
+        count, months, refused = save(changes, user=user, file_name=comparison.file_name)
+        saved += count
+        comparison.months |= months
+        comparison.refused.extend(refused)
+        if comparison.lists:
+            comparison.not_saved.extend(refused)
     comparison.changes_saved = saved
-    comparison.months |= months
-    comparison.refused.extend(refused)
-    if comparison.lists:
-        comparison.not_saved.extend(refused)
     comparison.changed = [change for change in comparison.changed if change.saved]
 
 
