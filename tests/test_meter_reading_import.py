@@ -271,7 +271,8 @@ def test_a_new_serial_adds_a_meter_to_a_well_that_has_none(tmp_path, capsys):
     assert (code, link.well, link.meter.serial_number, link.meter.unit, link.meter.meter_type) == (
         0, well, "NEW-9", "gallons", "totalizer"
     )
-    assert (link.is_current, link.installed_date) == (True, dt.date(2025, 6, 30))
+    # The file does not say when the meter went in, and the well never had another.
+    assert (link.is_current, link.installed_date) == (True, None)
     assert "NEW-9" in _reasons(out, "notes")
     assert [v for _d, _r, v in _volumes("NEW-9")] == [None, D("400000")]
 

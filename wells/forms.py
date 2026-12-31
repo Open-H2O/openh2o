@@ -12,6 +12,7 @@ from measurements.models import (
     NO_MEASUREMENT_REASONS,
     WATER_LEVEL_METHODS,
     MeterReading,
+    Meter,
     WaterMeasurement,
 )
 from standards.models import ObservedProperty
@@ -19,6 +20,19 @@ from standards.models import ObservedProperty
 #: The observed property every hand-entered depth to water carries (the seed
 #: and the imported levels use it too).
 DEPTH_PROPERTY_KEY = "groundwater_level_depth"
+
+
+def off_well_sentence(link, day):
+    """Why a reading of ``day`` would count for no well: the meter was not on it then."""
+    dates = [
+        f"{word} {when.isoformat()}"
+        for word, when in (("installed", link.installed_date), ("removed", link.removed_date))
+        if when
+    ]
+    return (
+        f"Meter {link.meter.serial_number} was not on this well on {day.isoformat()}. "
+        f"It was {' and '.join(dates)}."
+    )
 
 
 class MeterReadingForm(forms.Form):
@@ -90,6 +104,9 @@ class MeterReadingForm(forms.Form):
         cleaned = super().clean()
         if self.meter is None:
             raise forms.ValidationError("This well does not have an active meter.")
+        # Held until the save, so a second click cannot read the file as it was.
+        if not self.exclude_pk and transaction.get_connection().in_atomic_block:
+            Meter.objects.select_for_update().filter(pk=self.meter.pk).first()
         when = cleaned.get("reading_date")
         value = cleaned.get("current_value")
         if when is None or value is None:
@@ -101,6 +118,11 @@ class MeterReadingForm(forms.Form):
         except PeriodFinalized as exc:
             self.add_error("reading_date", str(exc))
             return cleaned
+        if not self.exclude_pk:
+            link = self.meter.wellmeter_set.filter(well=self.well).select_related("meter").first()
+            if link and not link.counts_on(when):
+                self.add_error("reading_date", off_well_sentence(link, when))
+                return cleaned
         moment = timezone.make_aware(dt.datetime(when.year, when.month, when.day, 12, 0))
         earlier = MeterReading.objects.current().filter(meter=self.meter, reading_date__lt=moment)
         if self.exclude_pk:
@@ -118,8 +140,9 @@ class MeterReadingForm(forms.Form):
         # A correction is neither asked about nor refused for its date.
         judged = readings.judge(
             self.meter.unit, when, value, history,
-            capacity_gpm=None if self.exclude_pk else self._capacity_on(when),
+            capacity_gpm=None if self.exclude_pk else self.well.capacity_gpm,
             today=when if self.exclude_pk else None,
+            correcting=bool(self.exclude_pk),
         )
         if judged.refusal:
             field, sentence = judged.refusal
@@ -127,18 +150,11 @@ class MeterReadingForm(forms.Form):
             return cleaned
         self.volume = judged.volume
         if judged.odd and not self.exclude_pk:
-            key = f"{when.isoformat()}:{value:.4f}"
+            key = readings.box_key(when, value, judged.odd)
             if cleaned.get("accept_odd") != key:
                 self.odd_key, self.odd_reason = key, judged.odd
                 self.add_error("current_value", judged.odd)
         return cleaned
-
-    def _capacity_on(self, day):
-        """The capacity of the well the meter is linked to on ``day``, or None."""
-        for link in self.meter.wellmeter_set.select_related("well").order_by("-is_current", "-pk"):
-            if link.counts_on(day):
-                return link.well.capacity_gpm
-        return None
 
     def _fits_the_later_reading(self, when, value):
         """Whether a new reading can stand before the meter's next one; adds the error if not.

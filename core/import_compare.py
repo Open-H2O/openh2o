@@ -485,7 +485,12 @@ class Comparison:
         )
         if self.check:
             listed.append(sorted(
-                (item["record"], sorted((name, plain(value)) for name, value in item["new"].items()))
+                # The reason too: a yes answers the question that was put.
+                (
+                    item["record"],
+                    sorted((name, plain(value)) for name, value in item["new"].items()),
+                    item["reason"],
+                )
                 for item in self.check
             ))
         return hashlib.sha256(json.dumps(listed).encode()).hexdigest()

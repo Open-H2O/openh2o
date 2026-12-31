@@ -311,6 +311,11 @@ def finish(comparison):
         ("changed record", "changed records") if comparison.lists
         else ("changed figure", "changed figures")
     )
+    changes = len(comparison.changed) - comparison.changes_saved
+    odd = len(comparison.check) - comparison.checks_saved
+    listed = [count(changes, one, many)] if changes else []
+    if odd:
+        listed.append(count(odd, "odd reading", "odd readings"))
     if code == 1:
         # A refused month holds several rows of the file in one entry.
         refused = sum(
@@ -321,16 +326,13 @@ def finish(comparison):
             f"{count(refused, 'row not saved because it has', 'rows not saved because they have')} "
             f"errors or could not be matched. {saved} {new} and {changed}."
         )
+        if listed:
+            message += f" {' and '.join(listed)} waiting."
     else:
-        changes = len(comparison.changed) - comparison.changes_saved
-        odd = len(comparison.check) - comparison.checks_saved
         if comparison.lists or odd:
             them = "it" if comparison.waiting == 1 else "them"
         else:
             them = "it as a correction" if comparison.waiting == 1 else "them as corrections"
-        listed = [count(changes, one, many)] if changes or not odd else []
-        if odd:
-            listed.append(count(odd, "odd reading", "odd readings"))
         message = (
             f"{' and '.join(listed)} waiting; "
             f"{saved.lower()} {new}. Run the command again with --accept-changes to save "

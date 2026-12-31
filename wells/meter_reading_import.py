@@ -27,6 +27,7 @@ from core.import_compare import (
     Change,
     Comparison,
     apply_changes,
+    cell,
     corrected_by_a_person,
     edited_fields,
     entry,
@@ -36,7 +37,7 @@ from core.import_compare import (
 from core.modules import is_enabled
 from measurements import readings
 from measurements.models import Meter, MeterReading
-from wells.forms import level_moment
+from wells.forms import level_moment, off_well_sentence
 from wells.models import Well, WellMeter
 from wells.water_level_import import group_errors, parse_csv, parse_moment
 
@@ -112,7 +113,8 @@ def parse_reading(text):
         raise ValueError(f"{text} is not a number.") from None
     if not value.is_finite():
         raise ValueError(f"{text} is not a number.")
-    if abs(value) >= _LARGEST_READING:
+    # Tested again once rounded: 9999999999.99999 rounds past what a reading holds.
+    if abs(value) >= _LARGEST_READING or abs(value.quantize(_FOUR_PLACES)) >= _LARGEST_READING:
         raise ValueError(f"{text} is too large.")
     return value.quantize(_FOUR_PLACES)
 
@@ -183,7 +185,13 @@ class Book:
         return self.meters[found[0]] if len(found) == 1 else None
 
     def load_readings(self, serials):
+        """Lock the meters on file that are named, then read their readings.
+
+        Call it inside the transaction that saves: a second save of the same
+        meter waits here, then reads what the first one wrote.
+        """
         ids = [self.meters[s].pk for s in serials if s in self.meters]
+        list(Meter.objects.select_for_update().filter(pk__in=ids).order_by("pk"))
         records = MeterReading.objects.filter(meter_id__in=ids)
         self.counting = set(records.current().values_list("pk", flat=True))
         self.everything = list(records.select_related("meter").order_by("reading_date", "pk"))
@@ -195,13 +203,16 @@ class Book:
         return finalized_span_message(day, self.spans)
 
     def capacity(self, row):
-        """The capacity of the well the meter is linked to on the reading's date."""
-        if row.meter.pk is None:
-            return self.wells[row.well_id][1]
-        for link in self.links_of_meter.get(row.meter.serial_number, []):
-            if link.counts_on(row.day):
-                return self.wells[link.well_id][1]
-        return None
+        """The capacity of the row's well; a row is judged only while its meter is on it."""
+        return self.wells[row.well_id][1]
+
+    def link_of(self, row):
+        """The link of the row's meter to the row's well, or None."""
+        return next(
+            (link for link in self.links_of_meter.get(row.meter.serial_number, [])
+             if link.well_id == row.well_id),
+            None,
+        )
 
 
 @dataclass
@@ -280,7 +291,9 @@ def _place_meter(book, records, rows, changed, placed):
         for pair in sorted(changed, key=lambda p: p[0].day):
             row = pair[0]
             n = position[row.day]
-            if n and row.value < line[n - 1][1]:
+            if row.value < 0:
+                row.reason = readings.BELOW_ZERO_SENTENCE
+            elif n and row.value < line[n - 1][1]:
                 row.reason = readings.below_sentence(line[n - 1][1])
             elif n + 1 < len(line) and row.value > line[n + 1][1]:
                 row.reason = readings.above_sentence(line[n + 1][1])
@@ -331,7 +344,7 @@ def insert(book, rows, *, user):
     """
     if not rows:
         return [], [], set()
-    _add_meters(rows)
+    _add_meters(book, rows)
     ids = {row.meter.pk for row in rows}
     on_file = {}
     for record in (
@@ -418,8 +431,13 @@ def insert(book, rows, *, user):
     return [pair for group in pairs.values() for pair in group], refused, months
 
 
-def _add_meters(rows):
-    """Save the meters the rows name that are not on file, each on its well from its first date."""
+def _add_meters(book, rows):
+    """Save the meters the rows name that are not on file, each on its well.
+
+    A file does not say when a meter went in, so a well's first meter gets no
+    installed date and counts for any date. A well that has had a meter before
+    gets the date of the first reading, so the two do not count the same days.
+    """
     added = {}
     for row in rows:
         if row.meter.pk is None:
@@ -427,11 +445,15 @@ def _add_meters(rows):
     if not added:
         return
     Meter.objects.bulk_create([group[0].meter for group in added.values()], batch_size=1000)
+    had_meter = {link.well_id for links in book.links_of_meter.values() for link in links}
     WellMeter.objects.bulk_create(
         [
             WellMeter(
                 well_id=group[0].well_id, meter=group[0].meter,
-                installed_date=min(row.day for row in group), is_current=True,
+                installed_date=(
+                    min(row.day for row in group) if group[0].well_id in had_meter else None
+                ),
+                is_current=True,
             )
             for group in added.values()
         ],
@@ -457,7 +479,7 @@ def recalculate(months, *, user, trigger="ledger_saved"):
 
 def _cell(row, mapping, name):
     column = mapping.get(name)
-    return (row.get(column) or "").strip() if column else ""
+    return cell(row.get(column)) if column else ""
 
 
 def _read_row(line, row, mapping, book):
@@ -533,9 +555,13 @@ def _find_meters(rows, book, unit, comparison):
     for row in rows:
         current = book.current_of_well.get(row.well_id, [])
         if not row.serial:
-            if len(current) == 1:
-                row.meter = current[0].meter
+            counting = [link for link in current if link.counts_on(row.day)]
+            if len(counting) == 1:
+                row.meter = counting[0].meter
                 found.append(row)
+            elif current and not counting:
+                drop(comparison.unclear, row,
+                     " ".join(off_well_sentence(link, row.day) for link in current))
             elif current:
                 drop(comparison.unclear, row, "The well has more than one meter. Give a serial number.")
             else:
@@ -775,6 +801,9 @@ def import_readings(rows, mapping, *, unit="", file_name="", accept_changes=Fals
         book.load_readings({row.meter.serial_number for row in found})
         fresh, changes, matched, held_keys = _compare(found, book, comparison)
         held_keys |= _keys_named(unread, mapping, book)
+        skipped = [name for name in (rows[0] if rows else {}) if name and name not in mapping.values()]
+        if skipped:
+            comparison.note([], f"Columns not read: {', '.join(skipped)}.")
         placed = place(book, fresh, changes)
 
         for row in placed.refused:
@@ -810,7 +839,12 @@ def import_readings(rows, mapping, *, unit="", file_name="", accept_changes=Fals
             for row in refused:
                 comparison.refuse_at_saving(entry([row.line], row.label, reason=row.reason))
         if comparison.accept_changes:
-            comparison.checks_saved = len(placed.check)
+            kept = comparison.check
+            if not dry_run:
+                # Only what was saved is listed as saved.
+                rows_saved = {row for row, _record in saved}
+                kept = [item for item, row in zip(kept, placed.check) if row in rows_saved]
+            comparison.check, comparison.checks_saved = kept, len(kept)
 
     sentence = ""
     if not dry_run:
@@ -872,6 +906,8 @@ def save_typed(rows, accepted, *, user):
             key = (row.meter.serial_number, row.day)
             if row.meter.unit == "cfs":
                 reason = CFS_SENTENCE
+            elif not book.link_of(row).counts_on(row.day):
+                reason = off_well_sentence(book.link_of(row), row.day)
             elif book.finalized(row.day):
                 reason = book.finalized(row.day)
             elif key in taken or any(
@@ -900,5 +936,5 @@ def save_typed(rows, accepted, *, user):
 
 
 def odd_key(row):
-    """What the box beside an odd reading carries: the date and figure asked about."""
-    return f"{row.day.isoformat()}:{row.value:.4f}"
+    """What the box beside an odd reading carries."""
+    return readings.box_key(row.day, row.value, row.reason)

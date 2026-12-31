@@ -17,6 +17,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.core.serializers import serialize
+from django.db import transaction
 from django.db.models import Q
 from django.http import Http404, HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
@@ -519,12 +520,14 @@ def meter_reading_add(request, pk):
     """Save one reading of the well's meter, then recalculate the month it falls in."""
     well = get_object_or_404(Well.objects.select_related("well_type"), pk=pk)
     form = MeterReadingForm(request.POST, well=well)
-    if not form.is_valid():
+    # One transaction, so the meter stays locked from the check to the save.
+    with transaction.atomic():
+        reading = form.save(user=request.user) if form.is_valid() else None
+    if reading is None:
         return render(
             request, "wells/detail.html", _well_detail_context(well, reading_form=form),
             status=200,
         )
-    reading = form.save(user=request.user)
     volume = readings.acre_feet(reading.meter.unit, reading.calculated_volume)
     messages.success(
         request,

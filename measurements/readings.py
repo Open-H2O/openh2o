@@ -14,6 +14,7 @@ a person is asked before it is saved.
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
 from dataclasses import dataclass
 from decimal import Decimal
 
@@ -28,9 +29,30 @@ _GALLONS_PER_ACRE_FOOT = _PER_ACRE_FOOT["gallons"]
 
 #: A stored volume holds 12 digits, 4 after the point.
 _LARGEST_VOLUME = Decimal("100000000")
+_UNIT_WORDS = {
+    "acre_feet": "acre-feet", "gallons": "gallons", "cubic_feet": "cubic feet",
+    "cfs": "cubic feet per second",
+}
 
 FUTURE_SENTENCE = "The date read is after today."
-TOO_LARGE_SENTENCE = "The volume this reading states is too large for OpenH2O to store."
+BELOW_ZERO_SENTENCE = "A totalizer reading cannot be below zero."
+
+
+def too_large_sentence(unit):
+    return (
+        f"The volume this reading states is over the limit of what OpenH2O stores for one "
+        f"reading, which is under {_LARGEST_VOLUME:,} {_UNIT_WORDS.get(unit, unit)}."
+    )
+
+
+def box_key(day, value, reason):
+    """What the box beside an odd reading carries: the date, the figure and the question.
+
+    A change to the reading before, the capacity or the unit changes the
+    question, so a box ticked before the change no longer answers it.
+    """
+    digest = hashlib.sha256(reason.encode()).hexdigest()[:12]
+    return f"{day.isoformat()}:{value:.4f}:{digest}"
 
 
 def below_sentence(previous):
@@ -94,22 +116,26 @@ class Judgment:
     odd: str = ""
 
 
-def judge(unit, day, value, history, *, capacity_gpm=None, next_value=None, today=None):
+def judge(unit, day, value, history, *, capacity_gpm=None, next_value=None, today=None,
+          correcting=False):
     """The :class:`Judgment` of a new reading of ``value`` on ``day``.
 
     ``history`` holds the readings before ``day``; ``next_value`` is the
-    meter's next reading after it, when there is one.
+    meter's next reading after it, when there is one. A correction
+    (``correcting``) may still state what it could before.
     """
     if day > (today or timezone.localdate()):
         return Judgment(refusal=("date", FUTURE_SENTENCE))
     totalizer = history.meter_type == "totalizer"
+    if totalizer and value < 0 and not correcting:
+        return Judgment(refusal=("value", BELOW_ZERO_SENTENCE))
     if totalizer and next_value is not None and value > next_value:
         return Judgment(refusal=("value", above_sentence(next_value)))
     if totalizer and history.value is not None and value < history.value:
         return Judgment(refusal=("value", below_sentence(history.value)))
     volume = volume_of(history.meter_type, value, history.value)
     if volume is not None and abs(volume) >= _LARGEST_VOLUME:
-        return Judgment(refusal=("value", TOO_LARGE_SENTENCE))
+        return Judgment(refusal=("value", too_large_sentence(unit)))
     return Judgment(volume=volume, odd=_odd(unit, day, volume, history, capacity_gpm))
 
 
@@ -129,8 +155,14 @@ def _odd(unit, day, volume, history, capacity_gpm):
             f"{capacity_gpm.normalize():,f} gpm can pump {most} AF in that time."
         )
     # The averages are in the meter's own unit, so compare in that unit.
-    if history.averages < 3 or history.highest <= 0 or volume / days <= 3 * history.highest:
+    if history.averages < 3 or volume / days <= 3 * history.highest:
         return ""
+    if not history.highest:
+        shown, _nothing = _apart(water, Decimal("0"))
+        return (
+            f"This reading is {shown} AF in {span}. The earlier readings of this meter show "
+            "no water use."
+        )
     rate, highest = _apart(water / days, acre_feet(unit, history.highest))
     return (
         f"This reading is {water:,.1f} AF in {span}, or {rate} AF a day. The highest daily "
