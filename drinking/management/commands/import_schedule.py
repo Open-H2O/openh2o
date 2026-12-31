@@ -60,6 +60,8 @@ class Command(import_commands.ComparingImportCommand):
     )
     takes_accept_changes = False
     saves_at_once = True
+    #: The state's schedule may put titles above its headings.
+    heading_lines = 20
     help = (
         "Import the state's sampling schedule from its Last and Next Sample "
         "Report. The import screen at /drinking/schedule/import/ does the same import. "

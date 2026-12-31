@@ -23,6 +23,7 @@ class Command(import_commands.ComparingImportCommand):
     help = "Import zones from a map file, one zone for each name in it."
     file_argument = "path"
     takes_accept_changes = False
+    takes_column_matches = False
     dry_run_help = (
         "Report what the import would do. "
         "The command does not save any record during a dry run."

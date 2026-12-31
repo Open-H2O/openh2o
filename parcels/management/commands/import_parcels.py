@@ -35,6 +35,7 @@ class _PromotionRefused(Exception):
 
 
 class Command(import_commands.ComparingImportCommand):
+    takes_column_matches = False
     import_name = "use_areas"
     help = "Import parcels from a GeoJSON, zipped shapefile, KML or shapefile into the staging table, then promote to Parcel."
     file_help = "Path to the input file (GeoJSON, zipped shapefile, KML or Shapefile)."

@@ -76,6 +76,7 @@ class Command(import_commands.ComparingImportCommand):
     dry_run_help = "Parse and report what would be created or updated; write nothing."
     takes_accept_changes = False
     saves_at_once = True
+    takes_column_matches = False
     help = (
         "Load a boundary from a GeoJSON file, a zipped shapefile or a KML file. "
         "The Setup Wizard's upload step reads the same files. When a boundary of "

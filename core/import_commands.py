@@ -117,6 +117,13 @@ class ComparingImportCommand(BaseCommand):
     dry_run_help = "Validate and report only; write nothing."
     takes_accept_changes = True
     saves_at_once = False
+    #: A saved import may rename the file's headings. False for a command that reads
+    #: no delimited text.
+    takes_column_matches = True
+    #: How many of the file's first records may be the one holding the headings.
+    heading_lines = 1
+    #: The last run's Comparison, or None when the whole file failed.
+    result_comparison = None
     accept_changes_help = (
         "Save the changed figures as corrections. The command saves new records and "
         "only lists changed figures when run without this option."
@@ -182,6 +189,7 @@ class ComparingImportCommand(BaseCommand):
 
     def handle(self, *args, **options):
         report = self.stdout
+        self.result_comparison = None
         if not self.takes_accept_changes:
             options["accept_changes"] = self.saves_at_once
         if options["json"]:
@@ -197,6 +205,7 @@ class ComparingImportCommand(BaseCommand):
             if known:
                 raise
             raise CommandError(message) from exc
+        self.result_comparison = comparison
         if options["json"]:
             report.write(json.dumps(comparison.as_json()))
         finish(comparison)

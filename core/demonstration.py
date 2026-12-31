@@ -213,6 +213,7 @@ KEPT_LABELS = [
     "core.User",
     "core.SiteConfig",
     "core.PendingImport",
+    "core.SavedImport",
     "health.HealthCheckResult",
     "feedback.Feedback",
     "feedback.FeedbackAttachment",
