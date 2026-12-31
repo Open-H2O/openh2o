@@ -149,9 +149,10 @@ def wells_summary(wells, period):
     well pk, the row figures the table adds (its current meter, the use areas
     it serves, and the volume its meters recorded in the water year).
     Pumping the calculation works out is kept by use area, not by well, so
-    the volume here is metered only: the sum of each current acre-feet
-    meter's read-to-read volumes in the year, corrected reads only, as the
-    well's own page totals them.
+    the volume here is metered only: the read-to-read volumes in the year of
+    every meter that was on the well, each counted when the meter was on the
+    well that day (``WellMeter.counts_on``), in acre-feet, corrected reads only.
+    A rate meter states no volume.
     """
     from measurements.models import MeterReading
 
@@ -159,13 +160,15 @@ def wells_summary(wells, period):
 
     rows = list(wells.values_list("pk", "status", "well_type__name", "depth_ft"))
     ids = [pk for pk, *_ in rows]
-    meters = {}
-    for well_id, meter_id, serial, unit in (
-        WellMeter.objects.filter(well_id__in=ids, is_current=True)
+    meters, links_of_meter = {}, {}
+    for link in (
+        WellMeter.objects.filter(well_id__in=ids)
+        .select_related("meter")
         .order_by("meter__serial_number")
-        .values_list("well_id", "meter_id", "meter__serial_number", "meter__unit")
     ):
-        meters.setdefault(well_id, []).append((meter_id, serial, unit))
+        links_of_meter.setdefault(link.meter_id, []).append(link)
+        if link.is_current:
+            meters.setdefault(link.well_id, []).append((link.meter.serial_number, link.meter.unit))
     served = {}
     for well_id, parcel_id in WellIrrigatedParcel.objects.filter(well_id__in=ids).values_list(
         "well_id", "parcel_id"
@@ -174,14 +177,20 @@ def wells_summary(wells, period):
 
     volumes, read_count = {}, 0
     if period is not None:
-        meter_well = {m[0]: w for w, ms in meters.items() for m in ms if m[2] == "acre_feet"}
-        for meter_id, volume in MeterReading.objects.current().filter(
-            meter_id__in=meter_well,
+        for meter_id, when, volume in MeterReading.objects.current().filter(
+            meter_id__in=links_of_meter,
             reading_date__date__gte=period.start_date,
             reading_date__date__lte=period.end_date,
-        ).values_list("meter_id", "calculated_volume"):
-            well_id = meter_well[meter_id]
-            volumes[well_id] = volumes.get(well_id, Decimal("0")) + (volume or Decimal("0"))
+        ).values_list("meter_id", "reading_date", "calculated_volume"):
+            links = links_of_meter[meter_id]
+            unit = links[0].meter.unit
+            day = timezone.localtime(when).date()
+            on = {link.well_id for link in links if link.counts_on(day)}
+            if unit == "cfs" or not on:
+                continue
+            water = readings.acre_feet(unit, volume) or Decimal("0")
+            for well_id in on:
+                volumes[well_id] = volumes.get(well_id, Decimal("0")) + water
             read_count += 1
 
     status_words = dict(Well.STATUS_CHOICES)
@@ -206,9 +215,9 @@ def wells_summary(wells, period):
     }
     per_row = {
         pk: {
-            "meters": [(serial, UNIT_SHORT.get(unit, unit)) for _m, serial, unit in meters.get(pk, [])],
+            "meters": [(serial, UNIT_SHORT.get(unit, unit)) for serial, unit in meters.get(pk, [])],
             "use_areas": len(served.get(pk, ())),
-            "metered_af": volumes.get(pk) if pk in metered else None,
+            "metered_af": volumes.get(pk),
         }
         for pk in ids
     }
@@ -395,7 +404,10 @@ def render_measurement_history(
 ):
     """The Measurement history card for the well ``row`` belongs to (core.corrections_views.TABLES)."""
     if hasattr(row, "meter_id"):
-        link = row.meter.wellmeter_set.order_by("-is_current", "-pk").first()
+        links = list(row.meter.wellmeter_set.order_by("-is_current", "-pk"))
+        day = timezone.localtime(row.reading_date).date()
+        # The well the reading counts under, else the meter's latest.
+        link = next((found for found in links if found.counts_on(day)), links[0] if links else None)
         well = link.well if link else None
     else:
         well = row.well

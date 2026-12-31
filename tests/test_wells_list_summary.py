@@ -14,7 +14,9 @@ from zoneinfo import ZoneInfo
 import factory
 import pytest
 from django.contrib.auth.hashers import make_password
+from django.db import connection
 from django.test import Client
+from django.test.utils import CaptureQueriesContext
 
 from measurements.models import Meter, MeterReading
 from tests.factories import ParcelFactory, ReportingPeriodFactory, WellFactory
@@ -101,3 +103,88 @@ def test_every_well_type_is_counted_zeros_included(two_wells):
     swap = client.get("/wells/?q=Metered", HTTP_HX_REQUEST="true")
     assert dict(swap.context["summary"]["types"])["Unused type"] == 0
     assert "Unused type" in swap.content.decode()
+
+
+# -- every unit, and every meter that was on the well ---------------------------------------------
+
+
+def _metered(name, serial, unit="acre_feet", **link):
+    """A well with one meter on it: ``(well, meter)``."""
+    well = WellFactory(name=name)
+    meter = Meter.objects.create(serial_number=serial, unit=unit)
+    WellMeter.objects.create(well=well, meter=meter, **link)
+    return well, meter
+
+
+def _reading(meter, month, volume):
+    MeterReading.objects.create(
+        meter=meter, reading_date=datetime(2026, month, 1, 12, tzinfo=PACIFIC),
+        current_value=Decimal(volume), calculated_volume=Decimal(volume),
+    )
+
+
+def test_gallons_and_cubic_feet_are_counted_in_acre_feet(two_wells):
+    """By hand: 112,000,000 / 325,851 = 343.72 AF, 87,120 / 43,560 = 2.00 AF, and 65.50 AF."""
+    gallons, meter = _metered("Gallons well", "ZL-GAL", unit="gallons")
+    _reading(meter, 3, "112000000")
+    cubic, meter = _metered("Cubic well", "ZL-CF", unit="cubic_feet")
+    _reading(meter, 3, "87120")
+
+    summary, per_row = wells_summary(Well.objects.all(), two_wells["period"])
+
+    assert per_row[gallons.pk]["metered_af"].quantize(Decimal("0.01")) == Decimal("343.72")
+    assert per_row[cubic.pk]["metered_af"] == Decimal("2")
+    assert summary["metered_af"].quantize(Decimal("0.01")) == Decimal("411.22")
+    assert summary["read_count"] == 4
+
+
+def test_a_rate_meter_has_no_volume(two_wells):
+    rate, meter = _metered("Rate well", "ZL-CFS", unit="cfs")
+    _reading(meter, 3, "5")
+
+    summary, per_row = wells_summary(Well.objects.all(), two_wells["period"])
+
+    assert per_row[rate.pk]["metered_af"] is None
+    assert (summary["metered_af"], summary["read_count"]) == (Decimal("65.5"), 2)
+
+
+def test_a_replaced_meter_keeps_the_water_it_recorded_on_the_well(two_wells):
+    """By hand: 40 AF on the old meter and 25.5 AF on the new one are 65.50 AF."""
+    well, old = _metered(
+        "Swapped well", "ZL-OLD", is_current=False, removed_date=date(2026, 4, 1)
+    )
+    new = Meter.objects.create(serial_number="ZL-NEW", unit="acre_feet")
+    WellMeter.objects.create(well=well, meter=new, installed_date=date(2026, 4, 1))
+    _reading(old, 3, "40")
+    _reading(new, 7, "25.5")
+    # Neither counts here: the old meter after it came off, the new one before it went on.
+    _reading(old, 6, "900")
+    _reading(new, 2, "800")
+
+    summary, per_row = wells_summary(Well.objects.all(), two_wells["period"])
+
+    assert per_row[well.pk]["metered_af"] == Decimal("65.5")
+    assert [serial for serial, _unit in per_row[well.pk]["meters"]] == ["ZL-NEW"]
+    assert (summary["metered_af"], summary["read_count"]) == (Decimal("131"), 4)
+
+
+def test_a_well_whose_meter_came_off_still_shows_what_it_recorded(two_wells):
+    well, old = _metered(
+        "Capped well", "ZL-OFF", is_current=False, removed_date=date(2026, 4, 1)
+    )
+    _reading(old, 3, "40")
+
+    _summary, per_row = wells_summary(Well.objects.all(), two_wells["period"])
+
+    assert per_row[well.pk]["metered_af"] == Decimal("40")
+
+
+def test_the_queries_do_not_grow_with_the_wells(two_wells, django_assert_num_queries):
+    with CaptureQueriesContext(connection) as before:
+        wells_summary(Well.objects.all(), two_wells["period"])
+    for number in range(4):
+        _well, meter = _metered(f"More {number}", f"ZL-{number}", unit="gallons")
+        _reading(meter, 3, "1000")
+
+    with django_assert_num_queries(len(before)):
+        wells_summary(Well.objects.all(), two_wells["period"])
