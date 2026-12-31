@@ -585,3 +585,135 @@ def test_a_file_that_is_no_list_of_records_fails_whole(load, text):
 
     assert code == 1
     assert found["error"]
+
+
+# -- an old file does not undo a change made on the site -------------------------
+
+
+def _fails_to_return(load, data):
+    """The old file, plain and accepting: nothing is added and nothing fails."""
+    before = saved()
+    for args in ((), ("--accept-changes",), ()):
+        code, found = load(data, *args)
+        assert (code, counts(found, "new", "changed", "refused")) == (0, (0, 0, 0))
+    assert saved() == before
+    return found
+
+
+def test_a_removed_point_and_apn_are_not_added_again(load):
+    load(record())
+    FloodRechargePoint.objects.get(name="Pump 2").delete()
+    FloodRechargeParcel.objects.get(apn="021-060-005-000").delete()
+    data = record()
+    data["points"][1]["name"] = " PUMP 2 "
+
+    found = _fails_to_return(load, data)
+
+    assert counts(found, "kept") == (2,)
+    assert reasons(found, "kept").count("removed") == 2
+
+
+def test_a_renamed_point_and_a_corrected_apn_are_kept_under_the_current_one(load):
+    load(record())
+    point = FloodRechargePoint.objects.get(name="Pump 2")
+    point.name = "South pump"
+    point.save()
+    parcel = FloodRechargeParcel.objects.get(apn="021-060-005-000")
+    parcel.apn = "021-060-055-000"
+    parcel.save()
+
+    found = _fails_to_return(load, record())
+
+    assert counts(found, "kept") == (2,)
+    assert "South pump" in reasons(found, "kept")
+    assert "021-060-055-000" in reasons(found, "kept")
+
+
+def test_a_name_a_current_row_holds_is_matched_as_usual(load):
+    load(record())
+    FloodRechargePoint.objects.get(name="Pump 2").delete()
+    FloodRechargePoint.objects.create(
+        diversion=FloodRechargeDiversion.objects.get(), name="Pump 2",
+        location="SRID=4326;POINT(-121.801 39.501)",
+    )
+
+    code, found = load(record())
+
+    assert (code, counts(found, "kept", "new", "unchanged")) == (0, (0, 0, 7))
+
+
+def test_a_point_removed_from_one_record_is_new_on_another(load):
+    load(record())
+    FloodRechargePoint.objects.get(name="Pump 2").delete()
+
+    code, found = load(record(diverter_name="Birch Ranch"))
+
+    assert (code, counts(found, "new", "kept")) == (0, (7, 0))
+
+
+@pytest.mark.parametrize("field, value", [
+    ("diverter_name", "Alder Ranch"),
+    ("waterbody", "Little Butte Creek"),
+    ("started_at", dt.datetime(2025, 1, 3, 19, 53, tzinfo=PT)),
+])
+def test_a_record_whose_key_a_person_changed_is_not_made_again(load, field, value):
+    load(record())
+    one = FloodRechargeDiversion.objects.get()
+    setattr(one, field, value)
+    one.save()
+    more = record(diverter_name=" ALDER FARMS ")
+    more["parcels"].append("021-060-007-000")
+
+    found = _fails_to_return(load, more)
+
+    assert counts(found, "kept", "unchanged") == (1, 0)
+    reason = found["kept"][0]["reason"]
+    assert one.diverter_name in reason and one.waterbody in reason
+    assert f"{one.started_at.astimezone(PT):%Y-%m-%d %H:%M}" in reason
+    assert "Its points, APNs and estimates were not saved." in reason
+
+
+def test_a_current_record_with_the_files_key_is_used_before_the_history(load):
+    load(record())
+    one = FloodRechargeDiversion.objects.get()
+    one.diverter_name = "Alder Ranch"
+    one.save()
+    FloodRechargeDiversion.objects.create(
+        diverter_name="Alder Farms", waterbody="Butte Creek",
+        started_at=dt.datetime(2026, 1, 3, 19, 53, tzinfo=PT),
+    )
+    keys = ("diverter_name", "waterbody", "started_at", "points", "parcels", "estimates")
+
+    code, found = load({key: record()[key] for key in keys})
+
+    assert (code, counts(found, "kept", "new")) == (0, (0, 6))
+
+
+# -- a point given by its point of diversion -------------------------------------
+
+
+def test_a_new_point_takes_its_place_and_name_from_its_point_of_diversion(load):
+    pod = PointOfDiversionFactory(name="Alder Intake")
+    data = record(points=[{"point_of_diversion": "alder intake"}])
+
+    code, found = load(data)
+
+    assert (code, counts(found, "new", "refused")) == (0, (6, 0))
+    point = FloodRechargePoint.objects.get()
+    assert (point.name, point.point_of_diversion) == ("Alder Intake", pod)
+    assert (point.location.x, point.location.y) == (pod.location.x, pod.location.y)
+
+    pod.location = "SRID=4326;POINT(-121.5 39.9)"
+    pod.save()
+    code, found = load(data)
+    assert (code, counts(found, "new", "changed", "unchanged")) == (0, (0, 0, 6))
+
+
+@pytest.mark.parametrize("given", [{"latitude": 39.5}, {"longitude": -121.8}])
+def test_one_coordinate_without_the_other_is_refused(load, given):
+    PointOfDiversionFactory(name="Alder Intake")
+
+    code, found = load(record(points=[{"name": "P", "point_of_diversion": "Alder Intake", **given}]))
+
+    assert (code, counts(found, "refused")) == (1, (1,))
+    assert not FloodRechargePoint.objects.exists()
