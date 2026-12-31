@@ -1583,24 +1583,31 @@ checked_at = "e40e958c"
 
 [[section]]
 document = "docs/DATA-IMPORT.md"
-heading = "Accept the changes"
-files = ["core/import_compare.py", "core/import_commands.py", "accounting/views/ledger.py", "templates/core/partials/_import_changed.html", "parcels/use_area_import.py", "geography/zone_import.py", "accounting/ledger_import.py", "surface/diversion_import.py", "drinking/production_import.py", "drinking/importer.py", "wells/water_level_import.py"]
+heading = "What happens to each row"
+files = ["core/import_compare.py", "core/import_commands.py", "accounting/ledger_import.py", "surface/diversion_import.py", "drinking/production_import.py", "drinking/importer.py", "wells/water_level_import.py", "wells/meter_reading_import.py", "drinking/schedule_import.py", "setup/management/commands/import_boundary.py", "templates/core/partials/_import_changed.html"]
 labels = []
-checked_at = "e40e958c"
+checked_at = "ea3e2b8e"
 
 [[section]]
 document = "docs/DATA-IMPORT.md"
-heading = "Bring back a voided figure or undo a change"
-files = ["core/corrections.py", "core/correction_forms.py", "wells/views.py", "recharge/forms.py", "surface/forms.py", "accounting/ledger_import.py", "surface/diversion_import.py", "drinking/production_import.py", "drinking/importer.py", "wells/water_level_import.py"]
+heading = "Decide on revised figures"
+files = ["core/import_compare.py", "core/import_commands.py", "accounting/ledger_import.py", "surface/diversion_import.py", "drinking/production_import.py", "drinking/importer.py", "wells/water_level_import.py", "wells/meter_reading_import.py", "drinking/schedule_import.py", "setup/management/commands/import_boundary.py", "templates/core/partials/_import_changed.html"]
 labels = []
-checked_at = "811b738a"
+checked_at = "ea3e2b8e"
 
 [[section]]
 document = "docs/DATA-IMPORT.md"
-heading = "Rows in a finalized water year"
-files = ["accounting/ledger_import.py", "surface/diversion_import.py", "drinking/production_import.py", "drinking/importer.py", "wells/water_level_import.py"]
+heading = "What a file does not change"
+files = ["core/import_compare.py", "core/import_commands.py", "accounting/ledger_import.py", "surface/diversion_import.py", "drinking/production_import.py", "drinking/importer.py", "wells/water_level_import.py", "wells/meter_reading_import.py", "drinking/schedule_import.py", "setup/management/commands/import_boundary.py", "templates/core/partials/_import_changed.html"]
 labels = []
-checked_at = "811b738a"
+checked_at = "ea3e2b8e"
+
+[[section]]
+document = "docs/DATA-IMPORT.md"
+heading = "Undo a change you accepted"
+files = ["core/corrections.py", "core/correction_forms.py", "wells/views.py", "surface/forms.py", "recharge/urls.py", "core/import_compare.py"]
+labels = []
+checked_at = "ea3e2b8e"
 
 [[section]]
 document = "docs/DATA-IMPORT.md"
@@ -1611,21 +1618,80 @@ checked_at = "e40e958c"
 
 [[section]]
 document = "docs/DATA-IMPORT.md"
-heading = "Run a command"
-files = ["core/import_commands.py", "core/import_compare.py", "parcels/management/commands/import_parcels.py", "geography/management/commands/import_zones.py", "drinking/management/commands/import_schedule.py", "setup/management/commands/import_boundary.py"]
+heading = "Three imports that work differently"
+files = ["core/import_compare.py", "core/import_commands.py", "accounting/ledger_import.py", "surface/diversion_import.py", "drinking/production_import.py", "drinking/importer.py", "wells/water_level_import.py", "wells/meter_reading_import.py", "drinking/schedule_import.py", "setup/management/commands/import_boundary.py", "templates/core/partials/_import_changed.html"]
 labels = []
-checked_at = "e40e958c"
+checked_at = "ea3e2b8e"
 
 [[section]]
 document = "docs/DATA-IMPORT.md"
-heading = "5. Zones and water accounts"
-files = ["geography/zone_import.py", "geography/zone_assign.py", "geography/views_bulk.py", "geography/urls.py", "geography/management/commands/import_zones.py", "geography/management/commands/assign_zones.py", "accounting/account_import.py", "accounting/views/account_import.py", "accounting/urls.py", "accounting/management/commands/import_accounts.py"]
-labels = [
-  { text = "Import zones", where = "templates/geography/zone_list.html" },
-  { text = "Assign use areas to zones", where = "templates/geography/zone_list.html" },
-  { text = "Import accounts", where = "templates/accounting/accounts_list.html" },
-]
-checked_at = "072eb1c6"
+heading = "Load a file with a command"
+files = ["core/import_commands.py", "core/import_compare.py", "parcels/management/commands/import_parcels.py", "geography/management/commands/import_zones.py", "drinking/management/commands/import_schedule.py", "setup/management/commands/import_boundary.py"]
+labels = []
+checked_at = "ea3e2b8e"
+
+[[section]]
+document = "docs/DATA-IMPORT.md"
+heading = "Run the import"
+files = ["core/import_commands.py", "core/import_compare.py", "parcels/management/commands/import_parcels.py", "geography/management/commands/import_zones.py", "drinking/management/commands/import_schedule.py", "setup/management/commands/import_boundary.py"]
+labels = []
+checked_at = "ea3e2b8e"
+
+[[section]]
+document = "docs/DATA-IMPORT.md"
+heading = "Read the exit code"
+files = ["core/import_commands.py", "core/import_compare.py", "parcels/management/commands/import_parcels.py", "geography/management/commands/import_zones.py", "drinking/management/commands/import_schedule.py", "setup/management/commands/import_boundary.py"]
+labels = []
+checked_at = "ea3e2b8e"
+
+[[section]]
+document = "docs/DATA-IMPORT.md"
+heading = "Commands that work differently"
+files = ["core/import_commands.py", "core/import_compare.py", "parcels/management/commands/import_parcels.py", "geography/management/commands/import_zones.py", "drinking/management/commands/import_schedule.py", "setup/management/commands/import_boundary.py"]
+labels = []
+checked_at = "ea3e2b8e"
+
+[[section]]
+document = "docs/DATA-IMPORT.md"
+heading = "Get the report as JSON"
+files = ["core/import_commands.py", "core/import_compare.py", "parcels/management/commands/import_parcels.py", "geography/management/commands/import_zones.py", "drinking/management/commands/import_schedule.py", "setup/management/commands/import_boundary.py"]
+labels = []
+checked_at = "ea3e2b8e"
+
+[[section]]
+document = "docs/DATA-IMPORT.md"
+heading = "Saved imports"
+files = ["core/saved_imports.py", "core/management/commands/save_import.py", "core/management/commands/load_saved_import.py", "templates/core/saved_imports.html", "core/models.py"]
+labels = []
+checked_at = "ea3e2b8e"
+
+[[section]]
+document = "docs/DATA-IMPORT.md"
+heading = "Make a saved import"
+files = ["core/saved_imports.py", "core/management/commands/save_import.py", "core/management/commands/load_saved_import.py", "templates/core/saved_imports.html", "core/models.py"]
+labels = []
+checked_at = "ea3e2b8e"
+
+[[section]]
+document = "docs/DATA-IMPORT.md"
+heading = "Load next month's file"
+files = ["core/saved_imports.py", "core/management/commands/save_import.py", "core/management/commands/load_saved_import.py", "templates/core/saved_imports.html", "core/models.py"]
+labels = []
+checked_at = "ea3e2b8e"
+
+[[section]]
+document = "docs/DATA-IMPORT.md"
+heading = "Fix a renamed column"
+files = ["core/saved_imports.py", "core/management/commands/save_import.py", "core/management/commands/load_saved_import.py", "templates/core/saved_imports.html", "core/models.py"]
+labels = []
+checked_at = "ea3e2b8e"
+
+[[section]]
+document = "docs/DATA-IMPORT.md"
+heading = "Keep passwords out"
+files = ["core/saved_imports.py", "core/management/commands/save_import.py", "core/management/commands/load_saved_import.py", "templates/core/saved_imports.html", "core/models.py"]
+labels = []
+checked_at = "ea3e2b8e"
 
 [[section]]
 document = "docs/DATA-IMPORT.md"
@@ -1640,6 +1706,13 @@ heading = "Wells: `import_wells`"
 files = ["wells/management/commands/import_wells.py", "wells/models.py"]
 labels = []
 checked_at = "59b5fce9"
+
+[[section]]
+document = "docs/DATA-IMPORT.md"
+heading = "Load the well file again"
+files = ["wells/well_compare.py", "wells/management/commands/import_wells.py"]
+labels = []
+checked_at = "ea3e2b8e"
 
 [[section]]
 document = "docs/DATA-IMPORT.md"
@@ -1663,6 +1736,41 @@ labels = [
   { text = "Recharge sites", where = "templates/recharge/list.html" },
 ]
 checked_at = "59b5fce9"
+
+[[section]]
+document = "docs/DATA-IMPORT.md"
+heading = "Meter readings"
+files = ["wells/meter_reading_import.py", "measurements/readings.py", "wells/management/commands/import_meter_readings.py", "wells/views.py", "templates/wells/meter_readings.html", "templates/wells/meter_reading_import.html", "templates/wells/partials/_meter_reading_import_preview.html"]
+labels = []
+checked_at = "ea3e2b8e"
+
+[[section]]
+document = "docs/DATA-IMPORT.md"
+heading = "Prepare the file"
+files = ["wells/meter_reading_import.py", "measurements/readings.py", "wells/management/commands/import_meter_readings.py", "wells/views.py", "templates/wells/meter_readings.html", "templates/wells/meter_reading_import.html", "templates/wells/partials/_meter_reading_import_preview.html"]
+labels = []
+checked_at = "ea3e2b8e"
+
+[[section]]
+document = "docs/DATA-IMPORT.md"
+heading = "Load the file"
+files = ["wells/meter_reading_import.py", "measurements/readings.py", "wells/management/commands/import_meter_readings.py", "wells/views.py", "templates/wells/meter_readings.html", "templates/wells/meter_reading_import.html", "templates/wells/partials/_meter_reading_import_preview.html"]
+labels = []
+checked_at = "ea3e2b8e"
+
+[[section]]
+document = "docs/DATA-IMPORT.md"
+heading = "Why a reading waits"
+files = ["wells/meter_reading_import.py", "measurements/readings.py", "wells/management/commands/import_meter_readings.py", "wells/views.py", "templates/wells/meter_readings.html", "templates/wells/meter_reading_import.html", "templates/wells/partials/_meter_reading_import_preview.html"]
+labels = []
+checked_at = "ea3e2b8e"
+
+[[section]]
+document = "docs/DATA-IMPORT.md"
+heading = "Load the file with a command"
+files = ["wells/meter_reading_import.py", "measurements/readings.py", "wells/management/commands/import_meter_readings.py", "wells/views.py", "templates/wells/meter_readings.html", "templates/wells/meter_reading_import.html", "templates/wells/partials/_meter_reading_import_preview.html"]
+labels = []
+checked_at = "ea3e2b8e"
 
 [[section]]
 document = "docs/DATA-IMPORT.md"
@@ -1731,26 +1839,31 @@ checked_at = "bf4a79a9"
 
 [[section]]
 document = "docs/DATA-IMPORT.md"
-heading = "Flood diversions under section 1242.1: the Flood Diversions page and `import_flood_recharge`"
-files = [
-  "recharge/models.py",
-  "recharge/flood.py",
-  "recharge/flood_views.py",
-  "recharge/flood_forms.py",
-  "recharge/flood_form.py",
-  "recharge/urls.py",
-  "core/access.py",
-  "templates/recharge/flood/detail.html",
-  "templates/recharge/flood/sheet.html",
-  "templates/recharge/flood/partials/_reports.html",
-]
-labels = [
-  { text = "Flood Diversions", where = "core/modules.py" },
-  { text = "Add flood diversion", where = "templates/recharge/flood/list.html" },
-  { text = "No GSA applies", where = "recharge/models.py" },
-  { text = "Sheet", where = "templates/recharge/flood/partials/_reports.html" },
-]
-checked_at = "e40e958c"
+heading = "Flood diversions under section 1242.1"
+files = ["recharge/models.py", "recharge/flood.py", "recharge/flood_views.py", "recharge/flood_forms.py", "recharge/flood_form.py", "templates/recharge/flood/detail.html", "templates/recharge/flood/sheet.html", "templates/recharge/flood/partials/_reports.html"]
+labels = []
+checked_at = "ea3e2b8e"
+
+[[section]]
+document = "docs/DATA-IMPORT.md"
+heading = "Start a record"
+files = ["recharge/models.py", "recharge/flood.py", "recharge/flood_views.py", "recharge/flood_forms.py", "recharge/flood_form.py", "templates/recharge/flood/detail.html", "templates/recharge/flood/sheet.html", "templates/recharge/flood/partials/_reports.html"]
+labels = []
+checked_at = "ea3e2b8e"
+
+[[section]]
+document = "docs/DATA-IMPORT.md"
+heading = "Prepare and send a filing"
+files = ["recharge/models.py", "recharge/flood.py", "recharge/flood_views.py", "recharge/flood_forms.py", "recharge/flood_form.py", "templates/recharge/flood/detail.html", "templates/recharge/flood/sheet.html", "templates/recharge/flood/partials/_reports.html"]
+labels = []
+checked_at = "ea3e2b8e"
+
+[[section]]
+document = "docs/DATA-IMPORT.md"
+heading = "What the record does not do"
+files = ["recharge/models.py", "recharge/flood.py", "recharge/flood_views.py", "recharge/flood_forms.py", "recharge/flood_form.py", "templates/recharge/flood/detail.html", "templates/recharge/flood/sheet.html", "templates/recharge/flood/partials/_reports.html"]
+labels = []
+checked_at = "ea3e2b8e"
 
 [[section]]
 document = "docs/DATA-IMPORT.md"
@@ -1766,6 +1879,34 @@ labels = [
   { text = "No GSA applies", where = "recharge/models.py" },
 ]
 checked_at = "e40e958c"
+
+[[section]]
+document = "docs/DATA-IMPORT.md"
+heading = "What goes in a record"
+files = ["recharge/flood_import.py", "recharge/management/commands/import_flood_recharge.py", "recharge/models.py", "core/import_compare.py"]
+labels = []
+checked_at = "ea3e2b8e"
+
+[[section]]
+document = "docs/DATA-IMPORT.md"
+heading = "How a second file finds the same record"
+files = ["recharge/flood_import.py", "recharge/management/commands/import_flood_recharge.py", "recharge/models.py", "core/import_compare.py"]
+labels = []
+checked_at = "ea3e2b8e"
+
+[[section]]
+document = "docs/DATA-IMPORT.md"
+heading = "Save new and changed values"
+files = ["recharge/flood_import.py", "recharge/management/commands/import_flood_recharge.py", "recharge/models.py", "core/import_compare.py"]
+labels = []
+checked_at = "ea3e2b8e"
+
+[[section]]
+document = "docs/DATA-IMPORT.md"
+heading = "Enter the rest on the record's page"
+files = ["recharge/flood_import.py", "recharge/management/commands/import_flood_recharge.py", "recharge/models.py", "core/import_compare.py"]
+labels = []
+checked_at = "ea3e2b8e"
 
 [[section]]
 document = "docs/DATA-IMPORT.md"
@@ -1896,6 +2037,17 @@ labels = [
   { text = "Add a water system", where = "templates/drinking/onboard.html" },
 ]
 checked_at = "59b5fce9"
+
+[[section]]
+document = "docs/DATA-IMPORT.md"
+heading = "5. Zones and water accounts"
+files = ["geography/zone_import.py", "geography/zone_assign.py", "geography/views_bulk.py", "geography/urls.py", "geography/management/commands/import_zones.py", "geography/management/commands/assign_zones.py", "accounting/account_import.py", "accounting/views/account_import.py", "accounting/urls.py", "accounting/management/commands/import_accounts.py"]
+labels = [
+  { text = "Import zones", where = "templates/geography/zone_list.html" },
+  { text = "Assign use areas to zones", where = "templates/geography/zone_list.html" },
+  { text = "Import accounts", where = "templates/accounting/accounts_list.html" },
+]
+checked_at = "072eb1c6"
 
 [[section]]
 document = "docs/DATA-IMPORT.md"
@@ -2399,7 +2551,6 @@ document = "docs/AI-OPERATOR-GUIDE.md"
 heading = "Look at the organization's records first"
 files = [
   "drinking/management/commands/import_lab_results.py",
-  "docs/crosswalk-worksheet.csv",
   "surface/diversion_import.py",
   "surface/models.py",
   "surface/forms.py",

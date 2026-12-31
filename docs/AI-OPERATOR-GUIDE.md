@@ -430,21 +430,19 @@ Before you load anything, read the organization's existing files and ask how it
 keeps its records.
 
 <!-- defines: csv -->
-As you go, fill in the worksheet `docs/crosswalk-worksheet.csv`. A *CSV file* holds a
-table as plain text. Each row is one line of text with commas between its columns. Any
-spreadsheet program opens and saves this format. Add a row for each
-file the organization gives you, with these columns:
+A *CSV file* holds a table as plain text. Each row is one line of text with commas between its columns. Any spreadsheet program opens and saves this format.
 
-- the file's own name;
-- the kind of record it holds;
-- the column that identifies each record;
-- the unit of its numbers;
-- the period it reports by, such as a water year, a calendar year or a season;
-- the OpenH2O screen or command that imports it;
-- the conversions that apply.
+Write down these things about each file the organization gives you:
 
-The first row is a filled-in example. When the worksheet is done, you know what each
-file needs before you import it.
+- **The file's name and where it comes from.**
+- **The kind of record it holds.**
+- **The column that identifies each record.**
+- **The unit of its numbers.**
+- **The period it reports by**, such as a water year, a calendar year or a season.
+- **The OpenH2O screen or command that imports it.**
+- **The conversions it needs.**
+
+Run `save_import` after the file's first correct load. The saved import keeps these notes, and next month's chat has no other way to know them.
 
 The [Data import guide](DATA-IMPORT.md) describes each import: the layouts it
 reads, the columns it matches and the conversions it makes, such as gallons, CCF
@@ -484,19 +482,9 @@ one in full.
 
 Every import command takes `--dry-run`. A *dry run* checks the <!-- defines: dry_run -->
 file and reports what the command would do without saving anything. Most import screens
-show a preview and save only after you confirm. Of the import screens, only the Use Ledger's Upload CSV page saves at once: new entries
-are saved as soon as you upload the file unless Dry run is ticked, and changed amounts
-wait for the box.
+show a preview and save only after you confirm. The Use Ledger's Upload CSV page is the exception: it saves new entries as soon as you upload the file, unless Dry run is checked.
 
-Every import command also takes `--json`, which prints one JSON object on standard
-output and nothing else there. Changed figures are listed, and saved only with
-`--accept-changes`; `import_zones`, `import_schedule` and `import_boundary` do not take
-this option. The exit code is 0 when every row is on file or was left as it is. It is 1
-when some rows had errors or were unclear, or the command failed. It is 3 when no row
-failed and changed figures wait for `--accept-changes`. A dry run of `import_schedule`
-or `import_boundary` ends with 0 even when the real run would change records. See [When
-you import a file again](DATA-IMPORT.md#when-you-import-a-file-again) in the Data import
-guide.
+Every import command takes `--json`, which makes it print one object and nothing else. Exit code 0 means no row failed and nothing waits. Exit code 3 means changes or readings wait for a yes. Exit code 1 means some rows or the whole file failed. A dry run of `import_schedule` or `import_boundary` ends with 0 even when changes are coming, so read the object as well as the code. [Load a file with a command](DATA-IMPORT.md#load-a-file-with-a-command) explains both.
 
 | The organization has | Use | Notes |
 |---|---|---|
@@ -505,7 +493,8 @@ guide.
 | Zone outlines in a zipped shapefile, a KML or a GeoJSON file | Import zones at `/map/zones/import/` or `import_zones`, then Assign use areas to zones at `/map/zones/assign/` or `assign_zones` | Import the use areas first. Each use area goes to the zone of the chosen type that holds most of its area. |
 | Water accounts in a CSV file | Import accounts at `/accounting/accounts/import/` or `import_accounts` | Import the use areas first. Each new account takes the account type chosen on the preview or given with `--account-type`. |
 | A list of wells, as a CSV file | The import screen at `/infrastructure/import/?type=well`, or `import_wells` | Both create the same records. The screen asks you to match the file's columns first. |
-| Water levels measured at the wells, as a CSV file | `/wells/water-levels/import/` | The screen reads DWR's groundwater level data from its SGMA Portal, and the organization's own spreadsheet. Each row identifies its well by name, state well number or WCR number, so import the wells first. |
+| Meter readings | The import screen at `/wells/meter-readings/import/` or `import_meter_readings` | Import the wells first. The readings are the numbers on the dial. |
+| Water levels measured at the wells, as a CSV file | The import screen at `/wells/water-levels/import/`, or `import_water_levels` | The screen reads DWR's groundwater level data from its SGMA Portal, and the organization's own spreadsheet. Each row identifies its well by name, state well number or WCR number, so import the wells first. |
 | A list of water rights | `import_water_rights` or the import screen at `/surface/rights/import/` | From the state's CSV list, the command creates the same water rights as the screen. Import the water rights before the points of diversion. |
 | Points of diversion, as a CSV, GeoJSON, KML or shapefile | `import_infrastructure --type diversion` or the Import screen at `/infrastructure/import/?type=diversion` | The command reads the same files as the screen. It creates the same points of diversion. To link each use area to its point, run `import_parcels` again with a headgate column after the points are on the site. |
 | Storage ponds or recharge sites | `import_infrastructure` with `--type storage` or `--type recharge_site`. On the Import screen, use `?type=storage` or `?type=recharge_site` at the end of the address. | Each of these import pages links to the others under "Importing something else?". |
@@ -566,69 +555,71 @@ conversions OpenH2O made.
 
 **A flood diversion under section 1242.1**
 
-Ask the person for each value you do not have. The diverter name, waterbody and start
-time cannot be left out. Leave any other key out if the person does not know it. Leave
-out a whole point, parcel or estimate when its coordinates, APN, date or amount are not
-known. Never fill in an amount, time or coordinate by guessing. Run
-`import_flood_recharge` with `--dry-run` and show the person the result before you
-import. Tell the person each filing's due date is on the record's page, opened from the
-Flood Diversions page at `/recharge/flood/`. The person copies the sheet onto the State
-Water Board's form, attaches the map, signs the form and sends it to the Board and the
-groundwater sustainability agency (GSA). Mark a filing sent only when the person says it
-was sent, and use the date and time they give. OpenH2O does not submit reports to the
-state. See "Flood diversions under section 1242.1: the Flood Diversions page and
-import_flood_recharge" in the Data import guide.
+Ask the person for each value you do not have. Never guess an amount, a time or a coordinate.
+
+| Value | What to do |
+|---|---|
+| Diverter name, waterbody, start time | These are required. Ask the person for each one. |
+| A point, parcel or estimate that is missing its coordinates, number, date or amount | Leave out the whole point, parcel or estimate. |
+| Anything else the person does not know | Leave it out. |
+
+1. Run `import_flood_recharge` with `--dry-run` and show the person the result.
+2. Run `import_flood_recharge` again without `--dry-run` to import the diversion.
+3. Tell the person the due dates are on the record's page. The Flood Diversions page is at `/recharge/flood/`.
+4. Tell the person that they sign and send the filings. OpenH2O does not send anything to the state.
+5. Mark a filing sent only after the person says it was sent. Use the date and time the person gives you.
 
 **The next month's files**
 
-Water levels have no import command: the person uses the screen. For every other file:
+You start each month with no memory of the month before. Each saved import says how to get and prepare its file. List them by running the command with no name:
 
-1. Run the command on the new file with `--dry-run --json`. Read the one JSON object it
-   prints on standard output.
-2. Act on the exit code:
-   - **0:** no row failed and no changed figure waits for `--accept-changes`. Still go
-     to step 3. A dry run of `import_schedule` or `import_boundary` ends with 0 even
-     when the real run would change records, and the real run saves every change.
-   - **1:** if the object has `error`, the whole file failed: report it and stop. The
-     error from `import_parcels` can be a headgate name that does not match a point,
-     which the JSON does not name. Run `import_parcels` again with `--dry-run` and
-     without `--json` to see the names, and report them. Also check `refused` for an
-     outline that cannot be read or a use area that cannot be saved when the command is
-     `import_parcels`. Stop and tell the person the file must be fixed if there is one,
-     because the real run would save nothing. Otherwise the real run saves the good
-     rows. Read `counts`, because changed figures may also wait, and go to step 3.
-   - **3:** no row failed and changed figures wait. Go to step 3.
-3. Read `changed` and `notes` on every exit code before anything is saved.
-   - Show the person each entry in `changed`, with its `record`, `old`, `new` and
-     `rows`, and its `old_text` and `new_text` where given.
-   - Show any note that says a row is treated as a new well, that a use area is linked
-     to a point, or that a ledger row's sign was reversed.
-   - Do not decide for them: OpenH2O cannot tell a revision from a mistake in the file
-     or from part of a month.
-   - Wait for a yes or a no. A yes covers the whole list. Take the other rows out of the
-     file for a yes to part of it, and go back to step 1.
-   - Every real run saves new wells and new links, with or without `--accept-changes`.
-     When the person refuses one, that row, or its headgate value, comes out of the
-     file. Then go back to step 1.
-   - When the person refuses a schedule change, take the changed rows out of the file
-     and go back to step 1, so the new rows are still saved.
-4. Run the same command on the same file once, without `--dry-run`:
-   - **After a yes:** add `--accept-changes`, and run soon after the yes, because it
-     saves whatever differs when it runs. `import_schedule` and `import_boundary` do not
-     take that option, because they save every change without it.
-   - **After a no:** run without `--accept-changes`. The run saves the new rows, leaves
-     changed figures as they are, and ends with 3 again, or with 1 when rows had errors.
-     Do not run `import_boundary` after a no.
-   - **When `changed` is empty:** run without `--accept-changes`.
+```bash
+docker compose exec web python manage.py load_saved_import
+```
 
-   A 1 here where the dry run had none means OpenH2O or the database refused a row or an
-   accepted change at saving: report it in step 5.
-5. Report the rows not saved, with their row numbers and `reason`, from `refused`,
-   `unclear`, `kept` and `finalized`. Then:
-   - list the `missing` records, which OpenH2O left as they are, and ask the person to
-     check whether each is right
-   - list the other `notes`, OpenH2O's remarks on rows, such as a value it left out, so
-     the person can fill in what is missing
+Take each file through these steps, one file at a time. [Load a file with a command](DATA-IMPORT.md#load-a-file-with-a-command) explains the JSON object and the exit codes.
+
+1. Get the file and prepare it the way its saved import says. Copy it in and run a dry run:
+
+   ```bash
+   docker compose cp <file> web:/tmp/
+   docker compose exec web python manage.py load_saved_import <name> /tmp/<file> --dry-run --json
+   ```
+
+   A file with no saved import uses its own import command, such as `import_meter_readings`, with `--dry-run --json`.
+
+2. Read the object. Stop and report to the person when it has `error`. Two errors have a next step:
+   - **A heading is missing.** Show the person the headings in the file and ask which one now holds the value. Run `save_import` again with every column match, the new one included. Then start this file again at step 1.
+   - **A headgate name does not match a point.** Run the same `import_parcels` command again without `--json` to see the names, and report them to the person.
+
+   Also stop when `import_parcels` lists anything in `refused`. Its real run can save nothing until the file is fixed.
+
+3. Show the person every entry in `changed` and `check`, with its old value, its new value and its reason. Show them the notes too: a row that becomes a new well, a use area linked to a point, a new meter, a sign that was reversed. Ask the person for a yes or a no.
+
+   Do not decide for them. A change may be a revision, a mistake or a file that covers part of a month. A reading that waits may be right.
+
+   One yes covers the whole list. The person may say yes to only part of it. Take the rows they refused out of the file and start this file again at step 1. Clear only the refused cell in a row that also holds values they accepted. Do the same when the person refuses anything in the notes or a schedule change. A real run saves those without `--accept-changes`, so leaving the option off does not keep them out.
+
+4. Run the same command once more without `--dry-run`. Run it soon after the answer.
+
+   | The person | Run the command |
+   |---|---|
+   | Said yes | With `--accept-changes` |
+   | Said no | Without `--accept-changes` |
+   | Had nothing waiting | Without `--accept-changes` |
+
+   ```bash
+   docker compose exec web python manage.py load_saved_import <name> /tmp/<file> --accept-changes --json
+   ```
+
+   `import_schedule`, `import_boundary` and `import_zones` never take `--accept-changes`. Do not run `import_boundary` at all after a no.
+
+5. Report to the person:
+   - every row that was not saved, with its row number and reason, from `refused`, `unclear`, `kept` and `finalized`
+   - the records in `missing`, and ask the person to check them
+   - the other `notes`
+
+6. Make a saved import with `save_import` for a file that had none and loaded correctly. Next month's chat starts from it.
 
 **Checkpoint:** confirm with the person that the boundary, use areas and zones on
 the map are right. Then confirm that the Accounts page lists the organization's
