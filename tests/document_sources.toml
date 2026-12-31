@@ -1579,14 +1579,14 @@ document = "docs/DATA-IMPORT.md"
 heading = "When you import a file again"
 files = ["core/import_compare.py", "accounting/ledger_import.py", "surface/diversion_import.py", "drinking/production_import.py", "drinking/importer.py", "wells/water_level_import.py", "drinking/schedule_import.py", "setup/management/commands/import_boundary.py"]
 labels = []
-checked_at = "811b738a"
+checked_at = "ff8c6ac0"
 
 [[section]]
 document = "docs/DATA-IMPORT.md"
 heading = "Accept the changes"
 files = ["core/import_compare.py", "core/import_commands.py", "accounting/views/ledger.py", "templates/core/partials/_import_changed.html", "parcels/use_area_import.py", "geography/zone_import.py", "accounting/ledger_import.py", "surface/diversion_import.py", "drinking/production_import.py", "drinking/importer.py", "wells/water_level_import.py"]
 labels = []
-checked_at = "811b738a"
+checked_at = "ff8c6ac0"
 
 [[section]]
 document = "docs/DATA-IMPORT.md"
@@ -1607,14 +1607,14 @@ document = "docs/DATA-IMPORT.md"
 heading = "Records the file does not have"
 files = ["accounting/ledger_import.py", "surface/diversion_import.py", "drinking/production_import.py", "drinking/importer.py", "wells/water_level_import.py", "drinking/management/commands/import_schedule.py", "core/import_commands.py"]
 labels = []
-checked_at = "811b738a"
+checked_at = "ff8c6ac0"
 
 [[section]]
 document = "docs/DATA-IMPORT.md"
 heading = "Run a command"
 files = ["core/import_commands.py", "core/import_compare.py", "parcels/management/commands/import_parcels.py", "geography/management/commands/import_zones.py", "drinking/management/commands/import_schedule.py", "setup/management/commands/import_boundary.py"]
 labels = []
-checked_at = "811b738a"
+checked_at = "ff8c6ac0"
 
 [[section]]
 document = "docs/DATA-IMPORT.md"
@@ -1728,6 +1728,44 @@ labels = [
   { text = "Data status", where = "templates/surface/partials/_diversion_import_preview.html" },
 ]
 checked_at = "bf4a79a9"
+
+[[section]]
+document = "docs/DATA-IMPORT.md"
+heading = "Flood diversions under section 1242.1: the Flood Diversions page and `import_flood_recharge`"
+files = [
+  "recharge/models.py",
+  "recharge/flood.py",
+  "recharge/flood_views.py",
+  "recharge/flood_forms.py",
+  "recharge/flood_form.py",
+  "recharge/urls.py",
+  "core/access.py",
+  "templates/recharge/flood/detail.html",
+  "templates/recharge/flood/sheet.html",
+  "templates/recharge/flood/partials/_reports.html",
+]
+labels = [
+  { text = "Flood Diversions", where = "core/modules.py" },
+  { text = "Add flood diversion", where = "templates/recharge/flood/list.html" },
+  { text = "No GSA applies", where = "recharge/models.py" },
+  { text = "Sheet", where = "templates/recharge/flood/partials/_reports.html" },
+]
+checked_at = "ff8c6ac0"
+
+[[section]]
+document = "docs/DATA-IMPORT.md"
+heading = "Load flood diversions from a file"
+files = [
+  "recharge/flood_import.py",
+  "recharge/management/commands/import_flood_recharge.py",
+  "recharge/models.py",
+  "core/import_compare.py",
+  "core/import_commands.py",
+]
+labels = [
+  { text = "No GSA applies", where = "recharge/models.py" },
+]
+checked_at = "ff8c6ac0"
 
 [[section]]
 document = "docs/DATA-IMPORT.md"
@@ -2413,6 +2451,8 @@ files = [
   "surface/views.py",
   "surface/diversion_import.py",
   "surface/management/commands/import_diversion_records.py",
+  "recharge/flood_import.py",
+  "recharge/management/commands/import_flood_recharge.py",
   "drinking/views/lab_import.py",
   "drinking/views/onboard.py",
   "drinking/views/production.py",
@@ -2964,7 +3004,7 @@ files = [
 labels = [
   { text = "Use Ledger", where = "core/modules.py" },
 ]
-checked_at = "6419a322"
+checked_at = "ff8c6ac0"
 
 [[section]]
 document = "templates/about_demonstration_data.html"

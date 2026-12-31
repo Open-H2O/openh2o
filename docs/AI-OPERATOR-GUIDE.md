@@ -509,6 +509,7 @@ guide.
 | A list of water rights | `import_water_rights` or the import screen at `/surface/rights/import/` | From the state's CSV list, the command creates the same water rights as the screen. Import the water rights before the points of diversion. |
 | Points of diversion, as a CSV, GeoJSON, KML or shapefile | `import_infrastructure --type diversion` or the Import screen at `/infrastructure/import/?type=diversion` | The command reads the same files as the screen. It creates the same points of diversion. To link each use area to its point, run `import_parcels` again with a headgate column after the points are on the site. |
 | Storage ponds or recharge sites | `import_infrastructure` with `--type storage` or `--type recharge_site`. On the Import screen, use `?type=storage` or `?type=recharge_site` at the end of the address. | Each of these import pages links to the others under "Importing something else?". |
+| A flood diversion under section 1242.1 | `import_flood_recharge`, or the Flood Diversions page at `/recharge/flood/`. | There is no import screen. Sent times and files are entered on the record's page. |
 | A public water system, by its PWSID | `add_water_system` or `/drinking/onboard/` | A PWSID is the identification number of a public water system in EPA's records. See **A public water system** below the table. |
 | Laboratory results | `import_lab_results` or `/drinking/import/` | The command and the screen read the column headings of California's Division of Drinking Water and several headings that commercial labs use. |
 | The state's sampling schedule | `import_schedule` or `/drinking/schedule/import/` | The command and the screen read the Last and Next Sample Report from California's Division of Drinking Water. A newer file changes the frequency and dates of rows already on the schedule. |
@@ -562,6 +563,21 @@ conversions OpenH2O made.
 2. Then create each water year the file covers with `create_water_year` or under Water
    accounting > Water Years. When you create a water year, OpenH2O attaches each record
    dated inside it that is not yet in a water year.
+
+**A flood diversion under section 1242.1**
+
+Ask the person for each value you do not have. The diverter name, waterbody and start
+time cannot be left out. Leave any other key out if the person does not know it. Leave
+out a whole point, parcel or estimate when its coordinates, APN, date or amount are not
+known. Never fill in an amount, time or coordinate by guessing. Run
+`import_flood_recharge` with `--dry-run` and show the person the result before you
+import. Tell the person each filing's due date is on the record's page, opened from the
+Flood Diversions page at `/recharge/flood/`. The person copies the sheet onto the State
+Water Board's form, attaches the map, signs the form and sends it to the Board and the
+groundwater sustainability agency (GSA). Mark a filing sent only when the person says it
+was sent, and use the date and time they give. OpenH2O does not submit reports to the
+state. See "Flood diversions under section 1242.1: the Flood Diversions page and
+import_flood_recharge" in the Data import guide.
 
 **The next month's files**
 

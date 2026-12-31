@@ -151,10 +151,10 @@ them. The sampling schedule and `import_boundary` are the exceptions. `import_sc
 and `import_boundary` save every change at once. The schedule screen lists the changes
 on its preview, then saves them all when you select Import.
 
-An accepted change to a ledger entry, diversion record, production figure, lab result or
-water level is a correction. A new record takes the old one's place, and the old one
-stays on file marked as replaced. Other records are updated, and their change history
-keeps the old value. A boundary does not have a change history.
+An accepted change to a ledger entry, diversion record, production figure, lab result,
+water level or flood recharge estimate is a correction. A new record takes the old one's
+place, and the old one stays on file marked as replaced. Other records are updated, and
+their change history keeps the old value. A boundary does not have a change history.
 
 | What OpenH2O finds | What it does | Saved |
 |---|---|---|
@@ -189,8 +189,8 @@ so use the same file soon after the `--dry-run`.
 
 **A file never overwrites these,** even with changes accepted:
 - a voided or replaced figure that the file repeats
-- ledger, diversion, production, lab and water level figures a person corrected or
-  edited on the site
+- ledger, diversion, production, lab, water level and flood recharge estimate figures a
+  person corrected or edited on the site
 - ledger entries OpenH2O works out itself
 - use area and zone outlines
 - rows in a finalized water year
@@ -219,11 +219,13 @@ can therefore be imported every month.
 #### Records the file does not have
 
 Ledger, diversion, production, lab and water level imports list records on file that no
-row matches. They list only records between the file's first and last dates, at the
-file's places and of its kinds. OpenH2O leaves these records as they are. Places the
-file leaves out report nothing missing, and so do lists such as wells or use areas. The
-schedule import lists every schedule row the file lacks. A text report shows the first
-50 of each list; `--json` shows all.
+row matches; the flood recharge import lists estimates on file, dated between a record's
+first and last estimates in the file, that the file does not have. They list only
+records between the file's first and last dates, at the file's places and of its kinds.
+OpenH2O leaves these records as they are. Places the file leaves out report nothing
+missing, and so do lists such as wells or use areas. The schedule import lists every
+schedule row the file lacks. A text report shows the first 50 of each list; `--json`
+shows all.
 
 #### Run a command
 
@@ -238,15 +240,17 @@ code the real run would, unless the database refuses a row at saving.
 | 3 | No row failed. Changed figures wait for `--accept-changes`. |
 
 `--json` prints one object on standard output and nothing else there. `counts` gives the
-number of rows of each kind. `new`, `repeated` and `unchanged` are counts only. Each
-other kind has a list of its rows:
+number of rows of each kind; for flood recharge, it counts records, points, APNs and
+estimates together. `new`, `repeated` and `unchanged` are counts only. Each other kind
+has a list of its rows:
 - `changed`, `kept`, `finalized` and `unclear`
 - `refused`: the error rows
 - `missing`: the records the file lacks
 - `notes`: OpenH2O's remarks on rows
 
 Each entry gives `rows` (row 1 is a CSV file's heading line, or the first outline or
-point), `record`, `old`, `new` and `reason`. `rows` is empty in `missing` entries, in
+point, or the first flood recharge record), `record`, `old`, `new` and `reason`; entries
+in `notes` give only `rows` and `reason`. `rows` is empty in `missing` entries, in
 `import_boundary` entries and for a use area that cannot be saved; `record` names the
 record. The object has `import`, `file` and `error` when the whole file fails.
 
@@ -641,6 +645,132 @@ docker compose exec web python manage.py import_diversion_records /tmp/diversion
   --point 42 --dry-run
 docker compose exec web python manage.py import_diversion_records /tmp/diversions.csv --point 42
 ```
+
+### Flood diversions under section 1242.1: the Flood Diversions page and `import_flood_recharge`
+
+OpenH2O keeps a record for each diversion of floodwater for groundwater recharge under
+California Water Code section 1242.1. The section has the diverter file a notice, a
+preliminary report and a final report with the State Water Board and any applicable
+groundwater sustainability agency (GSA) for the basin. OpenH2O calls these the filings.
+
+The Flood Diversions page is in the sidebar under Sources and monitoring, at
+`/recharge/flood/`. Add flood diversion opens the entry page at `/recharge/flood/add/`.
+Operators and Administrators can add and edit records; Viewers can read them.
+
+A record needs only the diverter name, the waterbody and the date and time diversion
+began. The record's page takes, once the record is saved:
+
+- points of diversion
+- parcels by assessor parcel number (APN)
+- estimates of acre-feet diverted
+- files: a map of the area under water, and the flood notice
+
+Editing a record asks for a reason. A record is voided, not deleted.
+
+Due dates show in the site's time zone. The Board counts a filing from the time it
+receives the form.
+
+| Filing | Due |
+|---|---|
+| Notice | No later than 48 hours after diversion begins, and 48 hours before it whenever feasible |
+| Preliminary report (Initial on the Board's form) | 14 days after the day diversion began |
+| Final report | 15 days after the day diversion ended; no date shows until the end time is entered |
+
+The record's page, opened from its diverter name on the Flood Diversions page, shows
+each filing as sent, due or past its due date, once for the Board and once for the GSA.
+Mark a filing sent for that recipient, with the date and time, after you send it. Mark
+the filing sent for the GSA once all GSAs have it, when there are several. Only the
+Board's filings show when No GSA applies is checked.
+
+Each filing has a Sheet link that opens a page to print. The sheet lists the record's
+values under the section numbers of the Board's form: 1 to 7 for the notice, 1 to 14 for
+the reports. It uses the latest estimate dated on or before the day it is opened. The
+notice asks for the amount to be diverted and each report for the amount diverted, so
+add a new estimate before you open each sheet. Copy the values onto the Board's form,
+and check the section 14 self-certification statements that apply on a preliminary or
+final report. The sheet prints only the map file's name: attach the map as a PDF or JPG
+file. Attach the flood notice itself to each report, and to the notice if it has no
+website. Write the date the GSA was notified in section 13 of a report by hand, because
+the sheet shows it only after that filing is marked sent for the GSA. Sign the form and
+send it to the Board and the GSA. OpenH2O does not submit reports to the state.
+
+Section 1242.1 lets a diverter take floodflows for recharge without an appropriative
+water right when its conditions are met. OpenH2O does not check whether a diversion
+meets them.
+
+The record does not credit a water account, does not add water to a basin recharge pool
+and is not counted in the Recharge totals. Log a recharge event on the recharge site's
+page if the GSA for the basin credits recharge.
+
+Section 1242.1 applies only to diversions begun before January 1, 2029. OpenH2O keeps a
+record that starts later, and the record's page says so.
+
+#### Load flood diversions from a file
+
+`import_flood_recharge` reads a JSON file holding one record, a list of records, or an
+object with a `records` list. There is no import screen.
+
+| Key | What to give |
+|---|---|
+| `diverter_name`, `waterbody`, `started_at` | Required. A second file matches the record on all three, so correct a wrong one on the record's page first; a file corrected alone adds a second record. A correction to capitals or extra spaces alone in a diverter name or waterbody is not listed or saved. |
+| `started_at`, `ended_at` | A date and time, such as `2026-01-03T19:53`. It is read in the site's time zone unless it has an offset such as `-08:00`. A date without a time is an error. Times are kept to the minute. |
+| `facility_name`, `county`, `notice_agency`, `flood_threshold`, `notice_method`, `notes` | Text, as on the entry page. Here `notes` is the record's own notes; the `notes` list in the command's results is separate. |
+| `notice_link` | A web address. Anything else is an error in the record. |
+| `max_inundated_acres` | The maximum area under water, in acres. |
+| `gsas` | The GSAs, as text. It unchecks the No GSA applies box on a record that has it checked, once the change is accepted. |
+| `no_applicable_gsa` | `true` or `false`. `true` clears the GSAs on file once the change is accepted. A record that gives both `gsas` and `true` here has an error. |
+| `recharge_site` | The name of a recharge site on file. A name not on file is an error. |
+| `points` | A list. Each item has `name`, `latitude` and `longitude` in decimal degrees. An item can also give `point_of_diversion`, the name of a point of diversion on file; a name not on file is an error. A new point that names one and leaves out the coordinates takes that point's coordinates, and also its name when `name` is left out. A second file matches points by name, so correct a wrong name on the record's page first. A correction to capitals or extra spaces alone in a point name is not listed or saved. A point without a `name` is matched through its point of diversion. Coordinates within 1 meter of those on file count as unchanged, and change history does not keep a point's old coordinates. A positive longitude is listed in the results' `notes`, also when it is a change waiting for `--accept-changes`. Longitudes west of 0 degrees are negative. |
+| `parcels` | A list. Each item is an APN as text, or an object with `apn` and, optionally, `parcel`, the number of a parcel on file. A parcel not on file is an error. APNs are kept as written. An APN is linked to a parcel only when `parcel` names it. A second file matches parcels by APN, so correct a wrong APN on the record's page first. |
+| `estimates` | A list. Each item has `as_of` (YYYY-MM-DD), `acre_feet` (the amount diverted to that date, more than zero) and an optional `note`. A second file matches estimates by date, so correct a wrong date on the record's page first. A changed amount is listed, and with `--accept-changes` it is saved as a correction that keeps the old one. |
+| Sent times, files and any other key | Not read. The command names these keys in the results' `notes` list for each record. Enter sent times and add files on the record's page. |
+| A key left blank or out | Never clears a value on file. |
+| A key given twice in one object | Stops the whole file. The error names the key. |
+| A bad point, APN or estimate | Only that item is left out. The record's other new parts are saved, changed values still wait for `--accept-changes`, and the command ends with exit code 1. |
+| An error in the record's own values, such as its times or a recharge site not on file | Nothing of that record is saved. |
+| A record, point or APN given by another one's old key while the file also gives that one's current key | Not saved, because it is unclear: the file may hold a real second one. Add it by hand: a record on the Flood Diversions page, a point or APN on the record's page. |
+| A new record whose dates overlap a record on file with the same diverter and waterbody | Saved. The results' `notes` list names one such record. Check that the two are not one diversion. |
+
+```json
+{"records": [{
+  "diverter_name": "Alder Farms",
+  "waterbody": "Butte Creek",
+  "county": "Butte",
+  "started_at": "2026-01-03T19:53",
+  "ended_at": "2026-01-10T01:00",
+  "notice_agency": "Alder Flood Control District",
+  "max_inundated_acres": 120.5,
+  "gsas": "Alder Groundwater Sustainability Agency",
+  "points": [{"name": "Pump 1", "latitude": 39.5, "longitude": -121.8}],
+  "parcels": ["021-060-005-000"],
+  "estimates": [{"as_of": "2026-01-04", "acre_feet": 40},
+                {"as_of": "2026-01-10", "acre_feet": 210.25}]
+}]}
+```
+
+Copy the file into the `web` container, try it with `--dry-run`, then import it:
+
+```bash
+docker compose cp flood.json web:/tmp/
+docker compose exec web python manage.py import_flood_recharge /tmp/flood.json --dry-run
+docker compose exec web python manage.py import_flood_recharge /tmp/flood.json
+```
+
+New records, points, APNs and estimates in a second file are saved at once; changed
+values are listed and saved only with `--accept-changes`. Even with changes accepted,
+the import does not save:
+
+- a voided record
+- a record given by a diverter name, waterbody or start time a person has since changed,
+  with all its parts
+- a point or APN a person removed, or one given by a name or number a person has since
+  changed
+- an estimate a person corrected
+- an estimate with the same date and amount as one that was voided or replaced
+
+Accepting an older file's changes can put back other values a person edited on the site,
+so read the changes the dry run lists first. [When you import a file
+again](#when-you-import-a-file-again) covers the rest.
 
 ### Ledger entries: `import_ledger_csv` or the Upload CSV page
 
@@ -1071,6 +1201,8 @@ and Next Sample Report with `import_schedule` or the screen at
 - Water rights, when you do not have the eWRIMS list: `/surface/rights/add/`
 - Measuring devices on a point of diversion: from the point's page
 - Allocations: `/accounting/allocations/create/`
+- Flood diversions: `/recharge/flood/add/`. Sent times and files go on each record's
+  page, because `import_flood_recharge` does not read them.
 - Water system facilities that the PWSID lookup did not add: `/drinking/facilities/add/`
 - Sampling points: Add sampling points on the Water Systems page (Drinking water > Water Systems) or `add_sampling_point`
 - The sampling schedule, when you do not have the state's file: `/drinking/schedule/add/`
@@ -1104,6 +1236,8 @@ form.
 5. Import [the water rights](#water-rights-the-water-rights-import-screen), then
    [the points of diversion, storage ponds and recharge sites](#wells-points-of-diversion-storage-ponds-and-recharge-sites-the-import-screen).
    Then run `import_parcels` again with the headgate column.
+   Load flood diversions after this step, because their file can name recharge sites,
+   points of diversion and parcels, and each of these must already be on file.
 6. For a drinking-water system, add
    [the system and its sampling points](#from-a-pwsid-for-a-drinking-water-system), then
    import [lab results](#drinking-water-lab-sample-results) and

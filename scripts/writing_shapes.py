@@ -250,6 +250,7 @@ CALIFORNIA_NAMES: tuple = (
     (r"California Central Valley Groundwater Surface Water Simulation", "C2VSim spelled out"),
     (r"California.s SDWIS4 file", "the lab file layout is California's Division of Drinking Water's (2026-10-14)"),
     (r"California Well Completion Report", "the WCR is the California Department of Water Resources' well log"),
+    (r"California Water Code section 1242\.1", "the statute a flood recharge record is for (2026-12-30)"),
     (r"California's measurement rule", "23 CCR 934(b)(3), the State Water Board's rule for diverters under California's water rights"),
     (r"licensed appropriative right in California", "Licensed is a status of a California post-1914 right"),
     (r"California's eWRIMS", "eWRIMS is the State Water Board's database"),
