@@ -118,8 +118,14 @@ def _file(tmp_path, rows, name="points.csv"):
 
 
 def _run(*args):
+    """The command's output. A run that refused a row ends with 1 and is read too."""
     out = StringIO()
-    call_command("import_infrastructure", *args, stdout=out)
+    try:
+        call_command("import_infrastructure", *args, stdout=out)
+    except CommandError as exc:
+        if "could not be matched" not in str(exc):
+            raise
+        assert exc.returncode == 1
     return out.getvalue()
 
 

@@ -111,8 +111,9 @@ ROW_82_NOW = (
     "at `/drinking/import/`."
 )
 ROW_83 = (
-    "Most import screens show a preview and save only after you confirm. The Upload "
-    "CSV page of the Use Ledger saves the file at once unless you tick Dry run."
+    # Upload CSV now saves new entries at once and lists changed amounts, so its
+    # own sentence is no longer held word for word.
+    "Most import screens show a preview and save only after you confirm."
 )
 ROW_83_NOW = "An import screen shows a preview and saves only after you confirm."
 ROW_84 = "`add_water_system` or `/drinking/onboard/`"
@@ -207,8 +208,9 @@ def _section(guide, heading):
 #: Rows 69 and 71 to 77 pinned whole sentences, rewritten from the code on 2026-12-07. Each now checks the fact the
 #: sentence carried: a name, a flag, a message the code prints, or a number.
 FACTS = [
-    ("### Drinking water: lab sample results", "already on file"),  # row 69: the preview's two counts
-    ("### Drinking water: lab sample results", "repeated in this file"),
+    # Row 69: a row on file is unchanged, and another analysis is saved beside it.
+    ("### Drinking water: lab sample results", "unchanged"),
+    ("### Drinking water: lab sample results", "second analysis"),
     ("### From a PWSID", "`/drinking/onboard/`"),  # row 71: the page and the command
     ("### From a PWSID", "`add_water_system PWSID`"),
     ("### From a PWSID", "Envirofacts"),

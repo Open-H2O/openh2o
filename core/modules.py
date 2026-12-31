@@ -727,6 +727,15 @@ MODULE_REGISTRY: dict = {
                 section=SECTION_SOURCES_MONITORING,
                 order=40,
                 active_match="/recharge/",
+                active_excludes=("/recharge/flood/",),
+            ),
+            NavEntry(
+                url_name="recharge:flood_list",
+                label="Flood Diversions",
+                icon="flood",
+                section=SECTION_SOURCES_MONITORING,
+                order=41,
+                active_match="/recharge/flood/",
             ),
         ),
         # `surface` for RechargeSitePOD.point_of_diversion, `accounting` for

@@ -141,7 +141,7 @@ def test_importer_resolves_water_right_by_right_id():
         "name": "NAME", "latitude": "LAT", "longitude": "LON",
         "water_right": "APPL_ID",
     }
-    results = importer.validate_rows(rows, mapping, "diversion", set())
+    results = importer.validate_rows(rows, mapping, "diversion")
     assert results[0]["errors"] == []
     assert results[0]["data"]["water_right_id"] == right.pk
 
@@ -162,7 +162,7 @@ def test_importer_rejects_unresolved_water_right_id():
         "name": "NAME", "latitude": "LAT", "longitude": "LON",
         "water_right": "APPL_ID",
     }
-    results = importer.validate_rows(rows, mapping, "diversion", set())
+    results = importer.validate_rows(rows, mapping, "diversion")
 
     assert results[0]["errors"] == [
         "No water right on file has the application number A999999. Import the "
@@ -184,7 +184,7 @@ def test_importer_leaves_water_right_unset_when_column_blank():
         "name": "NAME", "latitude": "LAT", "longitude": "LON",
         "water_right": "APPL_ID",
     }
-    results = importer.validate_rows(rows, mapping, "diversion", set())
+    results = importer.validate_rows(rows, mapping, "diversion")
     assert results[0]["errors"] == []
     assert "water_right_id" not in results[0]["data"]
 

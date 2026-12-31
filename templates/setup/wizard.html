@@ -155,6 +155,16 @@
         <p class="form-help">OpenH2O reads a shapefile's projection from the .prj file in its zip and converts the coordinates to WGS84 longitude and latitude when needed. A KML or GeoJSON file is read as WGS84.</p>
       </div>
 
+      {% if replace.form == "upload" %}
+      <div class="form-group">
+        <div class="row-start">
+          <input type="checkbox" id="replace-upload" name="replace" value="{{ replace.pk }}">
+          <label for="replace-upload" class="text-secondary text-base label-pointer">Replace the saved boundary named {{ replace.name }} with this file</label>
+        </div>
+        <p class="form-help">Check the box and choose the file again to replace the saved boundary. The name comes from inside the file, or from the file's own name. Change the name and leave the box unchecked to keep both boundaries.</p>
+      </div>
+      {% endif %}
+
       <div class="form-footer">
         <button type="submit" class="btn-primary" id="btn-upload">
           Upload &amp; continue →
@@ -172,7 +182,7 @@
 
       <div class="form-group">
         <label class="form-label" for="extent_name">Name</label>
-        <input type="text" name="name" id="extent_name" class="form-input" placeholder="Area name">
+        <input type="text" name="name" id="extent_name" class="form-input" placeholder="Area name" value="{{ typed.name }}">
       </div>
 
       <div class="form-group">
@@ -180,23 +190,33 @@
         <div class="coord-inputs">
           <div class="form-group">
             <label class="field-label" for="extent_north">North</label>
-            <input type="text" inputmode="decimal" id="extent_north" name="north" class="form-input" placeholder="37.500000">
+            <input type="text" inputmode="decimal" id="extent_north" name="north" class="form-input" placeholder="37.500000" value="{{ typed.north }}">
           </div>
           <div class="form-group">
             <label class="field-label" for="extent_south">South</label>
-            <input type="text" inputmode="decimal" id="extent_south" name="south" class="form-input" placeholder="37.300000">
+            <input type="text" inputmode="decimal" id="extent_south" name="south" class="form-input" placeholder="37.300000" value="{{ typed.south }}">
           </div>
           <div class="form-group">
             <label class="field-label" for="extent_east">East</label>
-            <input type="text" inputmode="decimal" id="extent_east" name="east" class="form-input" placeholder="-120.500000">
+            <input type="text" inputmode="decimal" id="extent_east" name="east" class="form-input" placeholder="-120.500000" value="{{ typed.east }}">
           </div>
           <div class="form-group">
             <label class="field-label" for="extent_west">West</label>
-            <input type="text" inputmode="decimal" id="extent_west" name="west" class="form-input" placeholder="-120.700000">
+            <input type="text" inputmode="decimal" id="extent_west" name="west" class="form-input" placeholder="-120.700000" value="{{ typed.west }}">
           </div>
         </div>
         <p class="form-help">The four values draw a rectangle in WGS84 (EPSG:4326): north and south are latitude, east and west are longitude.</p>
       </div>
+
+      {% if replace.form == "extent" %}
+      <div class="form-group">
+        <div class="row-start">
+          <input type="checkbox" id="replace-extent" name="replace" value="{{ replace.pk }}">
+          <label for="replace-extent" class="text-secondary text-base label-pointer">Replace the saved boundary named {{ replace.name }} with these corners</label>
+        </div>
+        <p class="form-help">Check the box and select Use this extent to replace the saved boundary. Type another name in Name and leave the box unchecked to keep both boundaries.</p>
+      </div>
+      {% endif %}
 
       <div class="form-footer">
         <button type="submit" class="btn-primary" id="btn-extent">

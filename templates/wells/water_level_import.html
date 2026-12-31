@@ -19,13 +19,16 @@
 {% block content %}
 <div class="page-stack page-medium">
 
-  <a href="{% url 'wells:list' %}" class="back-link">&larr; Back to Wells</a>
+  <div class="row-between">
+    <a href="{% url 'wells:list' %}" class="back-link">&larr; Back to Wells</a>
+    <a href="{% url 'saved_loads' %}" class="back-link">Saved imports</a>
+  </div>
 
   <div class="card-raised">
     {% comment %} The heading is the quantity alone, the remainder after the title "Import water levels" (copy rule 13). The first sentence is the diversion import's; the second says what the import skips. The columns table has a DWR's column so DWR's names are recognised without a sentence saying so. {% endcomment %}
     <h2 class="card-header-ruled">Depth to water</h2>
     <p class="text-base text-secondary mt-md">OpenH2O saves nothing until you press Import on the preview.</p>
-    <p class="text-base text-secondary mt-sm">OpenH2O skips a row whose well, date and depth are already on file.</p>
+    <p class="text-base text-secondary mt-sm">Rows that repeat saved levels are safe to upload. The preview lists the depths that differ from a saved level, and you choose whether to save that list. Two measurements on one day are both saved when the file and the saved level each give a different time.</p>
     <h3 class="section-header-sm mt-lg">Columns OpenH2O reads</h3>
     <div class="table-scroll mt-md">
       <table class="data-table help-cases-table">

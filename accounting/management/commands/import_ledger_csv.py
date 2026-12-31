@@ -4,7 +4,10 @@
 An operator runs it to bulk-load supply and use entries against existing
 parcels; it validates each row, supports a ``--dry-run`` preview, refuses to
 write into a finalized (state-filed) reporting period, and is idempotent so
-re-importing the same CSV skips duplicate (parcel, date, source, amount) rows.
+re-importing the same CSV writes nothing. A figure the file revises is listed,
+and saved as a correction only with --accept-changes. The exit code is 0 when
+every row is on file or deliberately left, 1 when some rows were refused or
+unclear (the good ones are saved) and 3 when changed figures wait.
 
 The rules themselves live in ``accounting.ledger_import``, shared with the web
 upload so a file behaves identically through either door. This command owns only
@@ -13,27 +16,29 @@ period, and stdout formatting.
 """
 import os
 
-from django.core.management.base import BaseCommand, CommandError
+from django.core.management.base import CommandError
 from django.urls import reverse
 
+from accounting import ledger_import
 from accounting.ledger_import import import_ledger_rows
 from accounting.models import ReportingPeriod
+from core.import_commands import ComparingImportCommand, write_comparison
 
 
-class Command(BaseCommand):
+class Command(ComparingImportCommand):
+    import_name = "ledger"
+    loads = "Ledger entries"
+    #: A download may put a line above the headings.
+    heading_lines = 3
     help = "Import ledger entries from a CSV file."
 
-    def add_arguments(self, parser):
-        parser.add_argument(
-            "file_path",
-            type=str,
-            help="Path to the CSV file.",
-        )
-        parser.add_argument(
-            "--dry-run",
-            action="store_true",
-            help="Validate only, do not create records.",
-        )
+    def headings_read(self, columns, options):
+        return ledger_import.headings_read(columns)
+
+    def heading_names(self, options):
+        return list(ledger_import.READ_COLUMNS)
+
+    def add_import_arguments(self, parser):
         parser.add_argument(
             "--reporting-period",
             type=str,
@@ -47,7 +52,7 @@ class Command(BaseCommand):
             help="CSV delimiter (default: comma).",
         )
 
-    def handle(self, *args, **options):
+    def import_file(self, options):
         file_path = options["file_path"]
         dry_run = options["dry_run"]
         period_name = options["reporting_period"]
@@ -79,15 +84,11 @@ class Command(BaseCommand):
         # Finalized-period write guard. A finalized ReportingPeriod is a
         # number already filed with the state; importing into it would silently
         # rewrite a filed figure. Mirror the run_calculations guard: refuse up
-        # front when the operator explicitly targets a finalized period. dry_run
-        # is never blocked (it writes nothing). Each row is filed under the
+        # front when the operator explicitly targets a finalized period, on a dry
+        # run too, so it ends as the real run would. Each row is filed under the
         # period its date falls in, so the per-row guard by date below still
         # runs when a period is named.
-        if (
-            reporting_period is not None
-            and reporting_period.is_finalized
-            and not dry_run
-        ):
+        if reporting_period is not None and reporting_period.is_finalized:
             filed = (
                 f" (filed {reporting_period.finalized_at:%Y-%m-%d})"
                 if reporting_period.finalized_at
@@ -109,8 +110,13 @@ class Command(BaseCommand):
                 reporting_period=reporting_period,
                 dry_run=dry_run,
                 delimiter=delimiter,
+                accept_changes=options["accept_changes"],
+                file_name=os.path.basename(file_path),
             )
 
+        comparison = result["comparison"]
+        if comparison.error and options["json"]:
+            raise CommandError(comparison.error)
         created_count = result["created_count"]
         skipped_count = result["error_count"]
         skipped_duplicate = result["skipped_duplicate"]
@@ -144,7 +150,12 @@ class Command(BaseCommand):
             # Name every row the count above summarizes, one line
             # each, so "10 row(s)" is never the whole story a clerk gets.
             for row in result["sign_normalized_rows"]:
-                self.stdout.write(
-                    f"    Row {row['row']}: {row['source_type']} "
-                    f"{row['before']} -> {row['after']}"
-                )
+                changed_sign = f"{row['source_type']} {row['before']} -> {row['after']}"
+                self.stdout.write(f"    Row {row['row']}: {changed_sign}")
+                # A row already on file makes no note.
+                if row["row"] not in comparison.unchanged_lines:
+                    comparison.note(
+                        [row["row"]], f"Sign normalized: {changed_sign}", page_lists_it=True
+                    )
+        write_comparison(self.stdout, comparison)
+        return comparison

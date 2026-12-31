@@ -311,6 +311,8 @@ def _recharge_site_detail_context(site):
         "pod_links": pod_links,
         "measurement_groups": measurement_groups,
         "total_measurement_count": total_measurement_count,
+        # The flood recharge records that name this site; a voided one is left out.
+        "flood_diversions": site.flood_diversions.current(),
         "event_form": RechargeEventForm(),
         "account_form": RechargeSiteAccountForm(instance=site),
         "zone_form": RechargeSiteZoneForm(instance=site),

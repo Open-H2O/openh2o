@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% load placeholders %}
+{% comment %}
+  One report's figures in the order and numbering of the Board's form, to copy from
+  (recharge.flood_views.flood_sheet). The notice prints sections 1 to 7; a preliminary or final
+  report 1 to 14. It prints as one column, black on white (the .flood-sheet rules in app.css).
+{% endcomment %}
+
+{% block title %}{{ sheet_title }} · OpenH2O{% endblock %}
+{% block page_title %}{{ sheet_title }}{% endblock %}
+{% block page_head_class %}page-head--medium{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumb-bar">
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    {% include "partials/_crumb_root.html" %}
+    <a href="{% url 'recharge:flood_detail' record.pk %}">{{ record.diverter_name }}</a>
+    <span class="breadcrumb-separator">/</span>
+    <span class="breadcrumb-current">{{ report_name }}</span>
+  </nav>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="page-stack page-medium flood-sheet">
+  <div class="card-raised">
+    <p class="text-secondary text-sm flood-prose">Copy each section of this sheet onto the State Water Board's form, which lists the preliminary report as the Initial report. This sheet is dated {{ sheet_date|date:"M j, Y" }}, the day it was opened, and prints the latest estimate on or before that date in section 4 of the notice or section 10 of a report.</p>
+
+    <section id="sheet-1">
+      <h2 class="section-header">1. Diverter information {% include "partials/_demo_marker.html" %}</h2>
+      {% include "recharge/flood/partials/_sheet_diverter.html" %}
+    </section>
+    <section id="sheet-2">
+      <h2 class="section-header">2. Date and time diversion began</h2>
+      <p>{{ record.started_at|date:"M j, Y, g:i A T" }}</p>
+    </section>
+    <section id="sheet-3">
+      <h2 class="section-header">3. Local or regional agency identifying risk of flooding downstream</h2>
+      <dl class="sheet-list">
+        <dt>Local or regional agency identifying risk of flooding downstream</dt><dd>{{ record.notice_agency|blank }}</dd>
+        <dt>Flood threshold or indicator</dt><dd>{{ record.flood_threshold|blank }}</dd>
+        <dt>How and where the flood notice was given</dt><dd>{{ record.notice_method|blank }}</dd>
+        <dt>Link to the flood notice</dt><dd><span class="sheet-link">{{ record.notice_link|blank }}</span></dd>
+      </dl>
+    </section>
+    <section id="sheet-4">
+      <h2 class="section-header">4. Estimate of flood flows to be diverted (acre-feet)</h2>
+      <p>{% if estimate %}{{ estimate.acre_feet|floatformat:"2g" }}{% else %}&mdash;{% endif %}</p>
+    </section>
+    <section id="sheet-5">
+      <h2 class="section-header">5. Map of inundation areas</h2>
+      {% for file in map_files %}<p>{{ file.original_name }}</p>{% empty %}<p>&mdash;</p>{% endfor %}
+    </section>
+    <section id="sheet-6">
+      <h2 class="section-header">6. GPS coordinates of each point of diversion</h2>
+      {% if points %}
+      <table class="data-table text-sm sheet-points">
+        <thead><tr><th><span class="sr-only">Point</span></th><th class="th-right">Latitude</th><th class="th-right">Longitude</th></tr></thead>
+        <tbody>
+          {% for point in points %}
+          <tr><td>POD #{{ forloop.counter }}</td><td class="td-num">{{ point.location.y|floatformat:5 }}</td><td class="td-num">{{ point.location.x|floatformat:5 }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <p class="text-secondary text-sm">Longitudes are negative. Keep the minus sign when you copy them onto the form.</p>
+      {% else %}<p>&mdash;</p>{% endif %}
+    </section>
+    <section id="sheet-7">
+      <h2 class="section-header">7. APNs that could be or were inundated</h2>
+      <p>{{ apns|blank }}</p>
+    </section>
+
+    {% if report != "notice" %}
+    <section id="sheet-8">
+      <h2 class="section-header">8. Diverter information</h2>
+      {% include "recharge/flood/partials/_sheet_diverter.html" %}
+    </section>
+    <section id="sheet-9">
+      <h2 class="section-header">9. Dates diversion began and ended</h2>
+      <dl class="sheet-list">
+        <dt>Began</dt><dd>{{ record.started_at|date:"M j, Y" }}</dd>
+        <dt>Ended</dt><dd>{% if report == "final" and record.ended_at %}{{ record.ended_at|date:"M j, Y" }}{% else %}&mdash;{% endif %}</dd>
+      </dl>
+    </section>
+    <section id="sheet-10">
+      <h2 class="section-header">10. Estimate of amount diverted (acre-feet)</h2>
+      <p>{% if estimate %}{{ estimate.acre_feet|floatformat:"2g" }}{% else %}&mdash;{% endif %}</p>
+    </section>
+    <section id="sheet-11">
+      <h2 class="section-header">11. Estimate of maximum area of inundation (acres)</h2>
+      <p>{% if record.max_inundated_acres is not None %}{{ record.max_inundated_acres|floatformat:"2g" }}{% else %}&mdash;{% endif %}</p>
+    </section>
+    <section id="sheet-12">
+      <h2 class="section-header">12. Local entity (flood control agency, city or county) identifying risk of flooding downstream</h2>
+      <p>{{ record.notice_agency|blank }}</p>
+    </section>
+    <section id="sheet-13">
+      <h2 class="section-header">13. GSAs notified and date of notification</h2>
+      {% if record.no_applicable_gsa %}
+      <p id="sheet-no-gsa">This record is marked that no GSA applies, so it does not name a GSA.</p>
+      {% else %}
+      <dl class="sheet-list">
+        <dt>GSAs</dt><dd>{{ record.gsas|blank }}</dd>
+        <dt>Date of notification</dt><dd>{% if gsa_sent_at %}{{ gsa_sent_at|date:"M j, Y" }}{% else %}&mdash;{% endif %}</dd>
+      </dl>
+      {% endif %}
+    </section>
+    <section id="sheet-14">
+      <h2 class="section-header">14. Self-certification</h2>
+      <p class="text-secondary text-sm flood-prose">OpenH2O prints these statements unchecked. Check each statement that applies on the Board's form.</p>
+      {% for heading, boxes in statements %}
+      <h3 class="field-label">{{ heading }}</h3>
+      <ul class="sheet-boxes">
+        {% for statement in boxes %}<li data-statement>{{ statement }}</li>{% endfor %}
+      </ul>
+      {% endfor %}
+    </section>
+    {% endif %}
+
+    <p class="text-secondary text-sm flood-prose">OpenH2O does not submit reports to the state. The form and its instructions are on <a href="https://www.waterboards.ca.gov/waterrights/water_issues/programs/groundwater-recharge/recharge-diversions.html" class="prose-link" rel="noopener">the State Water Board's page for section 1242.1 diversions</a>.</p>
+  </div>
+</div>
+{% endblock %}

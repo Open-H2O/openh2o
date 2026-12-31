@@ -569,70 +569,51 @@ def infrastructure_import(request):
 @login_required
 @require_POST
 def infrastructure_import_preview(request):
-    """Parse the uploaded file, auto-map its columns, return the mapping UI."""
+    """Parse the upload (or the stored file again, with changed matches) and show
+    the matching step and what Create would do."""
     infra_type = _import_type(request.POST.get("infra_type"))
     if infra_type is None:
         return _unsupported_import_type(request.POST.get("infra_type"))
     uploaded = request.FILES.get("file")
-    if not uploaded:
+    if uploaded:
+        try:
+            pending, parsed = pending_imports.receive(
+                request,
+                "infrastructure",
+                uploaded,
+                lambda file: importer.parse_upload(file, uploaded.name),
+            )
+        except ImportError as exc:
+            return render(
+                request,
+                "infrastructure/partials/_import_result.html",
+                {"error": str(exc)},
+            )
+        columns, rows = parsed["columns"], parsed["rows"]
+        mapping = importer.auto_map_columns(columns, infra_type)
+    elif request.POST.get("token"):
+        pending = pending_imports.previewed(request, "infrastructure")
+        if pending is None:
+            return pending_imports.refused(request, "infrastructure")
+        try:
+            columns, rows = parse_stored_infrastructure(pending)
+        except FileNotFoundError:
+            return pending_imports.refused(request, "infrastructure")
+        mapping = _confirmed_mapping(request)
+    else:
         return render(
             request,
             "infrastructure/partials/_import_result.html",
             {"error": importer.NO_FILE_MESSAGE},
         )
 
-    try:
-        pending, parsed = pending_imports.receive(
-            request,
-            "infrastructure",
-            uploaded,
-            lambda file: importer.parse_upload(file, uploaded.name),
-        )
-    except ImportError as exc:
-        return render(
-            request,
-            "infrastructure/partials/_import_result.html",
-            {"error": str(exc)},
-        )
-
-    columns = parsed["columns"]
-    rows = parsed["rows"]
-    mapping = importer.auto_map_columns(columns, infra_type)
-
-    # Pre-shape for the template (Django can't index a dict by a loop variable):
-    # one row per model field with its auto-detected guess, and a plain grid of
-    # the first few data rows aligned to `columns`.
-    field_rows = [
-        {"field": field, "label": label, "guess": mapping.get(field, "")}
-        for field, label, _required in importer.import_fields(infra_type)
-    ]
-    sample_table = [
-        [importer.sample_cell(col, row.get(col, "")) for col in columns]
-        for row in rows[:5]
-    ]
-    # The sample table's OWN header, separate from `columns` (which
-    # the field-mapping <select>s above also iterate as the file's real source
-    # columns -- appending a synthetic entry there would offer it as a
-    # selectable, non-existent column).
-    sample_columns = _diversion_water_right_preview_column(
-        infra_type, rows, mapping, columns, sample_table
-    )
-
     return render(
         request,
         "infrastructure/partials/_import_mapping.html",
-        {
-            "infra_type": infra_type,
-            "infra_label": ADD_TYPE_LABEL[infra_type],
-            "columns": columns,
-            "sample_columns": sample_columns,
-            "field_rows": field_rows,
-            "sample_table": sample_table,
-            "sample_count": len(sample_table),
-            "row_count": len(rows),
-            "map_file": importer.is_map_rows(rows),
-            "token": pending.token,
-        },
+        _mapping_context(
+            infra_type, columns, rows, mapping, pending,
+            ticked=request.POST.get("accept_changes", "").strip(),
+        ),
     )
 
 
@@ -669,12 +650,11 @@ def _diversion_water_right_preview_column(infra_type, rows, mapping, columns, sa
     return list(columns) + ["Water right on file"]
 
 
-def _mapping_context(infra_type, columns, rows, mapping, token, error=None):
-    """The mapping-step context for a stored file, for the step shown again.
+def _mapping_context(infra_type, columns, rows, mapping, pending, error=None, ticked=""):
+    """The matching step: the column matches, what Create would do and a sample.
 
-    The same shape `infrastructure_import_preview` renders the first time.
-    `error` is the one thing added; `_import_mapping.html` prints it above
-    the table.
+    `error` is the sentence `_import_mapping.html` prints above the table. With no
+    column matched to the name or the location there is nothing to compare yet.
     """
     field_rows = [
         {"field": field, "label": label, "guess": mapping.get(field, "")}
@@ -684,19 +664,47 @@ def _mapping_context(infra_type, columns, rows, mapping, token, error=None):
         [importer.sample_cell(col, row.get(col, "")) for col in columns]
         for row in rows[:5]
     ]
+    # The sample table's OWN header, separate from `columns` (which
+    # the field-mapping <select>s above also iterate as the file's real source
+    # columns -- appending a synthetic entry there would offer it as a
+    # selectable, non-existent column).
+    sample_columns = _diversion_water_right_preview_column(
+        infra_type, rows, mapping, columns, sample_table
+    )
     context = {
         "infra_type": infra_type,
         "infra_label": ADD_TYPE_LABEL[infra_type],
         "columns": columns,
+        "sample_columns": sample_columns,
         "field_rows": field_rows,
         "sample_table": sample_table,
         "sample_count": len(sample_table),
         "row_count": len(rows),
         "map_file": importer.is_map_rows(rows),
-        "token": token,
+        "token": pending.token,
     }
     if error:
         context["error"] = error
+    if not importer.mapping_refusal(mapping):
+        results, _created, comparison = importer.import_infrastructure(
+            rows, mapping, infra_type, dry_run=True, file_name=pending.original_name
+        )
+        compared = pending_imports.comparison_for_screen(comparison)
+        skipped = [
+            {"index": r["index"], "errors": r["errors"]} for r in results if r["errors"]
+        ]
+        shown, not_listed = pending_imports.cap_error_rows(skipped)
+        context.update(
+            {
+                "compared": compared,
+                "new_count": comparison.new,
+                "unchanged_count": comparison.unchanged,
+                "skipped": shown,
+                "skipped_count": len(skipped),
+                "skipped_not_listed": not_listed,
+                "accept_changes": bool(ticked) and ticked == compared["token"],
+            }
+        )
     return context
 
 
@@ -767,8 +775,20 @@ def commit_stored_infrastructure(pending):
     mapping = pending.settings.get("mapping", {})
     _columns, rows = parse_stored_infrastructure(pending)
 
-    results, created = importer.import_infrastructure(rows, mapping, infra_type)
-    return _import_result_context(results, created, rows, infra_type)
+    results, created, comparison = importer.import_infrastructure(
+        rows, mapping, infra_type, file_name=pending.original_name,
+        accept_token=pending.settings.get("accept_changes") or None,
+    )
+    context = _import_result_context(results, created, rows, infra_type)
+    context.update(
+        {
+            "unchanged": comparison.unchanged,
+            "changes_saved": comparison.changes_saved,
+            "tick_stale": comparison.tick_stale,
+            "compared": pending_imports.comparison_for_screen(comparison),
+        }
+    )
+    return context
 
 
 @login_required
@@ -795,13 +815,16 @@ def infrastructure_import_commit(request):
         return render(
             request,
             "infrastructure/partials/_import_mapping.html",
-            _mapping_context(
-                infra_type, columns, rows, mapping, pending.token, error=refusal
-            ),
+            _mapping_context(infra_type, columns, rows, mapping, pending, error=refusal),
         )
 
     return pending_imports.start_import(
-        request, "infrastructure", {"infra_type": infra_type, "mapping": mapping}
+        request, "infrastructure",
+        {
+            "infra_type": infra_type,
+            "mapping": mapping,
+            "accept_changes": request.POST.get("accept_changes", "").strip(),
+        },
     )
 
 

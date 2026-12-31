@@ -19,7 +19,10 @@
 {% block content %}
 <div class="page-stack page-medium">
 
-  <a href="{% url 'accounting:accounts_list' %}" class="back-link">&larr; Back to Accounts</a>
+  <div class="row-between">
+    <a href="{% url 'accounting:accounts_list' %}" class="back-link">&larr; Back to Accounts</a>
+    <a href="{% url 'saved_loads' %}" class="back-link">Saved imports</a>
+  </div>
 
   {% comment %} The Import use areas page's layout: the preview replaces this card (an empty #import-card comes back out of band) and lands in #import-area; a refusal lands in #import-area and leaves the card. {% endcomment %}
   <div id="import-card">
@@ -47,7 +50,7 @@
             </label>
             <span class="file-picker-name text-tertiary text-sm" id="import-file-name">No file chosen</span>
           </div>
-          <div class="form-help">Save your spreadsheet as a CSV file of up to 25 MB. Each row needs the use area's parcel number and its account number. A new account also needs its name, and its contact name and email are optional. OpenH2O takes a new account's name and contact from its first row.</div>
+          <div class="form-help">Save your spreadsheet as a CSV file of up to 25 MB. Each row needs the use area's parcel number and its account number. A new account also needs its name, and its contact name and email are optional. OpenH2O does not import an account's rows when the file gives it two names, contacts or emails.</div>
         </div>
         <div class="row-start pt-sm">
           <button type="submit" class="btn-primary">Upload &amp; preview</button>

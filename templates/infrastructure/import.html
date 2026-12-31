@@ -19,7 +19,10 @@
 {% block content %}
 <div class="page-stack page-medium">
 
-  <a href="{{ back_url }}" class="back-link">&larr; Back to {{ back_label }}</a>
+  <div class="row-between">
+    <a href="{{ back_url }}" class="back-link">&larr; Back to {{ back_label }}</a>
+    <a href="{% url 'saved_loads' %}" class="back-link">Saved imports</a>
+  </div>
 
   {% if other_import_types %}
   <p class="text-secondary text-sm" style="margin: 0;">Importing something else? {% for t in other_import_types %}<a href="?type={{ t.value }}">{{ t.label|capfirst }}</a>{% if not forloop.last %} · {% endif %}{% endfor %}</p>
@@ -29,7 +32,7 @@
     {% comment %} The heading is the type alone, the remainder after the title "Import ... records" (copy rule 13). {% endcomment %}
     <h2 class="card-header-ruled">{{ infra_label }}</h2>
     <p class="text-base text-secondary mt-md">OpenH2O saves nothing until you press Create.</p>
-    <p class="text-base text-secondary mt-sm">{% if infra_type == "well" %}OpenH2O skips a row whose name or registration ID is already on file or appears earlier in the file.{% else %}OpenH2O skips a row whose name is already on file or appears earlier in the file.{% endif %}</p>
+    <p class="text-base text-secondary mt-sm">{% if infra_type == "well" %}OpenH2O finds a saved well by its registration ID, WCR number or name, and adds a new one when the registration ID or WCR number is different. The preview lists the new values, and you choose whether to save that list.{% else %}OpenH2O finds a saved site or point by its name. A row with a saved name does not add a second record. The preview lists the new values, and you choose whether to save that list. Only the first row with a given name is imported.{% endif %}</p>
     <p class="text-secondary text-sm mt-sm">To enter one {{ record_noun }} record by hand, use <a href="{% url 'infrastructure:add' %}?type={{ infra_type }}">Add {{ infra_label|lower }}</a>.</p>
     {% comment %}One row per field the type's file can carry, required ones first. The rows come
     from infrastructure/importer.py (import_fields and FIELD_HOLDS), the same list the matching

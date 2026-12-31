@@ -140,6 +140,11 @@ EXPECTED_LIT = {
     "/recharge/": "Recharge Sites",
     "/recharge/<int:pk>/": "Recharge Sites",
     "/recharge/<int:pk>/events/<int:event_pk>/edit/": "Recharge Sites",
+    "/recharge/flood/": "Flood Diversions",
+    "/recharge/flood/add/": "Flood Diversions",
+    "/recharge/flood/<int:pk>/": "Flood Diversions",
+    "/recharge/flood/<int:pk>/edit/": "Flood Diversions",
+    "/recharge/flood/<int:pk>/sheet/": "Flood Diversions",
     "/reporting/reports/": "Reports",
     "/reporting/reports/<int:pk>/": "Reports",
     "/reporting/reports/<int:pk>/calwatrs-worksheet/": "Reports",
@@ -166,6 +171,8 @@ EXPECTED_LIT = {
     "/users/<int:pk>/email/": "Users",
     "/users/<int:pk>/temporary-password/": "Users",
     "/wells/": "Wells",
+    "/wells/meter-readings/": "Wells",
+    "/wells/meter-readings/import/": "Wells",
     "/wells/<int:pk>/": "Wells",
     "/wells/water-levels/import/": "Wells",
 }
@@ -192,6 +199,11 @@ NO_ENTRY_BY_DESIGN = {
         "crumb has no section root",
         "Change History",
     ),
+    "/saved-imports/": (
+        "reached from the Settings page and the import screens; every role reads it, "
+        "so it lights nothing and its crumb has no section root",
+        "Saved Imports",
+    ),
     "/search/": ("the search box's results, not a place in the sidebar", None),
     "/id/<slug:kind>/<int:pk>/": (
         "a permanent identifier that redirects to the record's own page",
@@ -210,6 +222,9 @@ NOT_REQUESTED = {
         "has no code on file, has none, so it 404s"
     ),
     "/feedback/attachment/<int:pk>/": "streams an uploaded screenshot file to staff, never a page",
+    "/recharge/flood/<int:pk>/files/<int:file_pk>/": (
+        "streams a flood record's map or notice file, never a page; a record with no file 404s"
+    ),
     "/reporting/reports/<int:pk>/download/": (
         "streams a generated report file, never a page; a draft has no file, so it 404s"
     ),
@@ -252,6 +267,7 @@ SECTION_OF = {
     "Surface Diversions": "Sources and monitoring",
     "Water Rights": "Sources and monitoring",
     "Recharge Sites": "Sources and monitoring",
+    "Flood Diversions": "Sources and monitoring",
     "Monitoring Stations": "Sources and monitoring",
     "Water Systems": "Drinking water",
     "Facilities": "Drinking water",
@@ -521,6 +537,13 @@ def walk():
     rows.recharge_event = RechargeEvent.objects.create(
         recharge_site=rows.recharge_site, start_date=date(2024, 3, 1), volume_acre_feet=Decimal("1.0000")
     )
+    from django.utils import timezone
+
+    from recharge.models import FloodRechargeDiversion
+
+    rows.flood_record = FloodRechargeDiversion.objects.create(
+        diverter_name="Lighting walk", waterbody="Butte Creek", started_at=timezone.now()
+    )
     rows.report = ReportSubmissionFactory(reporting_period=rows.period)
     rows.system = WaterSystemFactory()
     rows.facility = SystemFacilityFactory(system=rows.system)
@@ -560,6 +583,7 @@ PK_ROW_BY_PREFIX = (
     ("/id/", "parcel"),
     ("/map/zones/", "zone"),
     ("/parcels/", "parcel"),
+    ("/recharge/flood/", "flood_record"),
     ("/recharge/", "recharge_site"),
     ("/reporting/reports/", "report"),
     ("/surface/device/", "device"),
@@ -587,6 +611,9 @@ def concrete(pattern, rows):
         "wip_pk": rows.well_parcel.pk,
         "event_pk": rows.recharge_event.pk,
         "field_id": rows.openet_field.field_id,
+        "report": "notice",
+        "recipient": "board",
+        "row_pk": rows.flood_record.pk,
     }
     pk_rows = [attr for prefix, attr in PK_ROW_BY_PREFIX if pattern.startswith(prefix)]
     if pk_rows:
@@ -799,14 +826,12 @@ def test_the_drinking_crumbs_read_drinking_water_then_water_systems(walk):
 def test_the_lit_entry_is_scrolled_into_view_on_load(walk):
     """R-145: on Getting Started, Settings explained, Glossary and About the lit
     entry sat below the sidebar's visible box at 1,440 x 900 and nothing
-    scrolled it up."""
+    scrolled it up. It moves the sidebar's own scrollTop: scrollIntoView makes
+    Chromium start Tab at the lit entry, past "Skip to main content"."""
     _client, _response, html = sidebar_page(walk, "/help/glossary/")
-    nearest = re.compile(r"scrollIntoView\(\s*\{\s*block:\s*['\"]nearest['\"]\s*\}\s*\)")
     scripts = [s for s in _SCRIPT.findall(html) if "sidebar" in s and "active" in s]
-    assert any(nearest.search(s) for s in scripts), (
-        "no sidebar script scrolls the active link into view "
-        "(scrollIntoView({block: 'nearest'}))"
-    )
+    assert any("nav.scrollTop +=" in s for s in scripts), "no sidebar script scrolls to the active link"
+    assert not any(re.search(r"\.scrollIntoView\(", s) for s in scripts)
 
 
 # -- Rule 6: the names --------------------------------------------------------------------

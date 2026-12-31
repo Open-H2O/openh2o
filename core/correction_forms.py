@@ -27,7 +27,7 @@ from django.utils import timezone
 #: corrected with a new row.
 KINDS = (
     "meter_reading", "water_level", "ledger_entry", "fallow_period", "diversion_record",
-    "recharge_event", "lab_result", "production_record", "station_reading",
+    "recharge_event", "lab_result", "production_record", "station_reading", "flood_estimate",
 )
 
 
@@ -248,6 +248,13 @@ def _station_reading(row, data):
     return _text_figures(form)
 
 
+def _flood_estimate(row, data):
+    from recharge.flood_forms import FloodEstimateForm
+
+    form = FloodEstimateForm(data or None, instance=copy.copy(row))
+    return _text_figures(_drop(form, "note"))
+
+
 class FallowCorrectionForm(forms.Form):
     """A fallow period's start and end month; any day in the month will do."""
 
@@ -330,6 +337,7 @@ _BUILDERS = {
     "lab_result": (_lab_result, None),
     "production_record": (_production_record, None),
     "station_reading": (_station_reading, None),
+    "flood_estimate": (_flood_estimate, None),
 }
 
 

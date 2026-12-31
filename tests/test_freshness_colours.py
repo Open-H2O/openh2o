@@ -26,9 +26,9 @@ ROW_DOT_LITERALS = ("#22c55e", "#f59e0b", "#9ca3af", "#8899aa")
 # The dark theme's values (tokens.css `:root`); the light theme sets its own
 # under html[data-theme="light"], read by EXPECTED_LIGHT.
 EXPECTED = {
-    "--color-fresh": "#62bf87",
-    "--color-stale": "#d9a650",
-    "--color-dormant": "#b3bec6",
+    "--color-fresh": "#5bd08d",
+    "--color-stale": "#e8b453",
+    "--color-dormant": "#b7cad8",
 }
 EXPECTED_LIGHT = {
     "--color-fresh": "#2f7a2b",

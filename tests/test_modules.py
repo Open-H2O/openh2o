@@ -532,8 +532,8 @@ class TestNavResolution:
         # The sidebar also renders `index` and six static help/about pages,
         # and the fixed Settings entry lights the header button; none of
         # those is module-owned. Reporting Settings, added 2026-12-23, makes 26
-        # and six Settings rows.
-        assert len(entries) == 26
+        # and six Settings rows. Flood Diversions makes 27.
+        assert len(entries) == 27
         assert len([e for e in entries if e.section == mod.SECTION_SETTINGS]) == 6
 
     def test_the_infrastructure_and_add_a_water_system_entries_are_gone(self):
@@ -599,7 +599,7 @@ class TestNavResolution:
         ]
         assert sections["sources_monitoring"] == [
             "Wells", "Surface Diversions", "Water Rights", "Recharge Sites",
-            "Monitoring Stations",
+            "Flood Diversions", "Monitoring Stations",
         ]
         assert sections["drinking_water"] == [
             "Water Systems", "Facilities", "Sampling Points", "Sample Results",

@@ -19,7 +19,10 @@
 {% block content %}
 <div class="page-stack page-medium">
 
-  <a href="{% url 'surface:pod_list' %}" class="back-link">&larr; Back to Surface Diversions</a>
+  <div class="row-between">
+    <a href="{% url 'surface:pod_list' %}" class="back-link">&larr; Back to Surface Diversions</a>
+    <a href="{% url 'saved_loads' %}" class="back-link">Saved imports</a>
+  </div>
 
   <div class="card-raised">
     <h2 class="card-header-ruled">Diversion volumes</h2>
@@ -112,7 +115,7 @@
           <tr>
             <td class="col-name">A record already on file</td>
             <td></td>
-            <td>OpenH2O skips a row when its point, month and type already have a volume on file.</td>
+            <td>OpenH2O leaves a matching figure as it is. A different figure is saved only when you check the box.</td>
           </tr>
         </tbody>
       </table>
@@ -167,7 +170,7 @@
           <tr>
             <td class="col-name">A record already on file</td>
             <td></td>
-            <td>OpenH2O skips a row when its point, month and type already have a volume on file.</td>
+            <td>OpenH2O leaves a matching figure as it is. A different figure is saved only when you check the box.</td>
           </tr>
         </tbody>
       </table>

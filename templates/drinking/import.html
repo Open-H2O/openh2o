@@ -28,7 +28,10 @@
 {% block content %}
 <div class="page-stack page-wide">
 
-  <a href="{% url 'drinking:results' %}" class="back-link">&larr; Back to Sample Results</a>
+  <div class="row-between">
+    <a href="{% url 'drinking:results' %}" class="back-link">&larr; Back to Sample Results</a>
+    <a href="{% url 'saved_loads' %}" class="back-link">Saved imports</a>
+  </div>
 
   {% if not user_can_write %}
   <div class="card-raised">
@@ -114,7 +117,7 @@
           </tr>
           <tr>
             <td class="col-name">A result already on file</td>
-            <td>OpenH2O skips the row, so importing the same file again does not add that result a second time.</td>
+            <td>OpenH2O skips a row that repeats the saved result. The preview lists a new number with the same analysis date as a revised result, and you choose whether to save it. OpenH2O keeps both results when the row has a different or missing analysis date, or a different reporting level, unit, method or lab.</td>
           </tr>
         </tbody>
       </table>

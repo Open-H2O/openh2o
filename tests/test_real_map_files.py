@@ -324,7 +324,7 @@ def test_import_parcels_dry_run_reports_the_joined_count(tmp_path):
     out = StringIO()
     call_command("import_parcels", str(path), "--parcel-number-field", "Basin_Subb",
                  "--dry-run", stdout=out)
-    assert out.getvalue().splitlines()[-1] == "Imported 1 parcels, 0 duplicates skipped, 0 errors"
+    assert out.getvalue().splitlines()[-1] == "Imported 1 parcels, 0 already on file, 0 errors"
     assert Parcel.objects.count() == 0
 
 
@@ -332,7 +332,7 @@ def test_import_parcels_imports_the_joined_use_area(tmp_path):
     path = _shared_number_file(tmp_path)
     out = StringIO()
     call_command("import_parcels", str(path), "--parcel-number-field", "Basin_Subb", stdout=out)
-    assert out.getvalue().splitlines()[-1] == "Imported 1 parcels, 0 duplicates skipped, 0 errors"
+    assert out.getvalue().splitlines()[-1] == "Imported 1 parcels, 0 already on file, 0 errors"
     parcel = Parcel.objects.get()
     assert parcel.parcel_number == "SHARED"
     assert parcel.geometry.num_geom == 3
@@ -350,7 +350,7 @@ def test_import_parcels_imports_the_joined_use_area(tmp_path):
 def test_import_parcels_reads_a_zip_and_a_kml(name, field):
     out = StringIO()
     call_command("import_parcels", str(FIXTURES / name), "--parcel-number-field", field, stdout=out)
-    assert out.getvalue().splitlines()[-1] == "Imported 5 parcels, 0 duplicates skipped, 0 errors"
+    assert out.getvalue().splitlines()[-1] == "Imported 5 parcels, 0 already on file, 0 errors"
     assert Parcel.objects.count() == 5
 
 

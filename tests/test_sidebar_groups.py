@@ -54,6 +54,7 @@ SIDEBAR_AS_DESIGNED = [
     ("Sources and monitoring", "Surface Diversions"),
     ("Sources and monitoring", "Water Rights"),
     ("Sources and monitoring", "Recharge Sites"),
+    ("Sources and monitoring", "Flood Diversions"),
     ("Sources and monitoring", "Monitoring Stations"),
     ("Drinking water", "Water Systems"),
     ("Drinking water", "Facilities"),

@@ -1137,54 +1137,84 @@ def water_right_import(request):
     return render(request, "surface/right_import.html", {})
 
 
-def _rights_mapping_context(columns, rows, mapping, token):
+def _rights_mapping_context(pending, columns, rows, mapping, ticked=""):
+    """The matching step: the column matches, what Create would do and a sample."""
     field_rows = [
         {"field": field, "label": label, "guess": mapping.get(field, "")}
         for field, label in importer.import_fields()
     ]
     sample_table = [[row.get(col, "") for col in columns] for row in rows[:5]]
+    outcome = importer.import_rights(
+        rows, mapping, dry_run=True, file_name=pending.original_name
+    )
+    compared = pending_imports.comparison_for_screen(outcome["comparison"])
+    shown_skipped, skipped_not_listed = pending_imports.cap_error_rows(outcome["skipped"])
     return {
         "columns": columns,
         "field_rows": field_rows,
         "sample_table": sample_table,
         "sample_count": len(sample_table),
         "row_count": len(rows),
-        "token": token,
+        "token": pending.token,
+        "new_count": outcome["comparison"].new,
+        "unchanged_count": outcome["comparison"].unchanged,
+        "skipped": shown_skipped,
+        "skipped_count": len(outcome["skipped"]),
+        "skipped_not_listed": skipped_not_listed,
+        "compared": compared,
+        "accept_changes": bool(ticked) and ticked == compared["token"],
+    }
+
+
+def _posted_map(data):
+    """The column matches a form posted."""
+    return {
+        key[len("map:"):]: val for key, val in data.items() if key.startswith("map:") and val
     }
 
 
 @login_required
 @require_POST
 def water_right_import_preview(request):
-    """Parse the uploaded CSV, auto-map its columns, return the mapping UI."""
+    """Parse the upload (or the stored file again, with changed matches) and show
+    the matching step and what Create would do."""
     uploaded = request.FILES.get("file")
-    if not uploaded:
+    if uploaded:
+        try:
+            pending, parsed = pending_imports.receive(
+                request,
+                "water_rights",
+                uploaded,
+                lambda file: importer.parse_upload(file, uploaded.name),
+            )
+        except ImportError as exc:
+            return render(
+                request, "surface/partials/_right_import_result.html", {"error": str(exc)},
+            )
+        columns, rows = parsed["columns"], parsed["rows"]
+        mapping = importer.auto_map_columns(columns)
+    elif request.POST.get("token"):
+        pending = pending_imports.previewed(request, "water_rights")
+        if pending is None:
+            return pending_imports.refused(request, "water_rights")
+        try:
+            columns, rows = parse_stored_rights(pending)
+        except FileNotFoundError:
+            return pending_imports.refused(request, "water_rights")
+        mapping = _posted_map(request.POST)
+    else:
         return render(
             request,
             "surface/partials/_right_import_result.html",
             {"error": importer.NO_FILE_MESSAGE},
         )
 
-    try:
-        pending, parsed = pending_imports.receive(
-            request,
-            "water_rights",
-            uploaded,
-            lambda file: importer.parse_upload(file, uploaded.name),
-        )
-    except ImportError as exc:
-        return render(
-            request, "surface/partials/_right_import_result.html", {"error": str(exc)},
-        )
-
-    columns = parsed["columns"]
-    rows = parsed["rows"]
-    mapping = importer.auto_map_columns(columns)
-
     return render(
         request,
         "surface/partials/_right_import_mapping.html",
-        _rights_mapping_context(columns, rows, mapping, pending.token),
+        _rights_mapping_context(
+            pending, columns, rows, mapping, request.POST.get("accept_changes", "").strip()
+        ),
     )
 
 
@@ -1204,7 +1234,11 @@ def commit_stored_rights(pending):
     _columns, rows = parse_stored_rights(pending)
     mapping = pending.settings.get("mapping", {})
 
-    outcome = importer.import_rights(rows, mapping)
+    outcome = importer.import_rights(
+        rows, mapping, file_name=pending.original_name,
+        accept_token=pending.settings.get("accept_changes") or None,
+    )
+    comparison = outcome["comparison"]
     created = outcome["created"]
     skipped = outcome["skipped"]
     noted = outcome["noted"]
@@ -1219,6 +1253,10 @@ def commit_stored_rights(pending):
         "noted_count": len(noted),
         "noted_not_listed": noted_not_listed,
         "total": outcome["total"],
+        "unchanged": comparison.unchanged,
+        "changes_saved": comparison.changes_saved,
+        "tick_stale": comparison.tick_stale,
+        "compared": pending_imports.comparison_for_screen(comparison),
     }
 
 
@@ -1226,12 +1264,10 @@ def commit_stored_rights(pending):
 @require_POST
 def water_right_import_commit(request):
     """Start writing the stored file with the confirmed column mapping."""
-    mapping = {
-        key[len("map:"):]: val
-        for key, val in request.POST.items()
-        if key.startswith("map:") and val
-    }
-    return pending_imports.start_import(request, "water_rights", {"mapping": mapping})
+    return pending_imports.start_import(request, "water_rights", {
+        "mapping": _posted_map(request.POST),
+        "accept_changes": request.POST.get("accept_changes", "").strip(),
+    })
 
 
 # ---------------------------------------------------------------------------
@@ -1323,6 +1359,7 @@ def _posted_diversion_settings(data):
         "method": data.get("method", ""),
         "data_state": data.get("data_state", "") or "provisional",
         "use_rule": (data.get("use_rule") or "").strip(),
+        "accept_changes": (data.get("accept_changes") or "").strip(),
     }
 
 
@@ -1435,6 +1472,9 @@ def diversion_import_preview(request):
     context["conversions"] = result["conversions"][:limit]
     context["token"] = pending.token
     context["row_count"] = len(rows)
+    context["compared"] = pending_imports.comparison_for_screen(context.pop("comparison"))
+    # The tick stays only while the list it was made on is the list.
+    context["accept_changes"] = page_settings["accept_changes"] == context["compared"]["token"]
     return render(request, "surface/partials/_diversion_import_preview.html", context)
 
 
@@ -1462,7 +1502,10 @@ def commit_stored_diversions(pending):
         method=pending.settings.get("method", ""),
         data_state=pending.settings.get("data_state") or "provisional",
         dry_run=False, site_config=site_config, use_rule=use_rule,
+        accept_token=pending.settings.get("accept_changes") or None,
+        file_name=pending.original_name, user=pending.user,
     )
+    comparison = result["comparison"]
 
     use_rule_saved = bool(
         result["use_rows_present"]
@@ -1472,9 +1515,14 @@ def commit_stored_diversions(pending):
     if use_rule_saved:
         site_config.diversion_use_type_rule = use_rule
         site_config.save(update_fields=["diversion_use_type_rule"])
+    # The months of the new records and the corrections together, asked for once.
     recalculation_line = (
-        _recalculate_months_for(pending.user, "diversion_saved", result["months_created"])
-        if result.get("months_created")
+        _recalculate_months_for(
+            pending.user,
+            "diversion_saved" if result["months_created"] else "record_corrected",
+            sorted(comparison.months),
+        )
+        if comparison.months
         else ""
     )
 
@@ -1485,6 +1533,9 @@ def commit_stored_diversions(pending):
     combined, combined_not_listed = pending_imports.cap_error_rows(result["combined_rows"])
     return {
         "created": result["created"],
+        "changes_saved": comparison.changes_saved,
+        "tick_stale": comparison.tick_stale,
+        "compared": pending_imports.comparison_for_screen(comparison),
         "total_af": result["total_af"],
         "skipped_duplicates": result["skipped_duplicates"],
         "periods_attached": result["periods_attached"],

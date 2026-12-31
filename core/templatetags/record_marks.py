@@ -89,6 +89,7 @@ _FIGURES = {
     "lab_result": ("result_value", _plain),
     "production_record": ("volume_as_reported", _number),
     "station_reading": ("value", _number),
+    "flood_estimate": ("acre_feet", _number),
 }
 
 
@@ -109,6 +110,7 @@ _DATES = {
     "diversion_record": ("month", _month),
     "recharge_event": ("start_date", _day),
     "station_reading": ("observation_date", _day),
+    "flood_estimate": ("as_of", _day),
 }
 
 

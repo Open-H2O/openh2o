@@ -9,6 +9,7 @@ infrastructure/partials/_import_result.html:
   <p>{{ error }}</p>
 </div>
 {% else %}
+<div class="page-stack">
 <div class="card-raised">
   <h2 class="card-header-ruled">Import complete</h2>
 
@@ -22,8 +23,12 @@ infrastructure/partials/_import_result.html:
     {% comment %} OpenH2O records a right, it never grants one. {% endcomment %}
     OpenH2O created {{ created }} water right record{{ created|pluralize }}.
     {% if noted_count %}{{ noted_count }} of them {{ noted_count|pluralize:"has a note,have notes" }} below.{% endif %}
-    {% if skipped_count %}OpenH2O skipped {{ skipped_count }} row{{ skipped_count|pluralize }} because of the problems below.{% elif not noted_count %}Every row was valid.{% endif %}
+    {% if skipped_count %}OpenH2O skipped {{ skipped_count }} row{{ skipped_count|pluralize }} because of the problems below.{% elif not noted_count and not compared.unclear.count %}Every row was valid.{% endif %}
+    {% if unchanged %}{{ unchanged }} row{{ unchanged|pluralize }} {{ unchanged|pluralize:"is,are" }} already on file and unchanged.{% endif %}
+    {% if changes_saved %}OpenH2O saved {{ changes_saved }} changed record{{ changes_saved|pluralize }}.{% endif %}
+    {% if compared.waiting %}OpenH2O left {{ compared.waiting }} changed record{{ compared.waiting|pluralize }} as {{ compared.waiting|pluralize:"it was,they were" }}.{% endif %}
   </p>
+  {% if tick_stale %}<p class="text-base text-secondary mt-sm" role="status">No change was saved, because a column match or record changed after the list was shown. <a href="{% url 'surface:water_right_import' %}">Upload the file again</a> to see the list as it is now.</p>{% endif %}
 
   {% if noted %}
   {% comment %} Imported with a note: a right created without a face value or rate given in another unit. {% endcomment %}
@@ -79,5 +84,7 @@ infrastructure/partials/_import_result.html:
     <a href="{% url 'surface:water_rights_list' %}" class="btn-primary">View Water Rights</a>
     <a href="{% url 'surface:water_right_import' %}" class="btn-secondary">Import another file</a>
   </div>
+</div>
+{% include "core/partials/_import_comparison.html" %}
 </div>
 {% endif %}

@@ -911,11 +911,13 @@ class SystemProduction(CorrectableRecord):
             return self.volume_as_reported * PRODUCTION_GALLONS_PER_ACRE_FOOT
         raise ValueError(f"Unknown unit_as_reported: {self.unit_as_reported!r}")
 
+    def computed_volumes(self):
+        """``(gallons, acre-feet)`` of the reported figure, as ``save`` stores them."""
+        gallons = self._gallons().quantize(_TWO_PLACES)
+        return gallons, (gallons / PRODUCTION_GALLONS_PER_ACRE_FOOT).quantize(_TWO_PLACES)
+
     def save(self, *args, **kwargs):
-        self.volume_gallons = self._gallons().quantize(_TWO_PLACES)
-        self.volume_acre_feet = (
-            self.volume_gallons / PRODUCTION_GALLONS_PER_ACRE_FOOT
-        ).quantize(_TWO_PLACES)
+        self.volume_gallons, self.volume_acre_feet = self.computed_volumes()
         super().save(*args, **kwargs)
 
 

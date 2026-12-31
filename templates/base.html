@@ -243,8 +243,14 @@
 
         // The lit entry can sit below the sidebar's fold.
         // Only when the sidebar is open: on a phone it starts collapsed off screen.
+        // Set scrollTop, never call scrollIntoView: Chromium then starts Tab at the lit
+        // entry, past "Skip to main content".
         var lit = sidebar.querySelector('.sidebar-link.active');
-        if (lit && sidebar.getAttribute('data-collapsed') !== 'true') lit.scrollIntoView({block: 'nearest'});
+        if (lit && sidebar.getAttribute('data-collapsed') !== 'true') {
+            var nav = lit.closest('.sidebar-nav');
+            var below = lit.getBoundingClientRect().bottom - nav.getBoundingClientRect().bottom;
+            if (below > 0) nav.scrollTop += below;
+        }
 
         toggle.addEventListener('click', function() {
             var isCollapsed = sidebar.getAttribute('data-collapsed') === 'true';

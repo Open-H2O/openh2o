@@ -89,13 +89,13 @@ STATE_CSV_TEXT = (
 )
 
 
-def test_v1_a_file_all_in_a_finalized_year_shows_the_message_once_with_its_count(auth_client):
+def test_v1_a_file_with_one_fault_shows_the_message_once_with_its_count(auth_client):
     """Red before: ``body.count(message) == 1`` (it was 12, one table row per
     refused month, each carrying the same sentence)."""
-    period = ReportingPeriodFactory(name="WY V150 2023-2024", is_finalized=True)
     right = WaterRightFactory(right_id="V150A1")
     point = PointOfDiversionFactory(water_right=right, name="V150A1_01", status="active")
-    upload = SimpleUploadedFile("all-finalized.csv", STATE_CSV_TEXT.encode(), content_type="text/csv")
+    text = STATE_CSV_TEXT.replace(",DIRECT,", ",COMBINED,")
+    upload = SimpleUploadedFile("all-combined.csv", text.encode(), content_type="text/csv")
 
     resp = auth_client.post(
         reverse("surface:diversion_import_preview"), {"file": upload, "point": point.pk}
@@ -103,8 +103,8 @@ def test_v1_a_file_all_in_a_finalized_year_shows_the_message_once_with_its_count
 
     assert resp.status_code == 200
     body = resp.content.decode()
-    message = f"{period.name} is finalized. An administrator can reopen it on the water year page."
     assert len(resp.context["errors"]) == 12, "the commit's own error list is unchanged"
+    message = resp.context["errors"][0]["message"]
     assert body.count(message) == 1
     assert "12 rows: 2, 3, 4 ..." in body
 

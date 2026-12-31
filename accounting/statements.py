@@ -507,7 +507,7 @@ def corrections_since(period, since, all_records=False):
     pacific = _pacific()
     found = []
     for kind in corrections.KINDS.values():
-        if not kind.enabled():
+        if not kind.enabled() or not kind["in_figures"]:
             continue
         model = kind.model_class()
         label = kind["label"][:1].upper() + kind["label"][1:]

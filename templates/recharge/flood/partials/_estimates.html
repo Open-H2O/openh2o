@@ -1,0 +1,42 @@
+{% load record_marks %}{% comment %}
+  The dated estimates of the amount diverted. A row is corrected or voided on the shared screens
+  (core:record_correct, core:record_void), which draw this partial again
+  (recharge.flood_views.render_estimates). The same partial is the page's first draw.
+{% endcomment %}
+<div class="ledger-card-head">
+  <h2 class="section-header-flush" style="margin-bottom: var(--space-xs);">Estimates of amount diverted</h2>
+  <div class="text-secondary text-base flood-prose">Each sheet prints the latest estimate dated on or before the sheet's date, which is the day the sheet is opened. The notice sheet prints it as the amount to be diverted in section 4, and the report sheets print it as the amount diverted in section 10.</div>
+</div>
+{% if notice %}<p class="text-tertiary text-sm mb-sm" style="padding: 0 var(--space-lg);">{{ notice }}</p>{% endif %}
+{% if estimates %}
+<div class="table-scroll">
+<table class="data-table text-sm">
+  <thead>
+    <tr>
+      <th>As of</th>
+      <th class="th-right">Acre-feet</th>
+      <th class="flood-col-wide">Note</th>
+      {% if editable %}<th class="row-actions"><span class="sr-only">Actions</span></th>{% endif %}
+    </tr>
+  </thead>
+  <tbody>
+    {% for estimate in estimates %}
+    <tr id="{{ estimate|record_anchor }}"{% if estimate.is_struck or estimate.void_open or estimate.correct_open %} class="{% if estimate.void_open or estimate.correct_open %}row-editing{% endif %}{% if estimate.is_struck %}record-void{% endif %}"{% endif %}>
+      <td class="text-secondary">{{ estimate.as_of|date:"M j, Y" }}</td>
+      <td class="td-num">{{ estimate.acre_feet|floatformat:"2g" }}</td>
+      <td class="text-tertiary text-xs">{% if estimate.note %}{{ estimate.note }}{% else %}&mdash;{% endif %}</td>
+      {% if editable %}<td class="text-secondary row-actions">{% if estimate.menu_ok %}{% include "partials/_row_menu.html" with row=estimate label=estimate.as_of|date:"M j, Y"|add:" estimate" target="#flood-estimates" void_ok=estimate.void_ok %}{% endif %}</td>{% endif %}
+    </tr>
+    {% if editable %}{% record_marks estimate 4 target="#flood-estimates" %}{% else %}{% record_marks estimate 3 %}{% endif %}
+    {% if estimate.void_open %}{% include "partials/_void_form.html" with row=estimate target="#flood-estimates" as_row=True colspan=4 %}{% endif %}
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+{% if editable %}
+<div class="card-inset flood-add">
+  {% url 'recharge:flood_estimate_add' record.pk as action %}
+  {% include "recharge/flood/partials/_row_form.html" with form=estimate_form action=action button="Add" %}
+</div>
+{% endif %}

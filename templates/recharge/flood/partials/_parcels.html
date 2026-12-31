@@ -1,0 +1,47 @@
+<div class="card-raised" style="padding: 0;" id="parcels">
+  <div class="ledger-card-head">
+    <h2 class="section-header-flush">Parcels</h2>
+  </div>
+  {% if parcels %}
+  <div class="table-scroll">
+  <table class="data-table text-sm">
+    <thead>
+      <tr>
+        <th class="flood-col-wide">APN</th>
+        <th class="flood-col-optional">Parcel in OpenH2O</th>
+        <th class="th-right">Acres</th>
+        {% if editable %}<th class="row-actions"><span class="sr-only">Actions</span></th>{% endif %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in parcels %}
+      <tr{% if row.editing or row.removing %} class="row-editing"{% endif %}>
+        <td class="nowrap-item">{{ row.apn }}</td>
+        <td class="text-secondary flood-col-optional">{% if row.parcel %}<a href="{% url 'parcels:detail' row.parcel.pk %}" class="data-table-link">{{ row.parcel.parcel_number }}</a>{% else %}&mdash;{% endif %}</td>
+        <td class="td-num">{% if row.parcel and row.parcel.area_acres is not None %}{{ row.parcel.area_acres|floatformat:"2g" }}{% else %}&mdash;{% endif %}</td>
+        {% if editable %}<td class="row-actions">{% with number=row.pk|stringformat:"d" %}{% include "recharge/flood/partials/_point_parcel_menu.html" with menu_id="flood-parcel-"|add:number label=row.apn opens="parcel" row_pk=row.pk anchor="parcels" %}{% endwith %}</td>{% endif %}
+      </tr>
+      {% if editable and row.editing %}
+      <tr class="row-editing"><td colspan="4">
+        {% url 'recharge:flood_parcel_edit' record.pk row.pk as action %}
+        {% include "recharge/flood/partials/_row_form.html" with form=parcel_edit_form action=action button="Save" cancel="#parcels" %}
+      </td></tr>
+      {% endif %}
+      {% if editable and row.removing %}
+      <tr class="row-editing"><td colspan="4">
+        {% url 'recharge:flood_parcel_remove' record.pk row.pk as action %}
+        {% include "recharge/flood/partials/_row_form.html" with form=remove_form action=action button="Remove" cancel="#parcels" %}
+      </td></tr>
+      {% endif %}
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% endif %}
+  {% if editable %}
+  <div class="card-inset flood-add">
+    {% url 'recharge:flood_parcel_add' record.pk as action %}
+    {% include "recharge/flood/partials/_row_form.html" with form=parcel_form action=action button="Add" %}
+  </div>
+  {% endif %}
+</div>

@@ -28,7 +28,9 @@ def zone_import_page(request):
 
 def _zone_preview_context(pending, read, name_column, zone_type):
     features = read["features"]
-    plan = zone_import.plan_zones(features, name_column, zone_type)
+    plan = zone_import.plan_zones(
+        features, name_column, zone_type, file_name=pending.original_name
+    )
     unreadable, unreadable_not_listed = pending_imports.cap_error_rows(plan["unreadable"])
     used, used_not_listed = pending_imports.cap_error_rows(plan["used"])
     return {
@@ -52,6 +54,7 @@ def _zone_preview_context(pending, read, name_column, zone_type):
         "too_long_count": plan["too_long"],
         "name_max_length": zone_import.NAME_MAX_LENGTH,
         "shared": [zone_import.shared_sentence(name, n) for name, n in plan["shared"]],
+        "compared": pending_imports.comparison_for_screen(plan["comparison"]),
     }
 
 

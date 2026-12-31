@@ -424,37 +424,42 @@ CSV = (
 )
 
 
-def test_a_ledger_csv_with_an_open_period_picked_refuses_the_finalized_rows(periods):
+def _not_saved(result):
+    return [(row["rows"], row["new"]) for row in result["comparison"].entries("finalized")]
+
+
+def test_a_ledger_csv_with_an_open_period_picked_leaves_out_the_finalized_rows(periods):
     closed, opened = periods
     ParcelFactory(parcel_number="LOCK-001")
     _finalize(closed)
     result = import_ledger_rows(io.StringIO(CSV), reporting_period=opened)
     assert result["created_count"] == 1
-    assert result["errors"] == [
-        {"line": 2, "messages": [f"effective_date 2025-03-01: {REFUSAL}"]}
-    ]
+    assert result["errors"] == []
+    assert _not_saved(result) == [([2], {"amount_acre_feet": "-1"})]
     assert list(ParcelLedger.objects.values_list("effective_date", flat=True)) == [OPEN_DAY]
 
 
-def test_a_ledger_csv_with_the_finalized_period_picked_refuses_every_row(periods):
+def test_a_ledger_csv_with_the_finalized_period_picked_saves_no_row(periods):
     closed, _ = periods
     ParcelFactory(parcel_number="LOCK-001")
     _finalize(closed)
     result = import_ledger_rows(io.StringIO(CSV), reporting_period=closed)
     assert result["created_count"] == 0
-    assert result["errors"] == [
-        {"line": 2, "messages": [f"effective_date 2025-03-01: {REFUSAL}"]},
-        {"line": 3, "messages": [f"effective_date 2026-03-01: {REFUSAL}"]},
+    assert result["errors"] == []
+    assert _not_saved(result) == [
+        ([2], {"amount_acre_feet": "-1"}),
+        ([3], {"amount_acre_feet": "-2"}),
     ]
     assert ParcelLedger.objects.count() == 0
 
 
-def test_the_ledger_csv_preview_reports_the_same_refusal(periods):
+def test_the_ledger_csv_preview_lists_the_same_row(periods):
     closed, _ = periods
     ParcelFactory(parcel_number="LOCK-001")
     _finalize(closed)
     result = import_ledger_rows(io.StringIO(CSV), dry_run=True)
-    assert (result["created_count"], result["error_count"]) == (1, 1)
+    assert (result["created_count"], result["error_count"]) == (1, 0)
+    assert _not_saved(result) == [([2], {"amount_acre_feet": "-1"})]
 
 
 # -- The everyday forms answer beside the form -----------------------------------------

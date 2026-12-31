@@ -12,7 +12,10 @@ jobs the page and the ``import_parcels`` command share:
   one already on file, one outside the site's boundary, or a feature refused
   with a reason. The preview and the commit run the same ``plan_features``, so
   what the preview counts is what Import writes;
-* ``commit_stored_use_areas`` writes the new use areas of the stored file.
+* ``compare_on_file`` says what the file has differently for the use areas
+  already on file;
+* ``commit_stored_use_areas`` writes the new use areas of the stored file and
+  the accepted changes.
 
 Features that carry the same parcel number are joined into one use area whose
 outline holds all of them.
@@ -28,11 +31,20 @@ from django.contrib.gis.geos import (
     MultiPolygon,
     Polygon,
 )
-from django.db import transaction
+from django.db import DatabaseError, transaction
 from django.db.models import Sum
 
 from core import geofiles, pending_imports
 from core.geofiles import NO_FEATURES_MESSAGE
+from core.import_compare import (
+    Comparison,
+    ListChange,
+    apply_changes,
+    as_stored,
+    cell,
+    entry,
+    plain,
+)
 from geography.models import Boundary
 from parcels.models import Parcel
 
@@ -81,6 +93,19 @@ _LOOKUP_BATCH = 5000
 
 def _text(value):
     return "" if value is None else str(value).strip()
+
+
+def owner_of(value):
+    """``(owner as stored, whether it was cut)`` for a file's owner cell."""
+    owner = cell(value)
+    return owner[:OWNER_MAX_LENGTH], len(owner) > OWNER_MAX_LENGTH
+
+
+def note_cut_owner(comparison, rows):
+    comparison.note(rows, (
+        f"The owner is over {OWNER_MAX_LENGTH} characters. OpenH2O keeps the first "
+        f"{OWNER_MAX_LENGTH}."
+    ))
 
 
 def columns_of(features, *, kml=False):
@@ -229,24 +254,112 @@ def site_boundary():
 
 
 # ---------------------------------------------------------------------------
+# Use areas already on file
+# ---------------------------------------------------------------------------
+
+#: A list record's field words.
+WORDS = {"owner_name": ("owner", "")}
+
+#: An outline whose area differs from the one on file by more than this share,
+#: or by this many acres when that is more, is listed.
+OUTLINE_SHARE = 0.001
+OUTLINE_ACRES = 0.1
+
+OUTLINE_REASON = (
+    "The outline in the file does not match the saved one, and a file cannot "
+    "change an outline. You can change the area on the use area's page to match the file."
+)
+
+
+def _near_enough(new: float, old: float) -> bool:
+    return abs(new - old) <= max(OUTLINE_ACRES, OUTLINE_SHARE * old)
+
+
+def outline_differs(on_file, in_file, acres_on_record=None) -> tuple[str, str] | None:
+    """The two areas in words when they differ by enough to list, else None.
+
+    ``on_file`` is None for a use area that has no outline yet. The file's area
+    may also agree with ``acres_on_record``, which a person sets on the use
+    area's page when the file is right and the outline on file stays.
+    """
+    new = acres_of(in_file)
+    if acres_on_record is not None and _near_enough(new, float(acres_on_record)):
+        return None
+    if on_file is None:
+        return "no outline", f"outline of {new:,.2f} acres"
+    old = acres_of(on_file)
+    if _near_enough(new, old):
+        return None
+    return f"outline of {old:,.2f} acres", f"outline of {new:,.2f} acres"
+
+
+def parcels_on_file(numbers):
+    """``{parcel number: Parcel}`` for the numbers that are on file, read in batches."""
+    numbers = list(numbers)
+    found = {}
+    for start in range(0, len(numbers), _LOOKUP_BATCH):
+        batch = numbers[start : start + _LOOKUP_BATCH]
+        found.update(
+            (p.parcel_number, p) for p in Parcel.objects.filter(parcel_number__in=batch)
+        )
+    return found
+
+
+def compare_on_file(groups, on_file, comparison):
+    """Sort each use area on file into ``comparison``.
+
+    ``groups`` maps a parcel number to ``rows`` (its features' numbers),
+    ``owners`` (the different owners the file gives it, blank ones left out) and
+    ``outline`` (one MultiPolygon, or None when the outline is not compared).
+    """
+    for number, group in groups.items():
+        parcel = on_file.get(number)
+        if parcel is None:
+            continue
+        rows, label = group["rows"], f"Use area {number}"
+        if parcel.voided_at is not None:
+            comparison.kept.append(entry(rows, label, reason="This use area was voided."))
+            continue
+        marked = False
+        # Features of one parcel may name several owners. A new use area takes
+        # the first, so a record holding one the file names is left alone.
+        owners = [] if parcel.owner_name in group["owners"] else group["owners"]
+        if len(owners) > 1:
+            marked = True
+            comparison.unclear.append(entry(
+                rows, label, reason="The file gives this use area two different owners."
+            ))
+        elif owners:
+            marked = True
+            try:
+                owner = as_stored(Parcel, "owner_name", owners[0], "owner")
+            except ValueError as exc:
+                comparison.refused.append(entry(rows, label, reason=str(exc)))
+            else:
+                comparison.changed.append(ListChange(
+                    rows, label, parcel, {"owner_name": parcel.owner_name},
+                    {"owner_name": owner}, words=WORDS,
+                ))
+        sides = (
+            outline_differs(parcel.geometry, group["outline"], parcel.area_acres)
+            if group["outline"] is not None else None
+        )
+        if sides:
+            marked = True
+            comparison.kept.append(entry(
+                rows, label, old={"outline": sides[0]}, new={"outline": sides[1]},
+                reason=OUTLINE_REASON, old_text=sides[0], new_text=sides[1],
+            ))
+        if not marked:
+            comparison.unchanged += 1
+
+
+# ---------------------------------------------------------------------------
 # Deciding what each feature is
 # ---------------------------------------------------------------------------
 
 
-def _numbers_on_file(numbers):
-    on_file = set()
-    numbers = list(numbers)
-    for start in range(0, len(numbers), _LOOKUP_BATCH):
-        batch = numbers[start : start + _LOOKUP_BATCH]
-        on_file.update(
-            Parcel.objects.filter(parcel_number__in=batch).values_list(
-                "parcel_number", flat=True
-            )
-        )
-    return on_file
-
-
-def plan_features(features, mapping, boundary=None):
+def plan_features(features, mapping, boundary=None, comparison=None):
     """What importing ``features`` with ``mapping`` would do. Writes nothing.
 
     ``boundary`` is the site's boundary (``site_boundary()``); with None the
@@ -264,16 +377,22 @@ def plan_features(features, mapping, boundary=None):
     A feature is checked for its number first, so one with no number is never
     also counted as unreadable. A number already on file is counted as on file
     before it is judged against the boundary.
+
+    ``comparison`` (also returned as ``comparison``) receives what the file has
+    differently for the use areas on file. An owner is compared only when the
+    file's owner column is matched.
     """
+    if comparison is None:
+        comparison = new_comparison("", dry_run=True)
     number_column = mapping.get("parcel_number", "")
     owner_column = mapping.get("owner_name", "")
     groups = {}
     unreadable_numbers = []
     no_number = 0
     too_long = 0
-    for feature in features:
+    for line, feature in enumerate(features, start=1):
         properties = feature.get("properties") or {}
-        number = _text(properties.get(number_column)) if number_column else ""
+        number = cell(properties.get(number_column)) if number_column else ""
         if not number:
             no_number += 1
             continue
@@ -284,14 +403,33 @@ def plan_features(features, mapping, boundary=None):
         if outline is None:
             unreadable_numbers.append(number)
             continue
+        owner, cut = owner_of(properties.get(owner_column)) if owner_column else ("", False)
         group = groups.get(number)
         if group is None:
-            owner = _text(properties.get(owner_column)) if owner_column else ""
-            groups[number] = {"owner": owner[:OWNER_MAX_LENGTH], "outlines": [outline]}
-        else:
-            group["outlines"].append(outline)
+            group = groups[number] = {"owners": [], "outlines": [], "rows": [], "cut": []}
+        group["outlines"].append(outline)
+        group["rows"].append(line)
+        if cut:
+            group["cut"].append(line)
+        if owner and owner not in group["owners"]:
+            group["owners"].append(owner)
 
-    on_file_numbers = _numbers_on_file(groups)
+    for group in groups.values():
+        if group["cut"]:
+            note_cut_owner(comparison, group["cut"])
+    on_file_numbers = parcels_on_file(groups)
+    partly_read = set(unreadable_numbers)
+    compare_on_file(
+        {
+            number: {
+                **group,
+                "outline": None if number in partly_read else joined(group["outlines"]),
+            }
+            for number, group in groups.items() if number in on_file_numbers
+        },
+        on_file_numbers,
+        comparison,
+    )
     prepared = boundary.prepared if boundary is not None else None
     new = []
     on_file = 0
@@ -305,7 +443,9 @@ def plan_features(features, mapping, boundary=None):
         if prepared is not None and not prepared.contains(outline.point_on_surface):
             outside += 1
             continue
-        new.append({"number": number, "owner": group["owner"], "geometry": outline})
+        # The first owner that is not blank.
+        owner = next(iter(group["owners"]), "")
+        new.append({"number": number, "owner": owner, "geometry": outline})
         square_acres += acres_of(outline)
     return {
         "new": new,
@@ -316,7 +456,14 @@ def plan_features(features, mapping, boundary=None):
         "unreadable_numbers": unreadable_numbers,
         "no_number": no_number,
         "too_long": too_long,
+        "comparison": comparison,
     }
+
+
+def new_comparison(file_name, *, dry_run, accept_changes=False):
+    return Comparison(
+        "use_areas", file_name, dry_run=dry_run, accept_changes=accept_changes, lists=True
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -325,31 +472,55 @@ def plan_features(features, mapping, boundary=None):
 
 
 def commit_stored_use_areas(pending):
-    """Write the new use areas of the stored file with the confirmed column matches.
+    """Write the new use areas of the stored file and the accepted changes.
 
     Runs in the import worker (``core/pending_imports.py``), which has opened
     the change-history context; returns the context the result block shows.
     The file is read and counted again here, so a number added since the
-    preview is on file and left alone. ``area_acres`` is filled in by
+    preview is on file and compared. ``area_acres`` is filled in by
     ``parcels/signals.py`` as each use area is saved.
     """
     with pending_imports.stored_file(pending) as file:
         read = read_file(file)
+    comparison = new_comparison(pending.original_name, dry_run=False)
     plan = plan_features(
-        read["features"], pending.settings.get("mapping", {}), site_boundary()
+        read["features"], pending.settings.get("mapping", {}), site_boundary(), comparison
     )
+    created = []
+    errors = []
     with transaction.atomic():
         for item in plan["new"]:
-            Parcel.objects.create(
-                parcel_number=item["number"],
-                owner_name=item["owner"],
-                geometry=item["geometry"],
-                status="active",
-            )
+            try:
+                with transaction.atomic():
+                    Parcel.objects.create(
+                        parcel_number=item["number"],
+                        owner_name=item["owner"],
+                        geometry=item["geometry"],
+                        status="active",
+                    )
+            except DatabaseError as exc:
+                errors.append(f"{item['number']}: {type(exc).__name__}: {plain(exc)}")
+            else:
+                created.append(item["number"])
+        apply_changes(
+            comparison, user=None,
+            accept_token=pending.settings.get("accept_changes") or None,
+        )
     # The result names the acres now on record, which parcels/signals.py
     # measured as each use area was saved, so it matches the use areas list.
-    stored = Parcel.objects.filter(
-        parcel_number__in=[item["number"] for item in plan["new"]]
-    ).aggregate(total=Sum("area_acres"))["total"]
+    stored = Parcel.objects.filter(parcel_number__in=created).aggregate(
+        total=Sum("area_acres")
+    )["total"]
     acres = int(math.floor(float(stored) + 0.5)) if stored is not None else plan["acres"]
-    return {"created": len(plan["new"]), "acres": acres}
+    errors += [
+        f"{item['record']}: {item['reason']}"
+        for item in comparison.refused if item not in comparison.not_saved
+    ]
+    return {
+        "created": len(created),
+        "acres": acres,
+        "changes_saved": comparison.changes_saved,
+        "tick_stale": comparison.tick_stale,
+        "errors": errors,
+        "compared": pending_imports.comparison_for_screen(comparison),
+    }

@@ -430,21 +430,19 @@ Before you load anything, read the organization's existing files and ask how it
 keeps its records.
 
 <!-- defines: csv -->
-As you go, fill in the worksheet `docs/crosswalk-worksheet.csv`. A *CSV file* holds a
-table as plain text. Each row is one line of text with commas between its columns. Any
-spreadsheet program opens and saves this format. Add a row for each
-file the organization gives you, with these columns:
+A *CSV file* holds a table as plain text. Each row is one line of text with commas between its columns. Any spreadsheet program opens and saves this format.
 
-- the file's own name;
-- the kind of record it holds;
-- the column that identifies each record;
-- the unit of its numbers;
-- the period it reports by, such as a water year, a calendar year or a season;
-- the OpenH2O screen or command that imports it;
-- the conversions that apply.
+Write down these things about each file the organization gives you:
 
-The first row is a filled-in example. When the worksheet is done, you know what each
-file needs before you import it.
+- **The file's name and where it comes from.**
+- **The kind of record it holds.**
+- **The column that identifies each record.**
+- **The unit of its numbers.**
+- **The period it reports by**, such as a water year, a calendar year or a season.
+- **The OpenH2O screen or command that imports it.**
+- **The conversions it needs.**
+
+Run `save_import` after the file's first correct load. The saved import keeps these notes, and next month's chat has no other way to know them.
 
 The [Data import guide](DATA-IMPORT.md) describes each import: the layouts it
 reads, the columns it matches and the conversions it makes, such as gallons, CCF
@@ -484,8 +482,9 @@ one in full.
 
 Every import command takes `--dry-run`. A *dry run* checks the <!-- defines: dry_run -->
 file and reports what the command would do without saving anything. Most import screens
-show a preview and save only after you confirm. The Upload CSV page of the Use Ledger
-saves the file at once unless you tick Dry run.
+show a preview and save only after you confirm. The Use Ledger's Upload CSV page is the exception: it saves new entries as soon as you upload the file, unless Dry run is checked.
+
+Every import command takes `--json`, which makes it print one object and nothing else. Exit code 0 means no row failed and nothing waits. Exit code 3 means changes or readings wait for a yes. Exit code 1 means some rows or the whole file failed. A dry run of `import_schedule` or `import_boundary` ends with 0 even when changes are coming, so read the object as well as the code. [Load a file with a command](DATA-IMPORT.md#load-a-file-with-a-command) explains both.
 
 | The organization has | Use | Notes |
 |---|---|---|
@@ -494,10 +493,12 @@ saves the file at once unless you tick Dry run.
 | Zone outlines in a zipped shapefile, a KML or a GeoJSON file | Import zones at `/map/zones/import/` or `import_zones`, then Assign use areas to zones at `/map/zones/assign/` or `assign_zones` | Import the use areas first. Each use area goes to the zone of the chosen type that holds most of its area. |
 | Water accounts in a CSV file | Import accounts at `/accounting/accounts/import/` or `import_accounts` | Import the use areas first. Each new account takes the account type chosen on the preview or given with `--account-type`. |
 | A list of wells, as a CSV file | The import screen at `/infrastructure/import/?type=well`, or `import_wells` | Both create the same records. The screen asks you to match the file's columns first. |
-| Water levels measured at the wells, as a CSV file | `/wells/water-levels/import/` | The screen reads DWR's groundwater level data from its SGMA Portal, and the organization's own spreadsheet. Each row identifies its well by name, state well number or WCR number, so import the wells first. |
+| Meter readings | The import screen at `/wells/meter-readings/import/` or `import_meter_readings` | Import the wells first. The readings are the numbers on the dial. |
+| Water levels measured at the wells, as a CSV file | The import screen at `/wells/water-levels/import/`, or `import_water_levels` | The screen reads DWR's groundwater level data from its SGMA Portal, and the organization's own spreadsheet. Each row identifies its well by name, state well number or WCR number, so import the wells first. |
 | A list of water rights | `import_water_rights` or the import screen at `/surface/rights/import/` | From the state's CSV list, the command creates the same water rights as the screen. Import the water rights before the points of diversion. |
 | Points of diversion, as a CSV, GeoJSON, KML or shapefile | `import_infrastructure --type diversion` or the Import screen at `/infrastructure/import/?type=diversion` | The command reads the same files as the screen. It creates the same points of diversion. To link each use area to its point, run `import_parcels` again with a headgate column after the points are on the site. |
 | Storage ponds or recharge sites | `import_infrastructure` with `--type storage` or `--type recharge_site`. On the Import screen, use `?type=storage` or `?type=recharge_site` at the end of the address. | Each of these import pages links to the others under "Importing something else?". |
+| A flood diversion under section 1242.1 | `import_flood_recharge`, or the Flood Diversions page at `/recharge/flood/`. | There is no import screen. Sent times and files are entered on the record's page. |
 | A public water system, by its PWSID | `add_water_system` or `/drinking/onboard/` | A PWSID is the identification number of a public water system in EPA's records. See **A public water system** below the table. |
 | Laboratory results | `import_lab_results` or `/drinking/import/` | The command and the screen read the column headings of California's Division of Drinking Water and several headings that commercial labs use. |
 | The state's sampling schedule | `import_schedule` or `/drinking/schedule/import/` | The command and the screen read the Last and Next Sample Report from California's Division of Drinking Water. A newer file changes the frequency and dates of rows already on the schedule. |
@@ -551,6 +552,97 @@ conversions OpenH2O made.
 2. Then create each water year the file covers with `create_water_year` or under Water
    accounting > Water Years. When you create a water year, OpenH2O attaches each record
    dated inside it that is not yet in a water year.
+
+**A flood diversion under section 1242.1**
+
+Ask the person for each value you do not have. Never guess an amount, a time or a coordinate.
+
+| Value | What to do |
+|---|---|
+| Diverter name, waterbody, start time | These are required. Ask the person for each one. |
+| A point, parcel or estimate that is missing its coordinates, number, date or amount | Leave out the whole point, parcel or estimate. |
+| Anything else the person does not know | Leave it out. |
+
+1. Run `import_flood_recharge` with `--dry-run` and show the person the result.
+2. Run `import_flood_recharge` again without `--dry-run` to import the diversion.
+3. Tell the person the due dates are on the record's page. The Flood Diversions page is at `/recharge/flood/`.
+4. Tell the person that they sign and send the filings. OpenH2O does not send anything to the state.
+5. Mark a filing sent only after the person says it was sent. Use the date and time the person gives you.
+
+**The first month's files**
+
+Follow these steps for any file the organization has not loaded before.
+
+1. Read the file's headings and a few rows. Find the file's row in the table above and its section in the Data import guide.
+2. Ask the person what the file cannot tell you:
+   - the unit of each figure
+   - whether meter readings are the full numbers on the dial
+   - whether the file covers the whole month
+   - where the file comes from
+3. Copy the file in and make a dry run. Match the columns whose headings differ from OpenH2O's names.
+4. Show the person what would be saved. Wait for the person to say yes before you go on.
+5. Run the same command without `--dry-run`.
+6. The report may say that records fall outside every water year. Ask the person for the water year's name and dates, then create it.
+
+   ```bash
+   docker compose exec web python manage.py create_water_year --name "WY 2026-2027" --start 2026-10-01 --end 2027-09-30
+   ```
+
+7. Make a saved import with `save_import`, so the next month starts from it.
+
+**The next month's files**
+
+You start each month with no memory of the month before. Each saved import says how to get and prepare its file. List them by running the command with no name:
+
+```bash
+docker compose exec web python manage.py load_saved_import
+```
+
+Take each file through these steps, one file at a time. [Load a file with a command](DATA-IMPORT.md#load-a-file-with-a-command) explains the JSON object and the exit codes.
+
+1. Get the file and prepare it the way its saved import says. Copy it in and run a dry run:
+
+   ```bash
+   docker compose cp <file> web:/tmp/
+   docker compose exec web python manage.py load_saved_import <name> /tmp/<file> --dry-run --json
+   ```
+
+   A file with no saved import uses its own import command, such as `import_meter_readings`, with `--dry-run --json`.
+
+2. Read the object. Stop and report to the person when it has `error`. Two errors have a next step:
+   - **A heading is missing.** Show the person the headings in the file and ask which one now holds the value. Run `save_import` again with every column match, the new one included. Then start this file again at step 1.
+   - **A headgate name does not match a point.** Run the same `import_parcels` command again without `--json` to see the names, and report them to the person.
+
+   Also stop when `import_parcels` lists anything in `refused`. Its real run can save nothing until the file is fixed.
+
+3. Show the person every entry in `changed` and `check`, with its old value, its new value and its reason. Show them the notes too: a row that becomes a new well, a use area linked to a point, a new meter, a sign that was reversed. Show them each reading in `no_serial` with its meter, because a replaced meter's reading can land on the old one. Ask the person for a yes or a no.
+
+   Do not decide for them. A change may be a revision, a mistake or a file that covers part of a month. A reading that waits may be right.
+
+   One yes covers the whole list. The person may say yes to only part of it. Take the rows they refused out of the file and start this file again at step 1. Clear only the refused cell in a row that also holds values they accepted. Do the same when the person refuses anything in the notes or a schedule change. A real run saves those without `--accept-changes`, so leaving the option off does not keep them out.
+
+   A person who refuses a row may give you the right number. Put that number in your copy of the file, start the file again, and ask the person to have the sender correct the original, because next month's file may repeat the wrong number.
+
+4. Run the same command once more without `--dry-run`. Run it soon after the answer.
+
+   | The person | Run the command |
+   |---|---|
+   | Said yes | With `--accept-changes` |
+   | Said no | Without `--accept-changes` |
+   | Had nothing waiting | Without `--accept-changes` |
+
+   ```bash
+   docker compose exec web python manage.py load_saved_import <name> /tmp/<file> --accept-changes --json
+   ```
+
+   `import_schedule`, `import_boundary` and `import_zones` never take `--accept-changes`. Do not run `import_boundary` at all after a no.
+
+5. Report to the person:
+   - every row that was not saved, with its row number and reason, from `refused`, `unclear`, `kept` and `finalized`
+   - the records in `missing`, and ask the person to check them
+   - the other `notes`
+
+6. Make a saved import with `save_import` for a file that had none and loaded correctly. Next month's chat starts from it.
 
 **Checkpoint:** confirm with the person that the boundary, use areas and zones on
 the map are right. Then confirm that the Accounts page lists the organization's

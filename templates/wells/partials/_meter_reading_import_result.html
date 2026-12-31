@@ -1,0 +1,51 @@
+{% comment %}
+Outcome of a meter reading import: an error before any row was considered, or
+the count of what was saved and skipped, with the row errors grouped by message.
+{% endcomment %}
+{% if error %}
+<div class="alert-error">
+  <p>{{ error }}</p>
+</div>
+{% else %}
+<div class="page-stack">
+<div class="card-raised">
+  <h2 class="card-header-ruled">Import complete</h2>
+
+  <div class="row-start" style="flex-wrap: wrap; gap: var(--space-sm); margin-top: var(--space-md);">
+    <span class="badge badge-count badge-green">New readings {{ created }}</span>
+    {% if skipped_duplicates %}<span class="badge badge-count badge-orange">Already on file {{ skipped_duplicates }}</span>{% endif %}
+    {% if compared.changes_saved %}<span class="badge badge-count badge-green">Changes saved {{ compared.changes_saved }}</span>{% endif %}
+    {% if compared.waiting %}<span class="badge badge-count badge-orange">Changed or waiting, not saved {{ compared.waiting }}</span>{% endif %}
+    {% if error_count %}<span class="badge badge-count badge-orange">Errors {{ error_count }}</span>{% endif %}
+  </div>
+
+  <p class="text-base text-secondary mt-md">OpenH2O imported {{ created }} meter reading{{ created|pluralize }} and skipped {{ skipped_duplicates }} already on file.{% if compared.changes_saved %} OpenH2O saved {{ compared.changes_saved }} changed figure{{ compared.changes_saved|pluralize }} as {{ compared.changes_saved|pluralize:"a correction,corrections" }}.{% endif %}</p>
+  {% if tick_stale %}
+  <p class="text-base text-secondary mt-sm" role="status">Nothing on the list was saved, because a setting or record changed after the list was shown. <a href="{% url 'wells:meter_reading_import' %}">Upload the file again</a> to see the list as it is now.</p>
+  {% endif %}
+
+  {% if recalculation_line %}<p class="text-base text-secondary mt-sm">{{ recalculation_line }}</p>{% endif %}
+
+  {% if error_count %}
+  <h3 class="section-header-sm mt-lg">Row errors</h3>
+  <table class="data-table mt-md">
+    <thead><tr><th style="width: 6rem;">Row</th><th>Problem</th></tr></thead>
+    <tbody>
+      {% for group in error_groups %}
+      <tr><td class="text-mono">{% if group.count == 1 %}{{ group.first_rows.0 }}{% else %}{{ group.count }} rows: {{ group.first_rows|join:", " }}{% if group.more %} ...{% endif %}{% endif %}</td><td class="text-furnace">{{ group.message }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% include "core/partials/_rows_not_listed.html" with count=error_groups_not_listed what="kinds of row error" %}
+  {% endif %}
+
+  <div class="row-start pt-sm" style="margin-top: var(--space-lg); gap: var(--space-sm);">
+    <a href="{% url 'wells:list' %}" class="btn-primary">View Wells</a>
+    <a href="{% url 'wells:meter_reading_import' %}" class="btn-secondary">Import another file</a>
+  </div>
+</div>
+
+{% include "wells/partials/_meter_reading_import_no_serial.html" with saved=True %}
+{% include "core/partials/_import_comparison.html" with meter_readings=True %}
+</div>
+{% endif %}

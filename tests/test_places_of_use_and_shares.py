@@ -133,7 +133,7 @@ def test_bulk_import_parcel_number_links_use_area_at_full_share():
         "name": "NAME", "latitude": "LAT", "longitude": "LON",
         "parcel_number": "PARCEL_NUMBER",
     }
-    results = importer.validate_rows(rows, mapping, "diversion", set())
+    results = importer.validate_rows(rows, mapping, "diversion")
     assert results[0]["errors"] == []
     # A match needs no note.
     assert results[0]["warnings"] == []
@@ -154,7 +154,7 @@ def test_bulk_import_unmatched_parcel_number_is_not_an_error():
         "name": "NAME", "latitude": "LAT", "longitude": "LON",
         "parcel_number": "PARCEL_NUMBER",
     }
-    results = importer.validate_rows(rows, mapping, "diversion", set())
+    results = importer.validate_rows(rows, mapping, "diversion")
     assert results[0]["errors"] == []
     created = importer.commit_rows(results, "diversion")
     assert created == 1

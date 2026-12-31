@@ -58,6 +58,12 @@ COUNTY_TOWNS = [
 ]
 
 
+#: Capacities set rather than drawn. MER-W-019 (TI-W-1) pumps 166.8 AF in July
+#: 2026, more than a drawn 950 gpm can pump in that month. The draw still happens,
+#: so every other drawn value stays as it was.
+SET_CAPACITY_GPM = {"MER-W-019": 1300}
+
+
 class Command(BaseCommand):
     help = "Fill the Merced demo's descriptive detail fields with mock data."
 
@@ -109,7 +115,8 @@ class Command(BaseCommand):
             depth = float(w.depth_ft or 400)
 
             if w.capacity_gpm in (None, ""):
-                w.capacity_gpm = rng.randrange(600, 2600, 50)
+                drawn = rng.randrange(600, 2600, 50)
+                w.capacity_gpm = SET_CAPACITY_GPM.get(w.well_registration_id, drawn)
                 changed.append("capacity_gpm")
             if w.tested_yield_gpm in (None, ""):
                 base = float(w.capacity_gpm or 1200)

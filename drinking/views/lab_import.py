@@ -90,7 +90,9 @@ def _preview_rows(rows, mapping, validated):
                 "errors": item["errors"],
                 "warnings": item["warnings"],
                 # Message M row 10: already on file or repeated in the file.
-                "skip": bool(item["data"].get("is_duplicate")),
+                "skip": bool(item["data"].get("is_duplicate"))
+                or item["data"].get("outcome") in ("kept", "finalized", "unclear"),
+                "revised": item["data"].get("outcome") == "changed",
             }
         )
     return shaped
@@ -139,6 +141,9 @@ def import_preview(request):
     preview = _preview_rows(rows, mapping, validated)
 
     counts = importer.preview_counts(validated)
+    compared = pending_imports.comparison_for_screen(
+        importer.compare_lab_rows(validated, file_name=uploaded.name, dry_run=True)
+    )
     error_rows = [r for r in preview if r["errors"]]
     warning_rows = [r for r in preview if r["warnings"] and not r["errors"]]
     error_rows, error_rows_not_listed = pending_imports.cap_error_rows(error_rows)
@@ -164,6 +169,7 @@ def import_preview(request):
             "repeat_count": counts["repeat_count"],
             "new_analytes": counts["new_analytes"],
             "committable": counts["committable"],
+            "compared": compared,
             "unknown_ps_codes": _unknown_ps_code_routes(validated),
             # The regulating-agency line the commit will print,
             # decided by the same function the commit calls; nothing written.
@@ -194,20 +200,31 @@ def commit_stored_lab(pending):
     # The file's name goes with the commit so each result can say which file
     # the limits it carries arrived in. Rows are re-validated from scratch.
     outcome = importer.import_lab_rows(
-        columns, rows, source_file=pending.original_name[:255]
+        columns, rows, source_file=pending.original_name[:255],
+        accept_token=pending.settings.get("accept_changes") or None,
+        user=pending.user,
     )
     validated = outcome["validated"]
     counts = outcome["counts"]
     agency = outcome["agency"]
 
+    comparison = outcome["comparison"]
     skipped = [
         {"index": item["index"] + 2, "errors": item["errors"]}
         for item in validated
         if item["errors"]
     ]
+    # A revision the database would not take is listed with the rows not imported.
+    errored = {row["index"] for row in skipped}
+    for item in comparison.refused:
+        if item["rows"][0] not in errored:
+            skipped.append({"index": item["rows"][0], "errors": [item["reason"]]})
+            counts["skipped"] += 1
     skipped, skipped_not_listed = pending_imports.cap_error_rows(skipped)
 
     return {
+        "tick_stale": comparison.tick_stale,
+        "compared": pending_imports.comparison_for_screen(comparison),
         "counts": counts,
         "on_file": counts["duplicates"] - counts["repeats"],
         "skipped": skipped,
@@ -224,4 +241,7 @@ def commit_stored_lab(pending):
 @require_POST
 def import_commit(request):
     """Start writing the stored file; the page polls for the result."""
-    return pending_imports.start_import(request, "lab_results", {})
+    return pending_imports.start_import(
+        request, "lab_results",
+        {"accept_changes": (request.POST.get("accept_changes") or "").strip()},
+    )

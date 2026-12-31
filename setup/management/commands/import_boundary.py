@@ -24,10 +24,9 @@ obvious next step is the one ``auto_populate`` already does well:
     python manage.py import_boundary --file district.geojson
     python manage.py auto_populate --boundary "District Name"
 
-Idempotent, matched by name — the same shape as
-``core/management/commands/seed_merced_base.py``: re-running against the same
-file updates the existing ``Boundary`` row in place rather than creating a
-duplicate.
+Idempotent, matched by name through the lookup and the comparison the Setup
+Wizard uses (``setup/boundaries.py``): re-running against the same file updates
+the existing ``Boundary`` row in place rather than creating a duplicate.
 
 Lives in the ``setup`` app, not ``geography``. ``setup`` already declares
 ``requires=("geography",)`` in ``core/modules.py``, so setup -> geography is a
@@ -39,30 +38,49 @@ import json
 import os
 
 from django.core.files import File
-from django.core.management.base import BaseCommand, CommandError
+from django.core.management.base import CommandError
+from django.db import DatabaseError
 
+from core import import_commands
+from core.import_compare import (
+    Comparison,
+    ListChange,
+    entry,
+    rolled_back,
+)
 from geography.models import Boundary
-from setup.boundaries import boundary_from_geojson_text, boundary_from_upload
+from setup.boundaries import (
+    SEVERAL_NAMED,
+    WORDS,
+    boundaries_named,
+    boundary_differences,
+    boundary_from_geojson_text,
+    boundary_from_upload,
+    lock_boundary_names,
+    stored_facts,
+)
 
 #: A file with one of these extensions goes through the wizard's
 #: ``boundary_from_upload``. Every other file keeps the GeoJSON path it always had.
 MAP_FILE_EXTENSIONS = (".zip", ".kml")
 
 
-class Command(BaseCommand):
+class Command(import_commands.ComparingImportCommand):
+    import_name = "boundary"
+    loads = "Boundary"
+    file_flags = ("--file",)
+    file_help = "The path of the boundary file inside the container."
+    dry_run_help = "Parse and report what would be created or updated; write nothing."
+    takes_accept_changes = False
+    saves_at_once = True
+    takes_column_matches = False
     help = (
         "Load a boundary from a GeoJSON file, a zipped shapefile or a KML file. "
         "The Setup Wizard's upload step reads the same files. When a boundary of "
         "the same name is already on the site, the command updates that boundary."
     )
 
-    def add_arguments(self, parser):
-        parser.add_argument(
-            "--file",
-            dest="file_path",
-            required=True,
-            help="The path of the boundary file inside the container.",
-        )
+    def add_import_arguments(self, parser):
         parser.add_argument(
             "--name",
             default=None,
@@ -72,13 +90,8 @@ class Command(BaseCommand):
                 "precedence the Setup Wizard uses."
             ),
         )
-        parser.add_argument(
-            "--dry-run",
-            action="store_true",
-            help="Parse and report what would be created or updated; write nothing.",
-        )
 
-    def handle(self, *args, **options):
+    def import_file(self, options):
         file_path = options["file_path"]
         name_override = options["name"]
         dry_run = options["dry_run"]
@@ -107,25 +120,79 @@ class Command(BaseCommand):
         if name_override:
             name = name_override
 
+        comparison = Comparison(
+            "boundary", os.path.basename(file_path), dry_run=dry_run, accept_changes=True,
+            lists=True,
+        )
+        try:
+            attrs = stored_facts(name, attrs)
+        except ValueError as exc:
+            comparison.refused.append(entry([], f"Boundary {name}", reason=str(exc)))
+            self.stdout.write(self.style.ERROR(str(exc)))
+            return comparison
+        existing = change = None
+        #: The saved area a new outline with none takes away.
+        removed_area = None
+        try:
+            # A dry run takes this same path and is undone.
+            with rolled_back(dry_run):
+                lock_boundary_names()
+                matches = boundaries_named(name)
+                if len(matches) == 1:
+                    existing = matches[0]
+                    # The saved name is kept.
+                    name = existing.name
+                    old, new, values = boundary_differences(existing, geom, attrs)
+                    if new:
+                        change = ListChange(
+                            [], f"Boundary {name}", existing, old, new, words=WORDS
+                        )
+                        if values.get("area_sq_miles", "") is None:
+                            removed_area = existing.area_sq_miles
+                        for field, value in values.items():
+                            setattr(existing, field, value)
+                        existing.save()
+                elif not matches:
+                    Boundary.objects.create(name=name, geometry=geom, **attrs)
+        except DatabaseError as exc:
+            comparison.refused.append(entry(
+                [], f"Boundary {name}", reason=f"{type(exc).__name__}: {exc}"
+            ))
+            self.stdout.write(self.style.ERROR(str(exc)))
+            return comparison
+        if len(matches) > 1:
+            message = SEVERAL_NAMED.format(name=name.strip())
+            comparison.refused.append(entry([], f"Boundary {name}", reason=message))
+            self.stdout.write(self.style.ERROR(message))
+            return comparison
         if dry_run:
-            existing = Boundary.objects.filter(name=name).exists()
-            verb = "update" if existing else "create"
+            verb = (
+                "create" if not existing else "update" if change else "leave unchanged"
+            )
             self.stdout.write(
                 self.style.WARNING(f"DRY RUN: would {verb} boundary '{name}'.")
             )
-            self._report(name, geom, attrs)
-            return
+        elif change or not existing:
+            verb = "Updated existing" if existing else "Created"
+            self.stdout.write(self.style.SUCCESS(f"{verb} boundary: {name}"))
+        else:
+            self.stdout.write(f"Boundary {name} is on file and unchanged.")
 
-        boundary, created = Boundary.objects.update_or_create(
-            name=name, defaults={"geometry": geom, **attrs},
-        )
-        verb = "Created" if created else "Updated existing"
-        self.stdout.write(self.style.SUCCESS(f"{verb} boundary: {name}"))
-        self._report(name, geom, attrs)
+        if not existing:
+            comparison.new = 1
+        elif change:
+            change.saved = True
+            comparison.changed.append(change)
+            comparison.changes_saved = 1
+        else:
+            comparison.unchanged = 1
+        self._report(name, geom, attrs, removed_area)
 
-        self.stdout.write(
-            f"\nNext: python manage.py auto_populate --boundary \"{name}\""
-        )
+        if not dry_run:
+            self.stdout.write(
+                f"\nNext: python manage.py auto_populate --boundary \"{name}\""
+            )
+        return comparison
 
     def _read_geojson(self, file_path, fallback_name):
         try:
@@ -156,7 +223,7 @@ class Command(BaseCommand):
             # Specific, plain-language reason from parse_geojson_boundary.
             raise CommandError(str(exc))
 
-    def _report(self, name, geom, attrs):
+    def _report(self, name, geom, attrs, removed_area):
         """The parsed boundary's facts, in the style of seed_merced_base.
 
         Says plainly when the file carried no area rather than printing a
@@ -167,6 +234,10 @@ class Command(BaseCommand):
         """
         if "area_sq_miles" in attrs:
             self.stdout.write(f"  Area: {attrs['area_sq_miles']} sq mi (from the file)")
+        elif removed_area is not None:
+            self.stdout.write(
+                f"  Area: not specified in the file, so the saved {removed_area} sq mi is removed"
+            )
         else:
             self.stdout.write("  Area: not specified in the file")
         if "huc" in attrs:

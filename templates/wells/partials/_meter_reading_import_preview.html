@@ -1,0 +1,138 @@
+{% comment %}
+Matching and preview step for the meter reading import, as the water level
+import's. The changed figures, the odd readings and their one box sit above the
+Import button. `error`: the matches cannot make a reading; no counts then.
+{% endcomment %}
+{% if error %}
+<div class="alert-error" style="margin-bottom: var(--space-md);">
+  <p>{{ error }}</p>
+</div>
+{% endif %}
+<div class="page-stack">
+<form class="page-stack" id="import-mapping-form">
+<div class="card-raised">
+  <h2 class="card-header-ruled">Match the file's columns</h2>
+  <p class="text-base text-secondary mt-md">OpenH2O found <strong>{{ row_count }}</strong> row{{ row_count|pluralize }} and <strong>{{ columns|length }}</strong> column{{ columns|pluralize }}, and matched the fields below to the file's columns by name. Change any match that is wrong, then press Import.</p>
+
+  <div class="mt-lg">
+    {% csrf_token %}
+    <input type="hidden" name="token" value="{{ token }}">
+
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th style="width: 45%;">Field</th>
+          <th>Your column</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for fr in field_rows %}
+        <tr>
+          <td>{{ fr.label }}</td>
+          <td>
+            <select name="map:{{ fr.field }}" class="form-select" aria-label="{{ fr.label }}">
+              <option value="">Not imported</option>
+              {% for col in columns %}
+              <option value="{{ col }}"{% if fr.guess == col %} selected{% endif %}>{{ col }}</option>
+              {% endfor %}
+            </select>
+          </td>
+        </tr>
+        {% endfor %}
+        <tr>
+          <td>Unit for new meters</td>
+          <td>
+            <select name="unit" class="form-select" aria-label="Unit for new meters">
+              <option value="">No new meters</option>
+              {% for value, label in unit_choices %}
+              <option value="{{ value }}"{% if unit == value %} selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="row-start pt-sm mt-lg" style="gap: var(--space-sm);">
+      <button type="submit" class="btn-secondary"
+        hx-post="{% url 'wells:meter_reading_import_preview' %}"
+        hx-target="#import-area"
+        hx-include="closest form">Update preview</button>
+      {% if not planned %}
+      <button type="submit" class="btn-primary"
+        hx-post="{% url 'wells:meter_reading_import_commit' %}"
+        hx-target="#import-area"
+        hx-include="closest form">Import</button>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% if planned %}
+{% include "wells/partials/_meter_reading_import_no_serial.html" %}
+<div class="card-raised">
+  <h3 class="section-header-sm">What the import would do</h3>
+  <div class="row-start" style="gap: var(--space-sm); margin-top: var(--space-md);">
+    <span class="badge badge-count badge-green">New readings {{ new_count }}</span>
+    {% if duplicate_count %}<span class="badge badge-count badge-orange">Already on file {{ duplicate_count }}</span>{% endif %}
+    {% if compared.check.count %}<span class="badge badge-count badge-orange">Look too high {{ compared.check.count }}</span>{% endif %}
+    {% if error_count %}<span class="badge badge-count badge-orange">Errors {{ error_count }}</span>{% endif %}
+  </div>
+
+  {% if compared.changed.count or compared.check.count %}
+  <div class="page-stack mt-lg">
+    {% include "core/partials/_import_changed.html" with box_value=compared.token %}
+  </div>
+  {% endif %}
+
+  <div class="row-start pt-sm mt-lg">
+    <button type="submit" class="btn-primary"
+      hx-post="{% url 'wells:meter_reading_import_commit' %}"
+      hx-target="#import-area"
+      hx-include="closest form">{% if compared.waiting and not new_count %}Save the listed readings{% else %}Import {{ new_count }} reading{{ new_count|pluralize }}{% endif %}</button>
+    <span id="commit-spinner" class="htmx-indicator text-tertiary text-sm">Creating&hellip;</span>
+  </div>
+</div>
+{% endif %}
+</form>
+
+{% if planned %}
+{% include "core/partials/_import_comparison.html" with meter_readings=True changed_above=True %}
+
+{% if error_count %}
+<div class="card-raised">
+  <h3 class="section-header-sm">Row errors</h3>
+  <table class="data-table mt-md">
+    <thead><tr><th style="width: 6rem;">Row</th><th>Problem</th></tr></thead>
+    <tbody>
+      {% comment %} One row per distinct message (wells/meter_reading_import.py group_errors), its row count and first rows. {% endcomment %}
+      {% for group in error_groups %}
+      <tr><td class="text-mono">{% if group.count == 1 %}{{ group.first_rows.0 }}{% else %}{{ group.count }} rows: {{ group.first_rows|join:", " }}{% if group.more %} ...{% endif %}{% endif %}</td><td class="text-furnace">{{ group.message }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% include "core/partials/_rows_not_listed.html" with count=error_groups_not_listed what="kinds of row error" %}
+</div>
+{% endif %}
+{% endif %}
+
+<div class="card-raised">
+  <h3 class="section-header-sm">The file's first {{ sample_count }} row{{ sample_count|pluralize }}</h3>
+  <div style="overflow-x: auto;">
+    <table class="data-table">
+      <thead>
+        <tr>
+          {% for col in columns %}<th class="text-mono">{{ col }}</th>{% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for cells in sample_table %}
+        <tr>
+          {% for cell in cells %}<td>{{ cell|default:"" }}</td>{% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+</div>

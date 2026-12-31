@@ -127,6 +127,15 @@ def _run(*args):
     return out.getvalue()
 
 
+def _run_refused(path):
+    """The output of a run that ends with 1, because it refused a row."""
+    out = StringIO()
+    with pytest.raises(CommandError) as raised:
+        call_command("import_water_rights", path, stdout=out)
+    assert raised.value.returncode == 1
+    return out.getvalue()
+
+
 def _lines(text):
     return [line for line in text.splitlines() if line.strip()]
 
@@ -203,7 +212,7 @@ def test_a_real_run_prints_row_23_last(tmp_path):
 def test_a_skipped_row_is_named_with_the_word_row_and_counted(tmp_path):
     rows = _two_rights() + [_right("X000003", PRIMARY_OWNER_NAME="")]
 
-    out = _run(_file(tmp_path, rows))
+    out = _run_refused(_file(tmp_path, rows))
 
     # Row 22: "Row {n}: " and the import's own sentence.
     assert any(line.startswith("Row ") and ": " in line for line in _lines(out)), out
@@ -213,7 +222,7 @@ def test_a_skipped_row_is_named_with_the_word_row_and_counted(tmp_path):
 def test_the_counts_say_record_and_row_in_the_singular_for_one(tmp_path):
     rows = [_right("X000001"), _right("X000002", PRIMARY_OWNER_NAME="")]
 
-    out = _run(_file(tmp_path, rows))
+    out = _run_refused(_file(tmp_path, rows))
 
     # Row 29: "water right record, row" when a count is 1.
     assert _lines(out)[-1] == "OpenH2O created 1 water right record and skipped 1 row."

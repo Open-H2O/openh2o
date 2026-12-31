@@ -435,7 +435,7 @@ def test_the_import_page_names_the_columns_it_reads():
     assert "Import water levels" in html
     assert "Depth to water" in html
     assert "OpenH2O saves nothing until you press Import on the preview." in html
-    assert "OpenH2O skips a row whose well, date and depth are already on file." in html
+    assert "Rows that repeat saved levels are safe to upload." in html
     assert "Columns OpenH2O reads" in html
     for dwr_column in ("WELL_NAME", "MSMT_DATE", "GSE_GWE", "WLM_QA_DESC", "WLM_DESC", "MSMT_CMT"):
         assert dwr_column in html
@@ -453,7 +453,7 @@ def test_the_preview_maps_dwrs_columns_and_names_the_well_it_cannot_find():
     prop = _depth_property()
     WaterMeasurement.objects.create(
         name="224 depth to water", measurement_type="groundwater_level", observed_property=prop,
-        value=Decimal("105.33"), unit="ft", measurement_date=_local(2025, 3, 7, 9, 0),
+        value=Decimal("105.33"), unit="ft", measurement_date=_local(2025, 3, 7, 14, 2),
         well=wells["224"], source="manual",
     )
 
@@ -483,7 +483,7 @@ def test_importing_the_dwr_file_saves_depths_and_no_measurement_rows():
     prop = _depth_property()
     WaterMeasurement.objects.create(
         name="224 depth to water", measurement_type="groundwater_level", observed_property=prop,
-        value=Decimal("105.33"), unit="ft", measurement_date=_local(2025, 3, 7, 9, 0),
+        value=Decimal("105.33"), unit="ft", measurement_date=_local(2025, 3, 7, 14, 2),
         well=wells["224"], source="manual",
     )
     importer = _user("importer")
@@ -557,11 +557,12 @@ def test_a_well_is_found_by_wcr_number_and_every_row_rule_has_its_sentence():
     levels = WaterMeasurement.objects.filter(well=alpha).order_by("measurement_date")
     assert levels.count() == 3
     spring, quality, dry = levels
-    # Found by WCR number, M/D/YYYY with no time is noon local, the method is DWR's.
+    # Found by WCR number, the method is DWR's. The file gives this depth twice,
+    # once with a time of day, and the time is the one kept.
     assert spring.value == Decimal("88.5")
-    assert timezone.localtime(spring.measurement_date) == _local(2025, 3, 5, 12, 0)
+    assert timezone.localtime(spring.measurement_date) == _local(2025, 3, 5, 14, 30)
     assert spring.method == "Steel tape measurement"
-    assert spring.notes == "Spring round"
+    assert spring.notes == ""  # the note is on the row with no time
     # Depth row with a reason and a method that is not on the list.
     assert quality.value == Decimal("-1.5")
     assert quality.method == ""

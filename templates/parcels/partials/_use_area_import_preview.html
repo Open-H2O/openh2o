@@ -28,7 +28,7 @@ pressed. A count of zero has no row.
         <tr>
           <td>{{ fr.label }}{% if fr.required %} <span class="required-mark">*</span>{% endif %}</td>
           <td>
-            <select name="map:{{ fr.field }}" class="form-select"
+            <select name="map:{{ fr.field }}" class="form-select" aria-label="{{ fr.label }}"
               hx-post="{% url 'parcels:use_area_import_preview' %}"
               hx-trigger="change"
               hx-target="#import-area"
@@ -59,7 +59,7 @@ pressed. A count of zero has no row.
         <tr>
           <td class="td-num">{{ on_file_count|intcomma }}</td>
           <td>already on file</td>
-          <td class="text-secondary">Not imported</td>
+          <td class="text-secondary">{% if compared.changed.count or compared.kept.count or compared.unclear.count %}Compared below{% else %}Unchanged{% endif %}</td>
         </tr>
         {% endif %}
         {% if outside_count %}
@@ -96,12 +96,16 @@ pressed. A count of zero has no row.
       </tbody>
     </table>
 
-    {% if new_count %}
+    {% if compared.changed.count %}
+    <div class="mt-lg">{% include "core/partials/_import_changed.html" with box_value=compared.token %}</div>
+    {% endif %}
+
+    {% if new_count or compared.changed.count %}
     <div class="row-start pt-sm mt-lg" style="gap: var(--space-sm);">
       <button type="submit" class="btn-primary"
         hx-post="{% url 'parcels:use_area_import_commit' %}"
         hx-target="#import-area"
-        hx-include="closest form">Import {{ new_count|intcomma }} use area{{ new_count|pluralize }}</button>
+        hx-include="closest form">{% if new_count %}Import {{ new_count|intcomma }} use area{{ new_count|pluralize }}{% else %}Save changed records{% endif %}</button>
       <a href="{% url 'parcels:use_area_import' %}" class="btn-secondary">Choose another file</a>
     </div>
     {% else %}
@@ -112,3 +116,4 @@ pressed. A count of zero has no row.
     {% endif %}
   </form>
 </div>
+{% include "core/partials/_import_comparison.html" with changed_above=True %}

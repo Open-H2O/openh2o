@@ -78,7 +78,7 @@ def test_creates_boundary_from_featurecollection(tmp_path):
 
 
 @pytest.mark.django_db
-def test_rerun_updates_in_place_not_duplicate(tmp_path):
+def test_rerun_of_the_same_file_writes_nothing_and_no_duplicate(tmp_path):
     path = _write_geojson(tmp_path, _feature({"areasqmi": 1484.9}))
 
     call_command("import_boundary", file_path=path, stdout=StringIO())
@@ -91,7 +91,22 @@ def test_rerun_updates_in_place_not_duplicate(tmp_path):
     call_command("import_boundary", file_path=path, stdout=out)
 
     assert Boundary.objects.count() == 1
-    assert "Updated" in out.getvalue()
+    assert "unchanged" in out.getvalue() and "Updated" not in out.getvalue()
+
+
+@pytest.mark.django_db
+def test_a_changed_fact_is_saved_at_once_and_reported_in_the_json(tmp_path):
+    call_command("import_boundary", file_path=_write_geojson(tmp_path, _feature({"areasqmi": 10})),
+                 name="Site", stdout=StringIO())
+
+    out = StringIO()
+    call_command("import_boundary", file_path=_write_geojson(tmp_path, _feature({"areasqmi": 12})),
+                 name="Site", json=True, stdout=out)
+
+    found = json.loads(out.getvalue())
+    assert (found["accept_changes"], found["counts"]["changes_saved"]) == (True, 1)
+    assert float(found["changed"][0]["new"]["area_sq_miles"]) == 12
+    assert Boundary.objects.get().area_sq_miles == 12
 
 
 # ---------------------------------------------------------------------------
@@ -229,3 +244,103 @@ def test_invalid_self_intersecting_polygon_is_repaired_to_valid(tmp_path):
 
     boundary = Boundary.objects.get()
     assert boundary.geometry.valid
+
+
+# ---------------------------------------------------------------------------
+# One name keeps one boundary, as in the Setup Wizard
+# ---------------------------------------------------------------------------
+
+
+def _load(tmp_path, name, properties=None):
+    out = StringIO()
+    path = _write_geojson(tmp_path, _feature(properties or {}))
+    call_command("import_boundary", file_path=path, name=name, json=True, stdout=out)
+    return json.loads(out.getvalue())
+
+
+@pytest.mark.django_db
+def test_capitals_and_end_spaces_do_not_make_a_second_boundary(tmp_path):
+    _load(tmp_path, "Feather District", {"areasqmi": 10})
+
+    found = _load(tmp_path, " feather district ", {"areasqmi": 12})
+
+    boundary = Boundary.objects.get()
+    assert (boundary.name, boundary.area_sq_miles) == ("Feather District", 12)
+    assert found["counts"]["changes_saved"] == 1
+
+
+@pytest.mark.django_db
+def test_an_exact_name_wins_over_one_in_other_capitals(tmp_path):
+    _load(tmp_path, "Feather", {"areasqmi": 10})
+    square = Boundary.objects.get().geometry
+    Boundary.objects.create(name="FEATHER", geometry=square, area_sq_miles=10)
+
+    _load(tmp_path, "FEATHER", {"areasqmi": 12})
+
+    assert sorted(Boundary.objects.values_list("name", "area_sq_miles")) == [
+        ("FEATHER", 12), ("Feather", 10),
+    ]
+
+
+@pytest.mark.django_db
+def test_two_boundaries_of_one_name_are_refused_and_both_left(tmp_path):
+    _load(tmp_path, "Feather", {"areasqmi": 10})
+    square = Boundary.objects.get().geometry
+    Boundary.objects.create(name="Feather", geometry=square, area_sq_miles=10)
+    out = StringIO()
+    path = _write_geojson(tmp_path, _feature({"areasqmi": 12}))
+
+    with pytest.raises(CommandError) as ended:
+        call_command("import_boundary", file_path=path, name="Feather", json=True, stdout=out)
+
+    found = json.loads(out.getvalue())
+    assert (ended.value.returncode, found["counts"]["refused"]) == (1, 1)
+    assert "Feather" in found["refused"][0]["reason"]
+    assert list(Boundary.objects.values_list("area_sq_miles", flat=True)) == [10, 10]
+
+
+@pytest.mark.django_db
+def test_a_new_outline_with_no_area_drops_the_old_area_and_lists_it(tmp_path):
+    _load(tmp_path, "Feather", {"areasqmi": 10})
+    moved = _feature({})
+    moved["features"][0]["geometry"]["coordinates"][0][1] = [-122.4, 38.5]
+    out = StringIO()
+
+    call_command("import_boundary", file_path=_write_geojson(tmp_path, moved), name="Feather",
+                 json=True, stdout=out)
+
+    changed = json.loads(out.getvalue())["changed"][0]
+    assert (changed["old"]["area_sq_miles"], changed["new"]["area_sq_miles"]) == ("10.0", "")
+    assert Boundary.objects.get().area_sq_miles is None
+
+
+@pytest.mark.django_db
+def test_the_same_ring_started_elsewhere_is_unchanged(tmp_path):
+    _load(tmp_path, "Feather", {"areasqmi": 10})
+    turned = _feature({"areasqmi": 10})
+    ring = turned["features"][0]["geometry"]["coordinates"][0]
+    turned["features"][0]["geometry"]["coordinates"][0] = [ring[2], ring[1], ring[0], ring[3], ring[2]]
+    out = StringIO()
+
+    call_command("import_boundary", file_path=_write_geojson(tmp_path, turned), name="Feather",
+                 json=True, stdout=out)
+
+    found = json.loads(out.getvalue())
+    assert (found["counts"]["unchanged"], found["counts"]["changed"]) == (1, 0)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("dry_run", [True, False])
+def test_the_printed_report_says_the_saved_area_is_removed(tmp_path, dry_run):
+    _load(tmp_path, "Feather", {"areasqmi": 38})
+    moved = _feature({})
+    moved["features"][0]["geometry"]["coordinates"][0][1] = [-122.4, 38.5]
+    out = StringIO()
+
+    call_command("import_boundary", file_path=_write_geojson(tmp_path, moved), name="Feather",
+                 dry_run=dry_run, stdout=out)
+
+    lines = out.getvalue().splitlines()
+    assert "  Area: not specified in the file, so the saved 38.0 sq mi is removed" in lines
+    assert "  Area: not specified in the file" not in lines
+    assert Boundary.objects.get().area_sq_miles == (38 if dry_run else None)

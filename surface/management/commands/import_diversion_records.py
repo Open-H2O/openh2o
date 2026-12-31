@@ -7,11 +7,20 @@ against a point of diversion. The rules -- layout recognition, unit
 conversions, the USE-type rule, dedup -- live in ``surface.diversion_import``,
 shared with the web upload (``/surface/diversion/import/``) so a file behaves
 identically through either door.
+
+A month already on file with a different figure is listed, and saved as a
+correction only with --accept-changes. The exit code is 0 when every row is on
+file or deliberately left, 1 when some rows were refused (the good ones are
+saved) and 3 when changed figures wait.
 """
+import csv
+import io
 import os
 
-from django.core.management.base import BaseCommand, CommandError
+from django.core.management.base import CommandError
 
+from core.import_commands import ComparingImportCommand, write_comparison
+from surface import diversion_import
 from surface.diversion_import import import_diversion_rows, parse_csv
 from surface.models import DiversionRecord, PointOfDiversion
 
@@ -19,15 +28,28 @@ from surface.models import DiversionRecord, PointOfDiversion
 NO_WATER_YEAR = "No water year assigned"
 
 
-class Command(BaseCommand):
+class Command(ComparingImportCommand):
+    import_name = "diversions"
+    loads = "Diversion volumes"
     help = "Import diversion records (the state's Water Use Reported layout or a ditch tender's book) from a CSV file."
 
-    def add_arguments(self, parser):
-        parser.add_argument("file_path", type=str, help="Path to the CSV file.")
-        parser.add_argument(
-            "--dry-run", action="store_true",
-            help="Validate and report only; write nothing.",
-        )
+    def headings_read(self, columns, options):
+        return diversion_import.headings_read(columns)
+
+    def headings_taken(self, columns, options, data):
+        try:
+            _columns, rows = diversion_import.parse_csv(io.BytesIO(data))
+        except (ImportError, UnicodeDecodeError, csv.Error):
+            rows = []  # The import refuses the file itself.
+        return diversion_import.headings_read(columns, rows)
+
+    def heading_names(self, options):
+        return diversion_import.heading_names()
+
+    def could_read(self, heading, options):
+        return heading.strip().lower() in self.heading_names(options)
+
+    def add_import_arguments(self, parser):
         parser.add_argument(
             "--point", type=int, default=None,
             help="Point of diversion pk to use for a row that has no other "
@@ -48,7 +70,7 @@ class Command(BaseCommand):
                  "defaults to the deployment's remembered SiteConfig setting.",
         )
 
-    def handle(self, *args, **options):
+    def import_file(self, options):
         file_path = options["file_path"]
         dry_run = options["dry_run"]
         method = options["method"]
@@ -91,6 +113,8 @@ class Command(BaseCommand):
                 data_state=data_state,
                 dry_run=dry_run,
                 use_rule=use_rule,
+                accept_changes=options["accept_changes"],
+                file_name=os.path.basename(file_path),
             )
         except ImportError as exc:
             raise CommandError(str(exc))
@@ -106,6 +130,8 @@ class Command(BaseCommand):
                 f"{len(result['unresolved_rows'])} row(s) unresolved"
             )
         )
+        comparison = result["comparison"]
+        write_comparison(self.stdout, comparison)
         not_in_a_water_year = result["periods_attached"].get(NO_WATER_YEAR, 0)
         if not dry_run and not_in_a_water_year:
             self.stdout.write(
@@ -144,3 +170,4 @@ class Command(BaseCommand):
             if period_name == NO_WATER_YEAR:
                 continue
             self.stdout.write(f"  {count} record(s) attached to '{period_name}'")
+        return comparison

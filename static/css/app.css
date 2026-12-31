@@ -127,6 +127,29 @@ td a:not([class]):hover {
     padding: 10px 0 0;
 }
 
+/* Dark theme: a section is a filled panel, one step above the ground, with one
+   quiet outline all the way round. The fill reaches 8 px past the section's
+   sides, so its text stays on the page's own left edge; the outline is a ring
+   under the fill, and the section's own top rule goes. Inside it the ground is
+   the panel, so a pinned table head matches. A panel that is itself a link keeps
+   its own brighter outline (.card-link). */
+html:not([data-theme="light"]) .card-raised:not(.card-raised .card-raised, .toolbar-row, .demo-notice, .card-inset, .card-link, .auth-stack > *),
+html:not([data-theme="light"]) .budget-panel:not(.card-raised *) {
+    --color-base: var(--color-panel);
+    background-color: var(--color-panel);
+    border-top-color: transparent;
+    border-radius: var(--radius-md);
+    box-shadow:
+        -8px 0 0 var(--color-panel), 8px 0 0 var(--color-panel),
+        -8px 0 0 1px var(--color-panel-line), 8px 0 0 1px var(--color-panel-line);
+    padding-bottom: 12px;
+}
+html:not([data-theme="light"]) .card-raised.card-link:not(:hover) { background-color: var(--color-panel); }
+html:not([data-theme="light"]) .home-task-card { background-color: var(--color-panel); }
+html:not([data-theme="light"]) .home-task-icon { color: var(--color-accent); }
+html:not([data-theme="light"]) .app-header { background-color: var(--color-nav); }
+html:not([data-theme="light"]) .sidebar-link.active { background-color: var(--color-accent-soft); }
+
 a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
     color: var(--color-link);
 }
@@ -847,11 +870,11 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
 }
 
 /* The Home page's task tiles: a linked card each, drawn like every linked card
-   (a control's outline, no fill), six across at 1,730. The mark is a quiet
+   (a control's outline, no fill), seven across at 1,730. The mark is a quiet
    18 px icon, no chip; the first tile is drawn like the others. */
 .home-task-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
     gap: 12px;
 }
 
@@ -1476,6 +1499,22 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
 
 .data-table tbody tr:focus-within td {
     background-color: var(--color-row-focus);
+}
+
+/* A table whose rows hold fields to type in (Meter readings). On a phone each
+   row is its own block, nothing scrolls sideways, and a cell's data-label names
+   what it holds. `.stack-full` takes a line of its own, its label above it; a
+   `tr.stack-attached` belongs to the row before it. */
+@media (max-width: 767px) {
+    .data-table--stack,
+    .data-table--stack tbody { display: block; }
+    .data-table--stack thead { display: none; }
+    .data-table--stack tbody tr { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--space-sm); padding: var(--space-sm) 0; border-top: 1px solid var(--color-row-rule); }
+    .data-table--stack tbody tr.stack-attached { border-top: 0; padding-top: 0; }
+    .data-table--stack tbody tr td { display: block; height: auto; padding: 2px 0; border: 0; text-align: left; background-color: transparent; }
+    .data-table--stack td[data-label]::before { content: attr(data-label) " "; font-size: var(--fs-xs); font-weight: 600; color: var(--color-text-tertiary); }
+    .data-table--stack td.stack-full { flex: 1 0 100%; min-width: 0; }
+    .data-table--stack td.stack-full[data-label]::before { display: block; }
 }
 
 /* A full-width divider naming the kind of row or the year that follows (the
@@ -3460,6 +3499,11 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
     padding-right: var(--space-md);
     white-space: nowrap;
 }
+/* With no supplies on record there is no "How measured" heading: the title takes
+   the whole line, so the rows below start in the first column. */
+.budget-seg > .budget-breakdown-group.budget-breakdown-group--kinds:not(:has(> .kind-heading)) > .budget-breakdown-title {
+    grid-column: 1 / -1;
+}
 .budget-breakdown-group--kinds > .kind-heading {
     grid-column: 2 / 4;
     text-align: left;
@@ -3599,6 +3643,17 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
         bottom: 14px;
         border-left: 1px solid var(--color-border);
     }
+}
+/* Dark theme: filled panels side by side keep the same gap on every page. */
+html:not([data-theme="light"]) :is(.page-grid-account, .page-grid-field, .page-grid-2col, .health-grid, .station-card-grid) { column-gap: 32px; }
+html:not([data-theme="light"]) .page-grid-2col { row-gap: var(--space-lg); }
+html:not([data-theme="light"]) :is(.health-grid, .station-card-grid) { grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr)); }
+/* Dark theme: the two are filled panels, so a gap parts them and the rule goes. */
+@media (min-width: 1700px) {
+    html:not([data-theme="light"]) .page-grid-dashboard-top { column-gap: 32px; }
+    html:not([data-theme="light"]) .page-grid-dashboard-top > .budget-panel { padding-right: 0; align-self: stretch; }
+    html:not([data-theme="light"]) .page-grid-dashboard-top > .period-card { padding-left: 0; }
+    html:not([data-theme="light"]) .page-grid-dashboard-top > .period-card::before { content: none; }
 }
 /* The water balance: three figures on one row, each with its parts beneath it.
    A cell never gives up the width its content needs, so the How measured rows
@@ -4948,6 +5003,12 @@ summary > .text-tertiary {
     border-radius: var(--radius-md);
     overflow: hidden;
 }
+/* On a phone a row wider than the page scrolls inside its own outline, and a
+   page head's buttons wrap. */
+@media (max-width: 640px) {
+    .page-head-actions, .page-head-actions > .row-start { flex-wrap: wrap; }
+    .segmented-options { max-width: calc(100vw - 2 * var(--gutter)); overflow-x: auto; }
+}
 .segmented-option {
     position: relative;
     display: inline-flex;
@@ -5490,6 +5551,13 @@ summary > .text-tertiary {
 }
 .coord-inputs .form-input {
     width: 130px;
+}
+/* Four boxes in one row run past a phone's right edge, where .app-content cuts them off. */
+@media (max-width: 767px) {
+    .coord-inputs {
+        display: grid;
+        grid-template-columns: repeat(2, 130px);
+    }
 }
 .coord-warning {
     margin: 0;
@@ -6913,7 +6981,7 @@ summary > .text-tertiary {
    row's bottom edge with its right edge on the button's, dressed as the global search dropdown is
    (.global-search-results, .search-result). A browser without anchor positioning gets its place
    from static/js/row-menu.js. */
-.row-menu[popover] { position: fixed; inset: auto; top: calc(anchor(--row-cell-anchor bottom) + var(--space-xs)); right: anchor(--row-menu-anchor right); margin: 0; min-width: 13rem; padding: 4px; background-color: var(--color-float); color: var(--color-text-primary); border: 1px solid var(--color-border-hover); border-radius: var(--radius-md); overflow: visible; }
+.row-menu[popover] { position: fixed; position-anchor: --row-cell-anchor; inset: auto; top: calc(anchor(--row-cell-anchor bottom) + var(--space-xs)); right: anchor(--row-menu-anchor right); margin: 0; min-width: 13rem; padding: 4px; background-color: var(--color-float); color: var(--color-text-primary); border: 1px solid var(--color-border-hover); border-radius: var(--radius-md); overflow: visible; }
 .row-menu-item { display: flex; align-items: center; width: 100%; box-sizing: border-box; height: 28px; text-align: left; background: none; border: none; font: inherit; font-size: var(--fs-sm); font-weight: 500; padding: 0 8px; border-radius: var(--radius-sm); color: var(--color-text-primary); text-decoration: none; cursor: pointer; white-space: nowrap; }
 .row-menu-item:hover { background-color: var(--color-hover); text-decoration: none; }
 .row-menu-item:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
@@ -7469,3 +7537,67 @@ footer > span + .theme-switch { margin-left: var(--space-md); }
 .report-check--error::before { content: "!"; color: var(--color-error); }
 .report-check--warning::before { content: "!"; color: var(--color-deficit); }
 .report-check--info::before { content: "i"; color: var(--color-text-tertiary); }
+
+/* -- The flood diversion sheet (templates/recharge/flood/sheet.html) ------
+   A list to copy from, in the form's order. Printed, it is one column with no
+   sidebar, black on white in either theme: the system colors Canvas and
+   CanvasText under a light color scheme, so no color is written here. */
+.flood-sheet section { margin-bottom: var(--space-lg); }
+.flood-sheet .sheet-list { display: grid; grid-template-columns: minmax(10rem, 16rem) 1fr; gap: var(--space-xs) var(--space-md); margin: 0; }
+.flood-sheet .sheet-list dt { color: var(--color-text-tertiary); }
+.flood-sheet .sheet-list dd { margin: 0; overflow-wrap: break-word; min-width: 0; }
+.flood-sheet .sheet-link { word-break: break-all; }
+.flood-sheet .card-raised { padding: var(--space-md) 0 var(--space-lg); }
+/* The dark panel is drawn 8px past its box; here its edge lines up with the title. */
+html:not([data-theme="light"]) .flood-sheet .card-raised { margin-inline: var(--space-sm); padding-inline: var(--space-md); }
+.flood-sheet .card-raised > p:first-child { margin-top: 0; }
+.flood-sheet .sheet-points { width: auto; }
+.flood-sheet .sheet-points :is(th, td):first-child { padding-left: 0; padding-right: var(--space-lg); }
+/* Beside the labelled rows, the point numbers take the label column and the coordinates start on the values' edge. */
+@media (min-width: 641px) {
+    .flood-sheet .sheet-points :is(th, td):first-child { box-sizing: border-box; width: calc(16rem + var(--space-md)); padding-right: 0; }
+    .flood-sheet .sheet-points :is(th, td):nth-child(2) { padding-left: 0; text-align: left; }
+}
+@media (max-width: 640px) {
+    .flood-sheet .sheet-list { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    .flood-sheet .sheet-list dd { margin-bottom: var(--space-sm); }
+}
+.flood-sheet .sheet-boxes { list-style: none; padding: 0; margin: 0 0 var(--space-md); }
+.flood-sheet .sheet-boxes li { max-width: 72ch; display: flex; gap: var(--space-sm); margin-bottom: var(--space-xs); break-inside: avoid; }
+.flood-sheet .sheet-boxes li::before { content: ""; flex: none; width: 0.8em; height: 0.8em; margin-top: 0.3em; border: 1px solid currentColor; }
+
+/* The flood diversion pages (recharge/flood/). */
+.flood-prose { max-width: 75ch; }
+.flood-note { padding: var(--space-sm) 0 var(--space-md); margin: 0; }
+/* The add form is its own panel under its table, its words on the table's left edge. */
+.flood-add { margin: var(--space-md) calc(-1 * var(--space-sm)) 0; padding: 12px var(--space-sm); }
+.flood-filings :is(th, td):first-child { width: 30%; }
+.flood-filings td { vertical-align: top; }
+/* The record's tables run the card's width; the column of names or notes takes the spare. */
+.data-table th.flood-col-wide { width: 50%; }
+.flood-upload .form-input { width: auto; max-width: 100%; }
+@media (min-width: 641px) {
+    .flood-list :is(th, td):not(.flood-col-wrap) { white-space: nowrap; }
+}
+@media (max-width: 640px) {
+    .flood-col-optional { display: none; }
+    /* One filing under another, each recipient named above its own cell. */
+    .flood-filings, .flood-filings tbody, .flood-filings tr, .flood-filings td { display: block; height: auto; }
+    .flood-filings thead { display: none; }
+    .flood-filings td { padding-left: 0; padding-right: 0; }
+    .flood-filings td:first-child { width: auto; font-weight: 600; }
+    .flood-filings td:first-child > :not(:first-child) { font-weight: 400; }
+    .flood-filings td[data-label]::before { content: attr(data-label); display: block; font-size: var(--fs-xs); font-weight: 600; color: var(--color-text-tertiary); }
+}
+#flood-map a { text-decoration: underline; }
+
+@media print {
+    html:has(.flood-sheet),
+    html[data-theme]:has(.flood-sheet) { color-scheme: light; background: Canvas; }
+    body:has(.flood-sheet) { background: Canvas; }
+    body:has(.flood-sheet) :is(.skip-link, .loading-bar, .toast-container, .sidebar, .app-header, .breadcrumb-bar, .app-footer, [class*="feedback"]) { display: none !important; }
+    body:has(.flood-sheet) :is(.app-shell, .app-main, .app-content) { display: block; height: auto; min-height: 0; overflow: visible; margin: 0; padding: 0; }
+    body:has(.flood-sheet) * { color: CanvasText !important; background: transparent !important; }
+    body:has(.flood-sheet) .card-raised { border: 0; padding: 0; }
+    .flood-sheet h2, .flood-sheet h3 { break-after: avoid; }
+}

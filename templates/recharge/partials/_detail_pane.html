@@ -159,6 +159,18 @@
     </div>
     {% endif %}
 
+    {% if flood_diversions %}
+    <div class="card-raised page-grid-account-full" id="site-flood-diversions">
+      <h2 class="section-header">Flood Diversions</h2>
+      {% for record in flood_diversions %}
+      <div class="mt-xs">
+        <a href="{% url 'recharge:flood_detail' record.pk %}" class="data-table-link">{{ record.diverter_name }}</a>
+        <span class="text-secondary">{{ record.waterbody }}, {{ record.started_at|date:"M j, Y" }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
     {% comment %}
       Recent measurements: full width, ONE grouped table. tr.row-group
       per measurement type present, naming the type and its unit ("Water

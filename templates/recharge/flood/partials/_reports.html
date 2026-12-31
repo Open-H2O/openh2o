@@ -1,0 +1,60 @@
+{% comment %}
+  The three reports, each to the State Water Board and to the GSA: its state, its date and the
+  control that records when it was sent (recharge/flood.py). The GSA side is left out when the
+  record says no GSA applies.
+{% endcomment %}
+<div class="card-raised" style="padding: 0;" id="reports">
+  <div class="ledger-card-head">
+    <h2 class="section-header-flush">Filings</h2>
+  </div>
+  <div class="table-scroll">
+  <table class="data-table text-sm flood-filings">
+    <thead>
+      <tr>
+        <th>Filing</th>
+        <th>State Water Board</th>
+        {% if show_gsa %}<th>GSA</th>{% endif %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in reports %}
+      <tr>
+        <td>
+          <div>{{ row.name }}</div>
+          {% if not record.is_struck %}<a href="{% url 'recharge:flood_sheet' record.pk %}?report={{ row.report }}" class="text-link text-xs">Sheet</a>{% endif %}
+          {% if row.notice_open %}<div class="text-tertiary text-xs">The notice is due by {{ row.window_to|date:"M j, Y, g:i A T" }}. Send it by {{ row.window_from|date:"M j, Y, g:i A T" }} whenever feasible.</div>{% endif %}
+          {% if row.no_date %}<div class="text-tertiary text-xs">Due 15 days after diversion ends. OpenH2O shows the date once the end time is entered.</div>{% endif %}
+        </td>
+        {% for cell in row.cells %}
+        <td id="report-{{ row.report }}-{{ cell.recipient }}" data-state="{{ cell.state.state }}" data-label="{% if cell.recipient == "board" %}State Water Board{% else %}GSA{% endif %}">
+          {% if cell.state.state == "sent" %}<div>Sent {{ cell.state.sent_at|date:"M j, Y, g:i A T" }}</div>
+          {% elif cell.state.state == "due" %}<div>Due {% if row.report == "notice" %}{{ cell.state.due|date:"M j, Y, g:i A T" }}{% else %}{{ cell.state.due|date:"M j, Y" }}{% endif %}</div>
+          {% elif cell.state.state == "past" %}<div class="text-deficit">Not sent. The due date was {% if row.report == "notice" %}{{ cell.state.due|date:"M j, Y, g:i A T" }}{% else %}{{ cell.state.due|date:"M j, Y" }}{% endif %}.</div>
+          {% else %}<div>&mdash;</div>{% endif %}
+          {% if editable %}
+          {% if cell.state.state == "sent" %}<details class="mt-xs"{% if cell.open %} open{% endif %}><summary class="text-link">Edit</summary>{% endif %}
+          <form method="post" action="{% url 'recharge:flood_sent_edit' record.pk row.report cell.recipient %}" class="row-start mt-xs" style="gap: var(--space-xs); flex-wrap: wrap;">
+            {% csrf_token %}
+            <label class="sr-only" for="sent-{{ row.report }}-{{ cell.recipient }}">Date and time sent</label>
+            <input type="datetime-local" name="sent_at" id="sent-{{ row.report }}-{{ cell.recipient }}" class="form-input" title="Date and time sent" value="{% if cell.form.is_bound %}{{ cell.form.data.sent_at }}{% else %}{{ cell.state.sent_at|date:'Y-m-d\TH:i' }}{% endif %}">
+            {% if cell.state.state == "sent" %}
+            <label class="sr-only" for="sent-reason-{{ row.report }}-{{ cell.recipient }}">Reason for change</label>
+            <input type="text" name="reason" id="sent-reason-{{ row.report }}-{{ cell.recipient }}" class="form-input" minlength="10" maxlength="500" required placeholder="Reason for change" value="{{ cell.form.data.reason }}">
+            <button type="submit" class="btn-secondary btn-sm">Save</button>
+            {% else %}
+            <button type="submit" class="btn-secondary btn-sm">Mark sent</button>
+            {% endif %}
+            {% for error in cell.form.sent_at.errors %}<span class="record-void-error" role="alert">{{ error }}</span>{% endfor %}
+            {% for error in cell.form.reason.errors %}<span class="record-void-error" role="alert">{{ error }}</span>{% endfor %}
+          </form>
+          {% if cell.state.state == "sent" %}</details>{% endif %}
+          {% endif %}
+        </td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="text-tertiary text-xs flood-note flood-prose">OpenH2O does not send anything to the State Water Board or the GSA. Mark a filing sent for each recipient after you send it.</p>
+</div>

@@ -68,10 +68,13 @@ TABLES = {
     "lab_result": "drinking.views.results.render_result_menu",
     "production_record": "drinking.views.production.render_production_table",
     "station_reading": "datasync.views.render_station_readings",
+    "flood_diversion": "recharge.flood_views.render_record_menu",
+    "flood_estimate": "recharge.flood_views.render_estimates",
+    "flood_file": "recharge.flood_views.render_files",
 }
 
 #: Kinds whose good void sends the browser to the record's page.
-REDIRECTS = frozenset({"use_area", "lab_result"})
+REDIRECTS = frozenset({"use_area", "lab_result", "flood_diversion"})
 
 RECHARGE_EVENT_SENTENCE_ZONE = (
     "Event voided. OpenH2O removed any credit and took its volume out of the basin recharge pool."

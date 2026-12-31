@@ -154,6 +154,16 @@
       "tolerance": 0,
       "reason": "Change history is cleared before the demonstration loads (clear_change_history --golden-build), and the load deletes the history its steps wrote; a demonstration carries no invented history."
     },
+    "core.SavedImport": {
+      "expected": 0,
+      "tolerance": 0,
+      "reason": "A note a person or their operator saved on how one file is loaded (save_import). The demonstration is built by management commands that save none, so a golden carries none."
+    },
+    "core.SavedImportEvent": {
+      "expected": 0,
+      "tolerance": 0,
+      "reason": "Change history is cleared before the demonstration loads (clear_change_history --golden-build), and the load deletes the history its steps wrote; a demonstration carries no invented history."
+    },
     "core.SiteConfig": {
       "expected": 1,
       "tolerance": 0,
@@ -488,6 +498,56 @@
       "expected": 0,
       "tolerance": 0,
       "reason": "Change history is cleared before the demonstration loads (clear_change_history --golden-build), and the load deletes the history its steps wrote; a demonstration carries no invented history."
+    },
+    "recharge.FloodRechargeDiversion": {
+      "expected": 0,
+      "tolerance": 0,
+      "reason": "No demonstration step writes a flood recharge record; a person enters one while flood water is being diverted, so the demonstration ships none."
+    },
+    "recharge.FloodRechargeDiversionEvent": {
+      "expected": 0,
+      "tolerance": 0,
+      "reason": "Change history of a flood recharge record. The demonstration holds no flood recharge record, so it holds no history of one either."
+    },
+    "recharge.FloodRechargeEstimate": {
+      "expected": 0,
+      "tolerance": 0,
+      "reason": "No demonstration step writes a flood recharge estimate; a person enters one while flood water is being diverted, so the demonstration ships none."
+    },
+    "recharge.FloodRechargeEstimateEvent": {
+      "expected": 0,
+      "tolerance": 0,
+      "reason": "Change history of a flood recharge estimate. The demonstration holds no flood recharge estimate, so it holds no history of one either."
+    },
+    "recharge.FloodRechargeFile": {
+      "expected": 0,
+      "tolerance": 0,
+      "reason": "No demonstration step uploads a flood recharge file; a person attaches a map or a notice to a record, and the demonstration ships no record."
+    },
+    "recharge.FloodRechargeFileEvent": {
+      "expected": 0,
+      "tolerance": 0,
+      "reason": "Change history of a flood recharge file. The demonstration holds no flood recharge file, so it holds no history of one either."
+    },
+    "recharge.FloodRechargeParcel": {
+      "expected": 0,
+      "tolerance": 0,
+      "reason": "No demonstration step writes a flood recharge parcel; a person enters one while flood water is being diverted, so the demonstration ships none."
+    },
+    "recharge.FloodRechargeParcelEvent": {
+      "expected": 0,
+      "tolerance": 0,
+      "reason": "Change history of a flood recharge parcel. The demonstration holds no flood recharge parcel, so it holds no history of one either."
+    },
+    "recharge.FloodRechargePoint": {
+      "expected": 0,
+      "tolerance": 0,
+      "reason": "No demonstration step writes a flood recharge point; a person enters one while flood water is being diverted, so the demonstration ships none."
+    },
+    "recharge.FloodRechargePointEvent": {
+      "expected": 0,
+      "tolerance": 0,
+      "reason": "Change history of a flood recharge point. The demonstration holds no flood recharge point, so it holds no history of one either."
     },
     "recharge.RechargeSiteEvent": {
       "expected": 0,

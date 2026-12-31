@@ -11,7 +11,7 @@ holds the whole mechanism so no site invents its own:
   rows count only while another record counts (a ledger row counts only while its
   use area does) names that link in ``current_through``. No site adds a filter of
   its own; a test fails the build on a calculation that reads around it.
-- :class:`CorrectableRecord`: the abstract model the eleven covered kinds take.
+- :class:`CorrectableRecord`: the abstract model the covered kinds take.
   The default manager returns every row, because pages show voided rows struck.
 - :data:`KINDS`: one entry per kind a person can void or correct, in page words.
 - :func:`void`: the one way a record is voided.
@@ -218,6 +218,18 @@ def _production_record_summary(row):
     return f"{_af(row.volume_acre_feet)}, {row.year}-{(row.month or 1):02d}"
 
 
+def _flood_diversion_summary(row):
+    return f"{row.waterbody}, {_day_words(_local_date(row.started_at))}"
+
+
+def _flood_estimate_summary(row):
+    return f"{_af(row.acre_feet)}, {_day_words(row.as_of)}"
+
+
+def _flood_file_summary(row):
+    return str(row)
+
+
 def _station_reading_summary(row):
     return f"{row.value:,.2f}, {_day_words(row.observation_date)}"
 
@@ -378,7 +390,7 @@ def _nothing(row):
     return None
 
 
-def _meter_reading_on_void(row):
+def refigure_next_reading(row):
     """Figure the next current reading again from the last one still in use.
 
     A reading stores its ``previous_value`` and ``calculated_volume`` from the
@@ -391,6 +403,7 @@ def _meter_reading_on_void(row):
     """
     from accounting.locks import refuse_if_finalized
     from measurements.models import MeterReading
+    from measurements.readings import refuse_too_large
 
     following = (
         MeterReading.objects.current()
@@ -418,6 +431,8 @@ def _meter_reading_on_void(row):
             volume = None
     else:
         volume = following.current_value
+    if volume != following.calculated_volume:
+        refuse_too_large(row.meter.unit, volume)
     MeterReading.objects.filter(pk=following.pk).update(
         previous_value=previous_value, calculated_volume=volume
     )
@@ -452,10 +467,11 @@ def _meter_reading_on_correct(old, new):
     The new reading takes ``previous_value`` and ``calculated_volume`` from the
     last current reading before it, by the entry form's rule (``wells/forms.py``).
     Then the next current reading after the OLD reading's place and the one after
-    the NEW reading's place are figured again by :func:`_meter_reading_on_void`'s
+    the NEW reading's place are figured again by :func:`refigure_next_reading`'s
     rule, which are the same reading unless the date moved.
     """
     from measurements.models import MeterReading
+    from measurements.readings import refuse_too_large
 
     earlier = (
         MeterReading.objects.current()
@@ -471,13 +487,14 @@ def _meter_reading_on_correct(old, new):
             volume = None
     else:
         volume = new.current_value
+    refuse_too_large(new.meter.unit, volume)
     MeterReading.objects.filter(pk=new.pk).update(
         previous_value=previous_value, calculated_volume=volume
     )
     new.previous_value = previous_value
     new.calculated_volume = volume
-    _meter_reading_on_void(old)
-    _meter_reading_on_void(new)
+    refigure_next_reading(old)
+    refigure_next_reading(new)
 
 
 def _recharge_event_on_correct(old, new):
@@ -656,6 +673,27 @@ def _recharge_measurement_url(row):
     )
 
 
+def _flood_diversion_url(row):
+    return reverse("recharge:flood_detail", args=[row.pk])
+
+
+def _flood_estimate_url(row):
+    return _with_anchor(
+        "flood_estimate", row, reverse("recharge:flood_detail", args=[row.diversion_id])
+    )
+
+
+def _flood_file_url(row):
+    return _with_anchor(
+        "flood_file", row, reverse("recharge:flood_detail", args=[row.diversion_id])
+    )
+
+
+def _flood_child_can_void(row):
+    """A row of a voided flood record stays as it is."""
+    return row.diversion.voided_at is None
+
+
 def _lab_result_url(row):
     return reverse("drinking:result_detail", args=[row.pk])
 
@@ -709,6 +747,9 @@ def _kind(key, model, module, label, **hooks):
         # a correction does, who is named on the replacing row, and whether the
         # row can be corrected at all.
         "correct_fields": (),
+        # Fields a correction may fill while the record's own value is blank, and
+        # never change. No correction page offers them; the lab import uses them.
+        "fill_fields": (),
         "on_correct": _nothing_after,
         "can_correct": _default_can_correct,
         "author": _no_author,
@@ -719,6 +760,9 @@ def _kind(key, model, module, label, **hooks):
         # For a kind with no date of its own: whether a row reaches a year (row, period).
         # None reads the row's date, and a row with no date reaches every year.
         "in_period": None,
+        # False for a kind no water year's figures read (a flood recharge record):
+        # its corrections are left out of what moved a finalized year.
+        "in_figures": True,
     }
     entry.update(hooks)
     return Kind(entry)
@@ -731,7 +775,7 @@ KINDS = {
             "meter_reading", "measurements.MeterReading", "wells", "meter reading",
             summary=_meter_reading_summary, page_url=_meter_reading_url,
             date_of=_meter_reading_date, months=_meter_reading_months,
-            use_areas=_meter_reading_use_areas, on_void=_meter_reading_on_void,
+            use_areas=_meter_reading_use_areas, on_void=refigure_next_reading,
             correct_fields=("reading_date", "current_value", "quality", "notes"),
             on_correct=_meter_reading_on_correct, author=_author_meter_reading,
         ),
@@ -800,6 +844,9 @@ KINDS = {
             summary=_lab_result_summary, page_url=_lab_result_url,
             date_of=_lab_result_date,
             correct_fields=("result_value", "less_than_rl", "reporting_level", "unit"),
+            fill_fields=(
+                "counting_error", "analysis_date", "method", "lab_name", "lab_cert_no",
+            ),
         ),
         _kind(
             "production_record", "drinking.SystemProduction", "drinking", "production record",
@@ -817,6 +864,29 @@ KINDS = {
             correct_fields=("observation_date", "value", "notes"),
             on_correct=_station_reading_on_correct, author=_author_station_reading,
             not_copied=("reading",),
+        ),
+        _kind(
+            "flood_diversion", "recharge.FloodRechargeDiversion", "recharge",
+            "flood recharge record",
+            summary=_flood_diversion_summary, page_url=_flood_diversion_url,
+            date_of=lambda row: None, in_figures=False,
+            # Edited in place with a reason: a replacing row would leave its
+            # points, parcels and estimates on the old one.
+            can_correct=_never,
+        ),
+        _kind(
+            "flood_estimate", "recharge.FloodRechargeEstimate", "recharge",
+            "flood recharge estimate",
+            summary=_flood_estimate_summary, page_url=_flood_estimate_url,
+            date_of=lambda row: None, in_figures=False, can_void=_flood_child_can_void,
+            correct_fields=("as_of", "acre_feet", "note"),
+        ),
+        _kind(
+            "flood_file", "recharge.FloodRechargeFile", "recharge", "flood recharge file",
+            summary=_flood_file_summary, page_url=_flood_file_url,
+            date_of=lambda row: None, in_figures=False, can_void=_flood_child_can_void,
+            # A wrong file is voided and the right one uploaded.
+            can_correct=_never,
         ),
     )
 }
@@ -994,6 +1064,8 @@ _NOT_COPIED = frozenset(
 
 
 def _not_correctable_sentence(kind):
+    if kind["key"] == "flood_diversion":
+        return "To correct this record, edit it and give a reason."
     if kind["key"] == "use_area":
         return (
             "To correct a use area, change its acres on its page and give a reason."
@@ -1018,10 +1090,12 @@ def _copy_of(row, kind):
 
 
 def _set_changes(new, kind, changes):
-    """Apply ``changes`` (field name to new value) to ``new``; only the kind's figure fields."""
+    """Apply ``changes`` (field name to new value) to ``new``; only the kind's figure
+    fields, and its fill fields while the record's own value is blank."""
     allowed = set(kind["correct_fields"])
     for name, value in (changes or {}).items():
-        if name not in allowed:
+        blank = name in kind["fill_fields"] and getattr(new, name) in (None, "")
+        if name not in allowed and not blank:
             raise ValueError(
                 f"{name!r} cannot be changed by a correction of a {kind['label']}."
             )
@@ -1049,7 +1123,8 @@ def correct(row, *, user, reason, changes):
     """Replace ``row`` with a corrected record: write the new row, mark the old, return the months.
 
     ``changes`` maps field names to new values, only names in the kind's
-    ``correct_fields``; anything else is a ``ValueError``. Raises
+    ``correct_fields``, or in its ``fill_fields`` while the record's value is
+    blank; anything else is a ``ValueError``. Raises
     :class:`AlreadyVoided`, :class:`AlreadyReplaced`, :class:`NotCorrectable`,
     ``ValueError`` (the reason sentence, or a field that cannot change) or
     ``accounting.locks.PeriodFinalized`` (for the old row's date and the new

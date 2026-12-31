@@ -442,6 +442,8 @@ ALLOWED: tuple = (
     AllowedPhrase("Calculation Plan", "platform"),
     AllowedPhrase("Monitoring Station", "platform"),
     AllowedPhrase("Recovery Horizon", "platform"),
+    # The record's own name, as on the Recharge Sites pages.
+    AllowedPhrase("Recharge Site", "platform"),
     AllowedPhrase("Use Area", "platform"),
     AllowedPhrase("Water Account", "platform"),
     AllowedPhrase("Management Zone", "platform"),

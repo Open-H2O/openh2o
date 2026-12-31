@@ -6,15 +6,63 @@
 The screen's preview and its worker call ``drinking.schedule_import.import_schedule_rows``;
 so does this.
 """
-from django.core.management.base import BaseCommand, CommandError
+import os
+
+from django.core.management.base import CommandError
 
 from core import import_commands
+from core.import_compare import Comparison, ListChange, entry, rolled_back
 from drinking import schedule_import
 from drinking.models import WaterSystem
 from drinking.schedule_file import read_schedule_file
 
+#: The plan's field names: the name kept in the JSON and the words beside it.
+_FIELDS = {"Frequency": "frequency", "Last done": "last_done", "Next due": "next_due"}
+WORDS = {name: (words.lower(), "") for words, name in _FIELDS.items()}
 
-class Command(BaseCommand):
+
+def _comparison(plan, file_name, dry_run):
+    """Where every row of the file went, as the other imports report it."""
+    comparison = Comparison(
+        "schedule", file_name, dry_run=dry_run, accept_changes=True, lists=True
+    )
+    comparison.new = plan["added"]
+    comparison.unchanged = plan["unchanged"]
+    comparison.repeated = plan["repeats"]
+    for item in plan["changed"]:
+        row = item["existing"]
+        change = ListChange(
+            [item["item"]["line"]], f"{row.label} at {schedule_import.point_text(row)}", row,
+            {_FIELDS[field]: old for field, old, _new in item["changes"]},
+            {_FIELDS[field]: new for field, _old, new in item["changes"]},
+            words=WORDS,
+        )
+        change.saved = True
+        comparison.changed.append(change)
+    comparison.changes_saved = len(comparison.changed)
+    for error in plan["errors"]:
+        lines = comparison.unclear if error.get("unclear") else comparison.refused
+        lines.append(entry([error["line"]], reason=" ".join(error["messages"])))
+    comparison.missing = [
+        entry(record=f"{row.label} at {schedule_import.point_text(row)}")
+        for row in plan["left_out"]
+    ]
+    return comparison
+
+
+class Command(import_commands.ComparingImportCommand):
+    import_name = "schedule"
+    loads = "Sampling schedule"
+    file_argument = "file"
+    file_help = "Path to the Excel (.xlsx) or CSV file inside the container."
+    dry_run_help = (
+        "List what the import would add and change. "
+        "The command does not save any row during a dry run."
+    )
+    takes_accept_changes = False
+    saves_at_once = True
+    #: The state's schedule may put titles above its headings.
+    heading_lines = 20
     help = (
         "Import the state's sampling schedule from its Last and Next Sample "
         "Report. The import screen at /drinking/schedule/import/ does the same import. "
@@ -24,16 +72,13 @@ class Command(BaseCommand):
         "lists each change, counts the rows it would add and saves nothing."
     )
 
-    def add_arguments(self, parser):
-        parser.add_argument("file", help="Path to the Excel (.xlsx) or CSV file inside the container.")
-        parser.add_argument(
-            "--dry-run",
-            action="store_true",
-            help=(
-                "List what the import would add and change. "
-                "The command does not save any row during a dry run."
-            ),
-        )
+    def headings_read(self, columns, options):
+        return schedule_import.headings_read(columns)
+
+    def heading_names(self, options):
+        return schedule_import.heading_names()
+
+    def add_import_arguments(self, parser):
         parser.add_argument(
             "--pwsid",
             default=None,
@@ -43,7 +88,7 @@ class Command(BaseCommand):
             ),
         )
 
-    def handle(self, *args, **options):
+    def import_file(self, options):
         path = options["file"]
         dry_run = options["dry_run"]
         import_commands.require_file(path)
@@ -65,9 +110,8 @@ class Command(BaseCommand):
         try:
             with open(path, "rb") as handle:
                 schedule_file = read_schedule_file(handle, path)
-            plan = schedule_import.import_schedule_rows(
-                schedule_file, system=system, dry_run=dry_run
-            )
+            with rolled_back(dry_run):
+                plan = schedule_import.import_schedule_rows(schedule_file, system=system)
         except ImportError as exc:
             raise CommandError(str(exc))
 
@@ -77,9 +121,9 @@ class Command(BaseCommand):
             self.stdout,
             [{"index": e["line"] - 2, "errors": e["messages"]} for e in plan["errors"]],
         )
-        for entry in plan["changed"]:
-            item, row = entry["item"], entry["existing"]
-            for field, old, new in entry["changes"]:
+        for found in plan["changed"]:
+            item, row = found["item"], found["existing"]
+            for field, old, new in found["changes"]:
                 self.stdout.write(
                     f"Row {item['line']}: {row.label} at "
                     f"{schedule_import.point_text(row)}. {field}: {old} to {new}."
@@ -108,3 +152,4 @@ class Command(BaseCommand):
                 f"OpenH2O added {added} to the schedule, changed {changed} and "
                 f"skipped {skipped} with errors."
             )
+        return _comparison(plan, os.path.basename(path), dry_run)

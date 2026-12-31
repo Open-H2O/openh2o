@@ -8,12 +8,18 @@ use, or a token that has expired), or the count of what was saved.
   <p>{{ error }}</p>
 </div>
 {% else %}
+<div class="page-stack">
 <div class="card-raised">
   <h2 class="card-header-ruled">Import complete</h2>
-  <p class="text-base text-secondary mt-md">OpenH2O imported {{ created|intcomma }} use area{{ created|pluralize }}, {{ acres|intcomma }} acre{{ acres|pluralize }}.</p>
+  <p class="text-base text-secondary mt-md">OpenH2O imported {{ created|intcomma }} use area{{ created|pluralize }}, {{ acres|intcomma }} acre{{ acres|pluralize }}.{% if changes_saved %} OpenH2O saved {{ changes_saved|intcomma }} changed record{{ changes_saved|pluralize }}.{% endif %}</p>
+  {% if compared.waiting %}<p class="text-base text-secondary mt-sm">OpenH2O left {{ compared.waiting|intcomma }} changed record{{ compared.waiting|pluralize }} as {{ compared.waiting|pluralize:"it was,they were" }}.</p>{% endif %}
+  {% if tick_stale %}<p class="text-base text-secondary mt-sm" role="status">No change was saved, because a column match or record changed after the list was shown. <a href="{% url 'parcels:use_area_import' %}">Upload the file again</a> to see the list as it is now.</p>{% endif %}
+  {% if errors %}<p class="text-base text-furnace mt-sm">{% for error in errors %}{{ error }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</p>{% endif %}
   <div class="row-start pt-sm" style="margin-top: var(--space-lg); gap: var(--space-sm);">
     <a href="{% url 'parcels:list' %}" class="btn-primary">View Use Areas</a>
     <a href="{% url 'parcels:use_area_import' %}" class="btn-secondary">Import another file</a>
   </div>
+</div>
+{% include "core/partials/_import_comparison.html" %}
 </div>
 {% endif %}

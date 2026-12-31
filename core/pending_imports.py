@@ -48,6 +48,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.module_loading import import_string
 
+from core.import_compare import figures_text
 from core.models import PendingImport
 
 logger = logging.getLogger(__name__)
@@ -140,6 +141,12 @@ KINDS = {
         commit_url_name="wells:water_level_import_commit",
         extensions=(".csv",),
     ),
+    "meter_readings": Kind(
+        commit="wells.meter_reading_import:commit_stored_meter_readings",
+        result_template="wells/partials/_meter_reading_import_result.html",
+        commit_url_name="wells:meter_reading_import_commit",
+        extensions=(".csv",),
+    ),
     "use_areas": Kind(
         commit="parcels.use_area_import:commit_stored_use_areas",
         result_template="parcels/partials/_use_area_import_result.html",
@@ -201,7 +208,7 @@ KINDS = {
 #: have their own stopped-process rules.
 DATA_KINDS = frozenset({
     "water_rights", "diversions", "lab_results", "production", "schedule",
-    "infrastructure", "water_levels", "use_areas", "zones", "accounts",
+    "infrastructure", "water_levels", "meter_readings", "use_areas", "zones", "accounts",
 })
 
 
@@ -335,6 +342,77 @@ def refused(request, kind):
 def cap_error_rows(rows):
     """``(rows to list, how many more there were)`` for a list of error rows."""
     return rows[:ERROR_ROW_LIMIT], max(len(rows) - ERROR_ROW_LIMIT, 0)
+
+
+def comparison_for_screen(comparison):
+    """A comparison's lists as ``core/partials/_import_comparison.html`` prints them.
+
+    Each list is capped, with the count of the rest; both sides are words. Plain
+    data, so a finished import can store it. Refused rows are listed by each page
+    among its row errors. ``not_saved`` are those refused at saving, and
+    ``notes`` the row notes the page does not list itself.
+    """
+    def lines(name):
+        if name == "changed":
+            sides = [(c.rows, c.label, c.old_text, c.new_text, c.reason) for c in comparison.changed]
+        else:
+            sides = [
+                (
+                    i["rows"], i["record"],
+                    i.get("old_text") or figures_text(i["old"]),
+                    i.get("new_text") or figures_text(i["new"]),
+                    i["reason"],
+                )
+                for i in getattr(comparison, name)
+            ]
+        shown, not_listed = cap_error_rows(sides)
+        return {
+            "rows": [
+                {"file_rows": rows, "record": record, "old": old, "new": new, "reason": reason}
+                for rows, record, old, new, reason in shown
+            ],
+            "count": len(sides),
+            "not_listed": not_listed,
+        }
+
+    def plain_lines(items):
+        shown, not_listed = cap_error_rows(items)
+        return {
+            "rows": [
+                {"file_rows": i["rows"], "record": i.get("record", ""), "reason": i["reason"]}
+                for i in shown
+            ],
+            "count": len(items),
+            "not_listed": not_listed,
+        }
+
+    def serial_lines(items):
+        shown, not_listed = cap_error_rows(items)
+        return {
+            "rows": [
+                {"file_rows": i["rows"], "well": i["well"], "date": i["date"],
+                 "reading": i["new"]["current_value"], "meter": i["meter"]}
+                for i in shown
+            ],
+            "count": len(items),
+            "not_listed": not_listed,
+        }
+
+    return {
+        # A list record is updated, not corrected, so the partials word it so.
+        "lists": comparison.lists,
+        # A dry run saves nothing, so its page never says a change was saved.
+        "changes_saved": 0 if comparison.dry_run else comparison.changes_saved,
+        "waiting": comparison.waiting,
+        "token": comparison.token,
+        "tick_stale": comparison.tick_stale,
+        "checks_saved": 0 if comparison.dry_run else comparison.checks_saved,
+        "unclear_reasons": any(item["reason"] for item in comparison.unclear),
+        **{name: lines(name) for name in ("changed", "check", "kept", "finalized", "unclear", "missing")},
+        "not_saved": plain_lines(comparison.not_saved),
+        "notes": plain_lines(comparison.unlisted_notes),
+        "no_serial": serial_lines(comparison.no_serial or []),
+    }
 
 
 # ---------------------------------------------------------------------------

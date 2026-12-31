@@ -17,6 +17,9 @@ generic numeric/geometry coercion the infrastructure engine does. CSV only:
 the state does not publish this list as GeoJSON/shapefile/KML, so there is no
 shared geometry parsing to reuse.
 
+A right already on file, by its application number, is compared with the row:
+a changed value is listed, and saved on the right only when accepted.
+
 Four functions the views are thin glue over, matching the infrastructure
 engine's own names so a reader who knows one door reads the other for free:
 
@@ -38,6 +41,16 @@ from typing import Any
 
 from django.db import transaction
 
+from core.import_compare import (
+    Comparison,
+    ListChange,
+    ListRow,
+    apply_changes,
+    as_stored,
+    cell,
+    entry,
+    one_row_a_record,
+)
 from surface.models import WaterRight, WaterRightType
 
 MAX_UPLOAD_BYTES = 25 * 1024 * 1024  # 25 MB, same ceiling as the infrastructure importer
@@ -283,31 +296,24 @@ def validate_rows(rows, mapping, existing_right_ids):
     Returns a list of {index, data, errors, warnings}, the same shape
     ``infrastructure.importer.validate_rows`` returns. A row with any errors
     is skipped by ``commit_rows``; a row with only warnings is created, and
-    its warnings are listed under "Imported with a note". Dedup on
-    ``right_id`` is enforced here (against both the database and earlier rows
-    in this same file) so a second import of the same file, or a file with an
-    internal repeat, is a named skip rather than a silent overwrite. This
-    importer never updates an existing right.
+    its warnings are listed under "Imported with a note". A right in
+    ``existing_right_ids`` needs no type or holder, because only the cells a row
+    fills are compared with the right on file.
     """
     type_by_name = {t.name.lower(): t for t in WaterRightType.objects.all()}
     existing = {r for r in (existing_right_ids or set())}
-    seen_in_batch: set[str] = set()
 
     return [
-        _validate_row(index, row, mapping, type_by_name, existing, seen_in_batch)
+        _validate_row(index, row, mapping, type_by_name, existing)
         for index, row in enumerate(rows)
     ]
 
 
 def _src(row: dict[str, Any], mapping: dict[str, str], field: str) -> str:
-    """The row's stripped value for ``field`` through the column mapping, or "" when unmapped, blank, or NA / NaN in any capitals."""
+    """The row's stripped value for ``field`` through the column mapping, or "" when
+    unmapped, blank or a blank word such as N/A."""
     col = mapping.get(field)
-    if not col:
-        return ""
-    value = (row.get(col) or "").strip()
-    if value.lower() in ("na", "nan"):
-        return ""
-    return value
+    return cell(row.get(col)) if col else ""
 
 
 def _blank(errors: list[str], mapping: dict[str, str], field: str) -> None:
@@ -321,17 +327,20 @@ def _validate_row(
     mapping: dict[str, str],
     type_by_name: dict[str, WaterRightType],
     existing: set[str],
-    seen_in_batch: set[str],
 ) -> dict[str, Any]:
-    """Validate one row into {index, data, errors, warnings}."""
+    """Validate one row into {index, data, errors, warnings, other_units}."""
     errors: list[str] = []
     warnings: list[str] = []
     data: dict[str, Any] = {}
+    other_units: list[tuple[str, str]] = []
 
-    _read_identity(row, mapping, type_by_name, existing, seen_in_batch, data, errors)
-    _read_quantities(row, mapping, data, errors, warnings)
+    _read_identity(row, mapping, type_by_name, existing, data, errors)
+    _read_quantities(row, mapping, data, errors, warnings, other_units)
 
-    return {"index": index, "data": data, "errors": errors, "warnings": warnings}
+    return {
+        "index": index, "data": data, "errors": errors, "warnings": warnings,
+        "other_units": other_units,
+    }
 
 
 def _read_identity(
@@ -339,28 +348,20 @@ def _read_identity(
     mapping: dict[str, str],
     type_by_name: dict[str, WaterRightType],
     existing: set[str],
-    seen_in_batch: set[str],
     data: dict[str, Any],
     errors: list[str],
 ) -> None:
-    """Read the right id (deduped), type, holder and plain text fields into ``data``."""
+    """Read the right id, type, holder and plain text fields into ``data``."""
     right_id = _src(row, mapping, "right_id")
     if not right_id:
         _blank(errors, mapping, "right_id")
-    elif right_id in existing:
-        errors.append(
-            f"Water right {right_id} is already on file. OpenH2O does not "
-            "overwrite a water right on import."
-        )
-    elif right_id in seen_in_batch:
-        errors.append(f"Water right {right_id} appears earlier in this file.")
-    else:
-        seen_in_batch.add(right_id)
     data["right_id"] = right_id
+    on_file = right_id in existing
 
     type_raw = _src(row, mapping, "right_type_name")
     if not type_raw:
-        _blank(errors, mapping, "right_type_name")
+        if not on_file:
+            _blank(errors, mapping, "right_type_name")
     else:
         right_type, new_type_name = _resolve_right_type(type_raw, type_by_name)
         if right_type is not None:
@@ -369,7 +370,7 @@ def _read_identity(
             data["new_right_type_name"] = new_type_name
 
     holder_name = _src(row, mapping, "holder_name")
-    if not holder_name:
+    if not holder_name and not on_file:
         _blank(errors, mapping, "holder_name")
     data["holder_name"] = holder_name
 
@@ -386,6 +387,7 @@ def _read_quantities(
     data: dict[str, Any],
     errors: list[str],
     warnings: list[str],
+    other_units: list[tuple[str, str]],
 ) -> None:
     """Read face value, maximum rate, acreage, priority date and whole-number fields into ``data``."""
     # --- face value + its unit ---
@@ -395,6 +397,7 @@ def _read_quantities(
     if face_value_raw:
         units = _src(row, mapping, "face_value_units")
         if units and units != FACE_VALUE_UNITS_EXPECTED:
+            other_units.append(("face value", units))
             warnings.append(
                 "OpenH2O imported this right without its face value, which "
                 f"the file gives in {units}. OpenH2O records a face value in "
@@ -414,6 +417,7 @@ def _read_quantities(
     if rate_raw:
         units = _src(row, mapping, "max_rate_units")
         if units and units != MAX_DD_UNITS_EXPECTED:
+            other_units.append(("maximum rate", units))
             warnings.append(
                 "OpenH2O imported this right without its maximum rate, which "
                 f"the file gives in {units}. OpenH2O records a maximum rate in "
@@ -445,7 +449,7 @@ def _read_quantities(
         if val:
             try:
                 data[field] = int(Decimal(val))
-            except (InvalidOperation, ValueError):
+            except (InvalidOperation, ValueError, OverflowError):
                 errors.append(f"{_column(mapping, field)} '{val}' is not a number.")
 
 
@@ -467,12 +471,11 @@ def _type_code_for(name):
 
 def _right_type_named(name):
     """The type named ``name`` (case-insensitive), added if none exists."""
+    name = name[: WaterRightType._meta.get_field("name").max_length]
     existing = WaterRightType.objects.filter(name__iexact=name).first()
     if existing is not None:
         return existing
-    return WaterRightType.objects.create(
-        name=name[:100], code=_type_code_for(name)
-    )
+    return WaterRightType.objects.create(name=name, code=_type_code_for(name))
 
 
 def commit_rows(valid_results):
@@ -507,31 +510,175 @@ def commit_rows(valid_results):
     return created
 
 
-def import_rights(rows, mapping, *, dry_run=False):
-    """Validate every row and, unless ``dry_run``, create the rights that passed.
+# ---------------------------------------------------------------------------
+# rights already on file
+# ---------------------------------------------------------------------------
 
-    The one path the Water Rights Import screen's worker and the
-    ``import_water_rights`` command both take. Returns ``{"results",
-    "created", "skipped", "noted", "total"}``: ``skipped`` and ``noted`` are
+#: Each field's name and unit, as a list of changes and a history note say it.
+WORDS = {
+    "right_type": ("right type", ""),
+    "state_status": ("status in eWRIMS", ""),
+    "holder_name": ("holder", ""),
+    "source_name": ("source", ""),
+    "watershed": ("watershed", ""),
+    "face_value_acre_feet": ("face value", "AF"),
+    "max_rate_cfs": ("maximum rate", "cfs"),
+    "priority_date": ("priority date", ""),
+    "license_number": ("license number", ""),
+    "permit_number": ("permit number", ""),
+    "purpose_of_use": ("purpose of use", ""),
+    "net_acreage": ("net acreage", "acres"),
+    **{
+        field: (FIELD_LABELS[field][0].lower() + FIELD_LABELS[field][1:], "")
+        for field in _INT_FIELDS
+    },
+}
+
+#: Rights are looked up in batches, so a long list never sends one huge query.
+_LOOKUP_BATCH = 5000
+
+
+def _rights_on_file(right_ids):
+    right_ids = list(right_ids)
+    found = {}
+    for start in range(0, len(right_ids), _LOOKUP_BATCH):
+        batch = right_ids[start : start + _LOOKUP_BATCH]
+        found.update(
+            (right.right_id, right)
+            for right in WaterRight.objects.select_related("right_type").filter(
+                right_id__in=batch
+            )
+        )
+    return found
+
+
+def _stored(result):
+    """The row's values as the columns would hold them, and why it cannot be saved."""
+    values, refused = {}, []
+    for field, value in result["data"].items():
+        if field not in _MODEL_FIELDS or value in (None, ""):
+            continue
+        if field == "right_type":
+            values[field] = value
+            continue
+        try:
+            values[field] = as_stored(
+                WaterRight, field, value, WORDS.get(field, ("application number",))[0]
+            )
+        except ValueError as exc:
+            refused.append(str(exc))
+    new_type = result["data"].get("new_right_type_name")
+    if new_type:
+        values["new_right_type_name"] = new_type[:100]
+    return values, refused
+
+
+def _compare_right(right, row, comparison):
+    """List what the row gives differently for a right on file."""
+    old, new, values = {}, {}, {}
+    for field, value in row.data[1].items():
+        if field == "right_id":
+            continue
+        if field == "right_type":
+            if value.pk != right.right_type_id:
+                old[field], new[field], values[field] = right.right_type.name, value.name, value
+        elif field == "new_right_type_name":
+            if value.casefold() != right.right_type.name.casefold():
+                old["right_type"], new["right_type"] = right.right_type.name, value
+                values["right_type"] = lambda name=value: _right_type_named(name)
+        elif getattr(right, field) != value:
+            old[field], new[field] = getattr(right, field), value
+    if not new:
+        comparison.unchanged += 1
+        return
+    comparison.changed.append(
+        ListChange([row.line], row.label, right, old, new, words=WORDS, values=values)
+    )
+
+
+def compare_rights(results, on_file, comparison):
+    """Sort every validated row into ``comparison``; return the rows that are new rights."""
+    listed = []
+    for result in results:
+        line = result["index"] + 2
+        right_id = result["data"].get("right_id", "")
+        values, refused = _stored(result)
+        right = on_file.get(right_id)
+        listed.append(ListRow(
+            line=line,
+            label=f"Water right {right_id}" if right_id else f"Row {line}",
+            same=tuple(sorted((k, str(getattr(v, "pk", v))) for k, v in values.items())),
+            group=right_id,
+            record=right,
+            refuse=result["errors"] + refused,
+            data=(result, values),
+        ))
+        result["errors"] = result["errors"] + refused
+    new = []
+    for row in one_row_a_record(listed, comparison):
+        result = row.data[0]
+        if row.record is None:
+            new.append(result)
+            warnings = result["warnings"]
+        else:
+            _compare_right(row.record, row, comparison)
+            warnings = [
+                f"OpenH2O did not compare the {what}, which the file gives in {units}."
+                for what, units in result["other_units"]
+            ]
+        result["noted"] = warnings
+        for warning in warnings:
+            comparison.note([row.line], warning, page_lists_it=True)
+    return new
+
+
+def import_rights(
+    rows, mapping, *, dry_run=False, accept_changes=False, accept_token=None, file_name=""
+):
+    """Validate every row, compare it with the right on file and, unless ``dry_run``,
+    create the new rights and save the accepted changes.
+
+    The one path the Water Rights Import screen's preview and worker and the
+    ``import_water_rights`` command all take. Returns ``{"results", "created",
+    "skipped", "noted", "total", "comparison"}``: ``skipped`` and ``noted`` are
     the full lists of ``{"index", "errors"}`` and ``{"index", "warnings"}``,
-    not capped. ``index`` is 0-based; the file row is ``index + 2``.
+    not capped. ``index`` is 0-based; the file row is ``index + 2``. ``created``
+    is the number that would be, on a dry run.
     """
-    existing_right_ids = set(WaterRight.objects.values_list("right_id", flat=True))
-    results = validate_rows(rows, mapping, existing_right_ids)
-    created = 0 if dry_run else commit_rows(results)
+    column = mapping.get("right_id")
+    on_file = _rights_on_file(
+        {_src(row, mapping, "right_id") for row in rows} - {""} if column else []
+    )
+    results = validate_rows(rows, mapping, set(on_file))
+    comparison = Comparison(
+        "water_rights", file_name, dry_run=dry_run, accept_changes=accept_changes, lists=True
+    )
+    new = compare_rights(results, on_file, comparison)
+    with transaction.atomic():
+        if dry_run:
+            comparison.new = len(new)
+        else:
+            comparison.new = commit_rows(new)
+            comparison.refused.extend(
+                entry([r["index"] + 2], f"Water right {r['data']['right_id']}",
+                      reason=" ".join(r["errors"]))
+                for r in new if r["errors"]
+            )
+        apply_changes(comparison, user=None, accept_token=accept_token)
     skipped = [
         {"index": r["index"], "errors": r["errors"]} for r in results if r["errors"]
     ]
     # Message E rows 5 and 6: a right created without a figure in another unit.
     noted = [
-        {"index": r["index"], "warnings": r["warnings"]}
+        {"index": r["index"], "warnings": r["noted"]}
         for r in results
-        if not r["errors"] and r["warnings"]
+        if not r["errors"] and r.get("noted")
     ]
     return {
         "results": results,
-        "created": created,
+        "created": comparison.new,
         "skipped": skipped,
         "noted": noted,
         "total": len(results),
+        "comparison": comparison,
     }

@@ -283,6 +283,7 @@ class PendingImport(models.Model):
         ("production", "Production"),
         ("infrastructure", "Wells, diversions and recharge sites"),
         ("water_levels", "Water levels"),
+        ("meter_readings", "Meter readings"),
         ("use_areas", "Use areas"),
         ("setup_parcels", "List of parcel numbers"),
         ("zones", "Zone outlines"),
@@ -329,6 +330,33 @@ class PendingImport(models.Model):
 
     def __str__(self):
         return f"{self.original_name} ({self.get_status_display()})"
+
+
+@track_changes()
+class SavedImport(models.Model):
+    """How one file is loaded, kept so the next load follows it (core/saved_imports.py)."""
+
+    name = models.CharField(max_length=100, unique=True)
+    command = models.CharField(max_length=100)
+    location = models.TextField(blank=True)
+    how_to_get = models.TextField(verbose_name="How to get the file", blank=True)
+    columns = models.JSONField(
+        verbose_name="Column matches",
+        default=dict,
+        blank=True,
+        help_text="The heading the import reads, with the heading the file has.",
+    )
+    options = models.JSONField(default=dict, blank=True)
+    last_loaded_at = models.DateTimeField(null=True, blank=True)
+    last_file = models.CharField(max_length=255, blank=True)
+    last_result = models.JSONField(
+        default=dict,
+        blank=True,
+        help_text="The counts and exit code of the last load that was not a dry run.",
+    )
+
+    def __str__(self):
+        return self.name
 
 
 @track_changes()

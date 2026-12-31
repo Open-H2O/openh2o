@@ -12,9 +12,12 @@ from decimal import Decimal
 from urllib.parse import parse_qs
 
 from django.contrib import messages
+from django import forms
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.core.serializers import serialize
+from django.db import transaction
 from django.db.models import Q
 from django.http import Http404, HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
@@ -30,8 +33,11 @@ from core.validation import FieldValidationError, coerce_decimal, coerce_int
 from core.workspace import detail_response, list_response, redirect_to_selected
 from core.modules import is_enabled
 from wells import measurement_history
+from measurements import readings
+from measurements.models import Meter
+from wells import meter_reading_import as meter_reading_file
 from wells import water_level_import as water_level_file
-from wells.forms import MeterReadingForm, WaterLevelForm
+from wells.forms import MeterReadingForm, MeterReadingRowForm, WaterLevelForm
 from wells.models import (
     ACCURACY_BAND_CHOICES,
     DWR_DIRECT_OR_ESTIMATE_CHOICES,
@@ -143,9 +149,10 @@ def wells_summary(wells, period):
     well pk, the row figures the table adds (its current meter, the use areas
     it serves, and the volume its meters recorded in the water year).
     Pumping the calculation works out is kept by use area, not by well, so
-    the volume here is metered only: the sum of each current acre-feet
-    meter's read-to-read volumes in the year, corrected reads only, as the
-    well's own page totals them.
+    the volume here is metered only: the read-to-read volumes in the year of
+    every meter that was on the well, each counted when the meter was on the
+    well that day (``WellMeter.counts_on``), in acre-feet, corrected reads only.
+    A rate meter states no volume.
     """
     from measurements.models import MeterReading
 
@@ -153,13 +160,15 @@ def wells_summary(wells, period):
 
     rows = list(wells.values_list("pk", "status", "well_type__name", "depth_ft"))
     ids = [pk for pk, *_ in rows]
-    meters = {}
-    for well_id, meter_id, serial, unit in (
-        WellMeter.objects.filter(well_id__in=ids, is_current=True)
+    meters, links_of_meter = {}, {}
+    for link in (
+        WellMeter.objects.filter(well_id__in=ids)
+        .select_related("meter")
         .order_by("meter__serial_number")
-        .values_list("well_id", "meter_id", "meter__serial_number", "meter__unit")
     ):
-        meters.setdefault(well_id, []).append((meter_id, serial, unit))
+        links_of_meter.setdefault(link.meter_id, []).append(link)
+        if link.is_current:
+            meters.setdefault(link.well_id, []).append((link.meter.serial_number, link.meter.unit))
     served = {}
     for well_id, parcel_id in WellIrrigatedParcel.objects.filter(well_id__in=ids).values_list(
         "well_id", "parcel_id"
@@ -168,14 +177,20 @@ def wells_summary(wells, period):
 
     volumes, read_count = {}, 0
     if period is not None:
-        meter_well = {m[0]: w for w, ms in meters.items() for m in ms if m[2] == "acre_feet"}
-        for meter_id, volume in MeterReading.objects.current().filter(
-            meter_id__in=meter_well,
+        for meter_id, when, volume in MeterReading.objects.current().filter(
+            meter_id__in=links_of_meter,
             reading_date__date__gte=period.start_date,
             reading_date__date__lte=period.end_date,
-        ).values_list("meter_id", "calculated_volume"):
-            well_id = meter_well[meter_id]
-            volumes[well_id] = volumes.get(well_id, Decimal("0")) + (volume or Decimal("0"))
+        ).values_list("meter_id", "reading_date", "calculated_volume"):
+            links = links_of_meter[meter_id]
+            unit = links[0].meter.unit
+            day = timezone.localtime(when).date()
+            on = {link.well_id for link in links if link.counts_on(day)}
+            if unit == "cfs" or not on:
+                continue
+            water = readings.acre_feet(unit, volume) or Decimal("0")
+            for well_id in on:
+                volumes[well_id] = volumes.get(well_id, Decimal("0")) + water
             read_count += 1
 
     status_words = dict(Well.STATUS_CHOICES)
@@ -200,9 +215,9 @@ def wells_summary(wells, period):
     }
     per_row = {
         pk: {
-            "meters": [(serial, UNIT_SHORT.get(unit, unit)) for _m, serial, unit in meters.get(pk, [])],
+            "meters": [(serial, UNIT_SHORT.get(unit, unit)) for serial, unit in meters.get(pk, [])],
             "use_areas": len(served.get(pk, ())),
-            "metered_af": volumes.get(pk) if pk in metered else None,
+            "metered_af": volumes.get(pk),
         }
         for pk in ids
     }
@@ -389,7 +404,10 @@ def render_measurement_history(
 ):
     """The Measurement history card for the well ``row`` belongs to (core.corrections_views.TABLES)."""
     if hasattr(row, "meter_id"):
-        link = row.meter.wellmeter_set.order_by("-is_current", "-pk").first()
+        links = list(row.meter.wellmeter_set.order_by("-is_current", "-pk"))
+        day = timezone.localtime(row.reading_date).date()
+        # The well the reading counts under, else the meter's latest.
+        link = next((found for found in links if found.counts_on(day)), links[0] if links else None)
         well = link.well if link else None
     else:
         well = row.well
@@ -514,18 +532,28 @@ def meter_reading_add(request, pk):
     """Save one reading of the well's meter, then recalculate the month it falls in."""
     well = get_object_or_404(Well.objects.select_related("well_type"), pk=pk)
     form = MeterReadingForm(request.POST, well=well)
-    if not form.is_valid():
+    # One transaction, so the meter stays locked from the check to the save.
+    with transaction.atomic():
+        reading = form.save(user=request.user) if form.is_valid() else None
+    if reading is None:
         return render(
             request, "wells/detail.html", _well_detail_context(well, reading_form=form),
             status=200,
         )
-    reading = form.save(user=request.user)
-    messages.success(request, "Meter reading saved.")
+    volume = readings.acre_feet(reading.meter.unit, reading.calculated_volume)
+    messages.success(
+        request,
+        "Meter reading saved." if volume is None else f"Meter reading saved. Volume: {volume:,.1f} AF.",
+    )
     if is_enabled("accounting"):
         from accounting.engine_run import recalculation_sentence, request_for_months
 
-        month = timezone.localtime(reading.reading_date).date().replace(day=1)
-        started = request_for_months("ledger_saved", [month], requested_by=request.user)
+        # The later reading's month moves too, when this one was entered late.
+        months = sorted({
+            timezone.localtime(r.reading_date).date().replace(day=1)
+            for r in (reading, form.following) if r is not None
+        })
+        started = request_for_months("ledger_saved", months, requested_by=request.user)
         covered = sorted({m for r in started for m in r.months})
         if covered:
             messages.success(request, recalculation_sentence(covered))
@@ -568,7 +596,7 @@ def _stored_water_levels(pending):
         return water_level_file.parse_csv(file, pending.original_name)
 
 
-def _water_level_preview_context(pending, columns, rows, mapping, error=""):
+def _water_level_preview_context(pending, columns, rows, mapping, error="", accepted=""):
     """What the matching step shows for a stored file and a set of column matches.
 
     The counts come from the same ``plan_rows`` Import runs. A match that
@@ -599,7 +627,10 @@ def _water_level_preview_context(pending, columns, rows, mapping, error=""):
             error_count=len(plan["errors"]),
             error_groups=groups,
             error_groups_not_listed=not_listed,
+            compared=pending_imports.comparison_for_screen(plan["comparison"]),
         )
+        # The tick stays only while the list it was made on is the list.
+        context["accept_changes"] = accepted == context["compared"]["token"]
     return context
 
 
@@ -635,7 +666,8 @@ def water_level_import_preview(request):
         )
 
     context = _water_level_preview_context(
-        pending, columns, rows, mapping, error=water_level_file.mapping_refusal(mapping)
+        pending, columns, rows, mapping, error=water_level_file.mapping_refusal(mapping),
+        accepted=(request.POST.get("accept_changes") or "").strip(),
     )
     return render(request, "wells/partials/_water_level_import_preview.html", context)
 
@@ -656,7 +688,233 @@ def water_level_import_commit(request):
             return pending_imports.refused(request, "water_levels")
         context = _water_level_preview_context(pending, columns, rows, mapping, error=refusal)
         return render(request, "wells/partials/_water_level_import_preview.html", context)
-    return pending_imports.start_import(request, "water_levels", {"mapping": mapping})
+    return pending_imports.start_import(
+        request, "water_levels",
+        {"mapping": mapping, "accept_changes": (request.POST.get("accept_changes") or "").strip()},
+    )
+
+
+# ---------------------------------------------------------------------------
+# Meter readings: every current meter, saved at once
+# ---------------------------------------------------------------------------
+
+NO_DATE_SENTENCE = "Give the date this was read."
+
+
+def _typed_reading(link, form, all_date):
+    """``(Reading or None, reason)`` for one row; both empty for a row left blank."""
+    if not form.is_valid():
+        return None, " ".join(e for errors in form.errors.values() for e in errors)
+    value = form.cleaned_data["current_value"]
+    if value is None:
+        return None, ""
+    day = form.cleaned_data["reading_date"] or all_date
+    if day is None:
+        return None, NO_DATE_SENTENCE
+    return meter_reading_file.Reading(
+        line=link.pk, well_id=link.well_id, day=day, value=value.quantize(Decimal("0.0001")),
+        serial=link.meter.serial_number, meter=link.meter,
+        estimated=form.cleaned_data["estimated"],
+        label=f"{link.well.name}, {link.meter.serial_number}",
+    ), ""
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def meter_readings(request):
+    """One row for each current meter, and the month's readings in one save.
+
+    ``meter_reading_import.save_typed`` places each reading as a file import
+    does, so this page has no rule of its own. A row that is not saved stays
+    with what was typed and why; a saved row is blank again.
+    """
+    from measurements.models import MeterReading
+
+    links = list(
+        WellMeter.objects.filter(is_current=True)
+        .select_related("well", "meter")
+        .order_by("well__name", "meter__serial_number", "pk")
+    )
+    saved, reasons, keys, sentence = [], {}, {}, ""
+    all_date_text = request.POST.get("all_date", "")
+    nothing_typed = False
+    if request.method == "POST":
+        try:
+            all_date = forms.DateField(required=False).clean(all_date_text)
+        except ValidationError:
+            all_date = None
+        typed, accepted = [], {}
+        for link in links:
+            form = MeterReadingRowForm(request.POST, prefix=str(link.pk))
+            row, reason = _typed_reading(link, form, all_date)
+            if reason:
+                reasons[link.pk] = reason
+            elif row is not None:
+                typed.append(row)
+                accepted[link.pk] = form.cleaned_data["accept_odd"]
+        nothing_typed = not typed and not reasons
+        if typed:
+            pairs, waiting, sentence = meter_reading_file.save_typed(
+                typed, accepted, user=request.user
+            )
+            saved = [
+                (row, readings.acre_feet(row.meter.unit, record.calculated_volume))
+                for row, record in sorted(pairs, key=lambda pair: (pair[0].label, pair[0].line))
+            ]
+            for pk, (reason, key) in waiting.items():
+                reasons[pk], keys[pk] = reason, key
+
+    last = {
+        record.meter_id: record
+        for record in MeterReading.objects.current()
+        .filter(meter_id__in=[link.meter_id for link in links])
+        .order_by("meter_id", "-reading_date")
+        .distinct("meter_id")
+    }
+    rows = []
+    for link in links:
+        reason = reasons.get(link.pk, "")
+        typed_values = {
+            name: request.POST.get(f"{link.pk}-{name}", "") if reason else ""
+            for name in ("current_value", "reading_date", "estimated")
+        }
+        rows.append({
+            "link": link, "last": last.get(link.meter_id), "reason": reason,
+            "odd_key": keys.get(link.pk, ""), **typed_values,
+        })
+    return render(request, "wells/meter_readings.html", {
+        "rows": rows, "saved": saved, "all_date": all_date_text,
+        "waiting_count": len(reasons), "nothing_typed": nothing_typed,
+        "recalculation_line": sentence,
+    })
+
+
+# ---------------------------------------------------------------------------
+# Import meter readings: page -> preview/match -> import
+# ---------------------------------------------------------------------------
+
+METER_READING_RESULT_TEMPLATE = "wells/partials/_meter_reading_import_result.html"
+METER_UNIT_CHOICES = [
+    (value, label) for value, label in Meter.UNIT_CHOICES if value in meter_reading_file.UNITS
+]
+
+
+@login_required
+@require_GET
+def meter_reading_import(request):
+    """The Import meter readings page: the columns it reads and the upload form."""
+    return render(request, "wells/meter_reading_import.html", {"unit_choices": METER_UNIT_CHOICES})
+
+
+def _meter_unit(request):
+    unit = request.POST.get("unit", "")
+    return unit if unit in meter_reading_file.UNITS else ""
+
+
+def _stored_meter_readings(pending):
+    """The stored file's columns and rows."""
+    with pending_imports.stored_file(pending) as file:
+        return meter_reading_file.parse_csv(file, pending.original_name)
+
+
+def _meter_reading_preview_context(pending, columns, rows, mapping, unit, error="", accepted=""):
+    """What the matching step shows for a stored file and a set of column matches.
+
+    The counts come from the same ``import_readings`` Import runs. A match that
+    cannot make a reading (``error``) shows the step with one sentence and no counts.
+    """
+    context = {
+        "token": pending.token,
+        "columns": columns,
+        "field_rows": [
+            {"field": field, "label": label, "guess": mapping.get(field, "")}
+            for field, label in meter_reading_file.FIELDS
+        ],
+        "unit": unit,
+        "unit_choices": METER_UNIT_CHOICES,
+        "row_count": len(rows),
+        "sample_table": [[row.get(col, "") for col in columns] for row in rows[:5]],
+        "sample_count": min(len(rows), 5),
+        "error": error,
+        "planned": False,
+    }
+    if not error:
+        comparison, errors, _sentence = meter_reading_file.import_readings(rows, mapping, unit=unit)
+        groups, not_listed = pending_imports.cap_error_rows(meter_reading_file.group_errors(errors))
+        context.update(
+            planned=True,
+            new_count=comparison.new,
+            duplicate_count=comparison.unchanged + comparison.repeated,
+            error_count=len(errors),
+            error_groups=groups,
+            error_groups_not_listed=not_listed,
+            compared=pending_imports.comparison_for_screen(comparison),
+        )
+        # The tick stays only while the list it was made on is the list.
+        context["accept_changes"] = accepted == context["compared"]["token"]
+    return context
+
+
+@login_required
+@require_POST
+def meter_reading_import_preview(request):
+    """Read the upload (or the stored file again, with changed matches) and show what Import would do."""
+    uploaded = request.FILES.get("file")
+    if uploaded:
+        try:
+            pending, (columns, rows) = pending_imports.receive(
+                request, "meter_readings", uploaded,
+                lambda file: meter_reading_file.parse_csv(file, uploaded.name),
+            )
+        except ImportError as exc:
+            return render(request, METER_READING_RESULT_TEMPLATE, {"error": str(exc)})
+        mapping = meter_reading_file.auto_map(columns)
+    elif request.POST.get("token"):
+        pending = pending_imports.previewed(request, "meter_readings")
+        if pending is None:
+            return pending_imports.refused(request, "meter_readings")
+        try:
+            columns, rows = _stored_meter_readings(pending)
+        except FileNotFoundError:
+            return pending_imports.refused(request, "meter_readings")
+        except ImportError as exc:
+            return render(request, METER_READING_RESULT_TEMPLATE, {"error": str(exc)})
+        mapping = meter_reading_file.posted_mapping(request.POST)
+    else:
+        return render(
+            request, METER_READING_RESULT_TEMPLATE, {"error": water_level_file.NO_FILE_MESSAGE},
+        )
+
+    context = _meter_reading_preview_context(
+        pending, columns, rows, mapping, _meter_unit(request),
+        error=meter_reading_file.mapping_refusal(mapping),
+        accepted=(request.POST.get("accept_changes") or "").strip(),
+    )
+    return render(request, "wells/partials/_meter_reading_import_preview.html", context)
+
+
+@login_required
+@require_POST
+def meter_reading_import_commit(request):
+    """Start writing the stored file with the confirmed column matches."""
+    mapping = meter_reading_file.posted_mapping(request.POST)
+    unit = _meter_unit(request)
+    refusal = meter_reading_file.mapping_refusal(mapping)
+    if refusal:
+        pending = pending_imports.previewed(request, "meter_readings")
+        if pending is None:
+            return pending_imports.refused(request, "meter_readings")
+        try:
+            columns, rows = _stored_meter_readings(pending)
+        except FileNotFoundError:
+            return pending_imports.refused(request, "meter_readings")
+        context = _meter_reading_preview_context(pending, columns, rows, mapping, unit, error=refusal)
+        return render(request, "wells/partials/_meter_reading_import_preview.html", context)
+    return pending_imports.start_import(
+        request, "meter_readings",
+        {"mapping": mapping, "unit": unit,
+         "accept_changes": (request.POST.get("accept_changes") or "").strip()},
+    )
 
 
 @login_required

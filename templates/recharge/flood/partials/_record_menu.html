@@ -1,0 +1,19 @@
+{% load record_marks %}{% comment %}
+  The record's own controls: Edit and Void record. Void record opens the question and the shared
+  reason box (core:record_void, rendered by recharge.flood_views.render_record_menu).
+{% endcomment %}
+<div id="flood-record-menu" class="mb-sm">
+  {% if warning %}<p class="record-void-error" role="alert">{{ warning }}</p>{% endif %}
+  {% if editable %}
+  {% if void_key %}
+  <p class="text-secondary text-sm">Void this record? OpenH2O keeps a voided record and its reason in change history and does not delete it.</p>
+  {% include "partials/_void_form.html" with row=record target="#flood-record-menu" swap="outerHTML" %}
+  {% else %}
+  <div class="row-start" style="gap: var(--space-sm);">
+    <a href="{% url 'recharge:flood_edit' record.pk %}" class="btn-secondary btn-sm">Edit</a>
+    {% record_void_url record as void_url %}
+    <button type="button" class="btn-secondary btn-sm" hx-get="{{ void_url }}" hx-target="#flood-record-menu" hx-swap="outerHTML">Void record</button>
+  </div>
+  {% endif %}
+  {% endif %}
+</div>

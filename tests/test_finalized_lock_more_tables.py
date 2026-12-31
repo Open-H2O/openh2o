@@ -320,7 +320,7 @@ def _finalized_year(periods):
     return closed
 
 
-def test_a_water_level_in_a_finalized_year_is_a_row_error_in_the_preview_and_on_commit(periods):
+def test_a_water_level_in_a_finalized_year_is_listed_in_the_preview_and_left_on_commit(periods):
     from measurements.models import WaterMeasurement
     from tests.factories import WellFactory
     from tests.import_flow import csv_text_of
@@ -336,13 +336,14 @@ def test_a_water_level_in_a_finalized_year_is_a_row_error_in_the_preview_and_on_
     mapping = {"well": "WELL_NAME", "date": "MSMT_DATE", "depth": "GSE_GWE"}
 
     plan = water_level_import.plan_rows(rows, mapping)
-    assert [(e["line"], e["message"]) for e in plan["errors"]] == [(2, REFUSAL)]
+    assert plan["errors"] == []
+    assert [line["rows"] for line in plan["comparison"].finalized] == [[2]]
     assert len(plan["new"]) == 1
 
     _preview, result = _run_import(
         _client(_user("importer")), _csv_upload(csv_text_of(rows)), FIELD_COLUMNS
     )
-    assert REFUSAL in unescape(result)
+    assert "2025-03-07" in unescape(result)
     assert list(WaterMeasurement.objects.values_list("value", flat=True)) == [Decimal("41.5000")]
 
     with override(REASON):
@@ -369,7 +370,7 @@ def _lab_setup():
     return rows, mapping
 
 
-def test_a_lab_result_in_a_finalized_year_is_a_row_error_in_the_preview_and_on_commit(periods):
+def test_a_lab_result_in_a_finalized_year_is_listed_in_the_preview_and_left_on_commit(periods):
     from drinking import importer
     from drinking.models import SampleResult
 
@@ -377,7 +378,8 @@ def test_a_lab_result_in_a_finalized_year_is_a_row_error_in_the_preview_and_on_c
     _finalized_year(periods)
 
     validated = importer.validate_rows(rows, mapping)
-    assert [r["errors"] for r in validated] == [[REFUSAL], []]
+    assert [r["errors"] for r in validated] == [[], []]
+    assert [r["data"].get("outcome") for r in validated] == ["finalized", None]
     counts = importer.commit_rows(validated, source_file="lab.csv")
     assert counts["results"] == 1
     assert list(SampleResult.objects.values_list("event__sample_date", flat=True)) == [
@@ -409,7 +411,7 @@ def test_a_lab_result_already_on_file_in_a_finalized_year_is_skipped_not_rewritt
     assert SampleResult.objects.count() == 1
 
 
-def test_a_production_month_in_a_finalized_year_is_a_row_error_in_the_preview_and_on_commit(periods):
+def test_a_production_month_in_a_finalized_year_is_listed_in_the_preview_and_on_commit(periods):
     from drinking import production_import
     from drinking.models import SystemProduction
     from tests.factories import WaterSystemFactory
@@ -430,12 +432,13 @@ def test_a_production_month_in_a_finalized_year_is_a_row_error_in_the_preview_an
     }
     preview = production_import.commit_rows(built, system=system, provenance="typed", dry_run=True)
     assert preview["created"] == 1
-    assert preview["errors"] == [{"line": "2", "message": REFUSAL}]
+    assert preview["errors"] == []
+    assert [line["rows"] for line in preview["comparison"].finalized] == [[2]]
     assert SystemProduction.objects.count() == 0
 
     result = production_import.commit_rows(built, system=system, provenance="typed")
     assert result["created"] == 1
-    assert result["errors"] == [{"line": "2", "message": REFUSAL}]
+    assert [line["rows"] for line in result["comparison"].finalized] == [[2]]
     assert list(SystemProduction.objects.values_list("year", "month")) == [(2026, 3)]
 
     SystemProduction.objects.all().delete()

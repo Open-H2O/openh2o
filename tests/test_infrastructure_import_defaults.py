@@ -12,7 +12,7 @@ MAPPING = {"name": "name", "latitude": "lat", "longitude": "lon"}
 def _validate(infra_type, extra_cols=None, mapping=None):
     row = {"name": "Pond A", "lat": "36.5", "lon": "-119.5", **(extra_cols or {})}
     return importer.validate_rows(
-        [row], mapping or MAPPING, infra_type, set(), set()
+        [row], mapping or MAPPING, infra_type
     )
 
 

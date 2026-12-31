@@ -18,6 +18,14 @@
   <p class="text-base text-secondary m-0" role="status">{{ recalculation_line }}</p>
   {% endif %}
 
+  {% if compared.changes_saved %}
+  <p class="text-base m-0" role="status">OpenH2O saved {{ compared.changes_saved }} changed figure{{ compared.changes_saved|pluralize }} as {{ compared.changes_saved|pluralize:"a correction,corrections" }}.</p>
+  {% endif %}
+
+  {% if compared.tick_stale %}
+  <p class="text-base text-secondary m-0" role="status">No changed figure was saved, because a setting or record changed after the list was shown.{% if accept_value %} The list as it is now is below; check its box to save it.{% endif %}</p>
+  {% endif %}
+
   <!-- Summary row -->
   <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-md);">
     <div class="inset-card">
@@ -89,6 +97,8 @@
     {% endif %}
   </div>
   {% endif %}
+
+  {% include "core/partials/_import_comparison.html" with box_value=accept_value box_form="csv-upload-form" box_button=True %}
 
   <!-- Errors table -->
   {% if results.errors %}

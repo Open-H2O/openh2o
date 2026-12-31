@@ -147,8 +147,9 @@ class TestImportPage:
         ) in body
         assert "OpenH2O saves nothing until you press Create." in body
         assert (
-            "OpenH2O skips a row whose name or registration ID is already on file "
-            "or appears earlier in the file."
+            "OpenH2O finds a saved well by its registration ID, "
+            "WCR number or name, and adds a new one when the registration ID or WCR "
+            "number is different."
         ) in body
         assert "To enter one well record by hand, use" in body
         assert (
@@ -162,33 +163,33 @@ class TestImportPage:
         body = auth_client.get(reverse("infrastructure:import") + "?type=diversion").content.decode()
         assert "This page imports point of diversion records from a CSV file" in body
         assert (
-            "OpenH2O skips a row whose name is already on file or appears earlier "
-            "in the file."
+            "OpenH2O finds a saved site or point by its name. "
+            "A row with a saved name does not add a second record."
         ) in body
         assert "To enter one point of diversion record by hand, use" in body
 
 
 @pytest.mark.django_db
 class TestRowsAlreadyOnFile:
-    def _validate(self, infra_type, rows):
-        mapping = {"name": "name", "latitude": "lat", "longitude": "lon"}
-        return importer.validate_rows(
-            rows, mapping, infra_type, set(),
-            existing_names=importer.existing_names(infra_type),
-        )
+    MAPPING = {"name": "name", "latitude": "lat", "longitude": "lon"}
 
-    def test_well_name_already_on_file_is_skipped(self):
+    def _import(self, infra_type, rows):
+        return importer.import_infrastructure(rows, self.MAPPING, infra_type)
+
+    def test_a_well_name_on_file_makes_no_second_well(self):
         Well.objects.create(name="North Well", location=Point(-120.5, 37.3, srid=4326))
-        results = self._validate("well", [{"name": "North Well", "lat": "37.3", "lon": "-120.5"}])
-        assert results[0]["errors"]
+        results, created, comparison = self._import(
+            "well", [{"name": "North Well", "lat": "37.3", "lon": "-120.5"}]
+        )
+        assert (created, results[0]["errors"], comparison.unchanged) == (0, [], 1)
 
     def test_point_of_diversion_imported_twice_creates_it_once(self):
         rows = [{"name": "Headgate 9", "lat": "37.3", "lon": "-120.5"}]
         from surface.models import PointOfDiversion
 
         before = PointOfDiversion.objects.count()
-        importer.commit_rows(self._validate("diversion", rows), "diversion")
-        importer.commit_rows(self._validate("diversion", rows), "diversion")
+        self._import("diversion", rows)
+        self._import("diversion", rows)
         assert PointOfDiversion.objects.count() == before + 1
 
     def test_name_repeated_in_the_file_is_skipped(self):
@@ -196,7 +197,7 @@ class TestRowsAlreadyOnFile:
             {"name": "Pond A", "lat": "37.3", "lon": "-120.5"},
             {"name": "Pond A", "lat": "37.4", "lon": "-120.5"},
         ]
-        results = self._validate("storage", rows)
+        results = importer.validate_rows(rows, self.MAPPING, "storage")
         assert results[0]["errors"] == []
         assert results[1]["errors"]
 
@@ -258,7 +259,7 @@ class TestRowErrors:
         base = {"NAME": "W1", "lat": "37.3", "lon": "-120.5", "geom": "", "reg": "",
                 "Casing Dia": "", "Year Drilled": ""}
         base.update(row)
-        return importer.validate_rows([base], mapping or self.MAPPING, infra_type, set())[0]["errors"]
+        return importer.validate_rows([base], mapping or self.MAPPING, infra_type)[0]["errors"]
 
     def test_name_blank(self):
         assert self._errors({"NAME": ""}) == ["The name is blank."]
@@ -289,7 +290,7 @@ class TestRowErrors:
             {"name": "A", importer.GEOMETRY_COL: ""},
             {"name": "B", importer.GEOMETRY_COL: '{"type": "Point", "coordinates": ["x", 1]}'},
         ]
-        results = importer.validate_rows(rows, mapping, "well", set())
+        results = importer.validate_rows(rows, mapping, "well")
         assert results[0]["errors"] == ["This feature has no geometry."]
         assert results[1]["errors"] == ["OpenH2O cannot read this feature's geometry."]
 
@@ -302,25 +303,21 @@ class TestRowErrors:
             "location (999.0, 999.0) is outside the United States; check the sign of the longitude."
         ]
 
-    def test_names_already_on_file_and_repeated(self):
-        Well.objects.create(name="North Well", location=Point(-120.5, 37.3, srid=4326))
+    def test_names_repeated_in_the_file(self):
         rows = [
-            {"NAME": "North Well", "lat": "37.3", "lon": "-120.5"},
-            {"NAME": "South Well", "lat": "37.3", "lon": "-120.5"},
-            {"NAME": "South Well", "lat": "37.3", "lon": "-120.5"},
+            {"NAME": "South Pond", "lat": "37.3", "lon": "-120.5"},
+            {"NAME": "South Pond", "lat": "37.3", "lon": "-120.5"},
         ]
         results = importer.validate_rows(
-            rows, {"name": "NAME", "latitude": "lat", "longitude": "lon"}, "well", set(),
-            existing_names=importer.existing_names("well"),
+            rows, {"name": "NAME", "latitude": "lat", "longitude": "lon"}, "storage"
         )
-        assert results[0]["errors"] == ["The name North Well is already on file."]
-        assert results[1]["errors"] == []
-        assert results[2]["errors"] == ["The name South Well appears earlier in this file."]
+        assert results[0]["errors"] == []
+        assert results[1]["errors"] == ["The name South Pond appears earlier in this file."]
 
     def test_save_failure_keeps_its_details(self, monkeypatch):
         results = importer.validate_rows(
             [{"NAME": "W9", "lat": "37.3", "lon": "-120.5"}],
-            {"name": "NAME", "latitude": "lat", "longitude": "lon"}, "well", set(),
+            {"name": "NAME", "latitude": "lat", "longitude": "lon"}, "well",
         )
 
         def _boom(**kwargs):
@@ -385,10 +382,7 @@ class TestPageAfterCreate:
         })
         assert "OpenH2O created 2 well records." in body
         assert "1 of them has a note below." in body
-        assert (
-            "In the file, correct the rows OpenH2O did not import, then upload the file again. OpenH2O skips "
-            "every row already on file."
-        ) in body
+        assert "In the file, correct the rows OpenH2O did not import, then upload the file again." in body
         assert "Imported with a note" in body
         assert '<td class="text-mono">3</td>' in body  # Y2: spreadsheet row 3
         assert '<td class="text-mono">4</td>' in body  # the blank name: row 4

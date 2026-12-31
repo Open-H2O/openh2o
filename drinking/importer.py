@@ -84,12 +84,29 @@ import math
 from collections.abc import Callable
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
+from types import SimpleNamespace
+from typing import NamedTuple
 
 from django.db import transaction
+from django.db.models import Q
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.dateparse import parse_date, parse_time
 
 from accounting.locks import finalized_span_message, finalized_spans
+from core.import_compare import (
+    Change,
+    Comparison,
+    apply_changes,
+    corrected_by_a_person,
+    edited_fields,
+    entry as list_entry,
+    figures_text,
+    fitted_reason,
+    plain,
+    moved_from,
+    past_states,
+)
 
 from drinking.models import (
     RESULT_KIND_NUMERIC,
@@ -320,6 +337,9 @@ ALIASES = {
     "dlr_as_reported": ("dlr",),
 }
 
+#: Fields matched to a column that no row's value is read from.
+NEVER_READ = frozenset({"sampling_point_name"})
+
 # Human-readable labels for the preview's "columns we recognised" summary.
 FIELD_LABELS = {
     "ps_code": "PS Code",
@@ -389,6 +409,13 @@ def auto_map_columns(columns):
     return mapping
 
 
+def headings_read(columns):
+    """The headings a file's values are read from."""
+    return {
+        column for field, column in auto_map_columns(columns).items() if field not in NEVER_READ
+    }
+
+
 def missing_required(mapping):
     """Required logical fields the mapping does not cover, as labels."""
     return [
@@ -453,6 +480,11 @@ def _parse_lab_date(raw):
     return None
 
 
+#: The first figure a result's columns (16 digits, 6 after the point) cannot hold.
+_TOO_LARGE = Decimal("1e10")
+_SIX_PLACES = Decimal("0.000001")
+
+
 def _decimal_or_none(raw):
     """Decimal from a lab-formatted number, or None if it is not one.
 
@@ -470,7 +502,7 @@ def _decimal_or_none(raw):
         value = Decimal(text)
     except (InvalidOperation, ValueError):
         return None
-    if not value.is_finite():
+    if not value.is_finite() or abs(value) >= _TOO_LARGE:
         return None
     return value
 
@@ -638,11 +670,142 @@ def _result_identity(event_id, analyte_id, values):
     Python, so `Decimal("0.5")` read back as `Decimal("0.500000")` matches.
     """
     return (event_id, analyte_id) + tuple(
-        (values.get(field) or "").strip().lower()
-        if field in _IDENTITY_TEXT_FIELDS
-        else values.get(field)
-        for field in _IDENTITY_FIELDS
+        _identity_value(field, values.get(field)) for field in _IDENTITY_FIELDS
     )
+
+
+def _identity_value(field, value):
+    """One field as it is compared: text without case or edge spaces, figures at
+    the column's six places."""
+    if field in _IDENTITY_TEXT_FIELDS:
+        return (value or "").strip().lower()
+    if isinstance(value, Decimal) and abs(value) < _TOO_LARGE:
+        return value.quantize(_SIX_PLACES)
+    return value
+
+
+#: The result itself. The other identity fields say which analysis it is.
+_FIGURE_FIELDS = ("result_value", "less_than_rl", "presence")
+#: Which analysis, in the fields a row is compared on only when it gives them.
+#: The analysis date is apart: it is compared when both sides have one.
+_ANALYSIS_FIELDS = (
+    "unit", "reporting_level", "counting_error", "method", "lab_name", "lab_cert_no",
+)
+#: What a fuller file can add to a result, and the words for each.
+_DETAIL_WORDS = {
+    "unit": "unit",
+    "reporting_level": "reporting level",
+    "counting_error": "counting error",
+    "method": "method",
+    "lab_name": "laboratory",
+    "lab_cert_no": "certificate number",
+    "analysis_date": "analysis date",
+}
+
+
+def _level(values):
+    return _identity_value("reporting_level", values.get("reporting_level"))
+
+
+def _agrees(data, values):
+    """Whether ``values`` (a result, now or before) agrees with every field the
+    row gives, the analysis date aside. A level read from the result cell is
+    part of the figure, not of this."""
+    if values["result_kind"] != data["result_kind"]:
+        return False
+    for field in _ANALYSIS_FIELDS:
+        if field == "reporting_level" and data.get("level_from_cell"):
+            continue
+        given = _identity_value(field, data.get(field))
+        if given not in (None, "") and _identity_value(field, values.get(field)) != given:
+            return False
+    return True
+
+
+def _dates_agree(data, values):
+    """The analysis date counts only when both give one."""
+    return None in (data.get("analysis_date"), values["analysis_date"]) or (
+        data["analysis_date"] == values["analysis_date"]
+    )
+
+
+def _blank(value):
+    return value in (None, "")
+
+
+def _conflicts_in_nothing(data, values):
+    """Whether no detail the row and ``values`` both give differs. A level read
+    from the result cell is part of the figure, not a detail."""
+    if values["result_kind"] != data["result_kind"]:
+        return False
+    for field in _DETAIL_WORDS:
+        if field == "reporting_level" and data.get("level_from_cell"):
+            continue
+        given = _identity_value(field, data.get(field))
+        held = _identity_value(field, values.get(field))
+        if not _blank(given) and not _blank(held) and given != held:
+            return False
+    return True
+
+
+def _filled_since(data, old, now, sample):
+    """What the past state ``old`` says about the row, given that it became ``now``.
+
+    "another" when ``now`` is the same sample, analyte and figure and the row
+    differs from it only in details ``old`` left blank: the row is another
+    analysis. "unit" when one of those details is the unit, so the figures may
+    not be the same amount. "" when ``old`` holds the row back.
+    """
+    if now is None or (now["event_id"], now["analyte_id"]) != sample:
+        return ""
+    if now["result_kind"] != data["result_kind"] or not _same_figure(data, now):
+        return ""
+    verdict = "another"
+    for field in _DETAIL_WORDS:
+        if field == "reporting_level" and data.get("level_from_cell"):
+            continue
+        given = _identity_value(field, data.get(field))
+        held = _identity_value(field, now.get(field))
+        if _blank(given) or _blank(held) or given == held:
+            continue
+        if not _blank(_identity_value(field, old.get(field))):
+            return ""
+        if field == "unit":
+            verdict = "unit"
+    return verdict
+
+
+def _adds_to(data, values):
+    """Whether the row gives a detail that ``values`` leaves blank. An analysis
+    date alone adds nothing."""
+    return any(
+        not _blank(_identity_value(f, data.get(f)))
+        and _blank(_identity_value(f, values.get(f)))
+        for f in _ANALYSIS_FIELDS
+    )
+
+
+def _same_figure(data, values):
+    """Whether ``values`` has the row's own result."""
+    if data.get("level_from_cell") and _level(values) != _level(data):
+        return False
+    return all(
+        _identity_value(field, values.get(field)) == _identity_value(field, data.get(field))
+        for field in _FIGURE_FIELDS
+    )
+
+
+class _Record(NamedTuple):
+    """What the chain of corrections reads of a result."""
+
+    pk: int
+    change_reason: str
+
+
+_RECORD_COLUMNS = (
+    "pk", "event_id", "analyte_id", "replaces_id", "change_reason", "voided_at",
+    *_IDENTITY_FIELDS,
+)
 
 
 def _batch_lookups() -> dict:
@@ -665,30 +828,36 @@ def _batch_lookups() -> dict:
     # Existing results, keyed the way the duplicate guard keys them — through the
     # SAME helper the row side uses, so the two can never drift apart.
     #
-    existing_keys = {
-        _result_identity(
-            event_id,
-            analyte_id,
-            dict(
-                zip(_IDENTITY_FIELDS, stored),
-            ),
-        ): pk
-        for pk, event_id, analyte_id, *stored in SampleResult.objects.current().values_list(
-            "pk", "event_id", "analyte_id", *_IDENTITY_FIELDS
-        )
-    }
-    existing_events = {
-        (point_id, date, time, stype): pk
-        for pk, point_id, date, time, stype in SampleEvent.objects.values_list(
-            "pk", "sampling_point_id", "sample_date", "sample_time", "sample_type"
-        )
-    }
+    by_sample: dict = {}
+    records: dict = {}
+    for stored in SampleResult.objects.current().order_by("pk").values(*_RECORD_COLUMNS):
+        sample = (stored["event_id"], stored["analyte_id"])
+        by_sample.setdefault(sample, []).append(stored)
+        records[stored["pk"]] = stored
+    # Voided and replaced results, read around the rule on purpose: an import
+    # has to see them so that it does not add them back.
+    gone = list(
+        SampleResult.objects.filter(
+            Q(voided_at__isnull=False) | Q(replaced_at__isnull=False)
+        ).values(*_RECORD_COLUMNS)
+    )
+    existing_events = {}
+    events_by_day: dict = {}
+    for pk, point_id, date, time, stype in SampleEvent.objects.order_by("pk").values_list(
+        "pk", "sampling_point_id", "sample_date", "sample_time", "sample_type"
+    ):
+        existing_events[(point_id, date, time, stype)] = pk
+        events_by_day.setdefault((point_id, date), []).append((time, stype, pk))
     return {
         "known_points": known_points,
         "known_analytes_by_name": known_analytes_by_name,
         "known_analytes_by_code": known_analytes_by_code,
-        "existing_keys": existing_keys,
+        "by_sample": by_sample,
+        "records": records,
+        "gone": gone,
         "existing_events": existing_events,
+        "events_by_day": events_by_day,
+        "events_with_results": {event for event, _analyte in by_sample},
         # The finalized water years, read once: a result sampled inside one is
         # refused as a row error (empty inside accounting.locks.override()).
         "finalized_spans": finalized_spans(),
@@ -781,6 +950,9 @@ def _read_event_identity(
         )
         sample_type = "routine"
     data["sample_type"] = sample_type
+    # Whether the file says each; a blank one is not compared with the sample on file.
+    data["time_given"] = sample_time is not None
+    data["type_given"] = bool(raw_sample_type)
     data["collector"] = src("collector")
     return sample_date, sample_time, sample_type
 
@@ -820,6 +992,11 @@ def _match_analyte(
                 f"No analyte on file is named {analyte_name}. OpenH2O will "
                 f"add {analyte_name} as a new analyte."
             )
+            if ddw_code and _storable_code(data) is None:
+                warnings.append(
+                    f"OpenH2O adds the analyte without the code {ddw_code}, because the code "
+                    "is too long to store."
+                )
     return analyte_name
 
 
@@ -830,6 +1007,10 @@ def _read_finding(src: Callable[[str], str], data: dict, errors: list) -> None:
     )
     if parsed:
         data.update(parsed)
+        # "<1" with no level column, or a blank cell in it.
+        data["level_from_cell"] = (
+            parsed["less_than_rl"] and _decimal_or_none(src("reporting_level")) is None
+        )
 
     data["unit"] = src("unit")
     data["method"] = src("method")
@@ -869,61 +1050,180 @@ def _read_limits_and_analysis_date(
     data["analysis_date"] = analysis_date
 
 
-def _flag_result_on_file(
-    data: dict,
-    event_key: tuple,
-    existing_keys: dict,
-    existing_events: dict,
-    warnings: list,
-) -> None:
-    """Re-import guard: mark a row whose identical result is already stored."""
-    # Keyed on the WHOLE measurement (`_result_identity`) so re-importing the
-    # same file is a no-op rather than a doubling — while a row that differs
-    # in any respect is kept, because it is a second analysis of one sample
-    # and not a repeat of the first. Checked against both the DB
-    # and the rest of this batch.
-    event_pk = existing_events.get((data.get("sampling_point_id"),) + event_key)
-    if event_pk is not None:
-        match = existing_keys.get(
-            _result_identity(event_pk, data["analyte_id"], data)
-        )
-        if match is not None:
-            data["is_duplicate"] = True
-            warnings.append(
-                "The same result is already on file, so OpenH2O "
-                "will skip this row."
+#: The text a row carries that a column of fixed length holds.
+_TEXT_COLUMNS = (
+    ("analyte_name", Analyte, "name"),
+    ("unit", SampleResult, "unit"),
+    ("method", SampleResult, "method"),
+    ("lab_name", SampleResult, "lab_name"),
+    ("lab_cert_no", SampleResult, "lab_cert_no"),
+    ("collector", SampleEvent, "collector"),
+)
+
+
+def _check_lengths(data: dict, mapping: dict, errors: list) -> None:
+    """A value too long for its column is refused as the row is read, so the
+    preview shows it and the database never has to."""
+    for name, model, column in _TEXT_COLUMNS:
+        value = data.get(name) or ""
+        limit = model._meta.get_field(column).max_length
+        if len(value) > limit:
+            errors.append(
+                f"{mapping.get(name) or FIELD_LABELS[name]} '{value}' is longer than the "
+                f"{limit} characters OpenH2O can store."
             )
 
 
-def _flag_repeat_in_file(
-    data: dict,
-    event_key: tuple,
-    analyte_name: str,
-    seen_in_batch: set,
-    warnings: list,
-) -> None:
-    """Mark a row that repeats an earlier row of this same file."""
-    # The event has no pk yet for a collection this file is introducing,
-    # so the batch key names the event by its natural key and then reuses
-    # the identity helper for everything after it. `analyte_name` stays
-    # in the key for a row whose analyte is also new in this file and so
-    # has no id to compare either.
-    batch_key = (
-        (data.get("sampling_point_id"),)
-        + event_key
-        + (analyte_name.lower(),)
-        + _result_identity(None, data.get("analyte_id"), data)
-    )
-    # Counted apart from "already on file": a repeat
-    # of a row whose result is already on file is that, and only that.
-    if batch_key in seen_in_batch and not data.get("is_duplicate"):
-        data["is_duplicate"] = True
-        data["repeat_in_file"] = True
-        warnings.append(
-            "An earlier row in this file has the same result, so "
-            "OpenH2O will skip this row."
+_WHICH_SAMPLE = (
+    "Two or more samples on file are from this point and day, and the row does not say which "
+    "with its sample time and type."
+)
+_ON_FILE_WARNING = "The same result is already on file, so OpenH2O will skip this row."
+_REPEAT_WARNING = "An earlier row in this file has the same result, so OpenH2O will skip this row."
+
+
+def _batch_key(data: dict) -> tuple:
+    """What makes two rows of one file the same row."""
+    # The event has no pk yet for a collection this file is introducing, so
+    # the key names it by its natural key, and the analyte by its name.
+    return (
+        data.get("sampling_point_id"),
+        data["sample_date"],
+        data["sample_time"],
+        data["sample_type"],
+        data["analyte_name"].lower(),
+    ) + _result_identity(None, data.get("analyte_id"), data)
+
+
+def _join_sample(data, lookups):
+    """Point a row that gives no sample time or no type at the sample on file.
+
+    Among the samples of its point and day that agree with what the row does give:
+    the only one; else the only one with a current result for the row's analyte;
+    else the only one with any current result, since a sample whose results are all
+    voided does not count as on file. A row repeating such a sample's voided figure
+    goes to that sample, so the figure is not added back. With two or more left the
+    row names them all in ``candidate_events``. With none it stays as read.
+    """
+    if data["time_given"] and data["type_given"]:
+        return
+    found = {
+        pk: (time, stype)
+        for time, stype, pk in lookups["events_by_day"].get(
+            (data["sampling_point_id"], data["sample_date"]), ()
         )
-    seen_in_batch.add(batch_key)
+        if (not data["time_given"] or time == data["sample_time"])
+        and (not data["type_given"] or stype == data["sample_type"])
+    }
+    chosen = list(found)
+    if len(chosen) > 1:
+        analyte = data.get("analyte_id")
+        having = [pk for pk in found if lookups["by_sample"].get((pk, analyte))]
+        live = [pk for pk in found if pk in lookups["events_with_results"]]
+        said = any(
+            _same_figure(data, record)
+            for pk in having for record in lookups["by_sample"][(pk, analyte)]
+        )
+        voided = [] if said else [
+            record["event_id"] for record in lookups["gone"]
+            if record["event_id"] in found
+            and record["analyte_id"] == analyte and _same_figure(data, record)
+        ]
+        chosen = voided[:1] or having or live
+    if len(chosen) == 1:
+        data["sample_time"], data["sample_type"] = found[chosen[0]]
+    elif chosen:
+        data["candidate_events"] = chosen
+
+
+def _event_pk(data, lookups):
+    if data.get("candidate_events"):
+        return None
+    return lookups["existing_events"].get(
+        (data["sampling_point_id"], data["sample_date"], data["sample_time"], data["sample_type"])
+    )
+
+
+def _on_file_of(data, event_pk, lookups):
+    """The current results of the row's sample and analyte, or of each sample the row
+    could mean."""
+    events = data.get("candidate_events") or ([] if event_pk is None else [event_pk])
+    if data.get("analyte_id") is None:
+        return []
+    return [
+        record
+        for event in events
+        for record in lookups["by_sample"].get((event, data["analyte_id"]), [])
+    ]
+
+
+def _pair_with_file(good, lookups, compare):
+    """Mark the rows a current result already says, one row to one result.
+
+    The rows that are word for word a result are paired first, then those of the
+    same analysis date, then any that agree; a row that gives more fields is
+    paired before one that gives fewer, and an earlier row before its repeat.
+    With ``compare`` False only a result saying exactly what the row says
+    counts, and it counts for every such row.
+    """
+    seen: set = set()
+    order = []
+    for position, (result, event_pk) in enumerate(good):
+        data = result["data"]
+        key = _batch_key(data)
+        given = sum(
+            _identity_value(f, data.get(f)) not in (None, "")
+            for f in (*_ANALYSIS_FIELDS, "analysis_date")
+        )
+        order.append((key in seen, -given, position, result, event_pk))
+        seen.add(key)
+    order.sort(key=lambda item: item[:3])
+
+    def exactly(data, event_pk, record):
+        sample = (event_pk, data["analyte_id"])
+        return _result_identity(*sample, data) == _result_identity(*sample, record)
+
+    def same_date(data, event_pk, record):
+        return (
+            _agrees(data, record) and _same_figure(data, record)
+            and data.get("analysis_date") == record["analysis_date"]
+        )
+
+    def agreeing(data, event_pk, record):
+        return _agrees(data, record) and _same_figure(data, record) and _dates_agree(data, record)
+
+    taken: set = set()
+    for says in (exactly, same_date, agreeing) if compare else (exactly,):
+        for *_order, result, event_pk in order:
+            data = result["data"]
+            if data.get("is_duplicate"):
+                continue
+            for record in _on_file_of(data, event_pk, lookups):
+                if record["pk"] not in taken and says(data, event_pk, record):
+                    data["is_duplicate"] = True
+                    data["matched_pks"] = [record["pk"]]
+                    result["warnings"].append(_ON_FILE_WARNING)
+                    if compare:
+                        taken.add(record["pk"])
+                    break
+    return taken
+
+
+def _flag_repeats(good):
+    """Mark a row that repeats an earlier row of this same file."""
+    seen: dict = {}
+    for result, _event in good:
+        data = result["data"]
+        key = _batch_key(data)
+        if not data.get("is_duplicate") and key in seen:
+            data["is_duplicate"] = True
+            # A repeat of a row whose result is already on file is that, and only that.
+            if seen[key]:
+                result["warnings"].append(_ON_FILE_WARNING)
+            else:
+                data["repeat_in_file"] = True
+                result["warnings"].append(_REPEAT_WARNING)
+        seen[key] = seen.get(key, False) or "matched_pks" in data
 
 
 def _validate_row(
@@ -931,7 +1231,6 @@ def _validate_row(
     row: dict,
     mapping: dict,
     lookups: dict,
-    seen_in_batch: set,
 ) -> dict:
     """Validate one row into {index, data, errors, warnings}."""
     errors: list = []
@@ -940,36 +1239,16 @@ def _validate_row(
     src = _row_reader(row, mapping)
 
     _check_sampling_point(src, mapping, lookups["known_points"], data, errors)
-    sample_date, sample_time, sample_type = _read_event_identity(
-        src, mapping, data, errors, warnings
-    )
-    event_key = (sample_date, sample_time, sample_type)
-    analyte_name = _match_analyte(src, mapping, lookups, data, errors, warnings)
+    _read_event_identity(src, mapping, data, errors, warnings)
+    _match_analyte(src, mapping, lookups, data, errors, warnings)
     _read_finding(src, data, errors)
     _read_limits_and_analysis_date(src, mapping, data, warnings)
-
-    if not errors and data.get("analyte_id") is not None:
-        _flag_result_on_file(
-            data,
-            event_key,
-            lookups["existing_keys"],
-            lookups["existing_events"],
-            warnings,
-        )
-    if not errors:
-        _flag_repeat_in_file(data, event_key, analyte_name, seen_in_batch, warnings)
-    # A result already on file stays a duplicate to skip; any other result
-    # sampled inside a finalized water year is refused, in the preview as on
-    # commit (the database lock refuses the same rows).
-    if not errors:
-        locked = finalized_span_message(sample_date, lookups["finalized_spans"])
-        if locked and not data.get("is_duplicate"):
-            errors.append(locked)
+    _check_lengths(data, mapping, errors)
 
     return {"index": index, "data": data, "errors": errors, "warnings": warnings}
 
 
-def validate_rows(rows, mapping):
+def validate_rows(rows, mapping, compare=True):
     """Validate + coerce a batch into writer-ready `data` dicts.
 
     Returns a list of {index, data, errors, warnings}. A row with any errors is
@@ -983,17 +1262,467 @@ def validate_rows(rows, mapping):
                           row differing only in its result, its reporting level
                           or its analysis date is a second analysis of the same
                           sample and is KEPT.
+
+    Each row's ``data["outcome"]`` says when a commit leaves it out for another
+    reason: "finalized" (a closed water year), and with ``compare`` "changed"
+    (it revises one result on file), "kept" (the site's own result stands) or
+    "unclear". ``compare=False`` is for one file loaded in parts, where a row
+    that differs from an earlier part is a second analysis.
     """
     lookups = _batch_lookups()
 
-    # Within-batch bookkeeping: a file that repeats a row is as much a duplicate
-    # as one that repeats what is already stored.
-    seen_in_batch: set = set()
-
-    return [
-        _validate_row(index, row, mapping, lookups, seen_in_batch)
+    results = [
+        _validate_row(index, row, mapping, lookups)
         for index, row in enumerate(rows)
     ]
+    _compare_with_file(results, lookups, compare)
+    return results
+
+
+def _figures_of(values):
+    """A result's figure as a list line and a correction carry it."""
+    if values.get("result_kind") == RESULT_KIND_PRESENCE_ABSENCE:
+        shown = {True: "present", False: "absent", None: "not stated"}[values.get("presence")]
+        return {"result_value": shown}
+    return {
+        name: values.get(name)
+        for name in ("result_value", "less_than_rl", "reporting_level", "unit")
+    }
+
+
+def _listed_figures(found):
+    """One result's figure, or each of several."""
+    if len(found) == 1:
+        return _figures_of(found[0])
+    if not found:
+        return {}
+    return {"result_value": "; ".join(figures_text(_figures_of(v)) for v in found)}
+
+
+_CANNOT_TELL = (
+    "This could be the lab's revision of a saved result or a second analysis. The lab's report "
+    "tells which."
+)
+
+
+def _compare_with_file(results, lookups, compare):
+    """Mark the rows a commit must leave out: already on file, repeated, and
+    with ``data["outcome"]`` the rest.
+
+    The whole file is read first, so that a result one row matches is never
+    also revised by another row.
+    """
+    if compare:
+        for result in results:
+            if not result["errors"]:
+                _join_sample(result["data"], lookups)
+    good = [
+        (result, _event_pk(result["data"], lookups))
+        for result in results if not result["errors"]
+    ]
+    taken = _pair_with_file(good, lookups, compare)
+    _flag_repeats(good)
+
+    open_rows = []
+    for result, event_pk in good:
+        data = result["data"]
+        if data.get("is_duplicate"):
+            continue
+        if finalized_span_message(data["sample_date"], lookups["finalized_spans"]):
+            on_file = [
+                record for record in _on_file_of(data, event_pk, lookups)
+                if record["pk"] not in taken
+            ]
+            found = [r for r in on_file if _agrees(data, r) and _dates_agree(data, r)]
+            # A fuller row with another figure still speaks of the result it adds to.
+            found = found or [
+                r for r in on_file
+                if _conflicts_in_nothing(data, r) and _adds_to(data, r)
+            ]
+            fuller = [
+                r for r in on_file
+                if _conflicts_in_nothing(data, r) and _adds_to(data, r)
+                and _same_figure(data, r)
+            ]
+            if fuller:
+                # The figure as filed is on file; a closed year takes no details.
+                _already_on_file(result, fuller[0], taken)
+            else:
+                _list_row(data, "finalized", found)
+        elif data.get("candidate_events"):
+            _list_row(data, "unclear", _on_file_of(data, None, lookups), _WHICH_SAMPLE)
+        elif compare and event_pk is not None and data.get("analyte_id") is not None:
+            open_rows.append((result, event_pk))
+    if open_rows:
+        _compare_open_rows(open_rows, lookups, taken)
+
+
+def _already_on_file(result, record, taken):
+    """Mark a row as said by ``record``."""
+    data = result["data"]
+    data["is_duplicate"] = True
+    data["matched_pks"] = [record["pk"]]
+    result["warnings"].append(_ON_FILE_WARNING)
+    taken.add(record["pk"])
+
+
+def _list_row(data, outcome, found, reason=None):
+    data["outcome"] = outcome
+    data["listed"] = (_listed_figures(found), _figures_of(data), reason)
+    data["named_pks"] = [record["pk"] for record in found]
+
+
+def _what_was_said(open_rows, lookups):
+    """``(moved_from_here, states, became)`` for the rows' samples.
+
+    ``became`` holds, by (event, analyte), what each voided, replaced or edited
+    result said before, as a pair (what it said, the current result it became or
+    None). ``moved_from_here`` holds, by the same, a pair (what it said, what
+    counts now) for each result a person's correction or edit changed.
+    ``states`` is the change history of the current results, by pk.
+    """
+    records = lookups["records"]
+    gone = lookups["gone"]
+    pairs: dict = {}
+    # A correction writes a new row, so the old one's chain shows where it went.
+    everything = {
+        r["pk"]: _Record(r["pk"], r["change_reason"]) for r in [*records.values(), *gone]
+    }
+    successors = {
+        r["replaces_id"]: everything[r["pk"]]
+        for r in [*records.values(), *gone] if r["replaces_id"]
+    }
+    became: dict = {}
+    for old in gone:
+        last = old["pk"]
+        while last in successors:
+            last = successors[last].pk
+        became.setdefault((old["event_id"], old["analyte_id"]), []).append(
+            (old, records.get(last))
+        )
+        end = moved_from(everything[old["pk"]], successors, records.keys())
+        if end is not None:
+            sample = (old["event_id"], old["analyte_id"])
+            pairs.setdefault(sample, []).append((old, records[end.pk]))
+    # What an edit on the result's own row leaves behind, in one query.
+    states = past_states(
+        SampleResult,
+        {"event__in": sorted({event_pk for _result, event_pk in open_rows})},
+        ("event", "analyte", *_IDENTITY_FIELDS),
+    )
+    for pk, history in states.items():
+        if pk not in records:
+            continue
+        now = records[pk]
+        now_says = _result_identity(now["event_id"], now["analyte_id"], now)
+        for state in history:
+            # What the result says now is not its history.
+            if _result_identity(state["event"], state["analyte"], state) == now_says:
+                continue
+            sample = (state["event"], state["analyte"])
+            pairs.setdefault(sample, []).append((state, now))
+            became.setdefault(sample, []).append((state, now))
+    return pairs, states, became
+
+
+def _compare_open_rows(open_rows, lookups, taken):
+    """Rows for a result on file's sample that no current result already says."""
+    pairs, states, became = _what_was_said(open_rows, lookups)
+
+    def by_a_person(record):
+        return corrected_by_a_person(
+            _Record(record["pk"], record["change_reason"])
+        ) or edited_fields(
+            SimpleNamespace(**record), states.get(record["pk"], []),
+            ["result_value", "less_than_rl"],
+        )
+
+    def could_be(data, values):
+        return _agrees(data, values) and _dates_agree(data, values)
+
+    # First what is held back whatever is on file, then the rows of each result
+    # they could revise are counted, then each row is placed.
+    waiting = []
+    for result, event_pk in open_rows:
+        data = result["data"]
+        sample = (event_pk, data["analyte_id"])
+        unmatched = [
+            record for record in _on_file_of(data, event_pk, lookups)
+            if record["pk"] not in taken and could_be(data, record)
+        ]
+        same = [r for r in unmatched if r["analysis_date"] == data.get("analysis_date")]
+        since = [
+            (_filled_since(data, old, now, sample), now)
+            for old, now in became.get(sample, [])
+            if could_be(data, old) and _same_figure(data, old)
+        ]
+        other_unit = [now for verdict, now in since if verdict == "unit"]
+        if any(not verdict for verdict, _now in since):
+            _list_row(
+                data, "kept", same or unmatched,
+                "A result with this figure was voided, replaced or edited in OpenH2O.",
+            )
+        elif other_unit and not unmatched:
+            _list_row(data, "unclear", other_unit[:1], _CANNOT_TELL)
+        elif not unmatched and any(
+            could_be(data, old)
+            and not (
+                (now["event_id"], now["analyte_id"]) == sample and _agrees(data, now)
+                # Giving a date to a result that had none is not a move.
+                and (_dates_agree(data, now) or old["analysis_date"] is None)
+            )
+            for old, now in pairs.get(sample, [])
+        ):
+            _list_row(
+                data, "kept", [],
+                "Someone changed this result's details in OpenH2O, so the file's figure is not "
+                "saved.",
+            )
+        else:
+            waiting.append((result, unmatched, same))
+
+    def of_this_level(data, found):
+        if not data.get("level_from_cell"):
+            return found
+        return [r for r in found if _level(r) == _level(data)]
+
+    # A row whose own level differs still speaks of the result.
+    rows_for: dict = {}
+    for result, _unmatched, same in waiting:
+        for record in same:
+            rows_for[record["pk"]] = rows_for.get(record["pk"], 0) + 1
+
+    for result, unmatched, same in waiting:
+        data = result["data"]
+        pool = of_this_level(data, same)
+        only = pool if pool else same
+        if same:
+            if len(only) == 1 and by_a_person(only[0]):
+                _list_row(data, "kept", only, "A person corrected this result in OpenH2O.")
+            # A level read from the result cell cannot be saved onto another
+            # level, and a correction cannot change one.
+            elif not pool or len(pool) > 1 or rows_for[pool[0]["pk"]] > 1:
+                _list_row(
+                    data, "unclear", same, _CANNOT_TELL,
+                )
+            elif data.get("analysis_date") is not None:
+                _revise(result, pool[0])
+        # Only one side gives an analysis date: a second result, unless a
+        # person's figure may be the one the row speaks of.
+        elif any(by_a_person(record) for record in unmatched):
+            _list_row(
+                data, "unclear", unmatched,
+                _CANNOT_TELL,
+            )
+
+    _match_fuller(open_rows, lookups, taken, became, states)
+
+
+def _match_fuller(open_rows, lookups, taken, became, states):
+    """Pair a row that would be saved as new with a result that has fewer details.
+
+    Only results no other row matched or named, that conflict in nothing and
+    lack a detail the row gives. Rows with the result's own figure are paired
+    first, and add only their details. A row with another figure revises the
+    figure too, unless only one side gives an analysis date.
+    """
+    used = set(taken)
+    for result, _event_pk in open_rows:
+        used.update(result["data"].get("named_pks", ()))
+    waiting = []
+    for result, event_pk in open_rows:
+        data = result["data"]
+        if result["errors"] or data.get("is_duplicate") or data.get("outcome"):
+            continue
+        found = [
+            record for record in _on_file_of(data, event_pk, lookups)
+            if record["pk"] not in used and _conflicts_in_nothing(data, record)
+            and _adds_to(data, record)
+        ]
+        # A figure the site voided, replaced, corrected, edited or moved is
+        # asked about here as it is above, a blank being no conflict.
+        sample = (event_pk, data["analyte_id"])
+        since = [
+            (_filled_since(data, old, now, sample), now)
+            for old, now in became.get(sample, [])
+            if _conflicts_in_nothing(data, old) and _same_figure(data, old)
+        ]
+        other_unit = [now for verdict, now in since if verdict == "unit"]
+        on_file = any(_same_figure(data, r) for r in found)
+        if other_unit and not on_file and all(verdict for verdict, _now in since):
+            _list_row(data, "unclear", other_unit[:1], _CANNOT_TELL)
+            continue
+        if any(not verdict for verdict, _now in since) and not on_file:
+            _list_row(
+                data, "kept", found,
+                "A result with this figure was voided, replaced or edited in OpenH2O.",
+            )
+            continue
+        if data.get("level_from_cell"):
+            # A level from the cell is a figure: where the bare row would be
+            # unclear against another level, the row with details is too.
+            another = [
+                r for r in found
+                if _level(r) != _level(data) and r["analysis_date"] == data.get("analysis_date")
+            ]
+            found = [r for r in found if _level(r) == _level(data)]
+            if another and not found:
+                _list_row(data, "unclear", another, _CANNOT_TELL)
+        if found and not data.get("outcome"):
+            waiting.append((result, found))
+
+    def by_a_person(record):
+        return corrected_by_a_person(
+            _Record(record["pk"], record["change_reason"])
+        ) or edited_fields(
+            SimpleNamespace(**record), states.get(record["pk"], []),
+            [*_FIGURE_FIELDS, *_DETAIL_WORDS],
+        )
+
+    def one_side_dated(data, record):
+        return (data.get("analysis_date") is None) != (record["analysis_date"] is None)
+
+    claimed: set = set()
+    for same_figure in (True, False):
+        pairs = []
+        for result, found in waiting:
+            data = result["data"]
+            if data.get("is_duplicate") or data.get("outcome"):
+                continue
+            could = [
+                r for r in found
+                if r["pk"] not in claimed and _same_figure(data, r) == same_figure
+                and (same_figure or by_a_person(r) or not one_side_dated(data, r))
+            ]
+            if could:
+                pairs.append((result, could))
+        rows_for: dict = {}
+        for _result, could in pairs:
+            for record in could:
+                rows_for[record["pk"]] = rows_for.get(record["pk"], 0) + 1
+        for result, could in pairs:
+            data = result["data"]
+            record = could[0]
+            claimed.update(r["pk"] for r in could)
+            if len(could) > 1 or rows_for[record["pk"]] > 1:
+                _list_row(data, "unclear", could, _CANNOT_TELL)
+            elif by_a_person(record):
+                # Details saved now would put an import's reason over the person's.
+                if same_figure:
+                    _already_on_file(result, record, taken)
+                else:
+                    _list_row(data, "kept", could, "A person corrected this result in OpenH2O.")
+            else:
+                _fill(result, record, revises=not same_figure)
+
+
+def _fill(result, record, *, revises):
+    """List the row as a change that adds its details to ``record``, and its figure
+    when ``revises``."""
+    data = result["data"]
+    if revises and data["result_kind"] == RESULT_KIND_PRESENCE_ABSENCE:
+        _revise(result, record)
+        return
+    filled = {
+        field: data[field] for field in _DETAIL_WORDS
+        if not _blank(data.get(field)) and _blank(record[field])
+    }
+    old = {field: record[field] for field in filled}
+    new = dict(filled)
+    if revises:
+        for field in ("result_value", "less_than_rl", "reporting_level", "unit"):
+            old.setdefault(field, record[field])
+            new.setdefault(field, record[field])
+        new["result_value"] = data["result_value"]
+        new["less_than_rl"] = data["less_than_rl"]
+    _list_row(data, "changed", [record])
+    data["listed"] = (old, new, None)
+
+
+class _LabChange(Change):
+    """A lab result's change, its added details in words."""
+
+    def _words(self, values):
+        parts = [self._figure(values)] if self._figure_differs() else []
+        parts += [
+            f"{_DETAIL_WORDS[field]} {plain(values[field]) or 'none'}"
+            for field in self._details()
+        ]
+        return ", ".join(parts)
+
+    def _figure_differs(self):
+        return bool({"result_value", "less_than_rl"} & set(self.differing()))
+
+    def _figure(self, values):
+        """The result alone, with its unit and level."""
+        figure = {
+            name: values[name]
+            for name in ("result_value", "less_than_rl", "reporting_level", "unit")
+            if name in values
+        }
+        return figures_text(figure, [name for name in self.differing() if name in figure])
+
+    def _details(self):
+        """The details that differ and that the figure does not already print."""
+        differing = self.differing()
+        printed = set()
+        if self._figure_differs():
+            printed.add("unit")
+            if self.new.get("less_than_rl"):
+                printed.add("reporting_level")
+        return [f for f in _DETAIL_WORDS if f in differing and f not in printed]
+
+    def reason_for(self, file_name):
+        """The figure first, then each detail, so a long one is the part left out."""
+        parts = []
+        if self._figure_differs():
+            parts.append(f"{self._figure(self.old)} became {self._figure(self.new)}")
+        parts += [
+            f"{_DETAIL_WORDS[field]} {plain(self.old[field]) or 'none'} became "
+            f"{plain(self.new[field]) or 'none'}"
+            for field in self._details()
+        ]
+        return fitted_reason(file_name, parts)
+
+    def as_entry(self):
+        item = super().as_entry()
+        # A change of the figure alone prints as every other import's does.
+        if set(self.differing()) - {"result_value", "less_than_rl"}:
+            item.update(old_text=self.old_text, new_text=self.new_text)
+        return item
+
+    @property
+    def old_text(self):
+        return self._words(self.old)
+
+    @property
+    def new_text(self):
+        return self._words(self.new)
+
+
+def _revise(result, record):
+    """List the row as a revision of ``record``; a presence result is refused."""
+    data = result["data"]
+    if data["result_kind"] == RESULT_KIND_PRESENCE_ABSENCE:
+        result["errors"].append(
+            "This answer differs from the saved one, and a file cannot change a present/absent "
+            "result. Void the saved result on its page, "
+            f"{reverse('drinking:result_detail', args=[record['pk']])}, and import the "
+            "file again."
+        )
+        data["named_pks"] = [record["pk"]]
+        return
+    _list_row(data, "changed", [record])
+    # The unit and reporting level stay as the record has them.
+    data["listed"] = (
+        _figures_of(record),
+        {
+            **_figures_of(record),
+            "result_value": data["result_value"],
+            "less_than_rl": data["less_than_rl"],
+        },
+        None,
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -1019,6 +1748,19 @@ def _import_counts(valid_results: list) -> dict:
     }
 
 
+def _to_be_saved(result):
+    """Whether a commit writes this row as a new result."""
+    data = result["data"]
+    return not result["errors"] and not data.get("is_duplicate") and not data.get("outcome")
+
+
+def _storable_code(data: dict) -> str | None:
+    """The file's DDW code, or None for one the column cannot hold."""
+    code = data.get("ddw_code")
+    limit = Analyte._meta.get_field("ddw_code").max_length
+    return code if code and len(code) <= limit else None
+
+
 def _analyte_id_for(data: dict, analyte_cache: dict, counts: dict) -> int:
     """The analyte pk for a row: match, or learn from the file's own vocabulary."""
     analyte_id = data.get("analyte_id")
@@ -1029,7 +1771,7 @@ def _analyte_id_for(data: dict, analyte_cache: dict, counts: dict) -> int:
         else:
             analyte, made = Analyte.objects.get_or_create(
                 name=data["analyte_name"].strip(),
-                defaults={"ddw_code": data.get("ddw_code") or None},
+                defaults={"ddw_code": _storable_code(data)},
             )
             if made:
                 counts["analytes"] += 1
@@ -1044,7 +1786,7 @@ def _learn_ddw_code(analyte_id: int, data: dict) -> None:
     # list. When a file carries a code for an analyte we already know
     # by name, LEARN it — but only if no other analyte already holds
     # that code, because ddw_code is unique.
-    code = data.get("ddw_code")
+    code = _storable_code(data)
     if code:
         Analyte.objects.filter(pk=analyte_id, ddw_code__isnull=True).exclude(
             pk__in=Analyte.objects.filter(ddw_code=code).values("pk")
@@ -1087,11 +1829,7 @@ def commit_rows(valid_results, source_file="", imported_on=None):
     Wrapped in a single transaction: a lab file lands whole or not at all. Rows
     carrying errors, and rows flagged as duplicates, are skipped.
     """
-    clean = [
-        r
-        for r in valid_results
-        if not r["errors"] and not r["data"].get("is_duplicate")
-    ]
+    clean = [r for r in valid_results if _to_be_saved(r)]
 
     counts = _import_counts(valid_results)
 
@@ -1276,11 +2014,7 @@ def preview_counts(validated):
             and item["data"].get("analyte_name")
         }
     )
-    committable = sum(
-        1
-        for item in validated
-        if not item["errors"] and not item["data"].get("is_duplicate")
-    )
+    committable = sum(1 for item in validated if _to_be_saved(item))
     return {
         "error_count": sum(1 for item in validated if item["errors"]),
         "duplicate_count": duplicate_count,
@@ -1307,20 +2041,121 @@ def unknown_ps_codes(validated):
     )
 
 
-def import_lab_rows(columns, rows, source_file=""):
+def compare_lab_rows(validated, *, file_name="", dry_run=False, accept_changes=False):
+    """Where every row of one lab file went, for validated rows (``validate_rows``)."""
+    comparison = Comparison(
+        "lab_results", file_name, dry_run=dry_run, accept_changes=accept_changes,
+    )
+    counts = preview_counts(validated)
+    comparison.new = counts["committable"]
+    comparison.unchanged = counts["duplicate_count"]
+    comparison.repeated = counts["repeat_count"]
+    changing = SampleResult.objects.select_related("event").in_bulk(
+        [
+            item["data"]["named_pks"][0]
+            for item in validated
+            if item["data"].get("outcome") == "changed"
+        ]
+    )
+    for item in validated:
+        data, line = item["data"], item["index"] + 2
+        if item["errors"]:
+            comparison.refused.append(list_entry([line], reason="; ".join(item["errors"])))
+            continue
+        outcome = data.get("outcome")
+        if not outcome:
+            continue
+        label = f"{data['ps_code']}, {data['sample_date'].isoformat()}, {data['analyte_name']}"
+        old, new, reason = data["listed"]
+        if outcome == "changed":
+            record = changing[data["named_pks"][0]]
+            comparison.changed.append(_LabChange([line], label, record, old, new))
+        else:
+            getattr(comparison, outcome).append(list_entry([line], label, old, new, reason))
+    _list_missing(validated, comparison)
+    return comparison
+
+
+def _list_missing(validated, comparison):
+    """Current results of the file's points and analytes, from its first sample date
+    to its last, that no row matched. A sample day with a kept or unreadable row
+    is not missing."""
+    rows = [
+        item for item in validated
+        if item["data"].get("sampling_point_id") and item["data"].get("analyte_id")
+        and item["data"].get("sample_date")
+    ]
+    if not rows:
+        return
+    days = [item["data"]["sample_date"] for item in rows]
+    points = {item["data"]["sampling_point_id"] for item in rows}
+    analytes = {item["data"]["analyte_id"] for item in rows}
+    matched: set = set()
+    held_days: set = set()
+    for item in rows:
+        data = item["data"]
+        matched.update(data.get("matched_pks", ()))
+        matched.update(data.get("named_pks", ()))
+        if item["errors"] or data.get("outcome") == "kept":
+            held_days.add((data["sampling_point_id"], data["analyte_id"], data["sample_date"]))
+    on_file = (
+        SampleResult.objects.current()
+        .filter(
+            event__sampling_point_id__in=points,
+            analyte_id__in=analytes,
+            event__sample_date__range=(min(days), max(days)),
+        )
+        .order_by("event__sample_date", "event__sampling_point__ps_code", "analyte__name", "pk")
+        .values(
+            "pk", "analyte_id", "analyte__name", "event__sample_date",
+            "event__sampling_point_id", "event__sampling_point__ps_code", *_IDENTITY_FIELDS,
+        )
+    )
+    for found in on_file:
+        day = (found["event__sampling_point_id"], found["analyte_id"], found["event__sample_date"])
+        if found["pk"] in matched or day in held_days:
+            continue
+        label = (
+            f"{found['event__sampling_point__ps_code']}, "
+            f"{found['event__sample_date'].isoformat()}, {found['analyte__name']}"
+        )
+        comparison.missing.append(list_entry([], label, _figures_of(found)))
+
+
+def import_lab_rows(columns, rows, source_file="", *, accept_changes=False,
+                    accept_token=None, user=None):
     """Map, validate and write a parsed lab file; the one path screen and command share.
 
-    Returns ``{"mapping", "validated", "counts", "agency"}``. Rows are
-    validated from scratch here, and the regulating agency is recorded after
+    ``accept_changes`` (a command) or the ``accept_token`` of the list a screen
+    showed saves a revised result as a correction by ``user``, with
+    ``source_file`` in its reason.
+
+    Returns ``{"mapping", "validated", "counts", "agency", "comparison"}``. Rows
+    are validated from scratch here, and the regulating agency is recorded after
     the commit so a file that lands nothing still records the agency it names.
     """
     mapping = auto_map_columns(columns)
     validated = validate_rows(rows, mapping)
-    counts = commit_rows(validated, source_file=source_file)
+    comparison = compare_lab_rows(
+        validated, file_name=source_file, accept_changes=accept_changes,
+    )
+    # New results and corrections of one file are saved together.
+    with transaction.atomic():
+        counts = commit_rows(validated, source_file=source_file)
+        comparison.new = counts["results"]
+        # A row the database refused while it was being saved is refused too.
+        listed = {item["rows"][0] for item in comparison.refused}
+        comparison.refused.extend(
+            list_entry([item["index"] + 2], reason="; ".join(item["errors"]))
+            for item in validated
+            if item["errors"] and item["index"] + 2 not in listed
+        )
+        apply_changes(comparison, user=user, accept_token=accept_token)
     agency = record_regulating_agency(rows, mapping, validated)
     return {
         "mapping": mapping,
         "validated": validated,
         "counts": counts,
         "agency": agency,
+        "comparison": comparison,
     }

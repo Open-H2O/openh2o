@@ -1,0 +1,19 @@
+{% comment %}
+The readings of rows that gave no serial number, with the meter each went to
+(``saved``) or would go to. Shared by the preview and the result.
+{% endcomment %}
+{% if compared.no_serial.count %}
+<div class="card-raised">
+  <h3 class="section-header-sm">Readings with no serial number</h3>
+  <p class="text-base text-secondary mt-sm">{% if saved %}These rows had no meter serial number, so each reading went to the well's current meter shown here. A reading on the wrong meter usually means the old meter was replaced. Void the reading on the well's page, put the new meter's serial number on its row in the file, and upload the file again.{% else %}These rows have no meter serial number, so each reading will go to the well's current meter shown here. Check that each one is the meter that was read. A wrong meter usually means the old one was replaced, so put the new meter's serial number on that row in the file and upload the file again.{% endif %}</p>
+  <table class="data-table mt-md">
+    <thead><tr><th style="width: 6rem;">Row</th><th>Well</th><th>Date</th><th class="th-right">Reading</th><th>Meter</th></tr></thead>
+    <tbody>
+      {% for line in compared.no_serial.rows %}
+      <tr><td class="text-mono">{{ line.file_rows|join:", " }}</td><td>{{ line.well }}</td><td>{{ line.date }}</td><td class="td-num">{{ line.reading }}</td><td>{{ line.meter }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% include "core/partials/_rows_not_listed.html" with count=compared.no_serial.not_listed what="readings with no serial number" %}
+</div>
+{% endif %}

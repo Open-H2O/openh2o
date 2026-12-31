@@ -47,7 +47,13 @@ from datasync.models import DataRecordStaging, TypedReading
 from drinking.models import SampleEventEvent, SystemProduction
 from measurements.models import Meter, MeterEvent, MeterReading, WaterMeasurement
 from parcels.models import FallowPeriod, Parcel, ParcelLedger
-from recharge.models import RechargeMeasurement, RechargeSiteEvent
+from recharge.models import (
+    FloodRechargeDiversion,
+    FloodRechargeEstimate,
+    FloodRechargeFile,
+    RechargeMeasurement,
+    RechargeSiteEvent,
+)
 from surface.models import DiversionRecord
 from wells.models import WellMeter
 
@@ -116,6 +122,19 @@ def make_row(key):
         return TypedReading.objects.create(
             station=station, reading=published, parameter_code="gage_height",
             observation_date=now.date(), value=D("1"),
+        )
+    if key == "flood_diversion":
+        return FloodRechargeDiversion.objects.create(
+            diverter_name=f"Diverter {n}", waterbody="Butte Creek", started_at=now
+        )
+    if key == "flood_estimate":
+        return FloodRechargeEstimate.objects.create(
+            diversion=make_row("flood_diversion"), as_of=now.date(), acre_feet=D("50")
+        )
+    if key == "flood_file":
+        return FloodRechargeFile.objects.create(
+            diversion=make_row("flood_diversion"), kind="map", file=f"recharge/flood/{n}.pdf",
+            content_type="application/pdf", size=1,
         )
     raise AssertionError(key)
 
@@ -529,7 +548,10 @@ def test_voiding_a_station_reading_takes_its_published_copy_off_the_chart(person
 
 @pytest.mark.parametrize(
     "key",
-    ["water_level", "recharge_measurement", "lab_result", "production_record", "station_reading"],
+    [
+        "water_level", "recharge_measurement", "lab_result", "production_record", "station_reading",
+        "flood_diversion", "flood_estimate", "flood_file",
+    ],
 )
 def test_kinds_no_figure_reads_ask_for_no_recalculation(key, person):
     row = make_row(key)
@@ -540,7 +562,8 @@ def test_every_kind_has_the_entries_the_screens_read():
     assert set(KINDS) == {
         "meter_reading", "water_level", "ledger_entry", "fallow_period", "use_area",
         "diversion_record", "recharge_event", "recharge_measurement", "lab_result",
-        "production_record", "station_reading",
+        "production_record", "station_reading", "flood_diversion", "flood_estimate",
+        "flood_file",
     }
     for key, kind in KINDS.items():
         row = make_row(key)
@@ -591,6 +614,8 @@ ALLOWED_READS = {
         "finds which use areas a search or zone names, for the count in the line; the count itself reads current rows",
     ("parcels/views.py", "_use_area_on_record"):
         "asks whether the page's use area exists at all, voided or not, so a date before it gets a sentence and a wrong id a 404",
+    ("accounting/ledger_import.py", "_struck_entries"):
+        "reads only voided and replaced entries, so an import does not add them back",
     ("accounting/ledger_import.py", "_lookup_parcel"):
         "finds a use area by number for an upload; a voided use area keeps its number and is refused as a duplicate",
     ("accounting/management/commands/run_calculations.py", "_clear_engine_rows_of_voided_parcels"):

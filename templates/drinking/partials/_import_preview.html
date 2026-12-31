@@ -18,6 +18,7 @@
   row_count, error_count, duplicate_count, new_analytes, committable, token,
   agency (for the regulating-agency line).
 {% endcomment %}
+<div class="page-stack">
 <div class="card-raised">
   <h2 class="card-header-ruled">Preview</h2>
 
@@ -210,6 +211,7 @@
         <td>
           {% if row.errors %}<span class="badge badge-orange">Error</span>
           {% elif row.skip %}<span class="badge badge-blue">Will skip</span>
+          {% elif row.revised %}<span class="badge badge-orange">Revised</span>
           {% else %}<span class="badge badge-green">Will import</span>{% endif %}
         </td>
       </tr>
@@ -225,12 +227,18 @@
     hx-indicator="#commit-spinner">
     {% csrf_token %}
     <input type="hidden" name="token" value="{{ token }}">
-    <div class="row-start" style="gap: var(--space-sm);">
-      <button type="submit" class="btn-primary" {% if not committable %}disabled{% endif %}>
-        Import {{ committable }} result{{ committable|pluralize }}
+    {% if compared.changed.count %}
+    {% include "core/partials/_import_changed.html" with box_value=compared.token %}
+    {% endif %}
+    <div class="row-start{% if compared.changed.count %} mt-lg{% endif %}" style="gap: var(--space-sm);">
+      <button type="submit" class="btn-primary" {% if not committable and not compared.changed.count %}disabled{% endif %}>
+        {% if compared.changed.count and not committable %}Save changed figures{% else %}Import {{ committable }} result{{ committable|pluralize }}{% endif %}
       </button>
       <a href="{% url 'drinking:import' %}" class="btn-secondary">Choose a different file</a>
       <span id="commit-spinner" class="htmx-indicator text-tertiary text-sm">Saving&hellip;</span>
     </div>
   </form>
+</div>
+
+{% include "core/partials/_import_comparison.html" with lab=True changed_above=True %}
 </div>

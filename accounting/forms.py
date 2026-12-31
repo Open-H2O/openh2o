@@ -319,6 +319,8 @@ class CsvUploadForm(forms.Form):
         widget=forms.ClearableFileInput(attrs={"accept": ".csv", "class": "file-picker-input"})
     )
     dry_run = forms.BooleanField(required=False, initial=False)
+    #: The tick box under listed changes: the token of that list.
+    accept_changes = forms.CharField(required=False)
 
 
 class ParcelLedgerForm(forms.ModelForm):
@@ -362,3 +364,17 @@ class ParcelLedgerForm(forms.ModelForm):
         self.fields["parcel"].queryset = self.fields["parcel"].queryset.order_by(
             "parcel_number"
         )
+
+    def clean(self):
+        """Name a wrong sign beside the amount, before the database rule refuses the row."""
+        cleaned = super().clean()
+        amount = cleaned.get("amount_acre_feet")
+        source = cleaned.get("source_type") or self.instance.source_type
+        if amount is None or not source:
+            return cleaned
+        label = dict(ParcelLedger._meta.get_field("source_type").choices).get(source, source)
+        if source in ParcelLedger.NON_POSITIVE_SOURCE_TYPES and amount > 0:
+            self.add_error("amount_acre_feet", f"{label} amounts are negative. Enter -{amount.normalize():f}.")
+        elif source in ParcelLedger.POSITIVE_SOURCE_TYPES and amount <= 0:
+            self.add_error("amount_acre_feet", f"{label} amounts are greater than zero.")
+        return cleaned

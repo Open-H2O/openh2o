@@ -15,6 +15,7 @@ import logging
 from django.contrib import messages
 from django.core.management.base import CommandError
 from django.contrib.auth.decorators import login_required
+from django.db import transaction
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
 
@@ -26,9 +27,15 @@ from datasync.models import MonitoredStation
 from geography.models import Boundary
 from core.geofiles import NOT_GEOJSON_MESSAGE
 from setup.boundaries import (
+    EXTENT_DESCRIPTION,
+    SEVERAL_NAMED,
+    boundaries_named,
+    boundary_differences,
     boundary_from_extent,
     boundary_from_upload,
+    lock_boundary_names,
     parse_extent_bounds,
+    stored_facts,
 )
 from parcels.parcel_list import ParcelListError, read_parcel_list
 from setup.services import (
@@ -95,11 +102,56 @@ PROVIDER_SKIP_NOTES = {
 }
 
 
+def _save_boundary(request, form, name, geom, attrs, description=""):
+    """Save an uploaded or typed boundary under ``name``: ``(boundary, error, replace)``.
+
+    A name already saved adds nothing. When the file or the corners differ from
+    the saved boundary, it is replaced only when the box names that boundary;
+    otherwise ``boundary`` is None, ``error`` says why and ``replace`` is what
+    the box in ``form`` carries. Raises ``ValueError`` with the sentence when a
+    value or the name cannot be saved.
+    """
+    attrs = stored_facts(name, attrs)
+    with transaction.atomic():
+        lock_boundary_names()
+        matches = boundaries_named(name)
+        if len(matches) > 1:
+            return None, SEVERAL_NAMED.format(name=name.strip()), None
+        if not matches:
+            boundary = Boundary.objects.create(
+                name=name, geometry=geom, description=description, **attrs
+            )
+            return boundary, "", None
+        saved = matches[0]
+        _old, new, values = boundary_differences(saved, geom, attrs, description=description)
+        if not new:
+            messages.info(
+                request,
+                f"This boundary is the same as the saved one named {saved.name}. OpenH2O is "
+                "using the saved one.",
+            )
+            return saved, "", None
+        if request.POST.get("replace") != str(saved.pk):
+            error = (
+                "Nothing was saved. The outline or details of this boundary differ from those "
+                f"of the saved boundary named {saved.name}. OpenH2O does not keep the old "
+                "outline. Check the box in the form below to replace the saved boundary."
+            )
+            return None, error, {"form": form, "pk": saved.pk, "name": saved.name}
+        for field, value in values.items():
+            setattr(saved, field, value)
+        saved.save()
+        return saved, "", None
+
+
 @admin_required
 @login_required
 def setup_wizard(request):
     """Step 1: Boundary selection: select existing, upload a map file, or type an extent."""
     errors = []
+    replace = None
+    #: What was typed in the extent form, so a refusal does not empty it.
+    typed = {}
 
     if request.method == "POST":
         action = request.POST.get("action", "")
@@ -129,14 +181,15 @@ def setup_wizard(request):
                         uploaded,
                         fallback_name=uploaded.name.rsplit(".", 1)[0],
                     )
-                    boundary = Boundary.objects.create(
-                        name=name,
-                        geometry=geom,
-                        **attrs,
+                    boundary, error, replace = _save_boundary(
+                        request, "upload", name, geom, attrs
                     )
-                    request.session[SESSION_KEY_BOUNDARY] = boundary.pk
-                    request.session[SESSION_KEY_POLYGON_COUNT] = polygon_count
-                    return redirect("setup:confirm")
+                    if boundary is None:
+                        errors.append(error)
+                    else:
+                        request.session[SESSION_KEY_BOUNDARY] = boundary.pk
+                        request.session[SESSION_KEY_POLYGON_COUNT] = polygon_count
+                        return redirect("setup:confirm")
                 except UnicodeDecodeError:
                     errors.append(UPLOAD_NOT_TEXT)
                 except json.JSONDecodeError:
@@ -156,6 +209,7 @@ def setup_wizard(request):
 
         elif action == "extent":
             name = request.POST.get("name", "").strip()
+            typed = {key: request.POST.get(key, "") for key in ("name", "north", "south", "east", "west")}
             try:
                 north, south, east, west = parse_extent_bounds(
                     request.POST.get("north", ""),
@@ -169,15 +223,19 @@ def setup_wizard(request):
                 geom_name, geom, attrs = boundary_from_extent(
                     north=north, south=south, east=east, west=west, name=name,
                 )
-                boundary = Boundary.objects.create(
-                    name=geom_name,
-                    geometry=geom,
-                    description="Extent entered on the Setup Wizard",
-                    **attrs,
-                )
-                request.session[SESSION_KEY_BOUNDARY] = boundary.pk
-                request.session.pop(SESSION_KEY_POLYGON_COUNT, None)
-                return redirect("setup:confirm")
+                try:
+                    boundary, error, replace = _save_boundary(
+                        request, "extent", geom_name, geom, attrs,
+                        description=EXTENT_DESCRIPTION,
+                    )
+                except ValueError as exc:
+                    boundary, error = None, str(exc)
+                if boundary is None:
+                    errors.append(error)
+                else:
+                    request.session[SESSION_KEY_BOUNDARY] = boundary.pk
+                    request.session.pop(SESSION_KEY_POLYGON_COUNT, None)
+                    return redirect("setup:confirm")
 
     boundaries = Boundary.objects.all().order_by("name")
     # The first question, asked only while it is free to answer: a site the
@@ -187,6 +245,8 @@ def setup_wizard(request):
     context = {
         "boundaries": boundaries,
         "errors": errors,
+        "replace": replace,
+        "typed": typed,
         "choosing": (
             request.method == "GET"
             and demonstration_state == "not_loaded"

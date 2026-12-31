@@ -5,12 +5,18 @@
 
 The screen's preview calls ``drinking.importer.preview_counts`` and its worker calls
 ``drinking.importer.import_lab_rows``; so does this.
+
+A result revised in the file is listed, and saved as a correction only with
+--accept-changes. The exit code is 0 when every row is on file or deliberately
+left, 1 when some rows were refused or unclear (the good ones are saved) and 3
+when revised results wait.
 """
 import os
 
-from django.core.management.base import BaseCommand, CommandError
+from django.core.management.base import CommandError
 
 from core import import_commands
+from core.import_compare import apply_changes
 from drinking import importer
 
 _EXTENSIONS = (".csv", ".tab", ".txt")
@@ -57,25 +63,32 @@ def _agency_lines(agency, dry_run):
     return lines
 
 
-class Command(BaseCommand):
+class Command(import_commands.ComparingImportCommand):
+    import_name = "lab_results"
+    loads = "Lab results"
+    file_help = "The path of the file inside the container."
+    dry_run_help = (
+        "Report what the import would do. "
+        "The command does not save any record during a dry run."
+    )
     help = (
         "Import sample results from a .csv, .tab or .txt lab results file. "
         "The Import lab results screen reads the same files."
     )
 
-    def add_arguments(self, parser):
-        parser.add_argument("file", help="The path of the file inside the container.")
-        parser.add_argument(
-            "--dry-run",
-            action="store_true",
-            help=(
-                "Report what the import would do. "
-                "The command does not save any record during a dry run."
-            ),
+    def headings_read(self, columns, options):
+        return importer.headings_read(columns)
+
+    def heading_names(self, options):
+        return import_commands.alias_names(
+            {f: n for f, n in importer.ALIASES.items() if f not in importer.NEVER_READ}
         )
 
-    def handle(self, *args, **options):
-        path = options["file"]
+    def add_import_arguments(self, parser):
+        pass
+
+    def import_file(self, options):
+        path = options["file_path"]
         dry_run = options["dry_run"]
         import_commands.require_file(path)
 
@@ -111,11 +124,25 @@ class Command(BaseCommand):
         if dry_run:
             validated = importer.validate_rows(rows, mapping)
             outcome = None
+            comparison = importer.compare_lab_rows(
+                validated, file_name=basename, dry_run=True,
+                accept_changes=options["accept_changes"],
+            )
+            apply_changes(comparison, user=None)
         else:
             outcome = importer.import_lab_rows(
-                columns, rows, source_file=basename[:255]
+                columns, rows, source_file=basename[:255],
+                accept_changes=options["accept_changes"],
             )
             validated = outcome["validated"]
+            comparison = outcome["comparison"]
+        import_commands.write_comparison(self.stdout, comparison)
+        for item in validated:
+            # A row already on file makes no note.
+            if item["data"].get("is_duplicate"):
+                continue
+            for warning in item["warnings"]:
+                comparison.note([item["index"] + 2], warning, page_lists_it=True)
 
         import_commands.write_rows(
             self.stdout,
@@ -177,7 +204,7 @@ class Command(BaseCommand):
 
         if dry_run:
             n = figures["committable"]
-            skipped = count(len(rows) - n, "row", "rows")
+            skipped = count(len(rows) - n - comparison.changes_saved, "row", "rows")
             self.stdout.write(
                 f"OpenH2O would import {n} sample "
                 f"{'result' if n == 1 else 'results'} and skip {skipped}."
@@ -188,8 +215,9 @@ class Command(BaseCommand):
                 f"{count(counts['events'], 'sample event', 'sample events')}."
             )
             n = counts["results"]
-            skipped = count(len(rows) - n, "row", "rows")
+            skipped = count(len(rows) - n - comparison.changes_saved, "row", "rows")
             self.stdout.write(
                 f"OpenH2O imported {n} sample "
                 f"{'result' if n == 1 else 'results'} and skipped {skipped}."
             )
+        return comparison

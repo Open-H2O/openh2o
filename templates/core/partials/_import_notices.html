@@ -1,0 +1,33 @@
+{% comment %}
+The records an import could not save and the notes on its rows
+(core.pending_imports.comparison_for_screen).
+{% endcomment %}
+{% if compared.not_saved.count %}
+<div class="card-raised">
+  <h3 class="section-header-sm">Records OpenH2O did not save</h3>
+  <table class="data-table mt-md">
+    <thead><tr><th>Record</th><th>Reason</th></tr></thead>
+    <tbody>
+      {% for line in compared.not_saved.rows %}
+      <tr><td>{{ line.record }}</td><td>{{ line.reason }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% include "core/partials/_rows_not_listed.html" with count=compared.not_saved.not_listed what="records not saved" %}
+</div>
+{% endif %}
+
+{% if compared.notes.count %}
+<div class="card-raised">
+  <h3 class="section-header-sm">Notes on rows</h3>
+  <table class="data-table mt-md">
+    <thead><tr><th style="width: 6rem;">Row</th><th>Note</th></tr></thead>
+    <tbody>
+      {% for line in compared.notes.rows %}
+      <tr><td class="text-mono">{{ line.file_rows|join:", " }}</td><td>{{ line.reason }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% include "core/partials/_rows_not_listed.html" with count=compared.notes.not_listed what="notes" %}
+</div>
+{% endif %}

@@ -15,6 +15,7 @@ from decimal import Decimal
 
 import pytest
 from django.contrib.auth import get_user_model
+from django.contrib.gis.geos import Point
 from django.core.management import call_command
 from django.db import connection
 from django.test import Client, override_settings
@@ -25,6 +26,7 @@ from django.utils.http import urlencode
 from accounting.models import CalculationStep
 from core.changes import changes_for, format_decimal, recent_changes
 from core.history import command_context
+from recharge.models import FloodRechargeDiversion, FloodRechargePoint
 from tests.factories import ParcelFactory, WellFactory, WellIrrigatedParcelFactory
 
 pytestmark = pytest.mark.django_db
@@ -173,6 +175,28 @@ def test_the_note_shows_on_the_row(administrator):
     row = changes_for(step)[0]
     assert row.note == "Board set a floor"
     assert [(c.name, c.before, c.after) for c in row.changes] == [("Config, floor", "0", "2.5")]
+
+
+# not wording: the coordinates and the reason this test typed, as the page must show them.
+def test_a_moved_flood_point_shows_both_old_and_new_coordinates_and_the_reason(operator):
+    record = FloodRechargeDiversion.objects.create(
+        diverter_name="Alder Farms", waterbody="Butte Creek", started_at="2026-01-03T19:53-08:00"
+    )
+    point = FloodRechargePoint.objects.create(diversion=record, name="Pump 1", location=Point(-121.84, 39.6))
+    client = _client(operator)
+    client.post(
+        reverse("recharge:flood_point_edit", args=[record.pk, point.pk]),
+        {"name": "Pump 1", "latitude": "39.61", "longitude": "-121.85", "point_of_diversion": "",
+         "reason": "Read from the pump's GPS tag."},
+    )
+
+    html = client.get(reverse("change_history")).content.decode()
+
+    assert '<span class="change-value">39.6</span> &rarr; <span class="change-value">39.61</span>' in html
+    assert (
+        '<span class="change-value">-121.84</span> &rarr; <span class="change-value">-121.85</span>' in html
+    )
+    assert "Read from the pump&#x27;s GPS tag." in html
 
 
 # -- The page and the panel -------------------------------------------------------

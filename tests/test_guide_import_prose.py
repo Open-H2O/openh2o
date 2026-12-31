@@ -92,8 +92,8 @@ ROW_99_NOW = (
     "the preview names them."
 )
 ROW_100 = (
-    "When the export repeats a month and type of water, OpenH2O keeps the first row "
-    "and reports how many it skipped."
+    # Two rows with one figure keep the first; two figures are not guessed between.
+    "the first row is kept"
 )
 ROW_100_NOW = (
     "The export can repeat a row up to five times, and OpenH2O keeps one copy and "
@@ -215,7 +215,7 @@ def test_row_94_the_command_paragraph_ends_with_the_column_option():
 ROW_98_FACTS = (
     "is already on file by facility (<names>).",
     "+ Enter water produced, purchased or sold",
-    "counted as a duplicate",
+    "changed figure",
 )
 ROW_98_WRONG = "does not stop the import from saving the file's figure"
 

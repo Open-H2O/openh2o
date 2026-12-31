@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 from django.contrib.auth import get_user_model
-from django.core.management import call_command
+from django.core.management import CommandError, call_command
 from django.test import Client
 from django.urls import reverse
 
@@ -206,13 +206,17 @@ def test_null_apn_is_skipped_and_named_not_staged_as_none(tmp_path):
         )
     )
     out = StringIO()
-    call_command("import_parcels", str(path), "--dry-run", stdout=out)
+    with pytest.raises(CommandError) as dry:
+        call_command("import_parcels", str(path), "--dry-run", stdout=out)
+    assert dry.value.returncode == 1
     assert "missing or empty 'APN' field" in out.getvalue()
-    assert "0 duplicates skipped, 1 errors" in out.getvalue()
+    assert "0 already on file, 1 errors" in out.getvalue()
     assert not ParcelStaging.objects.exists()
 
     out = StringIO()
-    call_command("import_parcels", str(path), stdout=out)
+    with pytest.raises(CommandError) as real:
+        call_command("import_parcels", str(path), stdout=out)
+    assert real.value.returncode == 1
     assert list(Parcel.objects.values_list("parcel_number", flat=True)) == ["CR-GOOD"]
     assert "Imported 1 parcels" in out.getvalue()
 

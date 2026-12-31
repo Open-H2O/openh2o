@@ -1,0 +1,20 @@
+{% comment %}
+  One short form under a table: its fields across four tracks (the recharge site's Log form), their help and refusals, one button and, when
+  it was opened from a row, a Cancel link back to the section (`cancel` is the section's anchor).
+{% endcomment %}
+<form method="post" action="{{ action }}" class="form-grid form-grid--four" style="margin: 0;">
+  {% csrf_token %}
+  {% for field in form %}
+  <div class="form-group{% if field.name == 'note' or field.name == 'reason' or field.name == 'apn' or field.name == 'parcel' %} form-span-half{% endif %}">
+    <label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}</label>
+    {{ field }}
+    {% if field.help_text %}<div class="form-help">{{ field.help_text }}</div>{% endif %}
+    {% for error in field.errors %}<div class="form-help text-furnace" role="alert">{{ error }}</div>{% endfor %}
+  </div>
+  {% endfor %}
+  {% for error in form.non_field_errors %}<div class="form-help text-furnace form-span-2" role="alert">{{ error }}</div>{% endfor %}
+  <div class="form-span-2 row-start" style="gap: var(--space-sm);">
+    <button type="submit" class="btn-secondary btn-sm">{{ button }}</button>
+    {% if cancel %}<a href="{% url 'recharge:flood_detail' record.pk %}{{ cancel }}" class="btn-secondary btn-sm">Cancel</a>{% endif %}
+  </div>
+</form>

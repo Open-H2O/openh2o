@@ -50,17 +50,28 @@ def _run(*args: str) -> str:
     return out.getvalue()
 
 
+def _run_exiting(code: int, *args: str) -> str:
+    """The output of a run that ends with ``code``."""
+    out = StringIO()
+    with pytest.raises(CommandError) as raised:
+        call_command("import_parcels", *args, stdout=out)
+    assert raised.value.returncode == code
+    return out.getvalue()
+
+
 @pytest.mark.django_db
 class TestImportParcelsCharacterisation:
     def test_real_run_rows_and_output(self, geojson_file):
         ParcelFactory(parcel_number="CHAR-DUP", owner_name="Existing")
 
-        output = _run(str(geojson_file))
+        # Exit 1: the feature with no number is refused.
+        output = _run_exiting(1, str(geojson_file))
 
-        assert output.splitlines() == [
-            "  Skipping feature: missing or empty 'APN' field.",
-            "Imported 2 parcels, 1 duplicates skipped, 1 errors",
-        ]
+        lines = output.splitlines()
+        assert lines[0] == "  Skipping feature: missing or empty 'APN' field."
+        assert lines[-1] == "Imported 2 parcels, 1 already on file, 1 errors"
+        # The use area on file is compared: another owner is listed, not saved.
+        assert any("owner Existing -> owner Dup Owner" in line for line in lines)
         rows = {
             p.parcel_number: (p.owner_name, p.status, p.geometry.geom_type, p.geometry.srid)
             for p in Parcel.objects.filter(parcel_number__startswith="CHAR-")
@@ -75,13 +86,14 @@ class TestImportParcelsCharacterisation:
     def test_dry_run_writes_no_parcels(self, geojson_file):
         ParcelFactory(parcel_number="CHAR-DUP")
 
-        output = _run(str(geojson_file), "--dry-run")
+        output = _run_exiting(1, str(geojson_file), "--dry-run")
 
-        assert output.splitlines() == [
+        lines = output.splitlines()
+        assert lines[:2] == [
             "[DRY RUN] No records will be promoted.",
             "  Skipping feature: missing or empty 'APN' field.",
-            "Imported 2 parcels, 1 duplicates skipped, 1 errors",
         ]
+        assert lines[-1] == "Imported 2 parcels, 1 already on file, 1 errors"
         assert not Parcel.objects.filter(parcel_number__in=["CHAR-A", "CHAR-B"]).exists()
         assert ParcelStaging.objects.count() == 0
 
@@ -93,7 +105,7 @@ class TestImportParcelsCharacterisation:
 
         output = _run(str(path), "--parcel-number-field", "PARCEL", "--owner-field", "HOLDER")
 
-        assert output.splitlines() == ["Imported 1 parcels, 0 duplicates skipped, 0 errors"]
+        assert output.splitlines() == ["Imported 1 parcels, 0 already on file, 0 errors"]
         assert Parcel.objects.get(parcel_number="CHAR-CUSTOM").owner_name == "Holder Co"
 
     def test_missing_file_and_unknown_extension(self, tmp_path):
@@ -110,7 +122,7 @@ class TestImportParcelsCharacterisation:
         monkeypatch.setattr("core.geofiles.MAX_UPLOAD_BYTES", 100)
         assert geojson_file.stat().st_size > 100
 
-        output = _run(str(geojson_file), "--dry-run")
+        output = _run_exiting(1, str(geojson_file), "--dry-run")
 
         assert "Imported 3 parcels" in output
 
@@ -132,10 +144,10 @@ class TestFormatsAndJoining:
 
         fixtures = Path(__file__).parent / "fixtures" / "real_map_files"
         out = _run(str(fixtures / "sj_valley_subbasins_2227.zip"), "--parcel-number-field", "Basin_Subb")
-        assert out.splitlines() == ["Imported 5 parcels, 0 duplicates skipped, 0 errors"]
+        assert out.splitlines() == ["Imported 5 parcels, 0 already on file, 0 errors"]
         Parcel.objects.all().delete()
         out = _run(str(fixtures / "sj_valley_subbasins_names.kml"), "--parcel-number-field", "Name")
-        assert out.splitlines() == ["Imported 5 parcels, 0 duplicates skipped, 0 errors"]
+        assert out.splitlines() == ["Imported 5 parcels, 0 already on file, 0 errors"]
 
     def test_a_bare_shapefile_path_is_still_read(self, tmp_path):
         from pathlib import Path
@@ -145,7 +157,7 @@ class TestFormatsAndJoining:
             zf.extractall(tmp_path)
         shp = next(tmp_path.glob("*.shp"))
         out = _run(str(shp), "--parcel-number-field", "Basin_Subb", "--dry-run")
-        assert out.splitlines()[-1] == "Imported 5 parcels, 0 duplicates skipped, 0 errors"
+        assert out.splitlines()[-1] == "Imported 5 parcels, 0 already on file, 0 errors"
 
     def test_two_features_on_one_number_are_one_parcel_holding_both(self, tmp_path):
         path = tmp_path / "joined.geojson"
@@ -161,12 +173,12 @@ class TestFormatsAndJoining:
         dry = _run(str(path), "--dry-run")
         assert dry.splitlines() == [
             "[DRY RUN] No records will be promoted.",
-            "Imported 2 parcels, 0 duplicates skipped, 0 errors",
+            "Imported 2 parcels, 0 already on file, 0 errors",
         ]
         assert not Parcel.objects.filter(parcel_number__startswith="CHAR-").exists()
 
         real = _run(str(path))
-        assert real.splitlines() == ["Imported 2 parcels, 0 duplicates skipped, 0 errors"]
+        assert real.splitlines() == ["Imported 2 parcels, 0 already on file, 0 errors"]
         joined = Parcel.objects.get(parcel_number="CHAR-JOIN")
         assert joined.geometry.geom_type == "MultiPolygon"
         assert joined.geometry.num_geom == 2
@@ -174,15 +186,17 @@ class TestFormatsAndJoining:
         assert ParcelStaging.objects.count() == 0
 
     def test_a_joined_number_already_on_file_is_one_duplicate(self, tmp_path):
-        ParcelFactory(parcel_number="CHAR-JOIN")
+        ParcelFactory(parcel_number="CHAR-JOIN", owner_name="A")
         path = tmp_path / "joined.geojson"
         path.write_text(json.dumps({
             "type": "FeatureCollection",
             "features": [_feature("CHAR-JOIN", "A", -119.50), _feature("CHAR-JOIN", "B", -119.40)],
         }))
-        assert _run(str(path)).splitlines() == [
-            "Imported 0 parcels, 1 duplicates skipped, 0 errors"
-        ]
+        lines = _run(str(path)).splitlines()
+        assert lines[-1] == "Imported 0 parcels, 1 already on file, 0 errors"
+        assert list(
+            Parcel.objects.filter(parcel_number="CHAR-JOIN").values_list("owner_name", flat=True)
+        ) == ["A"]
 
     def test_coordinates_that_are_not_longitude_and_latitude_are_refused(self, tmp_path):
         feature = _feature("CHAR-FEET", "Feet", 0)

@@ -216,11 +216,10 @@ def _right_row(number, rtype="Appropriative", units="Acre-feet per Year"):
     }
 
 
-def test_a_repeat_in_one_file_is_named_as_such(db):
-    results = importer.validate_rows(
-        [_right_row("S1"), _right_row("S1")], MAPPING, set()
-    )
-    assert results[1]["errors"] == ["Water right S1 appears earlier in this file."]
+def test_a_repeat_in_one_file_is_counted_and_saved_once(db):
+    outcome = importer.import_rights([_right_row("S1"), _right_row("S1")], MAPPING)
+    assert outcome["comparison"].repeated == 1 and not outcome["skipped"]
+    assert WaterRight.objects.filter(right_id="S1").count() == 1
 
 
 def test_a_face_value_in_another_unit_imports_the_right_without_it(db):

@@ -51,7 +51,9 @@ from core.geofiles import (  # noqa: F401  re-exported under their old names
     _parse_shapefile_zip,
     _validate_zip_entries,
 )
+from core.import_compare import Comparison, apply_changes, cell, entry
 from core.modules import MODULE_REGISTRY, is_enabled
+from infrastructure import compare
 from parcels.models import Parcel
 from wells.models import MEASUREMENT_METHOD_CHOICES, PUMP_TYPE_CHOICES
 
@@ -187,8 +189,9 @@ def _features_to_rows(features):
 # auto_map_columns
 # ---------------------------------------------------------------------------
 
-# Per-type alias tables. Keys are model fields; values are sets of accepted
-# source-column spellings (matched case- and punctuation-insensitively).
+# Per-type alias tables. Keys are model fields; values are the accepted
+# source-column spellings (matched case- and punctuation-insensitively), best
+# first: of two columns that fit, the earlier spelling wins.
 #: State OSWCR export column names (`wells-oswcr.csv`, header read 2026-09-20)
 #: mixed in below where a state column is the best available guess. OSWCR
 #: carries no well-name column at all. `WCRNUMBER` is the one column present
@@ -196,24 +199,24 @@ def _features_to_rows(features):
 #: and `wcr_number`; the mapping step still lets the operator override either
 #: one.
 _WELL_ALIASES = {
-    "name": {"name", "well_name", "well", "wcrnumber"},
-    "well_registration_id": {"reg_id", "registration_id", "well_id", "local_id"},
-    "wcr_number": {"wcr", "wcr_no", "wcr_number", "completion_report", "wcrnumber"},
-    "state_well_number": {"swn", "state_well_no", "state_well_number"},
-    "capacity_gpm": {"capacity", "capacity_gpm", "gpm", "max_gpm", "pump_capacity"},
-    "tested_yield_gpm": {"yield", "yield_gpm", "tested_yield", "well_yield"},
-    "depth_ft": {"depth", "total_depth", "depth_ft", "totalcompleteddepth"},
-    "casing_diameter_in": {"casing_dia", "casing_diameter", "casing_in", "casingdiameter"},
-    "casing_material": {"casing_material", "casing_mat"},
-    "screen_top_ft": {"screen_top", "perf_top", "screen_top_ft"},
-    "screen_bottom_ft": {"screen_bottom", "perf_bottom", "screen_bottom_ft"},
-    "pump_type": {"pump_type", "pump"},
-    "year_pumping_began": {"year_pumping_began", "year_pumping", "pumping_year"},
-    "measurement_method": {"measurement_method", "meas_method", "method"},
-    "owner_name": {"owner", "owner_name", "landowner"},
-    "latitude": {"lat", "latitude", "y", "decimallatitude"},
-    "longitude": {"lon", "lng", "long", "longitude", "x", "decimallongitude"},
-    "geometry": {GEOMETRY_COL, "geometry", "wkt", "geom"},
+    "name": ("name", "well_name", "well", "wcrnumber"),
+    "well_registration_id": ("reg_id", "registration_id", "well_id", "local_id"),
+    "wcr_number": ("wcr_number", "wcr", "wcr_no", "completion_report", "wcrnumber"),
+    "state_well_number": ("state_well_number", "state_well_no", "swn"),
+    "capacity_gpm": ("capacity_gpm", "capacity", "pump_capacity", "max_gpm", "gpm"),
+    "tested_yield_gpm": ("tested_yield", "well_yield", "yield_gpm", "yield"),
+    "depth_ft": ("depth_ft", "total_depth", "totalcompleteddepth", "depth"),
+    "casing_diameter_in": ("casing_diameter", "casingdiameter", "casing_dia", "casing_in"),
+    "casing_material": ("casing_material", "casing_mat"),
+    "screen_top_ft": ("screen_top_ft", "screen_top", "perf_top"),
+    "screen_bottom_ft": ("screen_bottom_ft", "screen_bottom", "perf_bottom"),
+    "pump_type": ("pump_type", "pump"),
+    "year_pumping_began": ("year_pumping_began", "year_pumping", "pumping_year"),
+    "measurement_method": ("measurement_method", "meas_method", "method"),
+    "owner_name": ("owner_name", "owner", "landowner"),
+    "latitude": ("latitude", "lat", "decimallatitude", "y"),
+    "longitude": ("longitude", "lon", "lng", "long", "decimallongitude", "x"),
+    "geometry": (GEOMETRY_COL, "geometry", "geom", "wkt"),
 }
 
 _DIVERSION_ALIASES = {
@@ -221,37 +224,34 @@ _DIVERSION_ALIASES = {
     # shape-1 POD file (points-of-diversion.csv, header read 2026-09-20)
     # carries BOTH `APPL_POD` (the state's own natural POD id, populated on
     # every row) and `POD_NAME` (blank on every row in the real export).
-    # auto_map_columns picks one column per field from a Python set with no
-    # tie-break when two columns both match, so the two could not safely
-    # coexist in this set -- keeping "pod_name" would risk silently mapping
-    # `name` to the always-blank column half the time. The mapping step still
-    # lets the operator override for a file where POD_NAME really is filled in.
-    "name": {"name", "diversion_name", "appl_pod"},
-    "stream_name": {"stream", "stream_name", "source", "source_name"},
+    # The always-blank `POD_NAME` is left out, so it is never matched. The
+    # mapping step still lets the operator choose it for a file that fills it in.
+    "name": ("name", "diversion_name", "appl_pod"),
+    "stream_name": ("stream_name", "stream", "source_name", "source"),
     # The ditch tender's own alias for the headgate (the
     # crosswalk layer), never the state's own column -- the
     # state's export carries no such name.
-    "local_name": {"local_name", "known_as", "ditch_name", "headgate_name"},
-    "max_rate_cfs": {"max_rate_cfs", "max_rate", "cfs", "rate_cfs", "direct_diversion_rate"},
-    "latitude": {"lat", "latitude", "y"},
-    "longitude": {"lon", "lng", "long", "longitude", "x"},
-    "geometry": {GEOMETRY_COL, "geometry", "wkt", "geom"},
+    "local_name": ("local_name", "known_as", "ditch_name", "headgate_name"),
+    "max_rate_cfs": ("max_rate_cfs", "max_rate", "rate_cfs", "direct_diversion_rate", "cfs"),
+    "latitude": ("latitude", "lat", "y"),
+    "longitude": ("longitude", "lon", "lng", "long", "x"),
+    "geometry": (GEOMETRY_COL, "geometry", "geom", "wkt"),
     # The state's POD file names the right by `APPL_ID`; resolved
     # against WaterRight.right_id in validate_rows, never taken as a raw FK pk.
-    "water_right": {"appl_id", "water_right", "right_id", "water_right_id"},
+    "water_right": ("appl_id", "water_right", "water_right_id", "right_id"),
     # When present and matching a Parcel, writes a
     # PointOfDiversionParcel at fraction 1.0 (commit_rows).
-    "parcel_number": {"parcel_number", "parcel_no", "apn"},
+    "parcel_number": ("parcel_number", "parcel_no", "apn"),
 }
 
 _RECHARGE_ALIASES = {
-    "name": {"name", "site_name", "recharge_name"},
-    "site_type": {"site_type", "type", "recharge_type"},
-    "capacity_acre_feet": {"capacity_acre_feet", "capacity_af", "capacity", "af"},
-    "operator": {"operator", "operated_by", "agency"},
-    "latitude": {"lat", "latitude", "y"},
-    "longitude": {"lon", "lng", "long", "longitude", "x"},
-    "geometry": {GEOMETRY_COL, "geometry", "wkt", "geom"},
+    "name": ("name", "site_name", "recharge_name"),
+    "site_type": ("site_type", "recharge_type", "type"),
+    "capacity_acre_feet": ("capacity_acre_feet", "capacity_af", "capacity", "af"),
+    "operator": ("operator", "operated_by", "agency"),
+    "latitude": ("latitude", "lat", "y"),
+    "longitude": ("longitude", "lon", "lng", "long", "x"),
+    "geometry": (GEOMETRY_COL, "geometry", "geom", "wkt"),
 }
 
 ALIASES = {
@@ -373,6 +373,16 @@ def _normalize(col):
             out.append("_")
             prev_us = True
     return "".join(out).strip("_")
+
+
+def columns_read(mapping):
+    """The columns of a CSV file a mapping takes values from.
+
+    A geometry column is read before latitude and longitude, so beside one they
+    are not.
+    """
+    passed_over = {"latitude", "longitude"} if mapping.get("geometry") else set()
+    return {column for field, column in mapping.items() if field not in passed_over}
 
 
 def auto_map_columns(columns, infra_type):
@@ -529,30 +539,6 @@ def outside_us_message(lat, lon):
     )
 
 
-def existing_names(infra_type):
-    """The names already on file for the type the import creates.
-
-    Every type skips a
-    row whose name is already on file or appears earlier in the file. Points
-    of diversion, storage ponds and recharge sites were never checked, so a
-    file imported twice created its records twice. Storage ponds and recharge
-    sites are both RechargeSite rows, so they share one set of names.
-    """
-    if infra_type == "well":
-        from wells.models import Well
-
-        return set(Well.objects.values_list("name", flat=True))
-    if infra_type == "diversion" and is_enabled("surface"):
-        from surface.models import PointOfDiversion
-
-        return set(PointOfDiversion.objects.values_list("name", flat=True))
-    if infra_type in ("recharge_site", "storage") and is_enabled("recharge"):
-        from recharge.models import RechargeSite
-
-        return set(RechargeSite.objects.values_list("name", flat=True))
-    return set()
-
-
 def _diversion_lookups(
     infra_type: str, mapping: dict[str, str]
 ) -> tuple[dict[str, int], dict[str, int]]:
@@ -577,40 +563,24 @@ def _diversion_lookups(
 
     existing_parcels = {}
     if infra_type == "diversion" and mapping.get("parcel_number"):
-        existing_parcels = dict(Parcel.objects.values_list("parcel_number", "pk"))
+        existing_parcels = dict(Parcel.objects.current().values_list("parcel_number", "pk"))
     return existing_rights, existing_parcels
 
 
 def _check_row_name(
-    name: str, names_on_file: set[str], seen_names: set[str], errors: list[str]
+    name: str, seen_names: set[str] | None, errors: list[str], blank: list[str]
 ) -> None:
-    """Required name: blank, already on file, or repeated earlier in the file is an error."""
+    """Required name: blank is an error, and so is a repeat earlier in the file.
+
+    ``seen_names`` is None for wells, whose repeats ``wells/well_compare.py`` judges.
+    """
     if not name:
         errors.append("The name is blank.")
-    elif name in names_on_file:
-        errors.append(f"The name {name} is already on file.")
-    elif name in seen_names:
-        errors.append(f"The name {name} appears earlier in this file.")
-    if name:
-        seen_names.add(name)
-
-
-def _check_registration_id(
-    src: Callable[[str], str],
-    existing: set[str],
-    seen_reg_ids: set[str],
-    errors: list[str],
-    data: dict,
-) -> None:
-    """Well registration id: an error if on file or repeated earlier in the file."""
-    reg = src("well_registration_id")
-    if reg:
-        if reg in existing:
-            errors.append(f"Registration ID {reg} is already on file.")
-        elif reg in seen_reg_ids:
-            errors.append(f"Registration ID {reg} appears earlier in this file.")
-        seen_reg_ids.add(reg)
-        data["well_registration_id"] = reg
+        blank.append("The name is blank.")
+    elif seen_names is not None:
+        if name.casefold() in seen_names:
+            errors.append(f"The name {name} appears earlier in this file.")
+        seen_names.add(name.casefold())
 
 
 def _read_numbers(
@@ -623,7 +593,7 @@ def _read_numbers(
         if year:
             try:
                 data["year_pumping_began"] = int(Decimal(year))
-            except (InvalidOperation, ValueError):
+            except (InvalidOperation, ValueError, OverflowError):
                 errors.append(
                     f"The year pumping began is '{year}', which is not a year."
                 )
@@ -642,7 +612,8 @@ def _read_numbers(
 
 
 def _read_choices_and_strings(
-    src: Callable[[str], str], infra_type: str, warnings: list[str], data: dict
+    src: Callable[[str], str], infra_type: str, warnings: list[str], data: dict,
+    bad_choices: list[tuple[str, str]],
 ) -> None:
     """Read the choice fields (off-list values are noted) and the plain string fields."""
     # --- choice fields: read in any case; off-list = imported without, noted ---
@@ -651,6 +622,7 @@ def _read_choices_and_strings(
         if val:
             code = _CHOICE_LOOKUP[field].get(val.lower().strip())
             if code is None:
+                bad_choices.append((FIELD_LABELS[field].lower(), val))
                 warnings.append(_CHOICE_NOTES[field].format(
                     val=val, default=_SITE_TYPE_DEFAULT_WORDS.get(infra_type, "")))
             else:
@@ -696,8 +668,11 @@ def _resolve_parcel(
     existing_parcels: dict[str, int],
     warnings: list[str],
     data: dict,
-) -> None:
-    """Diversion parcel number: a match links a use area, a miss is only a warning."""
+) -> str:
+    """Diversion parcel number: a match links a use area, a miss is only a warning.
+
+    Returns the number that matched no use area, else "".
+    """
     # --- parcel_number -> a PointOfDiversionParcel at fraction 1.0
     #     (diversion only). Present-but-unmatched is not an
     #     error (a operator's PARCEL_NUMBER may name a use area not yet
@@ -715,6 +690,8 @@ def _resolve_parcel(
                 "so OpenH2O imported this point of diversion without a "
                 "use area."
             )
+            return parcel_val
+    return ""
 
 
 def _validate_row(
@@ -722,76 +699,74 @@ def _validate_row(
     row: dict,
     mapping: dict[str, str],
     infra_type: str,
-    existing: set[str],
-    seen_reg_ids: set[str],
-    names_on_file: set[str],
-    seen_names: set[str],
+    seen_names: set[str] | None,
     existing_rights: dict[str, int],
     existing_parcels: dict[str, int],
 ) -> dict:
-    """Validate + coerce one row into a {index, data, errors, warnings} result."""
+    """Validate + coerce one row into a {index, data, errors, warnings} result.
+
+    ``blank_errors`` are the errors that stop the row only when its record is not
+    on file, ``given_type`` says whether the file gives the site type, and
+    ``bad_choices`` and ``unmatched_parcel`` are what the warnings are about.
+    """
     errors = []
+    blank = []
     warnings = []
+    bad_choices = []
     data = {}
 
     def src(field):
         col = mapping.get(field)
-        if not col:
-            return ""
-        return (row.get(col) or "").strip()
+        return cell(row.get(col)) if col else ""
 
     # --- name (required for every type) ---
     name = src("name")
-    _check_row_name(name, names_on_file, seen_names, errors)
+    _check_row_name(name, seen_names, errors, blank)
     data["name"] = name
 
     # --- location: geometry column OR lat+lon pair ---
-    location = _resolve_location(row, mapping, errors, map_row=GEOMETRY_COL in row)
+    location = _resolve_location(row, mapping, errors, blank, map_row=GEOMETRY_COL in row)
     if location is not None:
         data["location"] = location
 
-    # --- duplicate registration id (wells) ---
-    if infra_type == "well":
-        _check_registration_id(src, existing, seen_reg_ids, errors, data)
+    if infra_type == "well" and src("well_registration_id"):
+        data["well_registration_id"] = src("well_registration_id")
 
     _read_numbers(src, infra_type, errors, data)
-    _read_choices_and_strings(src, infra_type, warnings, data)
+    _read_choices_and_strings(src, infra_type, warnings, data, bad_choices)
 
+    unmatched = ""
     if infra_type == "diversion":
         _resolve_water_right(src, existing_rights, errors, data)
-        _resolve_parcel(src, existing_parcels, warnings, data)
+        unmatched = _resolve_parcel(src, existing_parcels, warnings, data)
 
-    return {"index": index, "data": data, "errors": errors, "warnings": warnings}
+    return {
+        "index": index, "data": data, "errors": errors, "warnings": warnings,
+        "blank_errors": blank,
+        "given_type": bool(_CHOICE_LOOKUP["site_type"].get(src("site_type").lower())),
+        "bad_choices": bad_choices, "unmatched_parcel": unmatched,
+    }
 
 
-def validate_rows(rows, mapping, infra_type, existing_reg_ids, existing_names=None):
+def validate_rows(rows, mapping, infra_type):
     """Validate + coerce a batch into writer-ready `data` dicts.
 
     Returns a list of {index, data, errors, warnings}. A row with any errors is
     skipped by commit_rows; warnings (e.g. an off-list choice value) are kept.
-    `existing_names` (from `existing_names()`) makes a row whose name is already
-    on file an error; a name repeated in the file is an error either way.
+    For points and sites, a name repeated in the file is an error. What is on
+    file is compared afterwards (``infrastructure/compare.py``).
     """
-    results = []
-    seen_reg_ids = set()
-    existing = {r for r in (existing_reg_ids or set())}
-    names_on_file = set(existing_names or ())
-    seen_names = set()
-
+    seen_names = None if infra_type == "well" else set()
     existing_rights, existing_parcels = _diversion_lookups(infra_type, mapping)
-
-    for index, row in enumerate(rows):
-        results.append(
-            _validate_row(
-                index, row, mapping, infra_type, existing, seen_reg_ids,
-                names_on_file, seen_names, existing_rights, existing_parcels,
-            )
+    return [
+        _validate_row(
+            index, row, mapping, infra_type, seen_names, existing_rights, existing_parcels
         )
+        for index, row in enumerate(rows)
+    ]
 
-    return results
 
-
-def _resolve_location(row, mapping, errors, map_row=False):
+def _resolve_location(row, mapping, errors, blank, map_row=False):
     """Return a Point (4326) from a geometry column or a lat/lon pair, or None.
 
     Appends an error and returns None when no usable location is present.
@@ -800,7 +775,7 @@ def _resolve_location(row, mapping, errors, map_row=False):
     """
     geom_col = mapping.get("geometry")
     if geom_col:
-        raw = (row.get(geom_col) or "").strip()
+        raw = cell(row.get(geom_col))
         if raw:
             point = _point_from_geometry(raw)
             if point is None:
@@ -821,20 +796,23 @@ def _resolve_location(row, mapping, errors, map_row=False):
             return point
         if map_row:
             errors.append("This feature has no geometry.")
+            blank.append(errors[-1])
             return None
 
     lat_col = mapping.get("latitude")
     lon_col = mapping.get("longitude")
-    lat_raw = (row.get(lat_col) or "").strip() if lat_col else ""
-    lon_raw = (row.get(lon_col) or "").strip() if lon_col else ""
+    lat_raw = cell(row.get(lat_col)) if lat_col else ""
+    lon_raw = cell(row.get(lon_col)) if lon_col else ""
     if not lat_raw and not lon_raw:
         errors.append("This row has no location. Fill in the latitude and longitude.")
+        blank.append(errors[-1])
         return None
     values = {}
     bad = False
     for label, raw in (("latitude", lat_raw), ("longitude", lon_raw)):
         if not raw:
             errors.append(f"The {label} is blank.")
+            blank.append(errors[-1])
             bad = True
             continue
         try:
@@ -923,6 +901,10 @@ def _point_from_geometry(raw):
             geom = GEOSGeometry(raw, srid=4326)  # WKT fallback
         except (GEOSException, GDALException, ValueError, TypeError):
             return None
+
+    # "POINT (nan nan)" reads as an empty point, which has no coordinates.
+    if geom.empty:
+        return None
 
     # Reject or repair invalid geometry (self-intersection etc.) before deriving
     # a point, so a degenerate polygon never persists or 500s on .centroid.
@@ -1046,30 +1028,41 @@ def commit_rows(valid_results, infra_type):
 # infrastructure.importer._parse_* behave exactly as before.
 
 
-def existing_registration_ids(infra_type):
-    """Well registration ids already on file (wells only), so duplicates are caught."""
-    existing_reg_ids = set()
-    if infra_type == "well":
-        from wells.models import Well
+def import_infrastructure(
+    rows, mapping, infra_type, *, dry_run=False, accept_changes=False, accept_token=None,
+    file_name="",
+):
+    """Validate the rows, compare them with what is on file and, unless ``dry_run``,
+    save the new records and the accepted changes.
 
-        existing_reg_ids = set(
-            Well.objects.exclude(well_registration_id__isnull=True)
-            .exclude(well_registration_id="")
-            .values_list("well_registration_id", flat=True)
-        )
-    return existing_reg_ids
-
-
-def import_infrastructure(rows, mapping, infra_type, *, dry_run=False):
-    """Validate the rows against the mapping and, unless ``dry_run``, save them.
-
-    The Import screen's worker and the ``import_infrastructure`` command both
-    call this. Returns ``(results, created)``: the per-row results from
-    ``validate_rows`` and the number of records saved (0 on a dry run).
+    The Import screen's preview and worker and the ``import_infrastructure``
+    command call this. Returns ``(results, created, comparison)``: the per-row
+    results from ``validate_rows``, the number of records saved (0 on a dry run)
+    and where every row went.
     """
-    results = validate_rows(
-        rows, mapping, infra_type, existing_registration_ids(infra_type),
-        existing_names=existing_names(infra_type),
+    results = validate_rows(rows, mapping, infra_type)
+    comparison = Comparison(
+        "infrastructure", file_name, dry_run=dry_run, accept_changes=accept_changes, lists=True
     )
-    created = 0 if dry_run else commit_rows(results, infra_type)
-    return results, created
+    # A map file's features are numbered from 1; a CSV file's rows as a
+    # spreadsheet numbers them.
+    first_line = 1 if is_map_rows(rows) else 2
+    with transaction.atomic():
+        new = compare.compare_results(
+            results, infra_type, comparison, first_line,
+            # One column read as both gives a well no name of its own.
+            name_is_default=(
+                bool(mapping.get("name")) and mapping.get("name") == mapping.get("wcr_number")
+            ),
+        )
+        created = 0
+        if dry_run:
+            comparison.new = len(new)
+        else:
+            created = comparison.new = commit_rows(new, infra_type)
+            comparison.refused.extend(
+                entry([r["index"] + first_line], r["data"]["name"], reason=" ".join(r["errors"]))
+                for r in new if r["errors"]
+            )
+        apply_changes(comparison, user=None, accept_token=accept_token)
+    return results, created, comparison

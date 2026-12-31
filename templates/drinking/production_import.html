@@ -24,7 +24,10 @@
 {% endcomment %}
 <div class="page-stack page-wide">
 
-  <a href="{% url 'drinking:production' %}" class="back-link">&larr; Back to Production</a>
+  <div class="row-between">
+    <a href="{% url 'drinking:production' %}" class="back-link">&larr; Back to Production</a>
+    <a href="{% url 'saved_loads' %}" class="back-link">Saved imports</a>
+  </div>
 
   <div class="card-raised">
     <h2 class="card-header-ruled">Production by month and source</h2>
@@ -38,7 +41,7 @@
     <div class="upload-split mt-md">
     <div>
     <p class="text-base text-secondary">OpenH2O saves nothing until you press Import on the preview.</p>
-    <p class="text-base text-secondary mt-sm">OpenH2O skips a row whose month and type of water are already on file.</p>
+    <p class="text-base text-secondary mt-sm">Rows that repeat saved months are safe to upload. The preview lists the figures that differ from a saved month, and you choose whether to save that list.</p>
     </div>
 
     <form class="card-inset"

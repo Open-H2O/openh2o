@@ -1,0 +1,34 @@
+{% load record_marks %}{% comment %}
+  The map of the area under water and the agency's notice. A file is voided on the shared screen
+  (core:record_void), which draws this partial again (recharge.flood_views.render_files).
+{% endcomment %}
+<div class="ledger-card-head">
+  <h2 class="section-header-flush" style="margin-bottom: var(--space-xs);">Files</h2>
+  <div class="text-secondary text-base">Files can be PDF, JPEG or PNG, up to 10 MB each.</div>
+</div>
+{% if notice %}<p class="text-tertiary text-sm mb-sm" style="padding: 0 var(--space-lg);">{{ notice }}</p>{% endif %}
+{% for group in file_groups %}
+<div style="padding: var(--space-sm) 0;">
+  <div class="field-label">{{ group.name }}</div>
+  {% if group.kind == "map" %}<div class="text-tertiary text-xs">The notice sheet names this file in section 5.</div>{% endif %}
+  {% for file in group.files %}
+  <div class="row-start mt-xs{% if file.is_struck %} record-void{% endif %}" id="{{ file|record_anchor }}" style="gap: var(--space-sm);">
+    <a href="{% url 'recharge:flood_file_download' record.pk file.pk %}" class="data-table-link">{{ file.original_name }}</a>
+    <span class="text-tertiary text-xs">{{ file.size|filesizeformat }}</span>
+    {% if editable and file.menu_ok %}{% include "partials/_row_menu.html" with row=file label=file.original_name|add:" file" target="#flood-files" void_ok=file.void_ok %}{% endif %}
+  </div>
+  {% record_marks file 1 "note" %}
+  {% if file.void_open %}{% include "partials/_void_form.html" with row=file target="#flood-files" %}{% endif %}
+  {% endfor %}
+  {% if editable %}
+  <form method="post" action="{% url 'recharge:flood_file_add' record.pk %}" enctype="multipart/form-data" class="row-start mt-sm flood-upload" style="gap: var(--space-sm); flex-wrap: wrap;">
+    {% csrf_token %}
+    <input type="hidden" name="kind" value="{{ group.kind }}">
+    <label class="sr-only" for="file-{{ group.kind }}">{{ group.name }}</label>
+    <input type="file" name="file" id="file-{{ group.kind }}" class="form-input" accept=".pdf,.jpg,.jpeg,.png" required>
+    <button type="submit" class="btn-secondary btn-sm">Upload</button>
+  </form>
+  {% if file_error and file_error_kind == group.kind %}<p class="record-void-error" role="alert" data-file-error>{{ file_error }}</p>{% endif %}
+  {% endif %}
+</div>
+{% endfor %}
