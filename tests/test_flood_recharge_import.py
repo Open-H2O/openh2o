@@ -1038,3 +1038,145 @@ def test_the_queries_of_a_second_run_do_not_grow_with_the_points(load, django_as
         load(small)
     with django_assert_num_queries(len(two)):
         load(large)
+
+
+# -- the name, then the change history, then the link ---------------------------
+
+
+def _intake_pair(load):
+    """A file with a row that gives only its point of diversion and a named one."""
+    PointOfDiversionFactory(name="Alder Intake")
+    data = record(points=[
+        {"point_of_diversion": "Alder Intake"},
+        {"name": "Pump 1", "latitude": 39.5, "longitude": -121.8,
+         "point_of_diversion": "Alder Intake"},
+    ])
+    assert load(data)[0] == 0
+    return data
+
+
+def _each_of_three(load, data, expected):
+    for args in ((), (), ("--accept-changes",)):
+        code, found = load(data, *args)
+        assert (code, counts(found, "new", "changed", "unclear", "kept")) == expected
+
+
+def test_a_row_by_point_of_diversion_and_a_named_one_load_the_same_every_time(load):
+    data = _intake_pair(load)
+
+    _each_of_three(load, data, (0, (0, 0, 0, 0)))
+
+
+def test_a_second_pump_added_at_the_point_of_diversion_leaves_the_file_quiet(load):
+    data = _intake_pair(load)
+    point = FloodRechargePoint.objects.get(name="Pump 1")
+    FloodRechargePoint.objects.create(
+        diversion=point.diversion, name="Pump 9", location=point.location,
+        point_of_diversion=point.point_of_diversion,
+    )
+
+    _each_of_three(load, data, (0, (0, 0, 0, 0)))
+
+
+def test_a_removed_point_named_for_its_point_of_diversion_is_kept(load):
+    data = _intake_pair(load)
+    FloodRechargePoint.objects.get(name="Alder Intake").delete()
+
+    _each_of_three(load, data, (0, (0, 0, 0, 1)))
+    assert FloodRechargePoint.objects.count() == 1
+
+
+def test_the_name_is_matched_before_the_link(load):
+    pod = PointOfDiversionFactory(name="Alder Intake")
+    data = record()
+    data["points"][0]["point_of_diversion"] = "Alder Intake"
+    load(data)
+    FloodRechargePoint.objects.create(
+        diversion=FloodRechargeDiversion.objects.get(), name="Alder Intake", location=pod.location
+    )
+    alone = record(points=[{"point_of_diversion": "Alder Intake"}])
+
+    for args in ((), (), ("--accept-changes",)):
+        code, found = load(alone, *args)
+        # The point of that name has no link yet, so the link is a listed change on it.
+        assert counts(found, "new", "unclear", "kept") == (0, 0, 0)
+        assert all(c["record"].endswith("point Alder Intake") for c in found["changed"])
+    one = FloodRechargeDiversion.objects.get()
+    assert one.points.get(name="Alder Intake").point_of_diversion == pod
+    assert one.points.get(name="Pump 1").location.y == 39.5
+
+
+def test_a_link_two_points_share_is_not_used(load):
+    pod = PointOfDiversionFactory(name="Alder Intake")
+    data = record()
+    for point in data["points"]:
+        point["point_of_diversion"] = "Alder Intake"
+    load(data)
+
+    code, found = load(record(points=[{"point_of_diversion": "Alder Intake"}]))
+
+    assert (code, counts(found, "new", "changed", "unclear")) == (0, (1, 0, 0))
+    assert FloodRechargePoint.objects.filter(point_of_diversion=pod).count() == 3
+
+
+# -- an overlap is judged after the accepted changes ----------------------------
+
+
+def _bare(**changes):
+    return record(points=[], parcels=[], estimates=[], **changes)
+
+
+@pytest.mark.parametrize("args, noted", [
+    (("--accept-changes",), False),
+    (("--accept-changes", "--dry-run"), False),
+    ((), True),
+])
+def test_an_end_the_file_gives_is_counted_once_accepted(load, args, noted):
+    load(_bare(ended_at=None))
+    later = _bare(started_at="2026-02-10T08:00", ended_at=None)
+
+    _, found = load([_bare(), later], *args)
+
+    assert any("overlap" in note["reason"] for note in found["notes"]) is noted
+
+
+def test_a_start_at_the_minute_another_ends_does_not_overlap(load):
+    load(_bare())
+
+    code, found = load(_bare(started_at="2026-01-10T01:00", ended_at=None))
+
+    assert (code, counts(found, "new"), found["notes"]) == (0, (1,), [])
+
+
+# -- the same text composed or decomposed ---------------------------------------
+
+
+@pytest.mark.parametrize("first, again", [
+    ("Pe\u00f1a pumps", "Pen\u0303a pumps"), ("Pen\u0303a pumps", "Pe\u00f1a pumps"),
+])
+def test_text_composed_or_decomposed_is_the_same_text(load, first, again):
+    def data(text):
+        found = record(facility_name=text, notes=text)
+        found["estimates"][0]["note"] = text
+        return found
+
+    load(data(first))
+
+    code, found = load(data(again))
+    assert (code, counts(found, "changed", "new")) == (0, (0, 0))
+    code, found = load([data(first), data(again)])
+    assert (code, counts(found, "repeated", "unclear")) == (0, (1, 0))
+    assert FloodRechargeDiversion.objects.get().facility_name == first
+
+
+def test_a_new_figure_does_not_list_a_note_that_only_recomposed(load):
+    first = record()
+    first["estimates"][0]["note"] = "Pe\u00f1a"
+    load(first)
+    revised = record()
+    revised["estimates"][0].update(note="Pen\u0303a", acre_feet=41)
+
+    code, found = load(revised)
+
+    assert code == 3
+    assert found["changed"][0]["new_text"] == "41 AF"
