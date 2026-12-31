@@ -6,7 +6,7 @@ model's field names, with ``recharge_site`` (a site's name), ``points``,
 ``parcels`` and ``estimates``.
 
 A record is the one on file with the same diverter name and waterbody (capital
-letters and surrounding spaces aside) and the same start to the minute. Times
+letters and runs of spaces aside) and the same start to the minute. Times
 are stored to the minute, as the edit form keeps them. The record, its points
 (by name) and its APNs follow the list rules of ``core.import_compare``; its
 estimates (by ``as_of``) follow the figure rules and are corrected through
@@ -24,6 +24,8 @@ import copy
 import datetime as dt
 import json
 import re
+import unicodedata
+from collections import Counter
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 
@@ -114,13 +116,29 @@ POINT_RENAMED = "A person renamed this point in OpenH2O to '{}'."
 APN_RENAMED = "A person changed this APN in OpenH2O to '{}'."
 RECORD_RENAMED = (
     "A person changed the diverter, waterbody or start time of this record in OpenH2O. "
-    "It now reads: {}."
+    "It now reads: {}. If this is another diversion, add it on the Flood Diversions page."
+)
+POINT_SHARED = (
+    "The point now named '{}' once had this name, and another row of the file is matched "
+    "to it. If this is another point, add it on the record's page."
+)
+APN_SHARED = (
+    "The APN now written '{}' was once written this way, and another row of the file is "
+    "matched to it. If this is another parcel, add it on the record's page."
+)
+RECORD_SHARED = (
+    "The record that now reads {} once had this diverter, waterbody and start time, and "
+    "another record of the file is matched to it. If this is another diversion, add it on "
+    "the Flood Diversions page."
+)
+OVERLAPS = (
+    "The record on file {} has the same diverter and waterbody, and its dates overlap "
+    "the dates of this one. The start time in the file differs, so check that the two are "
+    "not one diversion."
 )
 GSA_BOTH = "The file gives GSAs and also gives no_applicable_gsa as true. Give one of the two."
-GSA_ON_FILE = (
-    "The record on file has No GSA applies checked, and the file names GSAs. "
-    "Give no_applicable_gsa as false with the GSAs."
-)
+UNSAVABLE = "{} holds a character that cannot be saved."
+KEY_TWICE = 'The file gives the key "{}" twice in one object. Give each key once.'
 NO_RECORDS = "The file does not hold a flood recharge record."
 NOT_RECORDS = "The file must hold one record, a list of records or an object with a records list."
 
@@ -128,11 +146,43 @@ NOT_RECORDS = "The file must hold one record, a list of records or an object wit
 # -- reading the file ------------------------------------------------------------------
 
 
+def _printable(value):
+    """``value`` as text that can be printed and saved, whatever the file holds."""
+    return str(value).encode("utf-8", "backslashreplace").decode().replace("\x00", "\\x00")
+
+
+def _fold(name):
+    """A name as it is matched: composed, single spaced, capital letters aside."""
+    return " ".join(unicodedata.normalize("NFC", name).split()).casefold()
+
+
+class _Unreadable(str):
+    """A number too large to read. Neither text nor a number where one is wanted."""
+
+
+def _read_number(text):
+    try:
+        return Decimal(text)
+    except InvalidOperation:
+        return _Unreadable(text)
+
+
+def _once_each(pairs):
+    found = dict(pairs)
+    if len(found) < len(pairs):
+        key = next(k for k, n in Counter(k for k, _ in pairs).items() if n > 1)
+        raise ValueError(KEY_TWICE.format(_printable(key)))
+    return found
+
+
 def read_file(text: str):
     """``(records, keys beside "records")``. Raises ValueError with a sentence."""
     try:
         # A figure is read as written; NaN and Infinity become Decimals that are refused.
-        data = json.loads(text, parse_float=Decimal, parse_constant=Decimal)
+        data = json.loads(
+            text, parse_float=_read_number, parse_int=_read_number,
+            parse_constant=Decimal, object_pairs_hook=_once_each,
+        )
     except (json.JSONDecodeError, RecursionError) as exc:
         raise ValueError(f"OpenH2O cannot read the file as JSON: {exc}") from None
     extra = []
@@ -152,8 +202,11 @@ def _text(item, key, refuse):
     value = item.get(key)
     if value is None:
         return ""
-    if not isinstance(value, str):
+    if not isinstance(value, str) or isinstance(value, _Unreadable):
         refuse.append(f"{key} must be text.")
+        return ""
+    if "\x00" in value or _printable(value) != value:
+        refuse.append(UNSAVABLE.format(key))
         return ""
     return cell(value.replace("\r\n", "\n"))
 
@@ -164,14 +217,16 @@ def _number(item, key, refuse):
     if value is None or (isinstance(value, str) and not value.strip()):
         return None
     number = None
-    if isinstance(value, (int, Decimal, str)) and not isinstance(value, bool):
+    # Decimal reads "1_000" as a thousand; a file's number has no underscore.
+    if isinstance(value, (Decimal, str)) and not isinstance(value, _Unreadable) \
+            and "_" not in str(value):
         try:
             number = Decimal(value)
         except InvalidOperation:
             pass
     if number is None or not number.is_finite():
         shown = json.dumps(value) if isinstance(value, bool) else value
-        refuse.append(f"{key} '{shown}' is not a number.")
+        refuse.append(f"{key} '{_printable(shown)}' is not a number.")
         return None
     return number
 
@@ -181,13 +236,17 @@ def _offset(moment):
     return f"{text[:3]}:{text[3:5]}"
 
 
+_DATE_MARGIN = dt.timedelta(days=60)
+
+
 def _moment(item, key, refuse):
     """An aware time cut to the minute, or None."""
     value = item.get(key)
     if value is None or (isinstance(value, str) and not value.strip()):
         return None
-    wrong = f"{key} '{value}' is not a date and time. Write it such as 2026-01-03T19:53."
-    if not isinstance(value, str):
+    shown = _printable(value)
+    wrong = f"{key} '{shown}' is not a date and time. Write it such as 2026-01-03T19:53."
+    if not isinstance(value, str) or shown != value:
         refuse.append(wrong)
         return None
     text = value.strip()
@@ -209,7 +268,11 @@ def _moment(item, key, refuse):
                 )
                 return None
             moment = early
-        return moment.astimezone(dt.timezone.utc).replace(second=0, microsecond=0)
+        moment = moment.astimezone(dt.timezone.utc).replace(second=0, microsecond=0)
+        # The due dates and the pages count days on either side, so both must exist.
+        for margin in (-_DATE_MARGIN, _DATE_MARGIN):
+            timezone.localtime(moment + margin)
+        return moment
     except (ValueError, OverflowError):
         refuse.append(wrong)
         return None
@@ -260,12 +323,15 @@ class Incoming:
     @property
     def key(self):
         return (
-            self.values["diverter_name"].casefold(), self.values["waterbody"].casefold(),
+            _fold(self.values["diverter_name"]), _fold(self.values["waterbody"]),
             self.values["started_at"],
         )
 
-    def count_parts(self):
-        return len(self.points) + len(self.parcels) + len(self.estimates)
+    @property
+    def nothing_under_it(self):
+        """The sentence that follows a reason when the record has parts, else ""."""
+        parts = self.points or self.parcels or self.estimates or self.bad_lists
+        return NOTHING_UNDER_IT if parts else ""
 
     @property
     def same(self):
@@ -273,6 +339,7 @@ class Incoming:
             sorted(self.values.items()),
             [p.same for p in self.points + self.parcels + self.estimates],
             self.bad_lists,
+            sorted(self.unread),
         ))
 
 
@@ -287,7 +354,7 @@ def _items(raw, key, incoming):
 
 
 def _unread(item, known, incoming, prefix=""):
-    incoming.unread.extend(f"{prefix}{key}" for key in item if key not in known)
+    incoming.unread.extend(_printable(f"{prefix}{key}") for key in item if key not in known)
 
 
 def _read_point(item, incoming, position):
@@ -296,10 +363,14 @@ def _read_point(item, incoming, position):
                     ["Each item in points must be an object."])
     _unread(item, POINT_KEYS, incoming, "points.")
     refuse = []
+    def coordinate(key):
+        number = _number(item, key, refuse)
+        return None if number is None else float(number)
+
     values = {
         "name": _text(item, "name", refuse),
-        "latitude": _number(item, "latitude", refuse),
-        "longitude": _number(item, "longitude", refuse),
+        "latitude": coordinate("latitude"),
+        "longitude": coordinate("longitude"),
         "point_of_diversion": _text(item, "point_of_diversion", refuse),
     }
     named_by_pod = not values["name"] and bool(values["point_of_diversion"])
@@ -372,7 +443,7 @@ def _read_record(raw, line):
     values = {key: _text(raw, key, refuse) for key in TEXT_KEYS}
     for key in ("diverter_name", "waterbody"):
         # A value that is not text has its sentence already.
-        if not values[key] and isinstance(raw.get(key), (str, type(None))):
+        if not values[key] and not any(r.startswith(f"{key} ") for r in refuse):
             refuse.append(f"{key} is blank.")
     for key in ("started_at", "ended_at"):
         values[key] = _moment(raw, key, refuse)
@@ -409,7 +480,8 @@ def _read_record(raw, line):
 
 
 def _unread_note(key):
-    note = f'OpenH2O does not read the key "{key}" from this file, so its value was not saved.'
+    shown = _printable(key)
+    note = f'OpenH2O does not read the key "{shown}" from this file, so its value was not saved.'
     if key in SENT_KEYS:
         note += " Enter sent times on the record's page."
     elif key == "files":
@@ -430,20 +502,20 @@ class Names:
 
 
 def _by_name(queryset, attribute, wanted):
-    """``{name, capitals aside: [records]}`` for the names the file gives."""
+    """``{name as matched: [records]}`` for the names the file gives."""
     found: dict = {}
     if wanted:
         for row in queryset.order_by("pk"):
-            key = getattr(row, attribute).strip().casefold()
+            key = _fold(getattr(row, attribute))
             if key in wanted:
                 found.setdefault(key, []).append(row)
     return found
 
 
 def _names(incoming):
-    sites = {i.values["recharge_site"].casefold() for i in incoming if i.values.get("recharge_site")}
+    sites = {_fold(i.values["recharge_site"]) for i in incoming if i.values.get("recharge_site")}
     pods = {
-        p.values["point_of_diversion"].casefold()
+        _fold(p.values["point_of_diversion"])
         for i in incoming for p in i.points if p.values.get("point_of_diversion")
     }
     parcels = {
@@ -461,7 +533,7 @@ def _names(incoming):
 
 def _one_named(found, written, thing, refuse):
     """The one record on file of that name, or None with a sentence."""
-    rows = found.get(written.casefold(), [])
+    rows = found.get(_fold(written), [])
     if len(rows) == 1:
         return rows[0]
     if rows:
@@ -477,8 +549,7 @@ def _one_named(found, written, thing, refuse):
 def _key(diverter_name, waterbody, started_at):
     """A record's key, from a row on file or from a change history entry."""
     return (
-        diverter_name.strip().casefold(), waterbody.strip().casefold(),
-        started_at.replace(second=0, microsecond=0),
+        _fold(diverter_name), _fold(waterbody), started_at.replace(second=0, microsecond=0)
     )
 
 
@@ -505,9 +576,9 @@ def _on_file(incoming):
 
 
 def _once_keyed(keys):
-    """``{key: record}`` for each of ``keys`` that a record held before a person changed it.
+    """``{key: [records]}`` for each of ``keys`` that a record held before a person changed it.
 
-    The record as it now stands; one that counts is chosen before a voided one.
+    The records as they now stand, those that count before voided ones.
     """
     if not keys:
         return {}
@@ -522,12 +593,29 @@ def _once_keyed(keys):
     )
     records = FloodRechargeDiversion.objects.in_bulk(list(states))
     found: dict = {}
-    for record in sorted(records.values(), key=lambda r: (not r.is_struck, r.pk)):
-        for state in states[record.pk]:
-            key = _key(state["diverter_name"], state["waterbody"], state["started_at"])
-            if key in keys:
-                found[key] = record
+    for record in sorted(records.values(), key=lambda r: (r.is_struck, r.pk)):
+        held = {
+            _key(state["diverter_name"], state["waterbody"], state["started_at"])
+            for state in states[record.pk]
+        }
+        for key in held & keys:
+            found.setdefault(key, []).append(record)
     return found
+
+
+def _overlapping(record, others):
+    """The label of a record on file with this diverter and waterbody whose span meets
+    ``record``'s, else "". A record with no end is still running.
+    """
+    end = dt.datetime.max.replace(tzinfo=dt.timezone.utc)
+    mine = _key(record.diverter_name, record.waterbody, record.started_at)
+    for other in others:
+        theirs = _key(other.diverter_name, other.waterbody, other.started_at)
+        if mine[:2] == theirs[:2] and mine[2] != theirs[2] \
+                and record.started_at <= (other.ended_at or end) \
+                and other.started_at <= (record.ended_at or end):
+            return _record_label(other.diverter_name, other.waterbody, other.started_at)
+    return ""
 
 
 def _held_names(model, name, records):
@@ -544,20 +632,16 @@ def _held_names(model, name, records):
     return found
 
 
-def _changed_on_the_site(written, rows, held, attribute, fold):
-    """The row that once was ``written`` and now is called something else (True, row),
-    one that was removed (True, None), or neither (False, None).
+def _changed_on_the_site(written, rows, held, fold, claimed):
+    """What became of the name ``written`` when no current row holds it.
+
+    ``(True, row)`` a row that once held it and is now called something else,
+    ``claimed`` when another row of the file is matched to it; ``(True, None)``
+    it was removed; ``(False, None)`` no row held it.
     """
-    current = {row.pk: row for row in rows}
-    once = [pk for pk, names in held.items() if written in {fold(n) for n in names}]
-    for pk in once:
-        if pk in current:
-            return True, getattr(current[pk], attribute)
-    return bool(once), None
-
-
-def _name_key(name):
-    return name.strip().casefold()
+    once = {pk for pk, names in held.items() if written in {fold(n) for n in names}}
+    current = sorted((row for row in rows if row.pk in once), key=lambda r: r.pk in claimed)
+    return bool(once), current[0] if current else None
 
 
 def _problems(exc, words):
@@ -644,7 +728,8 @@ def _record_change(incoming, record, values):
         old["gsas"], new["gsas"], sets["gsas"] = record.gsas, "", ""
     elif values.get("gsas") and values.get("no_applicable_gsa") is None \
             and record.no_applicable_gsa:
-        return None, GSA_ON_FILE
+        old["no_applicable_gsa"], new["no_applicable_gsa"] = "yes", "no"
+        sets["no_applicable_gsa"] = False
     if not new:
         return None, ""
     refused = _invalid(_changed_copy(record, sets), WORDS, _RECORD_SKIP)
@@ -681,30 +766,56 @@ def _location(values, held=None):
     if latitude is None and longitude is None:
         return None
     return Point(
-        float(longitude) if longitude is not None else held.x,
-        float(latitude) if latitude is not None else held.y,
+        longitude if longitude is not None else held.x,
+        latitude if latitude is not None else held.y,
         srid=4326,
     )
 
 
-def _point(part, incoming, record, held_names, names, comparison, new_rows):
-    values = part.values
-    refuse: list = []
+def _points(parts, incoming, record, held_names, names, comparison, new_rows):
+    """Pair each point of the file with a point of the record, then compare them.
+
+    A row that gives no name is matched by its point of diversion before any name.
+    """
     on_record = list(record.points.all()) if record.pk else []
-    written = values["name"].casefold()
-    found = [p for p in on_record if _name_key(p.name) == written]
-    if not found:
-        changed, now = _changed_on_the_site(written, on_record, held_names, "name", _name_key)
-        if changed:
-            reason = POINT_REMOVED if now is None else POINT_RENAMED.format(now)
-            comparison.kept.append(entry([incoming.line], part.label, reason=reason))
-            return
+    pairs = []
+    for part in _list_rows(parts, incoming, lambda p: _fold(p.values["name"]), comparison):
+        refuse: list = []
+        written = part.values["point_of_diversion"]
+        pod = _one_named(names.pods, written, "point of diversion", refuse) if written else None
+        found = [
+            p for p in on_record
+            if part.named_by_pod and pod is not None and p.point_of_diversion_id == pod.pk
+        ] or [p for p in on_record if _fold(p.name) == _fold(part.values["name"])]
+        pairs.append((part, found, pod, refuse))
+    taken = Counter(found[0].pk for _, found, _, _ in pairs if len(found) == 1)
+    named = {_fold(p.values["name"]) for p in parts if not p.refuse}
+    claimed = set(taken) | {p.pk for p in on_record if _fold(p.name) in named}
+    for part, found, pod, refuse in pairs:
+        if len(found) == 1 and taken[found[0].pk] > 1:
+            comparison.unclear.append(entry([incoming.line], part.label, reason=TWO_ROWS))
+            continue
+        if not found:
+            once, now = _changed_on_the_site(
+                _fold(part.values["name"]), on_record, held_names, _fold, claimed
+            )
+            if now is not None and now.pk in claimed:
+                comparison.unclear.append(entry(
+                    [incoming.line], part.label, reason=POINT_SHARED.format(now.name)
+                ))
+                continue
+            if once:
+                reason = POINT_REMOVED if now is None else POINT_RENAMED.format(now.name)
+                comparison.kept.append(entry([incoming.line], part.label, reason=reason))
+                continue
+        _point(part, incoming, found, pod, refuse, comparison, new_rows)
+
+
+def _point(part, incoming, found, pod, refuse, comparison, new_rows):
+    values = part.values
     if len(found) > 1:
         comparison.unclear.append(entry([incoming.line], part.label, reason=TWO_RECORDS))
         return
-    pod = None
-    if values["point_of_diversion"]:
-        pod = _one_named(names.pods, values["point_of_diversion"], "point of diversion", refuse)
     exclude = ["diversion", "point_of_diversion"]
     held = found[0] if found else None
     # With neither coordinate, a new point stands where its point of diversion does.
@@ -731,6 +842,7 @@ def _point(part, incoming, record, held_names, names, comparison, new_rows):
             comparison.refuse_at_saving(entry([incoming.line], part.label, reason=refused))
             return
         new_rows.append((part, point))
+        stands = location
     else:
         old, new, sets = {}, {}, {}
         if location is not None and metres_between(location, held.location) > SAME_PLACE_METRES:
@@ -753,21 +865,28 @@ def _point(part, incoming, record, held_names, names, comparison, new_rows):
             ))
         else:
             comparison.unchanged += 1
-    if values["longitude"] is not None and values["longitude"] > 0:
+        stands = location if comparison.accept_changes and "location" in sets else held.location
+    # The longitude of the point as it stands after this row.
+    if stands.x > 0:
         comparison.note([incoming.line], f"Point {values['name']}: {POSITIVE_LONGITUDE}")
 
 
-def _parcel(part, incoming, record, held_names, names, comparison, new_rows):
+def _parcel(part, incoming, record, held_names, claimed, names, comparison, new_rows):
     values = part.values
     refuse: list = []
     on_record = list(record.parcels.all()) if record.pk else []
     held = next((p for p in on_record if p.apn.strip() == values["apn"]), None)
     if held is None:
-        changed, now = _changed_on_the_site(
-            values["apn"], on_record, held_names, "apn", str.strip
+        once, now = _changed_on_the_site(
+            values["apn"], on_record, held_names, str.strip, claimed
         )
-        if changed:
-            reason = APN_REMOVED if now is None else APN_RENAMED.format(now)
+        if now is not None and now.pk in claimed:
+            comparison.unclear.append(entry(
+                [incoming.line], part.label, reason=APN_SHARED.format(now.apn)
+            ))
+            return
+        if once:
+            reason = APN_REMOVED if now is None else APN_RENAMED.format(now.apn)
             comparison.kept.append(entry([incoming.line], part.label, reason=reason))
             return
     parcel = None
@@ -844,6 +963,15 @@ def _estimate_entry(rows, label, record, figures, reason=None):
     return entry(rows, label, old, new, reason, **words)
 
 
+def _parcels(parts, incoming, record, held_names, names, comparison, new_rows):
+    named = {p.values["apn"] for p in parts if not p.refuse}
+    claimed = {
+        p.pk for p in (record.parcels.all() if record.pk else []) if p.apn.strip() in named
+    }
+    for part in _list_rows(parts, incoming, lambda p: p.values["apn"], comparison):
+        _parcel(part, incoming, record, held_names, claimed, names, comparison, new_rows)
+
+
 def _estimates(incoming, record, comparison, new_rows):
     held = list(record.estimates.all()) if record.pk else []
     current = [e for e in held if not e.is_struck]
@@ -879,9 +1007,10 @@ def _estimates(incoming, record, comparison, new_rows):
         if len(found) > 1:
             comparison.unclear.append(entry(lines, label, reason=TWO_RECORDS))
             continue
-        if any(
-            e.is_struck and e.as_of == as_of and all(getattr(e, n) == v for n, v in figures.items())
-            for e in held
+        # A note is not a figure: a struck amount stays struck under any note.
+        amount = figures["acre_feet"]
+        if all(e.acre_feet != amount for e in found) and any(
+            e.is_struck and e.as_of == as_of and e.acre_feet == amount for e in held
         ):
             comparison.kept.append(_estimate_entry(
                 lines, label, one, figures,
@@ -963,10 +1092,10 @@ def import_flood_records(records, extra_keys, *, file_name, accept_changes, user
     incoming = [_read_record(raw, line) for line, raw in enumerate(records, 1)]
     rows = []
     for one in incoming:
+        for key in dict.fromkeys(one.unread):
+            comparison.note([one.line], _unread_note(key))
         if one.refuse:
-            reason = " ".join(one.refuse)
-            if one.count_parts() or one.bad_lists:
-                reason += NOTHING_UNDER_IT
+            reason = " ".join(one.refuse) + one.nothing_under_it
             comparison.refuse_at_saving(entry([one.line], one.label, reason=reason))
             continue
         rows.append(ListRow(one.line, one.label, one.same, one.key, data=one))
@@ -974,6 +1103,9 @@ def import_flood_records(records, extra_keys, *, file_name, accept_changes, user
     names = _names(going)
     on_file = _on_file(going)
     once = _once_keyed({one.key for one in going if one.key not in on_file})
+    # The keys the file gives: a record on file that holds one is matched by it.
+    given = {one.key for one in going}
+    standing = None  # the records on file, read once a new record needs them
     # What each point and APN of the records being compared has been called.
     compared = [
         record for one in going for record in on_file.get(one.key, []) if not record.is_struck
@@ -988,18 +1120,24 @@ def import_flood_records(records, extra_keys, *, file_name, accept_changes, user
             comparison.unclear.append(entry([one.line], one.label, reason=TWO_RECORDS))
             continue
         if found and not current:
-            comparison.kept.append(entry([one.line], one.label, reason=VOIDED))
+            comparison.kept.append(entry(
+                [one.line], one.label, reason=VOIDED + one.nothing_under_it
+            ))
             continue
         if not found and one.key in once:
-            now = once[one.key]
-            reason = RECORD_RENAMED.format(
-                _record_label(now.diverter_name, now.waterbody, now.started_at)
-            )
+            # Kept, unless every record that held this key is matched by another row.
+            free = [
+                r for r in once[one.key]
+                if r.is_struck or _key(r.diverter_name, r.waterbody, r.started_at) not in given
+            ]
+            now = (free or once[one.key])[0]
+            label = _record_label(now.diverter_name, now.waterbody, now.started_at)
+            reason = (RECORD_RENAMED if free else RECORD_SHARED).format(label)
             if now.is_struck:
                 reason += f" {VOIDED}"
-            if one.count_parts() or one.bad_lists:
-                reason += NOTHING_UNDER_IT
-            comparison.kept.append(entry([one.line], one.label, reason=reason))
+            (comparison.kept if free else comparison.unclear).append(entry(
+                [one.line], one.label, reason=reason + one.nothing_under_it
+            ))
             continue
         refuse: list = []
         values = _record_values(one, names, refuse)
@@ -1013,14 +1151,10 @@ def import_flood_records(records, extra_keys, *, file_name, accept_changes, user
         if refused:
             refuse.append(refused)
         if refuse:
-            reason = " ".join(refuse)
-            if one.count_parts() or one.bad_lists:
-                reason += NOTHING_UNDER_IT
+            reason = " ".join(refuse) + one.nothing_under_it
             comparison.refuse_at_saving(entry([one.line], one.label, reason=reason))
             continue
 
-        for key in dict.fromkeys(one.unread):
-            comparison.note([one.line], _unread_note(key))
         for sentence in one.bad_lists:
             comparison.refuse_at_saving(entry([one.line], one.label, reason=sentence))
 
@@ -1029,22 +1163,21 @@ def import_flood_records(records, extra_keys, *, file_name, accept_changes, user
         parcels: list = []
         estimates: list = []
         before = comparison.unchanged
-        for part in _list_rows(
-            one.points, one, lambda p: p.values["name"].casefold(), comparison
-        ):
-            _point(
-                part, one, record, point_names.get(record.pk, {}), names, comparison, points
-            )
+        _points(
+            one.points, one, record, point_names.get(record.pk, {}), names, comparison, points
+        )
         same["points"] += comparison.unchanged - before
         before = comparison.unchanged
-        for part in _list_rows(one.parcels, one, lambda p: p.values["apn"], comparison):
-            _parcel(part, one, record, apns.get(record.pk, {}), names, comparison, parcels)
+        _parcels(one.parcels, one, record, apns.get(record.pk, {}), names, comparison, parcels)
         same["parcels"] += comparison.unchanged - before
         before = comparison.unchanged
         _estimates(one, record, comparison, estimates)
         same["estimates"] += comparison.unchanged - before
 
         if is_new:
+            if standing is None:
+                standing = list(FloodRechargeDiversion.objects.current())
+            overlap = _overlapping(record, standing)
             try:
                 with transaction.atomic():
                     record.save()
@@ -1057,6 +1190,8 @@ def import_flood_records(records, extra_keys, *, file_name, accept_changes, user
                 continue
             comparison.new += 1
             made["records"] += 1
+            if overlap:
+                comparison.note([one.line], OVERLAPS.format(overlap))
         elif change is not None:
             comparison.changed.append(change)
         else:

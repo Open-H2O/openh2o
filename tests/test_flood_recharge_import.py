@@ -979,6 +979,7 @@ def test_a_voided_record_says_its_parts_were_not_saved(load, django_user_model):
 
     code, found = load(record())
 
+    assert (code, counts(found, "kept", "new")) == (0, (1, 0))
     assert "Its points, APNs and estimates were not saved." in reasons(found, "kept")
 
 

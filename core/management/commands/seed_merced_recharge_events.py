@@ -40,6 +40,7 @@ from decimal import Decimal
 from django.contrib.gis.geos import Point
 from django.core.management.base import BaseCommand
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from accounting.locks import demonstration_seed
@@ -135,7 +136,11 @@ FLOOD_ESTIMATES = [
 
 
 def seed_flood_record():
-    """Add the demonstration's flood recharge record, unless it is already there."""
+    """Add the demonstration's flood recharge record unless it is there; True when added.
+
+    It is there when a record of this diverter and waterbody has its facility
+    name or its start, so an edit of either one does not bring a second.
+    """
     # Local imports: `recharge` and `surface` are optional modules.
     from recharge.models import (
         FloodRechargeDiversion,
@@ -145,12 +150,19 @@ def seed_flood_record():
     )
     from surface.models import PointOfDiversionParcel
 
-    record, created = FloodRechargeDiversion.objects.get_or_create(
+    facility = "Bottomlands flood pumps"
+    started_at = timezone.make_aware(FLOOD_STARTED)
+    if FloodRechargeDiversion.objects.filter(
+        Q(facility_name=facility) | Q(started_at=started_at),
+        diverter_name=DEMO_OPERATOR, waterbody=FLOOD_WATERBODY,
+    ).exists():
+        return False
+    record = FloodRechargeDiversion.objects.create(
         diverter_name=DEMO_OPERATOR,
         waterbody=FLOOD_WATERBODY,
-        started_at=timezone.make_aware(FLOOD_STARTED),
-        defaults={
-            "facility_name": "Bottomlands flood pumps",
+        started_at=started_at,
+        **{
+            "facility_name": facility,
             "county": "Merced",
             "ended_at": timezone.make_aware(FLOOD_ENDED),
             "notice_agency": "Halvern Valley Flood Control Agency",
@@ -166,8 +178,6 @@ def seed_flood_record():
             **{name: timezone.make_aware(at) for name, at in FLOOD_SENT.items()},
         },
     )
-    if not created:
-        return record
     for name, latitude, longitude in FLOOD_POINTS:
         FloodRechargePoint.objects.create(
             diversion=record, name=name, location=Point(longitude, latitude, srid=4326)
@@ -187,7 +197,7 @@ def seed_flood_record():
         )
     for as_of, acre_feet in FLOOD_ESTIMATES:
         FloodRechargeEstimate.objects.create(diversion=record, as_of=as_of, acre_feet=acre_feet)
-    return record
+    return True
 
 
 class Command(BaseCommand):
@@ -337,8 +347,8 @@ class Command(BaseCommand):
                 f"the basin pool across {len(basins)} basin(s)."
             )
         )
-        seed_flood_record()
-        self.stdout.write("Added the demonstration's flood recharge record.")
+        if seed_flood_record():
+            self.stdout.write("Added the demonstration's flood recharge record.")
 
     def _resolve_zone(self, basin):
         """The GSA management-area zone for this basin.
