@@ -29,12 +29,18 @@ left in the basin; the pool row stays as the basin's record of the water.
 
 Idempotent: self-flushes its own events + ledger rows before re-creating. Runs
 AFTER ``seed_merced_ledgers`` (needs both ReportingPeriods + parcels).
+
+It also adds one flood recharge record under Water Code 1242.1
+(:func:`seed_flood_record`), invented like the basins. That record credits
+nothing, and a second run leaves the one already there.
 """
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 
+from django.contrib.gis.geos import Point
 from django.core.management.base import BaseCommand
 from django.db import transaction
+from django.utils import timezone
 
 from accounting.locks import demonstration_seed
 from accounting.models import AllocationCarryover, ReportingPeriod, WaterType
@@ -98,6 +104,90 @@ FILL_SPAN_DAYS = 3
 # Oldest first — the order the seasons are written in, so the stdout summary
 # reads as a chronology.
 REPORTING_PERIOD_NAMES = tuple(RECHARGE_SEASONS)
+
+# The flood recharge record. The diverter, the agency, the notice, the times and
+# the amounts are invented; the river is the demonstration's, and the two points
+# lie on its flowline beside the fields served by FLOOD_POD_CODE.
+FLOOD_WATERBODY = "Merced River"
+FLOOD_POD_CODE = "MER-POD-009"
+#: (name, latitude, longitude)
+FLOOD_POINTS = [
+    ("Flood pump 1", 37.39614, -120.74953),
+    ("Flood pump 2", 37.39572, -120.75036),
+]
+#: Local times. Each report is sent within its 1242.1 date, to the Board and then the GSA.
+FLOOD_STARTED = datetime(2026, 1, 6, 7, 30)
+FLOOD_ENDED = datetime(2026, 1, 18, 16, 0)
+FLOOD_SENT = {
+    "notice_sent_board_at": datetime(2026, 1, 7, 8, 40),
+    "notice_sent_gsa_at": datetime(2026, 1, 7, 8, 55),
+    "preliminary_sent_board_at": datetime(2026, 1, 15, 10, 0),
+    "preliminary_sent_gsa_at": datetime(2026, 1, 15, 10, 20),
+    "final_sent_board_at": datetime(2026, 1, 28, 14, 0),
+    "final_sent_gsa_at": datetime(2026, 1, 28, 14, 15),
+}
+#: (as of, acre-feet to date): one for each report.
+FLOOD_ESTIMATES = [
+    (date(2026, 1, 7), Decimal("45")),
+    (date(2026, 1, 14), Decimal("340")),
+    (date(2026, 1, 27), Decimal("540")),
+]
+
+
+def seed_flood_record():
+    """Add the demonstration's flood recharge record, unless it is already there."""
+    # Local imports: `recharge` and `surface` are optional modules.
+    from recharge.models import (
+        FloodRechargeDiversion,
+        FloodRechargeEstimate,
+        FloodRechargeParcel,
+        FloodRechargePoint,
+    )
+    from surface.models import PointOfDiversionParcel
+
+    record, created = FloodRechargeDiversion.objects.get_or_create(
+        diverter_name=DEMO_OPERATOR,
+        waterbody=FLOOD_WATERBODY,
+        started_at=timezone.make_aware(FLOOD_STARTED),
+        defaults={
+            "facility_name": "Bottomlands flood pumps",
+            "county": "Merced",
+            "ended_at": timezone.make_aware(FLOOD_ENDED),
+            "notice_agency": "Halvern Valley Flood Control Agency",
+            "flood_threshold": "Merced River above its flood stage",
+            "notice_method": "Posted on a public website and emailed to diverters",
+            "max_inundated_acres": Decimal("140"),
+            # The two demonstration GSAs the flooded fields lie in.
+            "gsas": "Halvern Valley GSA, Halvern Irrigation-Urban GSA",
+            "notes": (
+                "Invented for the demonstration: the diverter, the flood notice and who "
+                "gave it, the times and the amounts."
+            ),
+            **{name: timezone.make_aware(at) for name, at in FLOOD_SENT.items()},
+        },
+    )
+    if not created:
+        return record
+    for name, latitude, longitude in FLOOD_POINTS:
+        FloodRechargePoint.objects.create(
+            diversion=record, name=name, location=Point(longitude, latitude, srid=4326)
+        )
+    # The two largest fields the river diversion serves, under their own numbers.
+    fields = sorted(
+        (
+            link.parcel for link in PointOfDiversionParcel.objects.filter(
+                point_of_diversion__name__startswith=FLOOD_POD_CODE
+            ).select_related("parcel")
+        ),
+        key=lambda parcel: (-(parcel.area_acres or 0), parcel.parcel_number),
+    )[:2]
+    for parcel in sorted(fields, key=lambda parcel: parcel.parcel_number):
+        FloodRechargeParcel.objects.create(
+            diversion=record, apn=parcel.parcel_number, parcel=parcel
+        )
+    for as_of, acre_feet in FLOOD_ESTIMATES:
+        FloodRechargeEstimate.objects.create(diversion=record, as_of=as_of, acre_feet=acre_feet)
+    return record
 
 
 class Command(BaseCommand):
@@ -247,6 +337,8 @@ class Command(BaseCommand):
                 f"the basin pool across {len(basins)} basin(s)."
             )
         )
+        seed_flood_record()
+        self.stdout.write("Added the demonstration's flood recharge record.")
 
     def _resolve_zone(self, basin):
         """The GSA management-area zone for this basin.

@@ -37,7 +37,7 @@
       <tbody>
         {% for record in records %}
         <tr id="{{ record|record_anchor }}"{% if record.is_struck %} class="record-void"{% endif %}>
-          <td><a href="{% url 'recharge:flood_detail' record.pk %}" class="data-table-link">{{ record.diverter_name }}</a></td>
+          <td><a href="{% url 'recharge:flood_detail' record.pk %}" class="data-table-link">{{ record.diverter_name }}</a> {% include "partials/_demo_marker.html" %}</td>
           <td>{{ record.waterbody }}</td>
           <td class="text-secondary flood-col-optional">{{ record.county|blank }}</td>
           <td class="text-secondary flood-col-optional">{{ record.started_at|date:"M j, Y" }}</td>

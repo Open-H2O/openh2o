@@ -35,7 +35,7 @@
   {% if map_points or map_parcels %}{% include "recharge/flood/partials/_map.html" %}{% endif %}
 
   <div class="card-raised">
-    <h2 class="section-header">Diverter information</h2>
+    <h2 class="section-header">Diverter information {% include "partials/_demo_marker.html" %}</h2>
     {% record_marks record 1 "note" %}
     {% include "recharge/flood/partials/_record_menu.html" %}
     <div class="field-grid-2">

@@ -27,7 +27,7 @@
     <p class="text-secondary text-sm flood-prose">Copy each section of this sheet onto the State Water Board's form, which lists the preliminary report as the Initial report. This sheet is dated {{ sheet_date|date:"M j, Y" }}, the day it was opened, and prints the latest estimate on or before that date in section 4 of the notice or section 10 of a report.</p>
 
     <section id="sheet-1">
-      <h2 class="section-header">1. Diverter information</h2>
+      <h2 class="section-header">1. Diverter information {% include "partials/_demo_marker.html" %}</h2>
       {% include "recharge/flood/partials/_sheet_diverter.html" %}
     </section>
     <section id="sheet-2">
