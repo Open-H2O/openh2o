@@ -138,6 +138,8 @@ class Reading:
     label: str = ""
     #: Why it is refused or asked about.
     reason: str = ""
+    #: It gave no serial number and one of the well's meters already holds it.
+    saved: bool = False
 
 
 class _ReadingChange(Change):
@@ -179,6 +181,40 @@ class Book:
         self.on_file = {}
         self.everything = []
         self.counting = set()
+        #: ``(well, day, figure)`` to the links of the meters that hold that reading.
+        self.held_by = {}
+
+    def load_saved(self, rows):
+        """Read what each well's meters already hold, for the rows with no serial number.
+
+        Call it inside the transaction that saves. It locks those meters and the
+        ones the file names together, in one order.
+        """
+        wells = {row.well_id for row in rows if not row.serial}
+        if not wells:
+            return
+        links = [
+            link for found in self.links_of_meter.values() for link in found
+            if link.well_id in wells
+        ]
+        ids = {link.meter_id for link in links}
+        named = (self.meter_named(row.serial) for row in rows if row.serial)
+        locked = ids | {meter.pk for meter in named if meter is not None}
+        list(Meter.objects.select_for_update(no_key=True).filter(pk__in=locked).order_by("pk"))
+        on_meter = {}
+        for meter_id, when, value in MeterReading.objects.current().filter(
+            meter_id__in=ids
+        ).values_list("meter_id", "reading_date", "current_value"):
+            on_meter.setdefault(meter_id, []).append((_day_of(when), value))
+        for link in links:
+            for day, value in on_meter.get(link.meter_id, []):
+                if link.counts_on(day):
+                    self.held_by.setdefault((link.well_id, day, value), []).append(link)
+
+    def holding(self, row):
+        """The meter that already holds this row's reading, a current one first, or None."""
+        links = self.held_by.get((row.well_id, row.day, row.value))
+        return sorted(links, key=lambda link: not link.is_current)[0].meter if links else None
 
     def meter_named(self, serial):
         if serial in self.meters:
@@ -303,6 +339,13 @@ def _place_meter(book, records, rows, changed, placed):
 
     # A changed reading must fit between its neighbours as they would then be.
     changed = list(changed)
+    if not totalizer:
+        # Its figure is its volume.
+        for pair in list(changed):
+            if readings.too_large(meter.unit, pair[0].value):
+                pair[0].reason = readings.too_large_sentence(meter.unit)
+                changed.remove(pair)
+                placed.refused.append(pair[0])
     while totalizer and changed:
         line = timeline(changed, new)
         position = {day: n for n, (day, _value, row) in enumerate(line) if row is None}
@@ -315,6 +358,10 @@ def _place_meter(book, records, rows, changed, placed):
                 row.reason = readings.below_sentence(line[n - 1][1])
             elif n + 1 < len(line) and row.value > line[n + 1][1]:
                 row.reason = readings.above_sentence(line[n + 1][1])
+            elif (n and readings.too_large(meter.unit, row.value - line[n - 1][1])) or (
+                n + 1 < len(line) and readings.too_large(meter.unit, line[n + 1][1] - row.value)
+            ):
+                row.reason = readings.too_large_sentence(meter.unit)
             else:
                 continue
             changed.remove(pair)
@@ -601,6 +648,12 @@ def _find_meters(rows, book, unit, comparison):
     for row in rows:
         current = book.current_of_well.get(row.well_id, [])
         if not row.serial:
+            held = book.holding(row)
+            if held is not None:
+                # Already saved: it stays on its own meter and is counted as unchanged.
+                row.meter, row.saved = held, True
+                found.append(row)
+                continue
             counting = [link for link in current if link.counts_on(row.day)]
             if len(counting) == 1:
                 row.meter = counting[0].meter
@@ -623,8 +676,8 @@ def _find_meters(rows, book, unit, comparison):
                      f"and the well still has a current meter, {serials}. Correct a typing mistake "
                      f"in {row.serial} in the file. {row.serial} may instead be a new meter that "
                      f"replaced {serials}. A replaced meter needs a host administrator, who enters "
-                     "the date the old meter was removed and clears Is current on that meter's "
-                     "record in the admin site. Then import the file again.")
+                     "the date the old meter was removed and clears Is current under Well meters "
+                     "in the admin site. Then import the file again.")
             elif before:
                 drop(comparison.unclear, row,
                      f"New meter {row.serial} cannot have a reading before "
@@ -670,7 +723,9 @@ def _find_meters(rows, book, unit, comparison):
     kept = []
     for row in found:
         row.label = label(row, row.meter.serial_number)
-        if row.meter.unit == "cfs":
+        if row.saved:
+            kept.append(row)
+        elif row.meter.unit == "cfs":
             drop(comparison.refused, row, CFS_SENTENCE)
         elif unit and row.meter.unit != unit:
             drop(comparison.refused, row,
@@ -878,6 +933,7 @@ def import_readings(rows, mapping, *, unit="", file_name="", accept_changes=Fals
                 unread.append(raw)
             else:
                 parsed.append(row)
+        book.load_saved(parsed)
         found = _find_meters(parsed, book, unit, comparison)
         book.load_readings({row.meter.serial_number for row in found})
         fresh, changes, matched, held_keys = _compare(found, book, comparison)

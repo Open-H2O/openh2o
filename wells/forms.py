@@ -150,6 +150,7 @@ class MeterReadingForm(forms.Form):
         # A correction is neither asked about nor refused for its date.
         judged = readings.judge(
             self.meter.unit, when, value, history,
+            next_value=self.following.current_value if self.following else None,
             capacity_gpm=None if self.exclude_pk else self.well.capacity_gpm,
             today=when if self.exclude_pk else None,
             correcting=bool(self.exclude_pk),

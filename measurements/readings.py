@@ -66,6 +66,17 @@ def before_finalized_sentence(year, next_day):
     )
 
 
+def too_large(unit, volume):
+    """Whether ``volume``, in the meter's unit, is past what can be stored."""
+    return volume is not None and abs(volume) >= _largest_volume(unit)
+
+
+def refuse_too_large(unit, volume):
+    """Raise ``ValueError`` with the sentence when ``volume`` cannot be stored."""
+    if too_large(unit, volume):
+        raise ValueError(too_large_sentence(unit))
+
+
 def box_key(day, value, reason):
     """What the box beside an odd reading carries: the date, the figure and the question.
 
@@ -80,8 +91,8 @@ def below_sentence(previous):
     return (
         f"This reading is not saved because it is lower than the one before it, {previous:,.2f}. "
         "Correct a wrong reading or date. A replaced meter needs a host administrator, who enters "
-        "the date the old meter was removed and clears Is current on that meter's record in the "
-        "admin site. Then the reading can go in with the new meter's serial number."
+        "the date the old meter was removed and clears Is current under Well meters in the admin "
+        "site. Then import the new meter's readings from a file that gives its serial number."
     )
 
 
@@ -163,7 +174,9 @@ def judge(unit, day, value, history, *, capacity_gpm=None, next_value=None, toda
     if totalizer and history.value is not None and value < history.value:
         return Judgment(refusal=("value", below_sentence(history.value)))
     volume = volume_of(history.meter_type, value, history.value)
-    if volume is not None and abs(volume) >= _largest_volume(unit):
+    # A totalizer's next reading is measured from this one, so its volume counts too.
+    follows = next_value - value if totalizer and next_value is not None else None
+    if too_large(unit, volume) or too_large(unit, follows):
         return Judgment(refusal=("value", too_large_sentence(unit)))
     return Judgment(volume=volume, odd=_odd(unit, day, volume, history, capacity_gpm))
 

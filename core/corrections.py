@@ -403,6 +403,7 @@ def refigure_next_reading(row):
     """
     from accounting.locks import refuse_if_finalized
     from measurements.models import MeterReading
+    from measurements.readings import refuse_too_large
 
     following = (
         MeterReading.objects.current()
@@ -430,6 +431,8 @@ def refigure_next_reading(row):
             volume = None
     else:
         volume = following.current_value
+    if volume != following.calculated_volume:
+        refuse_too_large(row.meter.unit, volume)
     MeterReading.objects.filter(pk=following.pk).update(
         previous_value=previous_value, calculated_volume=volume
     )
@@ -468,6 +471,7 @@ def _meter_reading_on_correct(old, new):
     rule, which are the same reading unless the date moved.
     """
     from measurements.models import MeterReading
+    from measurements.readings import refuse_too_large
 
     earlier = (
         MeterReading.objects.current()
@@ -483,6 +487,7 @@ def _meter_reading_on_correct(old, new):
             volume = None
     else:
         volume = new.current_value
+    refuse_too_large(new.meter.unit, volume)
     MeterReading.objects.filter(pk=new.pk).update(
         previous_value=previous_value, calculated_volume=volume
     )

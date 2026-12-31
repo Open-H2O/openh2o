@@ -590,3 +590,130 @@ def test_the_text_report_names_the_readings_as_the_screens_do(tmp_path, capsys, 
     out = capsys.readouterr().out
     assert heading in out
     assert "odd" not in out.lower()
+
+
+# -- a row with no serial number that is already saved ---------------------------------------------
+
+NO_SERIAL_TWICE = "well,date,reading\nZA,2023-01-31,100\nZA,2023-02-28,120\n"
+
+
+def _saved_on_the_old_meter(tmp_path, capsys):
+    well = _well()
+    old = _link(well, serial="OLD-A")
+    _file(tmp_path, capsys, NO_SERIAL_TWICE)
+    assert _values("OLD-A") == [D("100"), D("120")]
+    old.removed_date, old.is_current = day("2023-03-15"), False
+    old.save()
+    return well
+
+
+@pytest.mark.parametrize("new_meter", [{}, {"installed_date": day("2023-03-15")}, None],
+                         ids=["no installed date", "installed later", "none"])
+def test_a_row_with_no_serial_already_saved_is_not_saved_on_another_meter(tmp_path, capsys, new_meter):
+    well = _saved_on_the_old_meter(tmp_path, capsys)
+    if new_meter is not None:
+        _link(well, serial="NEW-A", **new_meter)
+
+    code, out = _file(tmp_path, capsys, NO_SERIAL_TWICE)
+
+    assert (code, out["counts"]["unchanged"], out["counts"]["new"]) == (0, 2, 0)
+    assert (out["counts"]["refused"], out["counts"]["unclear"]) == (0, 0)
+    assert MeterReading.objects.count() == 2
+
+
+def test_a_row_with_no_serial_held_by_two_meters_is_still_already_saved(tmp_path, capsys):
+    well = _saved_on_the_old_meter(tmp_path, capsys)
+    _link(well, serial="NEW-A")
+    _read("NEW-A", "2023-01-31", "100")
+
+    code, out = _file(tmp_path, capsys, NO_SERIAL_TWICE)
+
+    assert (code, out["counts"]["unchanged"], out["counts"]["new"]) == (0, 2, 0)
+    assert MeterReading.objects.count() == 3
+
+
+def test_a_row_with_no_serial_that_matches_nothing_saved_goes_to_the_current_meter(tmp_path, capsys):
+    well = _saved_on_the_old_meter(tmp_path, capsys)
+    _link(well, serial="NEW-A")
+
+    code, out = _file(tmp_path, capsys, "well,date,reading\nZA,2023-03-31,7\n")
+
+    assert (code, out["counts"]["new"]) == (0, 1)
+    assert _values("NEW-A") == [D("7")]
+
+
+# -- the volume of the reading that follows, and of a changed one ----------------------------------
+
+TOO_LARGE = "100,000,000 acre-feet"
+
+
+def _three_large():
+    """Acre-foot readings of 0, 60 million and 120 million: each volume is 60 million."""
+    _link(_well(capacity=FAST))
+    _read("ZS1", "2023-01-31", "0")
+    _read("ZS1", "2023-02-28", "60000000", "0")
+    _read("ZS1", "2023-03-31", "120000000", "60000000")
+    return list(MeterReading.objects.order_by("reading_date"))
+
+
+def _volumes_stored():
+    return [r.calculated_volume for r in MeterReading.objects.current().order_by("reading_date")]
+
+
+def test_an_earlier_reading_that_leaves_the_next_too_large_is_refused_from_a_file(tmp_path, capsys):
+    _link(_well(capacity=FAST))
+    _read("ZS1", "2023-03-31", "150000000")
+
+    code, out = _file(tmp_path, capsys, HEAD + "ZA,ZS1,2023-01-31,0\n")
+
+    assert (code, out["counts"]["new"], out["counts"]["refused"]) == (1, 0, 1)
+    assert TOO_LARGE in _why(out)
+
+
+def test_an_earlier_reading_that_leaves_the_next_too_large_is_refused_on_the_well_page():
+    well = _well(capacity=FAST)
+    _link(well)
+    _read("ZS1", "2023-03-31", "150000000")
+
+    errors, _key = _form(_client(), well, "0", "2023-01-31")
+
+    assert TOO_LARGE in errors["current_value"][0]
+    assert _values() == [D("150000000")]
+
+
+def test_voiding_the_middle_reading_that_would_leave_the_next_too_large_is_refused():
+    _first, middle, _last = _three_large()
+    user = get_user_model().objects.create_user(username="voider", password="x")
+
+    with pytest.raises(ValueError, match=TOO_LARGE):
+        corrections.void(middle, user=user, reason="Read from the wrong dial.")
+
+    assert _values() == [D("0"), D("60000000"), D("120000000")]
+
+
+@pytest.mark.parametrize("which, value", [(1, "10000000"), (2, "170000000")],
+                         ids=["the next one", "its own"])
+def test_a_correction_that_leaves_a_volume_too_large_is_refused(which, value):
+    rows = _three_large()
+    user = get_user_model().objects.create_user(username="fixer", password="x")
+
+    with pytest.raises(ValueError, match=TOO_LARGE):
+        corrections.correct(rows[which], user=user, reason="Read from the wrong dial.",
+                            changes={"current_value": D(value)})
+
+    assert _volumes_stored()[1:] == [D("60000000"), D("60000000")]
+
+
+@pytest.mark.parametrize("day_read, value", [("2023-02-28", "10000000"), ("2023-03-31", "170000000")],
+                         ids=["the next one", "its own"])
+def test_a_changed_row_that_leaves_a_volume_too_large_is_refused_by_both_runs(
+    tmp_path, capsys, day_read, value
+):
+    _three_large()
+    text = HEAD + f"ZA,ZS1,{day_read},{value}\n"
+
+    for extra in (["--dry-run"], []):
+        code, out = _file(tmp_path, capsys, text, "--accept-changes", *extra)
+        assert (code, out["counts"]["changed"], out["counts"]["refused"]) == (1, 0, 1)
+        assert TOO_LARGE in _why(out)
+    assert _values() == [D("0"), D("60000000"), D("120000000")]
