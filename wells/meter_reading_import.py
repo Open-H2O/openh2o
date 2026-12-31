@@ -648,14 +648,14 @@ def _find_meters(rows, book, unit, comparison):
     for row in rows:
         current = book.current_of_well.get(row.well_id, [])
         if not row.serial:
-            held = book.holding(row)
+            counting = [link for link in current if link.counts_on(row.day)]
+            # With two or more meters counting, a matching figure does not say which.
+            held = book.holding(row) if len(counting) < 2 else None
             if held is not None:
                 # Already saved: it stays on its own meter and is counted as unchanged.
                 row.meter, row.saved = held, True
                 found.append(row)
-                continue
-            counting = [link for link in current if link.counts_on(row.day)]
-            if len(counting) == 1:
+            elif len(counting) == 1:
                 row.meter = counting[0].meter
                 found.append(row)
             elif current and not counting:

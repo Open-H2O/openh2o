@@ -717,3 +717,17 @@ def test_a_changed_row_that_leaves_a_volume_too_large_is_refused_by_both_runs(
         assert (code, out["counts"]["changed"], out["counts"]["refused"]) == (1, 0, 1)
         assert TOO_LARGE in _why(out)
     assert _values() == [D("0"), D("60000000"), D("120000000")]
+
+
+def test_a_row_with_no_serial_on_a_well_with_two_meters_is_asked_for_one(tmp_path, capsys):
+    """Two idle meters both read 0, so the figure alone does not say which one the row means."""
+    well = _well()
+    _link(well, serial="LEFT")
+    _link(well, serial="RIGHT")
+    _read("LEFT", "2023-01-31", "0")
+
+    code, out = _file(tmp_path, capsys, "well,date,reading\nZA,2023-01-31,0\n")
+
+    assert (code, out["counts"]["unclear"], out["counts"]["unchanged"]) == (1, 1, 0)
+    assert "more than one meter" in _why(out, "unclear")
+    assert MeterReading.objects.count() == 1
