@@ -669,6 +669,6 @@ sudo systemctl start openh2o
 ## 12. What has been tested
 
 A test in this repository checks that the guide names the same map libraries and the
-same Python, PostgreSQL, PostGIS and Tailwind versions as the Docker build. If a step
-here fails, please report it at
+same Python, PostgreSQL and Tailwind versions as the Docker build, and a PostGIS version
+no newer than the Docker build's. If a step here fails, please report it at
 github.com/Open-H2O/openh2o/issues.

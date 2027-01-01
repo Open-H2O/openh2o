@@ -610,7 +610,7 @@ PostGIS is installed:
 
 ```bash
 docker compose exec db psql -U openh2o -d openh2o -c "SELECT PostGIS_Version();"
-# Expected: a version string beginning 3.4
+# Expected: a version string beginning 3.7
 ```
 
 **The health API:**

@@ -15,9 +15,10 @@
 # The read-back check: the dump is listed with `pg_restore --list` and its TABLE DATA entries for
 # the public schema are counted. A dump that cannot be listed, or that holds fewer entries than the
 # database has base tables in its public schema, is not a backup and the run fails. Only the public
-# schema is compared: the PostGIS image also carries tiger and topology tables that this site does
-# not use. `pg_restore --list` reads a custom-format dump from standard input (checked on the
-# postgis/postgis:16-3.4 image), so the file never has to be copied into the container.
+# schema is compared: a site made on the database image used until 2027-01 may still carry the
+# tiger and topology schemas, which OpenH2O does not use. `pg_restore --list` reads a
+# custom-format dump from standard input (checked on PostgreSQL 16), so the file never has to be
+# copied into the container.
 #
 # The database user and name are read inside the db container (POSTGRES_USER, POSTGRES_DB),
 # never written here. A dump is written as .partial and renamed only when the whole run passes.

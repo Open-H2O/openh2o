@@ -217,7 +217,7 @@ The design can be copied into another system: one list of kinds, a mapping of ea
 | --- | --- |
 | Language | Python 3.12 |
 | Web framework | Django 5.2 with GeoDjango |
-| Database | PostgreSQL 16 with PostGIS 3.4 |
+| Database | PostgreSQL 16 with PostGIS 3.7 |
 | Application server | Gunicorn |
 | Web server | Caddy |
 | Containers | Docker Compose: `db` (PostGIS), `web` (Gunicorn), `caddy` (in front) |
