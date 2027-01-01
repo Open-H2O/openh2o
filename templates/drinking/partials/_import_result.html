@@ -36,12 +36,8 @@
     <span class="badge badge-count badge-grey">{{ total }} row{{ total|pluralize }} read</span>
   </div>
 
-  <p class="text-base text-secondary mt-md">{% if counts.results %}OpenH2O imported {{ counts.results }} sample result{{ counts.results|pluralize }} and added {{ counts.events }} sample event{{ counts.events|pluralize }}.{% else %}OpenH2O did not import any sample results.{% endif %}{% if compared.changes_saved %} OpenH2O saved {{ compared.changes_saved }} changed figure{{ compared.changes_saved|pluralize }} as {{ compared.changes_saved|pluralize:"a correction,corrections" }}.{% endif %}</p>
   {% if tick_stale %}
-  <p class="text-base text-secondary mt-sm" role="status">No changed figure was saved, because a setting or record changed after the list was shown. <a href="{% url 'drinking:import' %}">Upload the file again</a> to see the list as it is now.</p>
-  {% endif %}
-  {% if counts.analytes %}
-  <p class="text-base text-secondary mt-sm">OpenH2O added {{ counts.analytes }} new analyte{{ counts.analytes|pluralize }} from this file.</p>
+  <p class="text-base text-secondary mt-sm" role="status">Changes not saved: a record or setting changed after the preview. <a href="{% url 'drinking:import' %}">Upload the file again</a>.</p>
   {% endif %}
 
   {% comment %}
@@ -51,20 +47,18 @@
   {% endcomment %}
   {% for a in agency %}
     {% if a.outcome == "recorded" %}
-  <p class="text-base text-secondary mt-sm">OpenH2O recorded {{ a.value }} as the regulating agency of {{ a.system.name }}.</p>
+  <p class="text-base text-secondary mt-sm">Regulating agency of {{ a.system.name }}: {{ a.value }}</p>
     {% elif a.outcome == "already_set" %}
-      {% if a.existing == a.value %}
-  <p class="text-base text-secondary mt-sm">{{ a.system.name }} already has {{ a.existing }} on file as its regulating agency. This file names the same agency.</p>
-      {% else %}
-  <p class="text-base text-secondary mt-sm">{{ a.system.name }} already has {{ a.existing }} on file as its regulating agency. OpenH2O kept {{ a.existing }} and did not record this file&rsquo;s {{ a.value }}.</p>
+      {% if a.existing != a.value %}
+  <p class="text-base text-secondary mt-sm">Regulating agency of {{ a.system.name }} stays {{ a.existing }}. This file names {{ a.value }}.</p>
       {% endif %}
     {% else %}
-  <p class="text-base text-secondary mt-sm">The rows of this file name {{ a.values|length }} different regulating agencies for {{ a.system.name }}: {{ a.values|slice:":-1"|join:", " }} and {{ a.values|last }}. OpenH2O records a regulating agency only when every row names the same agency.</p>
+  <p class="text-base text-secondary mt-sm">Regulating agency not recorded for {{ a.system.name }}: the file names {{ a.values|join:', ' }}.</p>
     {% endif %}
   {% endfor %}
 
   {% if skipped %}
-  <h3 class="text-base mt-lg">Rows OpenH2O did not import</h3>
+  <h3 class="text-base mt-lg">Rows not imported</h3>
   <table class="data-table mt-sm">
     <thead>
       <tr>
@@ -84,7 +78,7 @@
     </tbody>
   </table>
   {% include "core/partials/_rows_not_listed.html" with count=skipped_not_listed what="rows with errors" %}
-  <p class="text-tertiary text-sm mt-sm">Correct these rows in the file and upload the file again. OpenH2O skips every row already on file.</p>
+  <p class="text-tertiary text-sm mt-sm">Correct these rows, then upload the whole file again.</p>
   {% endif %}
 
   <div class="row-start" style="margin-top: var(--space-lg); gap: var(--space-sm);">

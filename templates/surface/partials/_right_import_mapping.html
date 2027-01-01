@@ -18,9 +18,7 @@ rows, and a button that posts the confirmed mapping to import/commit/.
 <div class="card-raised">
   <h2 class="card-header-ruled">Match the file's columns</h2>
   <p class="text-base text-secondary mt-md">
-    OpenH2O found <strong>{{ row_count }}</strong> row{{ row_count|pluralize }} and
-    <strong>{{ columns|length }}</strong> column{{ columns|pluralize }}, and matched each
-    field below to an eWRIMS column. Change any match that is wrong, then press Create.
+    {{ row_count }} row{{ row_count|pluralize }}, {{ columns|length }} column{{ columns|pluralize }}
   </p>
 
   <div class="mt-lg">
@@ -53,7 +51,7 @@ rows, and a button that posts the confirmed mapping to import/commit/.
 </div>
 
 <div class="card-raised">
-  <h3 class="section-header-sm">What the import would do</h3>
+  <h3 class="section-header-sm">Preview</h3>
   <div class="row-start" style="gap: var(--space-sm); margin-top: var(--space-md);">
     <span class="badge badge-count badge-green">New records {{ new_count }}</span>
     {% if unchanged_count %}<span class="badge badge-count badge-grey">Unchanged {{ unchanged_count }}</span>{% endif %}
@@ -70,7 +68,7 @@ rows, and a button that posts the confirmed mapping to import/commit/.
     <span id="right-commit-spinner" class="htmx-indicator text-tertiary text-sm">Creating&hellip;</span>
   </div>
   {% else %}
-  <p class="text-base text-secondary mt-lg">OpenH2O has nothing to import from this file.</p>
+  <p class="text-base text-secondary mt-lg">Nothing to import.</p>
   {% endif %}
 </div>
 </form>

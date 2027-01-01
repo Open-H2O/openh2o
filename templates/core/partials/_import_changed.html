@@ -7,9 +7,9 @@ which is updated where it is and struck nowhere.
 {% if compared.check.count %}
 <div class="card-raised">
   <h3 class="section-header-sm">{% if production %}{% if compared.checks_saved %}Months saved with January's change{% else %}Months waiting to be saved{% endif %}{% elif compared.checks_saved %}High readings saved{% else %}Readings that look too high{% endif %}</h3>
-  {% if not compared.checks_saved %}<p class="text-base text-secondary mt-sm">{% if not box_value %}{% if production %}OpenH2O did not save these. To save them, upload the file again and check the box.{% else %}These readings were not saved. Upload the file again and check the box to save them.{% endif %}{% elif production %}OpenH2O saves these only when you check the box.{% else %}These readings are waiting for you. Compare them with the meter or your notes. Correct a wrong number in the file and upload the file again, or check the box to save the readings as they are.{% endif %}</p>{% endif %}
+  {% if not compared.checks_saved and not box_value %}<p class="text-base text-secondary mt-sm">Not saved. Upload the file again and check the box to save them.</p>{% endif %}
   <table class="data-table{% if production %} data-table--stack{% endif %} mt-md">
-    <thead><tr><th style="width: 6rem;">Row</th><th>Record</th><th class="th-right">{% if production %}In the file{% else %}Reading{% endif %}</th><th>{% if compared.checks_saved %}Why it was listed{% elif production %}Why it waits{% else %}Why it is waiting{% endif %}</th></tr></thead>
+    <thead><tr><th style="width: 6rem;">Row</th><th>Record</th><th class="th-right">{% if production %}In the file{% else %}Reading{% endif %}</th><th>Reason</th></tr></thead>
     <tbody>
       {% for line in compared.check.rows %}
       <tr><td class="text-mono" data-label="Row">{{ line.file_rows|join:", " }}</td><td data-label="Record">{{ line.record }}</td><td class="td-num" data-label="{% if production %}In the file{% else %}Reading{% endif %}">{{ line.new }}</td><td{% if production %} class="stack-full"{% endif %}>{{ line.reason }}</td></tr>
@@ -20,15 +20,15 @@ which is updated where it is and struck nowhere.
   {% if box_value and not compared.changed.count %}
   <div class="row-start mt-md">
     <input type="checkbox" id="import-accept" name="accept_changes" value="{{ box_value }}"{% if accept_changes %} checked{% endif %}>
-    <label for="import-accept" class="text-secondary text-base label-pointer">{% if compared.check.count == 1 %}Save the waiting reading as it is{% else %}Save all {{ compared.check.count }} waiting readings as they are{% endif %}</label>
+    <label for="import-accept" class="text-secondary text-base label-pointer">{% if compared.check.count == 1 %}Save the reading as it is{% else %}Save all {{ compared.check.count }} readings as they are{% endif %}</label>
   </div>
   {% endif %}
 </div>
 {% endif %}
 {% if compared.changed.count %}
 <div class="card-raised">
-  <h3 class="section-header-sm">{% if compared.lists %}{% if compared.changes_saved %}Changes saved{% else %}Values that differ from the records on file{% endif %}{% elif compared.changes_saved %}Changed figures saved as corrections{% else %}Figures that differ from the records on file{% endif %}</h3>
-  {% if not compared.changes_saved %}<p class="text-base text-secondary mt-sm">{% if not box_value %}{% if dry_run %}To save them, clear Dry run, upload the file again and check the box.{% else %}OpenH2O did not save these. To save them, upload the file again and check the box.{% endif %}{% elif compared.lists %}These values in the file differ from the saved ones. Check the box under the list to save all the values in this list. The old values stay in each record's change history.{% else %}OpenH2O saves these only when you check the box, each as a correction that leaves the old figure on its page, struck through.{% if adds_months %} When a diversion file holds only part of a month, this list shows a lower total for that month.{% endif %}{% endif %}</p>{% endif %}
+  <h3 class="section-header-sm">{% if compared.lists %}{% if compared.changes_saved %}Changes saved{% else %}Changed records{% endif %}{% elif compared.changes_saved %}Changed figures saved as corrections{% else %}Changed figures{% endif %}</h3>
+  {% if not compared.changes_saved %}{% if not box_value %}<p class="text-base text-secondary mt-sm">Not saved. {% if dry_run %}Clear Dry run, upload{% else %}Upload{% endif %} the file again and check the box to save them.</p>{% elif adds_months %}<p class="text-base text-secondary mt-sm">A file with part of a month shows a lower total.</p>{% endif %}{% endif %}
   <table class="data-table mt-md">
     <thead><tr><th>Record</th><th{% if not compared.lists %} class="th-right"{% endif %}>On file</th><th{% if not compared.lists %} class="th-right"{% endif %}>In the file</th></tr></thead>
     <tbody>
@@ -43,7 +43,7 @@ which is updated where it is and struck nowhere.
   <div class="row-start mt-md">
     <input type="checkbox" id="import-accept" name="accept_changes" value="{{ box_value }}"{% if box_form %} form="{{ box_form }}"{% endif %}{% if accept_changes %} checked{% endif %}>
     <label for="import-accept" class="text-secondary text-base label-pointer">
-      {% if compared.lists %}Save {{ compared.changed.count }} changed record{{ compared.changed.count|pluralize }}{% elif production and compared.check.count %}Save January and {% if compared.check.count == 1 %}1 month that goes with it{% else %}the {{ compared.check.count }} months that go with it{% endif %} (changed figures: {{ compared.changed.count }}){% elif compared.check.count %}Save {% if compared.changed.count == 1 %}the changed figure{% else %}all {{ compared.changed.count }} changed figures{% endif %} and {% if compared.check.count == 1 %}the waiting reading{% else %}all {{ compared.check.count }} waiting readings{% endif %}{% else %}Save {{ compared.changed.count }} changed figure{{ compared.changed.count|pluralize }} as {{ compared.changed.count|pluralize:'a correction,corrections' }}{% endif %}
+      {% if compared.lists %}Save {{ compared.changed.count }} changed record{{ compared.changed.count|pluralize }}{% elif production and compared.check.count %}Save January and {% if compared.check.count == 1 %}1 month that goes with it{% else %}the {{ compared.check.count }} months that go with it{% endif %} (changed figures: {{ compared.changed.count }}){% elif compared.check.count %}Save {% if compared.changed.count == 1 %}the changed figure{% else %}all {{ compared.changed.count }} changed figures{% endif %} and {% if compared.check.count == 1 %}the high reading{% else %}all {{ compared.check.count }} high readings{% endif %}{% else %}Save {{ compared.changed.count }} changed figure{{ compared.changed.count|pluralize }} as {{ compared.changed.count|pluralize:'a correction,corrections' }}{% endif %}
     </label>
   </div>
   {% if box_button %}

@@ -4,6 +4,7 @@ from django.contrib.auth.decorators import login_required
 from django.shortcuts import render
 from django.views.decorators.http import require_GET, require_POST
 from core import pending_imports
+from core.import_screens import import_screen
 from drinking import importer
 from drinking.ps_codes import uses_california_ps_codes
 from drinking.models import WaterSystem
@@ -26,7 +27,7 @@ from drinking.models import WaterSystem
 @require_GET
 def import_page(request):
     """The lab-file upload page (the dropzone)."""
-    return render(request, "drinking/import.html", {})
+    return render(request, "core/import_page.html", import_screen("lab_results"))
 
 
 def _unknown_ps_code_routes(validated):

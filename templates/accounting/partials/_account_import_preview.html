@@ -11,7 +11,7 @@ pressed. A count of zero has no row.
   <input type="hidden" name="token" value="{{ token }}">
   <div class="card-raised">
     <h2 class="card-header-ruled">Match the file's columns</h2>
-    <p class="text-base text-secondary mt-md">OpenH2O found {{ row_count|intcomma }} row{{ row_count|pluralize }} and {{ columns|length|intcomma }} column{{ columns|length|pluralize }} in {{ file_name }}. Changing a choice updates the counts below.</p>
+    <p class="text-base text-secondary mt-md">{{ row_count|intcomma }} row{{ row_count|pluralize }}, {{ columns|length|intcomma }} column{{ columns|length|pluralize }} in {{ file_name }}</p>
     <table class="data-table mt-lg">
       <thead>
         <tr>
@@ -50,7 +50,7 @@ pressed. A count of zero has no row.
   </div>
 
   <div class="card-raised">
-    <h2 class="card-header-ruled">What Import would do</h2>
+    <h2 class="card-header-ruled">Preview</h2>
     {% if account_lines %}
     <p class="form-label mt-md">Accounts</p>
     <table class="data-table import-counts">
@@ -84,7 +84,7 @@ pressed. A count of zero has no row.
       <a href="{% url 'accounting:account_import' %}" class="btn-secondary">Choose another file</a>
     </div>
     {% else %}
-    <p class="text-base text-secondary mt-lg">OpenH2O has nothing to import from this file.</p>
+    <p class="text-base text-secondary mt-lg">Nothing to import.</p>
     <div class="row-start pt-sm mt-md"><a href="{% url 'accounting:account_import' %}" class="btn-secondary">Choose another file</a></div>
     {% endif %}
   </div>

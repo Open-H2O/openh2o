@@ -6,7 +6,7 @@
   {% if warning %}<p class="record-void-error" role="alert">{{ warning }}</p>{% endif %}
   {% if editable %}
   {% if void_key %}
-  <p class="text-secondary text-sm">Void this record? OpenH2O keeps a voided record and its reason in change history and does not delete it.</p>
+  <p class="text-secondary text-sm">Void this record? It stays in change history with the reason.</p>
   {% include "partials/_void_form.html" with row=record target="#flood-record-menu" swap="outerHTML" %}
   {% else %}
   <div class="row-start" style="gap: var(--space-sm);">

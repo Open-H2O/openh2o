@@ -10,7 +10,7 @@ count of zones made (and of outlines the preview listed as left out).
 <div class="page-stack">
 <div class="card-raised">
   <h2 class="card-header-ruled">Import complete</h2>
-  <p class="text-base text-secondary mt-md">OpenH2O imported {{ created|intcomma }} zone{{ created|pluralize }}{% if left_out %} and left out the {{ left_out|intcomma }} outline{{ left_out|pluralize }} the preview listed{% endif %}.</p>
+  <p class="text-base text-secondary mt-md">{{ created|intcomma }} zone{{ created|pluralize }} imported{% if left_out %}, {{ left_out|intcomma }} outline{{ left_out|pluralize }} left out{% endif %}</p>
   <div class="row-start pt-sm" style="margin-top: var(--space-lg); gap: var(--space-sm);">
     {% if 'parcels' in enabled_modules %}<a href="{% url 'geography:zones_assign' %}" class="btn-primary">Assign use areas to zones</a>{% endif %}
     <a href="{% url 'geography:zone_list' %}" class="btn-secondary">View Zones</a>

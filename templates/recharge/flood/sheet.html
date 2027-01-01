@@ -24,7 +24,7 @@
 {% block content %}
 <div class="page-stack page-medium flood-sheet">
   <div class="card-raised">
-    <p class="text-secondary text-sm flood-prose">Copy each section of this sheet onto the State Water Board's form, which lists the preliminary report as the Initial report. This sheet is dated {{ sheet_date|date:"M j, Y" }}, the day it was opened, and prints the latest estimate on or before that date in section 4 of the notice or section 10 of a report.</p>
+    <p class="text-secondary text-sm flood-prose">{{ sheet_date|date:"M j, Y" }} &middot; For the State Water Board's <a href="https://www.waterboards.ca.gov/waterrights/water_issues/programs/groundwater-recharge/recharge-diversions.html" class="prose-link" rel="noopener">section 1242.1 form</a>{% if report == "preliminary" %} (Initial report){% endif %}</p>
 
     <section id="sheet-1">
       <h2 class="section-header">1. Diverter information {% include "partials/_demo_marker.html" %}</h2>
@@ -62,7 +62,6 @@
           {% endfor %}
         </tbody>
       </table>
-      <p class="text-secondary text-sm">Longitudes are negative. Keep the minus sign when you copy them onto the form.</p>
       {% else %}<p>&mdash;</p>{% endif %}
     </section>
     <section id="sheet-7">
@@ -97,7 +96,7 @@
     <section id="sheet-13">
       <h2 class="section-header">13. GSAs notified and date of notification</h2>
       {% if record.no_applicable_gsa %}
-      <p id="sheet-no-gsa">This record is marked that no GSA applies, so it does not name a GSA.</p>
+      <p id="sheet-no-gsa">No GSA applies</p>
       {% else %}
       <dl class="sheet-list">
         <dt>GSAs</dt><dd>{{ record.gsas|blank }}</dd>
@@ -107,7 +106,7 @@
     </section>
     <section id="sheet-14">
       <h2 class="section-header">14. Self-certification</h2>
-      <p class="text-secondary text-sm flood-prose">OpenH2O prints these statements unchecked. Check each statement that applies on the Board's form.</p>
+      <p class="text-secondary text-sm flood-prose">On the form, check each statement that applies.</p>
       {% for heading, boxes in statements %}
       <h3 class="field-label">{{ heading }}</h3>
       <ul class="sheet-boxes">
@@ -117,7 +116,7 @@
     </section>
     {% endif %}
 
-    <p class="text-secondary text-sm flood-prose">OpenH2O does not submit reports to the state. The form and its instructions are on <a href="https://www.waterboards.ca.gov/waterrights/water_issues/programs/groundwater-recharge/recharge-diversions.html" class="prose-link" rel="noopener">the State Water Board's page for section 1242.1 diversions</a>.</p>
+    <p class="text-secondary text-sm flood-prose">OpenH2O does not submit reports to the state.</p>
   </div>
 </div>
 {% endblock %}

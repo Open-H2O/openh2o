@@ -203,11 +203,19 @@ The guards are `tests/test_ledger_words.py` and `tests/test_template_hygiene.py`
 
 ### 15. Explanatory prose is short, complete sentences
 
-A page description, a card intro, a help line, an instruction or an empty-state line is written as one or more complete sentences. Each sentence has a subject and a finite verb.
+A screen carries labels, formats, states, counts, errors and what the law or the accounts require. It does not explain itself. Explanation goes in the help pages and the public guides.
 
-The rule also covers headings. It applies to wording that is already approved as well as to new wording.
+On a screen:
 
-DESIGN.md table rule 17 applies the same rule to a card's subtitle. The subtitle is one short sentence that says what the card holds.
+- A label, a hint, a count, a table cell or an empty state is a word or a phrase: "CSV, up to 25 MB", "Required unless the well has one meter", "No saved imports". It does not take a full stop.
+- A hint gives a format or a condition. When the label says it all, there is no hint.
+- OpenH2O is not the subject. "OpenH2O imported 12 readings" is "New readings 12". A screen does not say what the program does, reads, skips or keeps.
+- An error says what is wrong and what to do. It may be a sentence.
+- A sentence of explanation is added only after a person using the page got stuck without it.
+
+`scripts/screen_text.py` counts the explaining words on each screen, and `tests/test_screen_text.py` fails when a screen gains any. The words on the import pages are in `core/import_screens.py`.
+
+In the help pages, the guides and the other public documents, explanatory prose is written as complete sentences. Each sentence has a subject and a finite verb. A heading is held to the shapes below on a screen too. It applies to wording that is already approved as well as to new wording.
 
 The faults take seven shapes. Each shape is a fault in any heading or sentence a reader sees.
 
@@ -227,7 +235,7 @@ A heading is a plain question or a plain statement. "Who made OpenH2O?" is a pla
 
 Rules 7 and 13 still apply. A sentence that only restates its heading breaks rule 13.
 
-A table cell that ends in a full stop is a statement and must be a sentence. A cell without a full stop is a label. Only shapes 4 to 7 apply to a label.
+Only shapes 4 to 7 apply to a label or a table cell.
 
 A short line that says what one field or one glossary word means may stay in dictionary form. An example is "The date establishing seniority." It still may not hold an em dash.
 

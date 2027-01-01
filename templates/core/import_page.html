@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% comment %} Every import page. The words come from core/import_screens.py. {% endcomment %}
+{% block title %}{{ screen.title|safe }} · OpenH2O{% endblock %}
+{% block page_title %}{{ screen.title|safe }}{% endblock %}
+{% block page_head_class %}{% if not screen.wide %}page-head--medium{% endif %}{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumb-bar">
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    {% include "partials/_crumb_root.html" %}
+    {% for label, url in crumbs %}<a href="{{ url }}">{{ label }}</a>
+    <span class="breadcrumb-separator">/</span>
+    {% endfor %}<span class="breadcrumb-current">{{ screen.title }}</span>
+  </nav>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="page-stack {% if screen.wide %}page-wide{% else %}page-medium{% endif %}">
+  <div class="row-between">
+    <a href="{{ back_url }}" class="back-link">&larr; Back to {{ screen.back_label }}</a>
+    <a href="{% url 'saved_loads' %}" class="back-link">Saved imports</a>
+  </div>
+
+  {% if screen.others %}
+  <p class="text-secondary text-sm m-0">Other imports: {% for label, url in screen.others %}<a href="{{ url }}">{{ label }}</a>{% if not forloop.last %} · {% endif %}{% endfor %}</p>
+  {% endif %}
+
+  {% if not user_can_write %}
+  <div class="card-raised">
+    <p class="text-secondary text-base m-0">Importing needs the Operator role.</p>
+  </div>
+  {% else %}
+  {% comment %} On the three pages whose screen says `replaced`, the preview clears #import-card out of band. {% endcomment %}
+  <div{% if screen.replaced %} id="import-card"{% endif %}>
+    <div class="card-raised">
+      {% if screen.source %}
+      <p class="text-secondary text-base mb-md" style="margin-top: 0;"><a class="text-link" href="{{ screen.source.1 }}" target="_blank" rel="noopener">{{ screen.source.0 }}</a>{% for step in screen.source.2 %} &rsaquo; {{ step }}{% endfor %}</p>
+      {% endif %}
+      <form id="{{ screen.form_id }}" method="post" action="{{ preview_url }}" enctype="multipart/form-data"
+        hx-post="{{ preview_url }}" hx-target="#{{ screen.area }}" hx-swap="innerHTML show:top"
+        hx-encoding="multipart/form-data" hx-indicator="#{{ screen.prefix }}-spinner">
+        {% csrf_token %}
+        {% for name, value in screen.hidden %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+        <div class="form-group">
+          <label class="form-label" for="{{ screen.prefix }}-file">{{ screen.file_label }}</label>
+          <div class="file-picker">
+            <label class="btn-secondary file-picker-button">
+              Choose file
+              <input type="file" id="{{ screen.prefix }}-file" name="file" accept="{{ screen.accept }}" required class="file-picker-input">
+            </label>
+            <span class="file-picker-name text-tertiary text-sm" id="{{ screen.prefix }}-file-name" data-empty="No file chosen">No file chosen</span>
+          </div>
+          <div class="form-help">{{ screen.formats }}</div>
+        </div>
+        <div class="row-start pt-sm">
+          <button type="submit" class="btn-primary">Preview</button>
+          <span id="{{ screen.prefix }}-spinner" class="htmx-indicator text-tertiary text-sm">Reading the file&hellip;</span>
+        </div>
+      </form>
+      {% include "core/partials/_import_columns.html" with groups=screen.groups %}
+    </div>
+  </div>
+  {% endif %}
+
+  {# The preview, the result and any refusal are swapped in here by HTMX. #}
+  <div id="{{ screen.area }}"></div>
+</div>
+{% endblock %}

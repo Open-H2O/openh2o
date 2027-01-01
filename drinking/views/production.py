@@ -13,6 +13,7 @@ from django.urls import reverse
 from django.views.decorators.http import require_GET, require_POST
 from core import corrections, pending_imports
 from core.corrections_views import mark_actions
+from core.import_screens import import_screen
 from drinking import production_import as production_import_service
 from drinking.forms import SystemProductionForm
 from drinking.models import (
@@ -507,7 +508,7 @@ def production_add(request):
 @require_GET
 def production_import_page(request):
     """The production-import landing page: the eAR export, or the operator's own log."""
-    return render(request, "drinking/production_import.html", {})
+    return render(request, "core/import_page.html", import_screen("production"))
 
 
 def _production_import_settings_context(*, unit_for_blank="", operator_year="",

@@ -4,8 +4,7 @@
   (recharge.flood_views.render_estimates). The same partial is the page's first draw.
 {% endcomment %}
 <div class="ledger-card-head">
-  <h2 class="section-header-flush" style="margin-bottom: var(--space-xs);">Estimates of amount diverted</h2>
-  <div class="text-secondary text-base flood-prose">Each sheet prints the latest estimate dated on or before the sheet's date, which is the day the sheet is opened. The notice sheet prints it as the amount to be diverted in section 4, and the report sheets print it as the amount diverted in section 10.</div>
+  <h2 class="section-header-flush">Estimates of amount diverted</h2>
 </div>
 {% if notice %}<p class="text-tertiary text-sm mb-sm" style="padding: 0 var(--space-lg);">{{ notice }}</p>{% endif %}
 {% if estimates %}

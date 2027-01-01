@@ -7601,3 +7601,19 @@ html:not([data-theme="light"]) .flood-sheet .card-raised { margin-inline: var(--
     body:has(.flood-sheet) .card-raised { border: 0; padding: 0; }
     .flood-sheet h2, .flood-sheet h3 { break-after: avoid; }
 }
+
+/* The columns a file can have, on every import page (core/partials/_import_columns.html). */
+.import-columns {
+    table-layout: fixed;
+    min-width: 34rem;
+}
+.import-columns td {
+    vertical-align: top;
+    overflow-wrap: anywhere;
+}
+.import-columns .col-name {
+    font-weight: 600;
+}
+.import-columns .required-mark {
+    margin-left: -0.15em;
+}

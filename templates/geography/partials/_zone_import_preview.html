@@ -10,7 +10,7 @@ Import runs. Nothing is written until Import is pressed. A count of zero has no 
   <input type="hidden" name="token" value="{{ token }}">
   <div class="card-raised">
     <h2 class="card-header-ruled">Name the zones</h2>
-    <p class="text-base text-secondary mt-md">OpenH2O found {{ outline_count|intcomma }} outline{{ outline_count|pluralize }} and {{ columns|length|intcomma }} column{{ columns|length|pluralize }} in {{ file_name }}. Changing a choice updates the counts below.</p>
+    <p class="text-base text-secondary mt-md">{{ outline_count|intcomma }} outline{{ outline_count|pluralize }}, {{ columns|length|intcomma }} column{{ columns|length|pluralize }} in {{ file_name }}</p>
     <table class="data-table mt-lg">
       <thead>
         <tr>
@@ -43,7 +43,7 @@ Import runs. Nothing is written until Import is pressed. A count of zero has no 
   </div>
 
   <div class="card-raised">
-    <h2 class="card-header-ruled">What Import would do</h2>
+    <h2 class="card-header-ruled">Preview</h2>
     <table class="data-table import-counts mt-md">
       <colgroup><col style="width: 4rem;"><col style="width: 48%;"><col></colgroup>
       <tbody>
@@ -63,7 +63,7 @@ Import runs. Nothing is written until Import is pressed. A count of zero has no 
       <a href="{% url 'geography:zone_import' %}" class="btn-secondary">Choose another file</a>
     </div>
     {% else %}
-    <p class="text-base text-secondary mt-lg">OpenH2O has nothing to import from this file.</p>
+    <p class="text-base text-secondary mt-lg">Nothing to import.</p>
     <div class="row-start pt-sm mt-md"><a href="{% url 'geography:zone_import' %}" class="btn-secondary">Choose another file</a></div>
     {% endif %}
   </div>

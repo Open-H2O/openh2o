@@ -12,7 +12,7 @@ with the changed figures, their box and the Import button under it.
 <div class="card-raised">
   <h2 class="card-header-ruled">{{ row_count }} row{{ row_count|pluralize }} from {% if layout == "ear" %}an eAR export{% elif layout == "mapped" %}a log with its own column headings{% else %}a monthly log{% endif %}</h2>
   {% if layout == "mapped" %}
-  <p class="text-base text-secondary mt-md">OpenH2O does not know these column headings. Choose what each column holds. Then press Update preview.</p>
+  <p class="text-base text-secondary mt-md">Choose what each column holds.</p>
   {% endif %}
 
   {% if layout == "mapped" %}
@@ -38,12 +38,11 @@ with the changed figures, their box and the Import button under it.
         <option value="{{ value }}"{% if unit_for_blank == value %} selected{% endif %}>{{ label }}</option>
         {% endfor %}
       </select>
-      <div class="form-help">OpenH2O applies this unit to every row that does not give a unit.</div>
     </div>
     {% elif layout == "mapped" %}
     <div class="form-stack">
       <div class="form-group">
-        <label class="form-label" for="production-month-column">Which column holds the month</label>
+        <label class="form-label" for="production-month-column">Month column</label>
         <select id="production-month-column" name="month_column" class="form-select">
           <option value=""{% if not month_column %} selected{% endif %}>Not chosen</option>
           {% for heading in preview_columns %}
@@ -70,13 +69,12 @@ with the changed figures, their box and the Import button under it.
           <option value="{{ value }}"{% if operator_unit == value %} selected{% endif %}>{{ label }}</option>
           {% endfor %}
         </select>
-        <div class="form-help">OpenH2O reads every figure in the log in this unit.</div>
       </div>
       {% if needs_year %}
       <div class="form-group">
         <label class="form-label" for="production-operator-year">Report year</label>
         <input type="number" id="production-operator-year" name="operator_year" class="form-input" value="{{ operator_year }}" placeholder="2022">
-        <div class="{% if year_missing %}form-error-text{% else %}form-help{% endif %}">The month column does not give a year. Enter the report year.</div>
+        <div class="{% if year_missing %}form-error-text{% else %}form-help{% endif %}">Required: the month column has no year</div>
       </div>
       {% endif %}
     </div>
@@ -91,7 +89,6 @@ with the changed figures, their box and the Import button under it.
       <div class="form-group">
         <label class="form-label" for="production-operator-year">Report year</label>
         <input type="number" id="production-operator-year" name="operator_year" class="form-input" value="{{ operator_year }}" placeholder="2022">
-        <div class="form-help">The log has no year column.</div>
         {% if year_missing %}<div class="form-error-text">Enter the report year above, then press Update preview.</div>{% endif %}
       </div>
       <div class="form-group">
@@ -101,7 +98,6 @@ with the changed figures, their box and the Import button under it.
           <option value="{{ value }}"{% if operator_unit == value %} selected{% endif %}>{{ label }}</option>
           {% endfor %}
         </select>
-        <div class="form-help">OpenH2O reads every figure in the log in this unit.</div>
       </div>
     </div>
     {% endif %}
@@ -124,7 +120,7 @@ with the changed figures, their box and the Import button under it.
 
 {% if layout != "mapped" or can_import %}
 <div class="card-raised">
-  <h3 class="section-header-sm">What the import would do</h3>
+  <h3 class="section-header-sm">Preview</h3>
   <div class="row-start" style="gap: var(--space-sm); margin-top: var(--space-md); flex-wrap: wrap;">
     <span class="badge badge-count badge-green">{{ created }} to import</span>
     {% if skipped_duplicates %}<span class="badge badge-count badge-orange">{{ skipped_duplicates }} already on file</span>{% endif %}
@@ -155,8 +151,7 @@ with the changed figures, their box and the Import button under it.
 
 {% if skipped_rows %}
 <div class="card-raised">
-  <h3 class="section-header-sm">Rows that are not monthly figures</h3>
-  <p class="text-base text-secondary mt-md">OpenH2O skips these rows.</p>
+  <h3 class="section-header-sm">Rows skipped: not monthly figures</h3>
   <table class="data-table mt-md">
     <thead><tr><th style="width: 6rem;">Row</th><th>Value</th></tr></thead>
     <tbody>

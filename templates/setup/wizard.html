@@ -159,9 +159,9 @@
       <div class="form-group">
         <div class="row-start">
           <input type="checkbox" id="replace-upload" name="replace" value="{{ replace.pk }}">
-          <label for="replace-upload" class="text-secondary text-base label-pointer">Replace the saved boundary named {{ replace.name }} with this file</label>
+          <label for="replace-upload" class="text-secondary text-base label-pointer">Replace the saved boundary {{ replace.name }}</label>
         </div>
-        <p class="form-help">Check the box and choose the file again to replace the saved boundary. The name comes from inside the file, or from the file's own name. Change the name and leave the box unchecked to keep both boundaries.</p>
+        <p class="form-help">To keep both, rename the boundary in the file.</p>
       </div>
       {% endif %}
 
@@ -212,9 +212,9 @@
       <div class="form-group">
         <div class="row-start">
           <input type="checkbox" id="replace-extent" name="replace" value="{{ replace.pk }}">
-          <label for="replace-extent" class="text-secondary text-base label-pointer">Replace the saved boundary named {{ replace.name }} with these corners</label>
+          <label for="replace-extent" class="text-secondary text-base label-pointer">Replace the saved boundary {{ replace.name }}</label>
         </div>
-        <p class="form-help">Check the box and select Use this extent to replace the saved boundary. Type another name in Name and leave the box unchecked to keep both boundaries.</p>
+        <p class="form-help">To keep both, enter another name.</p>
       </div>
       {% endif %}
 

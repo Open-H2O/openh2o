@@ -4,5 +4,5 @@
   says how many it left out. Caller supplies `count` and `what`, for example
   "rows with errors".
 {% endcomment %}{% if count %}
-<p class="text-tertiary text-sm mt-sm">OpenH2O does not list the other {{ count|intcomma }} {{ what }}.</p>
+<p class="text-tertiary text-sm mt-sm">Not listed: {{ count|intcomma }} more {{ what }}</p>
 {% endif %}

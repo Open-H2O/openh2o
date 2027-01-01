@@ -27,6 +27,7 @@ from core import corrections, pending_imports
 from core.access import public_in_open_demo
 from core.corrections_views import mark_actions
 from core.history import change_note
+from core.import_screens import import_screen
 from core.reasons import check_reason
 
 from core.validation import FieldValidationError, coerce_decimal, coerce_int
@@ -587,7 +588,7 @@ WATER_LEVEL_RESULT_TEMPLATE = "wells/partials/_water_level_import_result.html"
 @require_GET
 def water_level_import(request):
     """The page that takes a CSV file of water levels."""
-    return render(request, "wells/water_level_import.html")
+    return render(request, "core/import_page.html", import_screen("water_levels"))
 
 
 def _stored_water_levels(pending):
@@ -714,7 +715,6 @@ def _typed_reading(link, form, all_date):
     return meter_reading_file.Reading(
         line=link.pk, well_id=link.well_id, day=day, value=value.quantize(Decimal("0.0001")),
         serial=link.meter.serial_number, meter=link.meter,
-        estimated=form.cleaned_data["estimated"],
         label=f"{link.well.name}, {link.meter.serial_number}",
     ), ""
 
@@ -776,7 +776,7 @@ def meter_readings(request):
         reason = reasons.get(link.pk, "")
         typed_values = {
             name: request.POST.get(f"{link.pk}-{name}", "") if reason else ""
-            for name in ("current_value", "reading_date", "estimated")
+            for name in ("current_value", "reading_date")
         }
         rows.append({
             "link": link, "last": last.get(link.meter_id), "reason": reason,
@@ -803,7 +803,7 @@ METER_UNIT_CHOICES = [
 @require_GET
 def meter_reading_import(request):
     """The Import meter readings page: the columns it reads and the upload form."""
-    return render(request, "wells/meter_reading_import.html", {"unit_choices": METER_UNIT_CHOICES})
+    return render(request, "core/import_page.html", import_screen("meter_readings"))
 
 
 def _meter_unit(request):

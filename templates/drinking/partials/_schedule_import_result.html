@@ -8,8 +8,8 @@ read, or what was added, changed and skipped.
 </div>
 {% else %}
 <div class="card-raised">
-  <p class="text-base text-secondary">OpenH2O added {{ added_count }} row{{ added_count|pluralize }} to the schedule and changed {{ changed_count }} row{{ changed_count|pluralize }}.</p>
-  {% if error_count %}<p class="text-base text-secondary mt-sm">OpenH2O skipped {{ error_count }} row{{ error_count|pluralize }} with errors.</p>{% endif %}
+  <p class="text-base text-secondary">{{ added_count }} row{{ added_count|pluralize }} added, {{ changed_count }} row{{ changed_count|pluralize }} changed</p>
+  {% if error_count %}<p class="text-base text-secondary mt-sm">{{ error_count }} row{{ error_count|pluralize }} with errors skipped</p>{% endif %}
 
     {% if errors %}
     <h3 class="text-base mt-lg">Rows with errors</h3>

@@ -28,6 +28,7 @@ from accounting.locks import (
 from accounting.forms import CsvUploadForm, ParcelLedgerForm
 from accounting.models import CalculationRun, ReportingPeriod, WaterType
 from accounting.ledger_words import DEMONSTRATION_FILE_LINE, as_of_file_line
+from core.import_screens import LEDGER_COLUMNS
 from core.models import SiteConfig
 from core.modules import is_enabled
 from accounting.services import (
@@ -703,7 +704,7 @@ def csv_upload(request):
                     context["recalculation_line"] = recalculation_sentence(covered)
             if request.headers.get("HX-Request"):
                 return render(request, "accounting/partials/_csv_upload_results.html", context)
-            return render(request, "accounting/csv_upload.html", context)
+            return render(request, "accounting/csv_upload.html", {**context, "column_groups": LEDGER_COLUMNS})
         else:
             context = {"form": form}
             # An HTMX submit targets #upload-results: return just the results
@@ -711,10 +712,10 @@ def csv_upload(request):
             # the whole document in would nest a <form> and duplicate IDs.
             if request.headers.get("HX-Request"):
                 return render(request, "accounting/partials/_csv_upload_results.html", context)
-            return render(request, "accounting/csv_upload.html", context)
+            return render(request, "accounting/csv_upload.html", {**context, "column_groups": LEDGER_COLUMNS})
 
     form = CsvUploadForm()
-    return render(request, "accounting/csv_upload.html", {"form": form})
+    return render(request, "accounting/csv_upload.html", {"form": form, "column_groups": LEDGER_COLUMNS})
 
 
 @login_required

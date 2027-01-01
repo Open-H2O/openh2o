@@ -4,14 +4,16 @@ nothing written yet. The token is the stored upload (core/pending_imports.py).
 {% endcomment %}
 <div class="card-raised">
   <h2 class="card-header-ruled">{{ row_count }} row{{ row_count|pluralize }} from the state's schedule file</h2>
-  <p class="text-base text-secondary mt-md">OpenH2O will add {{ new_count }} row{{ new_count|pluralize }} to the schedule.</p>
-  {% if changed_count %}<p class="text-base text-secondary mt-sm">OpenH2O will change {{ changed_count }} row{{ changed_count|pluralize }} already on the schedule. Each change is listed below.</p>{% endif %}
-  {% if unchanged_count %}<p class="text-base text-secondary mt-sm">{{ unchanged_count }} row{{ unchanged_count|pluralize }} {{ unchanged_count|pluralize:"is,are" }} already on the schedule with the same frequency and dates.</p>{% endif %}
-  {% if error_count %}<p class="text-base text-secondary mt-sm">{{ error_count }} row{{ error_count|pluralize }} {{ error_count|pluralize:"has,have" }} errors. OpenH2O skips {{ error_count|pluralize:"it,them" }}.</p>{% endif %}
-  {% if repeat_count %}<p class="text-base text-secondary mt-sm">{{ repeat_count }} row{{ repeat_count|pluralize }} {{ repeat_count|pluralize:"repeats,repeat" }} the sampling point and analyte of an earlier row in the file. OpenH2O keeps the first row and skips {{ repeat_count|pluralize:"the repeat,the repeats" }}.</p>{% endif %}
+  <div class="row-start mt-md" style="gap: var(--space-sm); flex-wrap: wrap;">
+    <span class="badge badge-count badge-green">New {{ new_count }}</span>
+    {% if changed_count %}<span class="badge badge-count badge-green">Changed {{ changed_count }}</span>{% endif %}
+    {% if unchanged_count %}<span class="badge badge-count badge-grey">Unchanged {{ unchanged_count }}</span>{% endif %}
+    {% if repeat_count %}<span class="badge badge-count badge-orange">Repeated in this file {{ repeat_count }}</span>{% endif %}
+    {% if error_count %}<span class="badge badge-count badge-orange">Errors {{ error_count }}</span>{% endif %}
+  </div>
 
     {% if changes %}
-    <h3 class="text-base mt-lg">Changes to rows already on the schedule</h3>
+    <h3 class="text-base mt-lg">Changed rows</h3>
     <table class="data-table mt-sm">
       <thead>
         <tr>
@@ -33,8 +35,7 @@ nothing written yet. The token is the stored upload (core/pending_imports.py).
     {% endif %}
 
     {% if left_out %}
-    <h3 class="text-base mt-lg">Rows on the schedule that this file does not have</h3>
-    <p class="text-base text-secondary mt-sm">OpenH2O leaves these rows as they are.</p>
+    <h3 class="text-base mt-lg">On the schedule, not in this file</h3>
     <table class="data-table mt-sm">
       <thead>
         <tr>

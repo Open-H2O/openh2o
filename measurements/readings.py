@@ -193,8 +193,8 @@ def _odd(unit, day, volume, history, capacity_gpm):
             return ""
         shown, most = _apart(water, limit)
         return (
-            f"This reading shows {shown} AF used in {span}, more than the well could pump in that "
-            f"time. The well pumps {capacity_gpm.normalize():,f} gpm, or {most} AF at most."
+            f"{shown} AF in {span}. Most the well can pump: {most} AF "
+            f"({capacity_gpm.normalize():,f} gpm)."
         )
     # The averages are in the meter's own unit, so compare in that unit.
     if history.averages < 3 or volume / days <= 3 * history.highest:
@@ -202,14 +202,11 @@ def _odd(unit, day, volume, history, capacity_gpm):
     if not history.highest:
         shown, _nothing = _apart(water, Decimal("0"))
         return (
-            f"This reading shows {shown} AF used in {span}. That is more than this meter has shown "
-            "before. Its earlier saved readings did not show any water use."
+            f"{shown} AF in {span}. Earlier readings show no use."
         )
     rate, highest = _apart(water / days, acre_feet(unit, history.highest))
     return (
-        f"This reading shows {_figure(water)} AF used in {span}, or {rate} AF a day. That is more "
-        "than this meter has shown before. The most it had averaged between earlier readings is "
-        f"{highest} AF a day."
+        f"{_figure(water)} AF in {span}, {rate} AF a day. Highest before: {highest} AF a day."
     )
 
 

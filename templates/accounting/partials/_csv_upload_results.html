@@ -19,11 +19,11 @@
   {% endif %}
 
   {% if compared.changes_saved %}
-  <p class="text-base m-0" role="status">OpenH2O saved {{ compared.changes_saved }} changed figure{{ compared.changes_saved|pluralize }} as {{ compared.changes_saved|pluralize:"a correction,corrections" }}.</p>
+  <p class="text-base m-0" role="status">{{ compared.changes_saved }} changed figure{{ compared.changes_saved|pluralize }} saved as {{ compared.changes_saved|pluralize:"a correction,corrections" }}</p>
   {% endif %}
 
   {% if compared.tick_stale %}
-  <p class="text-base text-secondary m-0" role="status">No changed figure was saved, because a setting or record changed after the list was shown.{% if accept_value %} The list as it is now is below; check its box to save it.{% endif %}</p>
+  <p class="text-base text-secondary m-0" role="status">Changes not saved: a record or setting changed after the preview.{% if accept_value %} Check the box under the new list to save them.{% endif %}</p>
   {% endif %}
 
   <!-- Summary row -->
@@ -51,15 +51,8 @@
        supply rows positive); duplicate skipping is why a re-upload creates nothing. {% endcomment %}
   {% if results.sign_normalized or results.skipped_duplicate %}
   <div class="card-raised">
-    <h3 class="section-header-sm">Import notes</h3>
     {% if results.sign_normalized %}
-    <p class="text-base m-0">
-      OpenH2O {% if dry_run %}would correct{% else %}corrected{% endif %} the sign of
-      <strong>{{ results.sign_normalized }}</strong>
-      row{{ results.sign_normalized|pluralize }} to the ledger convention, which
-      records use as a debit and supply as a credit. The amounts are otherwise
-      unchanged.
-    </p>
+    <h3 class="section-header-sm">{% if dry_run %}Signs to correct{% else %}Signs corrected{% endif %}: {{ results.sign_normalized }} row{{ results.sign_normalized|pluralize }}</h3>
     {% if results.sign_normalized_rows %}
     {% comment %} The count above names WHICH rows, never just how
          many, so a clerk can check each one against their own file. {% endcomment %}
@@ -86,14 +79,7 @@
     {% endif %}
     {% endif %}
     {% if results.skipped_duplicate %}
-    <p class="text-base m-0">
-      <strong>{{ results.skipped_duplicate }}</strong>
-      row{{ results.skipped_duplicate|pluralize }}
-      repeat{{ results.skipped_duplicate|pluralize:"s," }} the use area, date, source
-      and amount of an entry already in the Use Ledger or of an earlier row in the
-      file, and {% if dry_run %}would not be{% else %}{{ results.skipped_duplicate|pluralize:"was,were" }} not{% endif %} imported.
-      Importing the same file again does not double your entries.
-    </p>
+    <p class="text-base m-0">Repeated rows {% if dry_run %}to skip{% else %}skipped{% endif %}: {{ results.skipped_duplicate }}</p>
     {% endif %}
   </div>
   {% endif %}

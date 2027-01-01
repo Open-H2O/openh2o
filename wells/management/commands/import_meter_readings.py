@@ -28,7 +28,7 @@ class Command(import_commands.ComparingImportCommand):
     )
     help = (
         "Import meter readings from a CSV file, one row a reading: well, meter serial number, "
-        "date, reading, and optionally estimated and notes."
+        "date, reading, and optionally notes."
     )
 
     def headings_read(self, columns, options):
@@ -47,8 +47,8 @@ class Command(import_commands.ComparingImportCommand):
         )
         parser.add_argument(
             "--column", action="append", metavar="FIELD=COLUMN",
-            help="Name the column of the file that holds a value: well, meter, date, reading, "
-                 "estimated or notes. Repeat the option for each one.",
+            help="Name the column of the file that holds a value: well, meter, date, "
+                 "reading or notes. Repeat the option for each one.",
         )
 
     def import_file(self, options):

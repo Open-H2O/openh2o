@@ -11,6 +11,7 @@ from django.views.decorators.http import require_GET, require_POST
 from accounting import account_import
 from accounting.models import UNIT_KIND_CHOICES, ReportingPeriod
 from core import pending_imports
+from core.import_screens import import_screen
 
 RESULT_TEMPLATE = "accounting/partials/_account_import_result.html"
 PREVIEW_TEMPLATE = "accounting/partials/_account_import_preview.html"
@@ -20,7 +21,7 @@ PREVIEW_TEMPLATE = "accounting/partials/_account_import_preview.html"
 @require_GET
 def account_import_page(request):
     """The page that takes a CSV file of parcel numbers and accounts."""
-    return render(request, "accounting/account_import.html")
+    return render(request, "core/import_page.html", import_screen("accounts"))
 
 
 def _listed(items):

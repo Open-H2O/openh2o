@@ -12,7 +12,7 @@ Import button. `error`: the matches cannot make a reading; no counts then.
 <form class="page-stack" id="import-mapping-form">
 <div class="card-raised">
   <h2 class="card-header-ruled">Match the file's columns</h2>
-  <p class="text-base text-secondary mt-md">OpenH2O found <strong>{{ row_count }}</strong> row{{ row_count|pluralize }} and <strong>{{ columns|length }}</strong> column{{ columns|pluralize }}, and matched the fields below to the file's columns by name. Change any match that is wrong, then press Import.</p>
+  <p class="text-base text-secondary mt-md">{{ row_count }} row{{ row_count|pluralize }}, {{ columns|length }} column{{ columns|pluralize }}</p>
 
   <div class="mt-lg">
     {% csrf_token %}
@@ -71,7 +71,7 @@ Import button. `error`: the matches cannot make a reading; no counts then.
 {% if planned %}
 {% include "wells/partials/_meter_reading_import_no_serial.html" %}
 <div class="card-raised">
-  <h3 class="section-header-sm">What the import would do</h3>
+  <h3 class="section-header-sm">Preview</h3>
   <div class="row-start" style="gap: var(--space-sm); margin-top: var(--space-md);">
     <span class="badge badge-count badge-green">New readings {{ new_count }}</span>
     {% if duplicate_count %}<span class="badge badge-count badge-orange">Already on file {{ duplicate_count }}</span>{% endif %}

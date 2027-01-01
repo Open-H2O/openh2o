@@ -9,8 +9,7 @@ rows. `saved` is true once the changes are written.
 
 {% if compared.kept.count %}
 <div class="card-raised">
-  <h3 class="section-header-sm">{% if compared.lists %}Values OpenH2O keeps as they are{% else %}Figures OpenH2O keeps as they are{% endif %}</h3>
-  <p class="text-base text-secondary mt-sm">{% if compared.lists %}These values in the file are not saved. The reason is beside each value.{% else %}The file does not replace these figures. Change a corrected figure with Correct this record in that record's menu when the file is right about it.{% endif %}</p>
+  <h3 class="section-header-sm">Kept as they are</h3>
   <table class="data-table mt-md">
     <thead><tr><th>Record</th><th{% if not compared.lists %} class="th-right"{% endif %}>On file</th><th{% if not compared.lists %} class="th-right"{% endif %}>In the file</th><th>Reason</th></tr></thead>
     <tbody>
@@ -25,8 +24,7 @@ rows. `saved` is true once the changes are written.
 
 {% if compared.finalized.count %}
 <div class="card-raised">
-  <h3 class="section-header-sm">Rows in a finalized water year</h3>
-  <p class="text-base text-secondary mt-sm">OpenH2O does not save these rows, because an administrator has closed their water year. Rows in the year that match records on file are not listed.</p>
+  <h3 class="section-header-sm">Not saved: finalized water year</h3>
   <table class="data-table mt-md">
     <thead><tr><th>Record</th><th class="th-right">On file</th><th class="th-right">In the file</th></tr></thead>
     <tbody>
@@ -41,8 +39,8 @@ rows. `saved` is true once the changes are written.
 
 {% if compared.unclear.count %}
 <div class="card-raised">
-  <h3 class="section-header-sm">Rows OpenH2O could not match to one record</h3>
-  <p class="text-base text-secondary mt-sm">{% if compared.lists %}These rows are not saved. The reason is beside each row. Correct the file, or the record on its own page, and upload the file again.{% elif lab %}These rows are not saved. Each could be a lab's revision of a saved result or a second analysis. Check the lab's report for each row. Correct the saved result on its page for a revision. An administrator can add a second analysis in the admin site.{% elif meter_readings %}These readings are not saved. The reason is beside each reading. Correct the file, the reading on the well's page or the well's meter record, and upload the file again.{% elif water_levels %}These rows are not saved. Each could be a revision of a saved level or another measurement. Correct the level or add the new one on the well's page.{% else %}{% if production %}These rows are not saved.{% else %}OpenH2O does not save these rows.{% endif %} {% if adds_months %}Void the extra diversion record when a month has two, and import the file again.{% elif production %}The file may give two figures for one month: keep the right figure in the file, or the sum of figures from different sources. Two saved records may cover one month: void the extra record. Then upload the file again.{% else %}Correct the right ledger entry with Correct this record.{% endif %}{% endif %}</p>
+  <h3 class="section-header-sm">Not saved: no single matching record</h3>
+  {% if not compared.lists and not meter_readings %}<p class="text-base text-secondary mt-sm">{% if lab %}Correct the saved result on its page, or add a second analysis in the admin site.{% elif water_levels %}Correct the level or add the new one on the well's page.{% elif adds_months %}Void the extra diversion record, then import the file again.{% elif production %}Keep one figure for each month in the file, or void the extra saved record.{% else %}Correct the ledger entry with Correct this record.{% endif %}</p>{% endif %}
   <table class="data-table{% if compared.unclear_reasons %} data-table--stack{% endif %} mt-md">
     <thead><tr><th style="width: 6rem;">Row</th><th>Record</th>{% if not compared.lists %}<th class="th-right">On file</th><th class="th-right">In the file</th>{% endif %}{% if compared.lists or compared.unclear_reasons %}<th>Reason</th>{% endif %}</tr></thead>
     <tbody>
@@ -57,8 +55,7 @@ rows. `saved` is true once the changes are written.
 
 {% if compared.missing.count %}
 <div class="card-raised">
-  <h3 class="section-header-sm">Records on file that no row matches</h3>
-  <p class="text-base text-secondary mt-sm">Each falls between the file's first and last dates, for a place and kind of record the file has. OpenH2O leaves them as they are, so do nothing unless one is wrong.</p>
+  <h3 class="section-header-sm">On file, not in this file</h3>
   <table class="data-table mt-md">
     <thead><tr><th>Record</th><th class="th-right">On file</th></tr></thead>
     <tbody>

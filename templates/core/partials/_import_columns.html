@@ -1,0 +1,27 @@
+{% comment %} The columns a file can have: a name, what goes in it, and a star on the required ones. {% endcomment %}
+{% if groups %}
+<div class="section-head mt-lg">
+  <h2 class="section-header-flush">File columns</h2>
+  <span class="text-tertiary text-sm"><span class="required-mark" aria-hidden="true">*</span> Required</span>
+</div>
+{% for group in groups %}
+{% if group.heading %}<h3 class="section-header-sm mt-lg">{{ group.heading }}</h3>{% endif %}
+<div class="table-scroll mt-sm">
+  <table class="data-table import-columns">
+    <colgroup><col style="width: {% if group.also_heading %}30%{% else %}38%{% endif %}">{% if group.also_heading %}<col style="width: 30%">{% endif %}<col></colgroup>
+    <thead{% if not group.also_heading %} class="sr-only"{% endif %}>
+      <tr><th>Column</th>{% if group.also_heading %}<th>{{ group.also_heading }}</th>{% endif %}<th>Format</th></tr>
+    </thead>
+    <tbody>
+      {% for column in group.columns %}
+      <tr>
+        <td class="col-name">{{ column.name }}{% if column.required %}&nbsp;<span class="required-mark" aria-hidden="true">*</span><span class="sr-only">(required)</span>{% endif %}</td>
+        {% if group.also_heading %}<td>{{ column.also }}</td>{% endif %}
+        <td class="text-secondary">{{ column.hint }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endfor %}
+{% endif %}

@@ -11,6 +11,7 @@ from django.shortcuts import render
 from django.views.decorators.http import require_GET, require_POST
 
 from core import pending_imports
+from core.import_screens import import_screen
 from core.modules import is_enabled
 from geography import zone_assign, zone_import
 from geography.models import Boundary, Zone
@@ -23,7 +24,7 @@ ZONE_PREVIEW_TEMPLATE = "geography/partials/_zone_import_preview.html"
 @require_GET
 def zone_import_page(request):
     """The page that takes a map file of zone outlines."""
-    return render(request, "geography/zone_import.html")
+    return render(request, "core/import_page.html", import_screen("zones"))
 
 
 def _zone_preview_context(pending, read, name_column, zone_type):

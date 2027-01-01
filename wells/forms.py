@@ -222,7 +222,6 @@ class MeterReadingRowForm(forms.Form):
 
     current_value = forms.DecimalField(required=False, max_digits=14, decimal_places=4)
     reading_date = forms.DateField(required=False)
-    estimated = forms.BooleanField(required=False)
     accept_odd = forms.CharField(required=False)
 
 
