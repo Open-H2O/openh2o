@@ -23,9 +23,11 @@ dependencies = [
     "Django>=5.2.20,<6.0",
     "psycopg[binary]>=3.1",
     "django-environ>=0.11",
-    "gunicorn>=22.0",  # 22.0 fixed the HTTP request-smuggling CVEs
+    "gunicorn>=22.0,<27",  # 22.0 fixed the HTTP request-smuggling CVEs; 27 is a new major, held back
     "whitenoise>=6.7",
     "django-allauth[socialaccount]>=65.0",
+    # Not imported here: django-allauth needs it to check a sign-in provider's signature.
+    "cryptography>=50.0.2,<51",  # 51 is a new major, held back
     "django-extensions>=3.2",
     "django-htmx>=1.19",
     "Pillow>=10.3",  # 10.2/10.3 fixed buffer-overflow CVEs; processes uploaded screenshots

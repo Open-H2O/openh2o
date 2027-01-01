@@ -37,13 +37,16 @@ FLOORS = {
     "urllib3": "2.8.0",
     # 2026-11-06 security pins.
     "pillow": "13.0.0",
-    "pyjwt": "2.14.0",
     "certifi": "2026.10.18",
     # 2026-12-01: oauthlib's token-grant client_id and device-code fixes (4.0.0, 4.0.1),
     # which need django-allauth 65.19.6 or later; 65.23.0 also parses a provider's
     # email-verified claim strictly (65.22.1), which matters with email authentication on.
     "oauthlib": "4.0.1",
-    "django-allauth": "65.23.0",
+    # 2027-01-01: PyJWT's CVE-2026-101918 and CVE-2026-102275 (fixed in 2.15.0;
+    # 2.15.1 repairs the padding that release rejected), and allauth's account
+    # takeover and rate-limit fixes of 65.23.1 to 65.23.4.
+    "pyjwt": "2.15.1",
+    "django-allauth": "65.23.4",
 }
 
 PIN = re.compile(r"^([A-Za-z0-9_.-]+)==([^\s;\\]+)", re.M)
