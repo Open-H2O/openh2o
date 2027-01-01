@@ -17,36 +17,26 @@ omission here, please open an issue.
 
 ## Components with copyleft (LGPL) terms: attribution required
 
-Three components in this section carry LGPL terms, and all three ship in the web
+Two components in this section carry LGPL terms, and both ship in the web
 image, the image built from the repository `Dockerfile` (compose service `web`).
 
-psycopg is two separate Python packages, `psycopg` 3.3.4 and `psycopg-binary`
-3.3.4, each under `LGPL-3.0-only`. Both install from PyPI through
+psycopg is two separate Python packages, `psycopg` 3.3.11 and `psycopg-binary`
+3.3.11, each under `LGPL-3.0-only`. Both install from PyPI through
 `requirements.lock` as the release wheels, unmodified, and Django imports them
 at run time. The `psycopg-binary` wheel also carries its own copies of libpq
-5.18, OpenSSL 3.5.4, and the Kerberos, com_err, OpenLDAP, Cyrus SASL, libcrypt,
-keyutils, PCRE and SELinux libraries in `psycopg_binary.libs`. The x86-64
-(amd64) and 64-bit ARM (arm64) wheels hold different versions of most of them.
-The amd64 wheel holds PCRE 8.32, and the arm64 wheel holds PCRE2 10.32,
-libxcrypt 4.1.1 and a second OpenSSL, 1.1.1k. Neither the wheel nor these
-notices list the licenses of these libraries.
+5.18, OpenSSL 3.5.10, and the Kerberos, com_err, OpenLDAP, Cyrus SASL, libcrypt
+and keyutils libraries in `psycopg_binary.libs`. The x86-64 (amd64) and 64-bit
+ARM (arm64) wheels hold different versions of some of them. Neither the wheel
+nor these notices list the licenses of these libraries.
 
-GEOS 3.13.1-1 is the Debian package `libgeos-dev`, which pulls in
-`libgeos-c1t64` and `libgeos3.13.1`. Its Debian copyright file lists LGPL-2.1+
+GEOS 3.13.1-1 is the Debian packages `libgeos-c1t64` and `libgeos3.13.1`, which
+`gdal-bin` pulls in. Its Debian copyright file lists LGPL-2.1+
 for the library, with Expat, Apache-2.0 or BSL-1.0, and zlib for bundled parts.
 GeoDjango loads the unmodified library `libgeos_c` dynamically at run time, and
 OpenH2O's source does not contain GEOS code.
 
-The image holds the whole Debian package `gettext` 0.23.1-2. Its tools, `msgfmt`
-among them, and gettext's own libraries for them are under GPL-3+. Of its LGPL-2.1+
-libintl, the package holds only `preloadable_libintl.so`; the `gettext-base`
-package adds the Java libintl, `libintl.jar`, and the shell functions
-`gettext.sh`, under the same license. The repository has no `.po` file and no
-`compilemessages` call, and Django reads catalogues through Python's own gettext
-module.
-
 The source of each component is available from its project, at the URL in the
-LGPL table below. The source of GEOS and gettext is also in the Debian package
+LGPL table below. The source of GEOS is also in the Debian package
 archive at `deb.debian.org`.
 
 OpenH2O's own source is in the image as the repository copied into `/app`. The
@@ -61,40 +51,36 @@ They do not settle what a license requires of a given user.
 |-----------|------|---------|---------|--------------|
 | **psycopg** (psycopg 3, `[binary]`) | PostgreSQL database adapter | **LGPL-3.0-only** | https://github.com/psycopg/psycopg | https://www.gnu.org/licenses/lgpl-3.0.html |
 | **GEOS** (`libgeos`) | Geometry engine used by GeoDjango/PostGIS | **LGPL-2.1-or-later** | https://libgeos.org/ | https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html |
-| **GNU gettext** (`libintl` runtime) | Message translation runtime | **LGPL-2.1-or-later** | https://www.gnu.org/software/gettext/ | https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html |
 
-> The web image installs nine packages from the Debian 13 (trixie) archive at
-> `deb.debian.org`:
+> The web image installs three packages from the Debian 13 (trixie) archive at
+> `deb.debian.org`: `gdal-bin` (GDAL 3.10.3+dfsg-1), `curl` and `gosu`.
+> `gdal-bin` pulls in GEOS 3.13.1-1 and PROJ 9.6.0-1.
 >
-> - `gdal-bin` and `libgdal-dev` (GDAL 3.10.3+dfsg-1)
-> - `libgeos-dev` (GEOS 3.13.1-1)
-> - `libproj-dev` (PROJ 9.6.0-1)
-> - `gettext` (0.23.1-2)
-> - `gcc`, `python3-dev`, `curl` and `gosu`
->
-> These versions are the ones in the web image checked on 2026-12-08. A later
+> These versions are the ones in the web image checked on 2027-01-01. A later
 > build can carry newer ones after Debian publishes a security or point release.
-> The image has one build stage, so `gcc` and `python3-dev` ship in it.
-> GeoDjango in the web image uses the GEOS, GDAL and PROJ libraries. The source
-> of each package is available from its project and from the Debian archive.
+> The image does not contain a compiler. GeoDjango in the web image uses the
+> GEOS, GDAL and PROJ libraries. The source of each package is available from its
+> project and from the Debian archive.
 >
-> PostGIS is not in the web image. It runs in a separate image,
-> `postgis/postgis:16-3.4` (compose service `db`), which is pulled from a
-> registry and never built from this repository. The web image reaches it over a
-> network connection to host `db` port 5432, set by `DATABASE_URL`. The database
-> image's two main components are:
+> PostGIS is not in the web image. It runs in a separate image (compose service
+> `db`), built from `docker/db/Dockerfile` in this repository: the
+> `postgres:16-trixie` image with PostgreSQL brought up to date and PostGIS added,
+> both from PostgreSQL's own package archive at `apt.postgresql.org`. The web
+> image reaches it over a network connection to host `db` port 5432, set by
+> `DATABASE_URL`. The database image's two main components, checked on
+> 2027-01-01, are:
 >
-> - PostgreSQL 16.4, package `postgresql-16` 16.4-1.pgdg110+2. The PostgreSQL
->   license covers the main files; the regex files add a regex license and Tcl.
-> - PostGIS 3.4.3, package `postgresql-16-postgis-3` 3.4.3+dfsg-2.pgdg110+1.
+> - PostgreSQL 16.16, package `postgresql-16` 16.16-1.pgdg13+1. The PostgreSQL
+>   license covers the main files; the package's copyright file lists other
+>   licenses for some parts.
+> - PostGIS 3.7.1, package `postgresql-16-postgis-3` 3.7.1+dfsg-1.pgdg13+1.
 >   GPL-2+ covers the main files, and the package's copyright file lists other
 >   licenses for some parts.
 >
-> PostGIS in that image uses its own copies of GEOS and PROJ, separate from the
-> web image's. These notices do not list the licenses of those copies. The
-> source of PostgreSQL and PostGIS is available from each project. The scripts
-> that build the image are in the `docker-postgis` repository, under an MIT
-> permission notice, copyright Docker PostGIS Authors.
+> PostGIS in that image uses its own copies of GEOS (3.15.1) and PROJ (9.9.0),
+> separate from the web image's and from the same archive. The source of
+> PostgreSQL and PostGIS is available from each project. The scripts that build
+> the base image are in the `docker-library/postgres` repository on GitHub.
 
 ---
 
@@ -107,9 +93,9 @@ headings below is the web image.
 
 ### Python dependencies (shipped in the Docker image)
 
-The web image holds 57 Python packages:
+The web image holds 58 Python packages:
 
-- the 56 pins in `requirements.lock` that install on Linux (the lock's
+- the 57 pins in `requirements.lock` that install on Linux (the lock's
   `colorama` and `tzdata` are for Windows only)
 - `pip` 25.0.1, which comes with the base image
 
@@ -118,67 +104,68 @@ The lock includes the test packages `pytest`, `pytest-django`, `pytest-xdist`,
 
 | Component | License |
 |---|---|
-| asgiref 3.11.1 | BSD-3-Clause |
-| certifi 2026.10.18 | MPL-2.0 |
-| cffi 2.0.0 | MIT |
-| charset-normalizer 3.4.7 | MIT |
+| asgiref 3.14.0 | BSD-3-Clause |
+| certifi 2026.11.20 | MPL-2.0 |
+| cffi 2.1.1 | MIT-0 |
+| charset-normalizer 3.5.3 | MIT |
 | cryptography 50.0.2 | Apache-2.0 OR BSD-3-Clause |
 | defusedxml 0.7.1 | PSF-2.0 |
 | Django 5.2.20 | BSD-3-Clause |
-| django-allauth 65.23.0 | MIT |
+| django-allauth 65.23.4 | MIT |
 | django-environ 0.14.0 | MIT |
 | django-extensions 4.1 | MIT |
-| django-htmx 1.27.0 | MIT |
+| django-htmx 1.29.0 | MIT |
 | django-pghistory 3.9.2 | BSD-3-Clause |
 | django-pgtrigger 4.17.0 | BSD-3-Clause |
-| earthengine-api 1.7.33 | Apache-2.0 |
+| earthengine-api 1.7.57 | Apache-2.0 |
 | et_xmlfile 2.0.0 | MIT |
 | execnet 2.1.2 | MIT |
 | factory_boy 3.3.3 | MIT |
-| Faker 40.28.1 | MIT |
-| google-api-core 2.31.0 | Apache-2.0 |
-| google-api-python-client 2.198.0 | Apache-2.0 |
-| google-auth 2.55.1 | Apache-2.0 |
-| google-auth-httplib2 0.4.0 | Apache-2.0 |
-| google-cloud-core 2.6.0 | Apache-2.0 |
-| google-cloud-storage 3.12.0 | Apache-2.0 |
-| google-crc32c 1.8.0 | Apache-2.0 |
-| google-resumable-media 2.10.0 | Apache-2.0 |
-| googleapis-common-protos 1.75.0 | Apache-2.0 |
-| gunicorn 26.0.0 | MIT |
-| httplib2 0.32.0 | MIT |
-| idna 3.18 | BSD-3-Clause |
-| iniconfig 2.3.0 | MIT |
+| Faker 40.83.0 | MIT |
+| google-api-core 2.46.2 | Apache-2.0 |
+| google-api-python-client 2.204.1 | Apache-2.0 |
+| google-auth 2.63.7 | Apache-2.0 |
+| google-auth-httplib2 0.4.4 | Apache-2.0 |
+| google-cloud-core 2.9.2 | Apache-2.0 |
+| google-cloud-storage 3.18.2 | Apache-2.0 |
+| google-crc32c 1.9.1 | Apache-2.0 |
+| google-resumable-media 2.11.1 | Apache-2.0 |
+| googleapis-common-protos 1.76.0 | Apache-2.0 |
+| gunicorn 26.2.0 | MIT |
+| httplib2 0.32.1 | MIT |
+| idna 3.22 | BSD-3-Clause |
+| iniconfig 2.3.1 | MIT |
 | oauthlib 4.0.1 | BSD-3-Clause |
 | openpyxl 3.1.5 | MIT |
-| packaging 26.2 | Apache-2.0 OR BSD-2-Clause |
+| opentelemetry-api 1.46.2 | Apache-2.0 |
+| packaging 26.4 | Apache-2.0 OR BSD-2-Clause |
 | pillow 13.0.0 | MIT-CMU |
 | pip 25.0.1 | MIT |
-| pluggy 1.6.0 | MIT |
-| proto-plus 1.28.0 | Apache-2.0 |
-| protobuf 7.35.1 | BSD-3-Clause |
-| psycopg 3.3.4 | LGPL-3.0-only |
-| psycopg-binary 3.3.4 | LGPL-3.0-only |
+| pluggy 1.7.0 | MIT |
+| proto-plus 1.29.0 | Apache-2.0 |
+| protobuf 7.37.1 | BSD-3-Clause |
+| psycopg 3.3.11 | LGPL-3.0-only |
+| psycopg-binary 3.3.11 | LGPL-3.0-only |
 | pyasn1 0.6.5 | BSD-2-Clause |
 | pyasn1_modules 0.4.2 | BSD-2-Clause |
-| pycparser 3.0 | BSD-3-Clause |
-| Pygments 2.20.0 | BSD-2-Clause |
-| PyJWT 2.14.0 | MIT |
-| pyparsing 3.3.2 | MIT |
-| pytest 9.1.1 | MIT |
-| pytest-django 4.12.0 | BSD-3-Clause |
+| pycparser 3.13 | BSD-3-Clause |
+| Pygments 2.21.1 | BSD-2-Clause |
+| PyJWT 2.15.1 | MIT |
+| pyparsing 3.3.4 | MIT |
+| pytest 9.2.0 | MIT |
+| pytest-django 4.14.0 | BSD-3-Clause |
 | pytest-xdist 3.8.0 | MIT |
 | requests 2.34.2 | Apache-2.0 |
 | sentry-sdk 2.75.0 | MIT |
 | sqlparse 0.6.1 | BSD-3-Clause |
 | typing_extensions 4.16.0 | PSF-2.0 |
 | uritemplate 4.2.0 | BSD-3-Clause OR Apache-2.0 |
-| urllib3 2.8.0 | MIT |
+| urllib3 2.8.1 | MIT |
 | whitenoise 6.12.0 | MIT |
 
-`psycopg` and `psycopg-binary` are the LGPL component described above. Two
-packages are under licenses other than the lead's: `certifi` (MPL-2.0) and
-`typing_extensions` (PSF-2.0).
+`psycopg` and `psycopg-binary` are the LGPL component described above. Four
+packages are under licenses other than the lead's: `certifi` (MPL-2.0), `cffi`
+(MIT-0), and `defusedxml` and `typing_extensions` (PSF-2.0).
 
 The `pillow` wheel bundles its own copies of FreeType (FTL), libjpeg (IJG,
 BSD-3-Clause), libtiff, libwebp, libpng, HarfBuzz and other libraries in
@@ -190,32 +177,28 @@ neither is in the image.
 The `google-crc32c` wheel bundles `libcrc32c`. These notices do not list its
 license.
 
-### System libraries and build tools (in the Docker image)
+### System libraries and tools (in the Docker image)
 
 | Component | License |
 |---|---|
 | GDAL 3.10.3+dfsg-1 | Expat (MIT) for most files; many other licenses for parts, GPL-3+ with the Bison exception and LGPL-2+ among them |
 | PROJ 9.6.0-1 | Expat (MIT) and Apache-2.0 among others |
 | GEOS 3.13.1-1 | LGPL-2.1+; Expat, Apache-2.0 or BSL-1.0, zlib for bundled parts |
-| gettext 0.23.1-2 | GPL-3+ for the tools and their libraries; LGPL-2.1+ for libintl and gettext.sh; FDL-1.2+ or GPL-2+ for the documentation |
 | curl 8.14.1-2+deb13u7 | curl license; other licenses for parts |
 | gosu 1.17-3+b4 | Apache-2.0 |
-| gcc | Not listed |
-| python3-dev | Not listed |
 | Tailwind CSS standalone v4.3.5 | MIT |
 
-`libgdal-dev`, `libproj-dev` and `libgeos-dev` install the library packages
-`libgdal36`, `libproj25` and `libgeos-c1t64`. Each Debian package's license text
+`gdal-bin` installs the library packages `libgdal36`, `libproj25` and
+`libgeos-c1t64`. Each Debian package's license text
 is in its copyright file in the web image:
 
 - GDAL: `/usr/share/doc/libgdal36/copyright`
 - PROJ: `/usr/share/doc/libproj25/copyright`
 - GEOS: `/usr/share/doc/libgeos-c1t64/copyright`
-- gettext: `/usr/share/doc/gettext/copyright`
 - curl: `/usr/share/doc/curl/copyright`
 - gosu: `/usr/share/doc/gosu/copyright`
 
-GEOS and gettext are the LGPL components described above. Several packages in
+GEOS is an LGPL component described above. Several packages in
 this table carry licenses beyond the lead's for some of their files, and each
 copyright file lists them. The GDAL library also loads libraries this table does
 not name, among them Poppler (GPL-2 or GPL-3; one test file Apache-2.0),
@@ -230,7 +213,7 @@ https://raw.githubusercontent.com/tailwindlabs/tailwindcss/v4.3.5/LICENSE.
 
 These notices do not itemise the rest of the web image. That rest is the Debian
 13 base of `python:3.12-slim` (Debian 13 with CPython 3.12), the base image's
-own license notices, and every package apt pulls in for the nine named ones.
+own license notices, and every package apt pulls in for the three named ones.
 
 ### Fonts served by OpenH2O (held in the repository)
 
@@ -253,13 +236,7 @@ latin file's range. OpenH2O does not modify either file. The copyright line in
 
 | Component | License |
 |---|---|
-| PostgreSQL 16.4 | PostgreSQL license |
-| PostGIS 3.4.3 | GPL-2+ for main files |
 | Caddy 2, the version the `caddy:2-alpine` tag names when pulled | Apache-2.0 |
-
-PostgreSQL and PostGIS run in the `postgis/postgis:16-3.4` image, described in
-the note under the LGPL table. Their licenses, the PostgreSQL license and
-GPL-2+, are outside the lead's licenses.
 
 Caddy is the web server in front of OpenH2O. It runs in the `caddy:2-alpine`
 image (compose service `caddy`). Its license text is at
