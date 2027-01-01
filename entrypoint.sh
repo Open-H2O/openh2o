@@ -23,6 +23,9 @@ if [ "$#" -gt 0 ]; then
 fi
 
 python manage.py collectstatic --noinput --clear
+# An existing database may have been made by an older database image. This brings it
+# along, and prints nothing when there is nothing to do. A failure stops the start.
+python manage.py prepare_database
 python manage.py migrate --noinput
 python manage.py createcachetable
 python manage.py ensure_superuser

@@ -151,10 +151,12 @@ docker compose stop web >/dev/null 2>&1 || true
 
 # DROP+CREATE the database (FORCE terminates any leftover connections, PG13+),
 # then restore the snapshot into the empty DB. --no-owner so roles need not match.
+# template0, because PostgreSQL refuses to copy template1 while its text-sorting version is
+# older than the server's, and by then the old database is already gone.
 if ! docker compose exec -T db sh -c '
       psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d postgres \
         -c "DROP DATABASE IF EXISTS \"$POSTGRES_DB\" WITH (FORCE);" \
-        -c "CREATE DATABASE \"$POSTGRES_DB\" OWNER \"$POSTGRES_USER\";"' >>"$LOG" 2>&1; then
+        -c "CREATE DATABASE \"$POSTGRES_DB\" OWNER \"$POSTGRES_USER\" TEMPLATE template0;"' >>"$LOG" 2>&1; then
   log "ERROR: drop/create failed; restarting web, leaving DB as-is"
   docker compose start web >/dev/null 2>&1 || true
   demo_ntfy high "OpenH2O demo reset FAILED" \
