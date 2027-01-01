@@ -53,7 +53,7 @@ def _largest_volume(unit):
 
 def too_large_sentence(unit):
     limit = f"{_largest_volume(unit):,} {_UNIT_WORDS.get(unit, unit)}"
-    return f"OpenH2O can store a reading only when its volume is under {limit}."
+    return f"The volume must be under {limit}."
 
 
 def before_finalized_sentence(year, next_day):

@@ -517,6 +517,7 @@ def test_rows_combined_into_one_month(book_points):
     assert len(result["combined_rows"]) == 1
     combined = result["combined_rows"][0]
     assert combined["row_count"] == 2
+    assert combined["type_label"] == "Direct Use"
     record = DiversionRecord.objects.get()
     assert record.volume_acre_feet == Decimal("15.0000")
 

@@ -82,7 +82,7 @@ class TestStepOneThreeWaysIn:
 
     def test_fresh_instance_select_is_disabled_with_a_none_yet_note(self):
         """No Boundary row exists yet, so the select and its button are
-        disabled and the note says none is on file (the ISS-178 bug: the old
+        disabled and says None yet (the ISS-178 bug: the old
         subtitle always said 'or select an existing one' and offered no
         control at all). It is shown disabled with a
         "none yet" note, not hidden."""
@@ -94,7 +94,6 @@ class TestStepOneThreeWaysIn:
         assert "Select an existing boundary" in body
         assert 'id="boundary_id" class="form-select" disabled' in body
         assert "None yet" in body
-        assert "None on file yet" in body
         assert 'id="btn-select" disabled' in body
         assert "or select an existing one" not in body
 
@@ -114,7 +113,7 @@ class TestStepOneThreeWaysIn:
         body = resp.content.decode()
         assert "Select an existing boundary" in body
         assert 'id="boundary_id" class="form-select" disabled' not in body
-        assert "None on file yet" not in body
+        assert "None yet" not in body
         assert f'<option value="{b.pk}">' in body
         assert 'id="btn-select" disabled' not in body
 

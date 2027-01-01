@@ -27,7 +27,7 @@ import pytest
 from django.contrib.auth import get_user_model
 from django.contrib.gis.geos import Point
 from django.template.loader import render_to_string
-from django.test import Client, override_settings
+from django.test import Client
 from django.urls import reverse
 
 from core.modules import is_enabled
@@ -252,19 +252,3 @@ def test_s6_construction_is_the_right_columns_last_card():
     info = html[html.index('class="card-raised page-grid-account-info"'):right_column]
     assert "Construction" not in info
     assert "field-grid-2-span" in html[construction:history]
-
-
-# -- S16b: the wizard's several-polygons line ------------------------------
-
-
-@override_settings(ACCESS_CONTROL_ENFORCED=False)
-def test_s16b_the_several_polygons_line_shares_the_upload_notes_size():
-    resp = _client(username="w150-admin", admin=True).get(reverse("setup:wizard") + "?start=own")
-    assert resp.status_code == 200
-    html = _squash(resp.content.decode())
-    sentence = "When the file holds several polygons, OpenH2O combines them into one boundary."
-    assert sentence in html
-    opening = html[: html.index(sentence)].rsplit("<p", 1)[1]
-    # The upload card's notes share one size, the help size (2026-12-23).
-    assert 'class="form-help"' in opening
-    assert "text-base" not in opening

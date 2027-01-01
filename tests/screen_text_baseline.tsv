@@ -124,7 +124,7 @@ setup/partials/_progress.html	93
 setup/partials/_station_review.html	23
 setup/partials/_step_result.html	10
 setup/run.html	81
-setup/wizard.html	310
+setup/wizard.html	176
 socialaccount/authentication_error.html	13
 socialaccount/connections.html	20
 socialaccount/login_cancelled.html	23

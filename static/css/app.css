@@ -878,6 +878,11 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
     gap: 12px;
 }
 
+/* Five fit here, which left the sixth alone on a second row. */
+@media (min-width: 901px) and (max-width: 1499px) {
+    .home-task-grid { grid-template-columns: repeat(3, 1fr); }
+}
+
 .home-task-card {
     display: flex;
     align-items: flex-start;

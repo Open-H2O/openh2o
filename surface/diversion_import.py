@@ -1068,6 +1068,7 @@ def _candidates_from_groups(
     groups: dict[tuple[Any, ...], dict[str, Any]],
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], Decimal]:
     """Turn the groups into candidate field-sets; returns (combined rows, candidates, total AF)."""
+    type_labels = dict(DiversionRecord.DIVERSION_TYPE_CHOICES)
     combined_rows = []
     candidates = []
     total_af = Decimal("0")
@@ -1080,6 +1081,7 @@ def _candidates_from_groups(
                 "point": str(g["point"]),
                 "month": f"{month:%Y-%m}",
                 "diversion_type": kind,
+                "type_label": type_labels.get(kind, kind),
                 "row_count": len(g["volume_lines"]),
                 "rows": sorted(g["volume_lines"]),
             })
