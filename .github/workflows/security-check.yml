@@ -1,0 +1,63 @@
+# security-check.yml: asks once a week whether a fix exists that this repository does not have.
+# scripts/security_check.py does the asking and its header says how. It fails the run when
+#
+#   advisories   a version in requirements.lock has an advisory (OSV) with a fixed version
+#   postgresql   the database image built here is behind the newest release of PostgreSQL 16
+#   support      the end of support of Django, PostgreSQL or Python is 180 days away or past
+#
+# or when one of the sources cannot be read.
+#
+# Silence is not health. GitHub turns off scheduled workflows in a public repository after 60 days
+# without repository activity, and in a fork they are off until its owner turns them on (the
+# fork's Actions tab). GitHub's pages "Events that trigger workflows" and "Disabling and enabling
+# a workflow" say so. It mails about a scheduled run to whoever last changed the cron line, if
+# that account asks for mail about Actions. Look at the last run's date before trusting it.
+#
+# Weekly: Wednesdays 14:17 UTC, clear of deploy-checks.yml on Mondays.
+
+name: Security check
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 14 * * 3'
+
+defaults:
+  run:
+    shell: bash
+
+permissions:
+  contents: read
+
+jobs:
+  security-check:
+    name: security check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # The one package the script imports, at the version the lock pins.
+      - name: Install packaging
+        run: pip install "$(grep -oE '^packaging==[0-9.]+' requirements.lock)"
+
+      # docker-compose.yml's web service declares `env_file: .env`, which is absent on a clean
+      # checkout. Same throwaway file as tests.yml; only the db service is built and started.
+      - name: Write throwaway CI .env
+        run: printf '%s\n' SECRET_KEY=ci-security-check-not-a-secret > .env
+
+      - name: Security check
+        run: |
+          set +e
+          python scripts/security_check.py | tee "$RUNNER_TEMP/security-check.txt"
+          rc=${PIPESTATUS[0]}
+          {
+            echo '### Security check'; echo; echo '```'
+            cat "$RUNNER_TEMP/security-check.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
