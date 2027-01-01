@@ -76,8 +76,8 @@ not saved keeps what was typed, with its reason on the line under it.
             {% for row in rows %}
             <tr>
               <td class="col-name stack-full"><a href="{% url 'wells:detail' row.link.well_id %}" class="data-table-link">{{ row.link.well.name }}</a></td>
-              <td class="stack-full">{{ row.link.meter.serial_number }}</td>
-              <td>{{ row.link.meter.get_unit_display }}</td>
+              <td class="stack-full nowrap-item">{{ row.link.meter.serial_number }}</td>
+              <td class="nowrap-item">{{ row.link.meter.get_unit_display }}</td>
               <td class="td-num" data-label="Last reading">{% if row.last %}{{ row.last.current_value|floatformat:"2g" }}{% else %}None{% endif %}</td>
               <td{% if row.last %} data-label="Last reading date"{% endif %}>{% if row.last %}{{ row.last.reading_date|date:"M j, Y" }}{% endif %}</td>
               {% if user_can_write %}
