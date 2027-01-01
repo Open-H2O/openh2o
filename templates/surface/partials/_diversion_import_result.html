@@ -28,6 +28,10 @@ and why.
   <p class="text-base text-secondary mt-sm" role="status">Changes not saved: a record or setting changed after the preview. <a href="{% url 'surface:diversion_import' %}">Upload the file again</a>.</p>
   {% endif %}
 
+  {% if use_rule_saved %}
+  <p class="text-base text-secondary mt-sm">USE rows: choice saved as the default</p>
+  {% endif %}
+
   {% if recalculation_line %}
   <p class="text-base text-secondary mt-sm" role="status">{{ recalculation_line }}</p>
   {% endif %}

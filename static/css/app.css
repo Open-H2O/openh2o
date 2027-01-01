@@ -1012,27 +1012,6 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
     min-width: 0;
 }
 
-/* The upload card on the drinking import pages ran the full content width at
-   the wide measure while its file picker and button sat in the left fifth, and
-   two independent page reviewers named the empty card. The notes sit in a left
-   column and the form, in a `.card-inset` panel, in a right column that reads
-   as the action area. Below 1,100px (the sidebar takes ~240px) it is one
-   column. */
-.upload-split {
-    display: grid;
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-    gap: var(--space-lg);
-    align-items: start;
-}
-.upload-split > .card-inset {
-    padding: var(--space-lg);
-    border-radius: var(--radius-lg);
-}
-@media (max-width: 1100px) {
-    .upload-split {
-        grid-template-columns: minmax(0, 1fr);
-    }
-}
 /* Each card its content's height a card beside a longer
    list is not stretched to its neighbour's height. */
 .page-grid-2col--align-start {
@@ -2859,8 +2838,8 @@ a.card-raised:hover :is(h2, h3, .section-header, .card-link-title) {
    the month's ledger card beside it, two fifths, both one height. Alone at the
    content width the short card's sentence, Crop ET and field list ended at about
    60% of it, the rest of the card and the page below it empty (two page readers).
-   Below 1,100px of window (the sidebar takes about 240) it is one column, as
-   .upload-split is; the page has no query container. Stacked, the short card
+   Below 1,100px of window (the sidebar takes about 240) it is one column;
+   the page has no query container. Stacked, the short card
    leads. */
 .page-grid-month {
     display: grid;
@@ -5616,7 +5595,7 @@ summary > .text-tertiary {
    Two page reviewers named the fields left in half a row, a refusal hanging
    far from its field, and a two-column table alone in a full-width card.
    A log with many columns still scrolls inside its .table-scroll. One column
-   below 1,100px, as .upload-split. */
+   below 1,100px. */
 .mapping-split {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -5768,7 +5747,7 @@ summary > .text-tertiary {
 
 /* "What EPA holds": the system's own fields at the left, the mailing address
    and the totals at the right, equal columns. The heading sits flush with the
-   head of the card above. One column below 1,100px, as .upload-split. */
+   head of the card above. One column below 1,100px. */
 .onboard-holds-head {
     margin-top: 0;
 }
@@ -6668,7 +6647,7 @@ summary > .text-tertiary {
     border-bottom: 0;
 }
 
-/* Under that head, a 3 : 2 split as .upload-split: the record's own fields on
+/* Under that head, a 3 : 2 split: the record's own fields on
    .field-grid-auto at the left, a .card-inset of related facts at the right.
    The inset is a two-column grid; a fact that needs the width takes
    .record-split-wide. One column below 1,100px. */

@@ -263,8 +263,9 @@ def test_the_first_use_after_three_idle_readings_is_asked_about(tmp_path, capsys
     code, out = _file(tmp_path, capsys, HEAD + "ZA,ZS1,2023-03-28,407801\n")
 
     assert (code, out["counts"]["check"], out["counts"]["new"]) == (3, 1, 0)
-    assert "407,701.0 AF used in 28 days" in _why(out, "check")
-    assert "did not show any water use" in _why(out, "check")
+    why = _why(out, "check")
+    assert "407,701.0 AF in 28 days" in why
+    assert "AF a day" not in why and "can pump" not in why  # neither of the other two rules
     # No use is still not asked about.
     assert _file(tmp_path, capsys, HEAD + "ZA,ZS1,2023-03-28,100\n")[0] == 0
 
@@ -568,8 +569,8 @@ def test_a_held_sentence_never_prints_a_figure_above_zero_as_zero():
         "gallons", dt.date(2031, 2, 10), Decimal("9000"), history, today=dt.date(2031, 3, 1)
     )
 
-    assert "shows 0.02 AF used in 10 days, or 0.002 AF a day" in judged.odd
-    assert "is 0.0003 AF a day" in judged.odd
+    assert "0.02 AF in 10 days, 0.002 AF a day" in judged.odd
+    assert "0.0003 AF a day" in judged.odd
 
 
 @pytest.mark.parametrize("dry_run,heading", [

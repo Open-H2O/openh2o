@@ -139,8 +139,6 @@ EXCEPTIONS: tuple = (
      ("negation frame",), _APPROVED.format("2026-10-13")),
     ("templates/drinking/partials/_onboard_review.html", "None of this system's facilities",
      ("negation frame",), _APPROVED.format("2026-10-13")),
-    ("templates/surface/diversion_import.html", "rather than the application number",
-     ("negation frame",), _APPROVED.format("2026-10-14")),
     ("health/checks.py", "none of the canal's use areas",
      ("negation frame",), _APPROVED.format("2026-10-16")),
     ("health/checks.py", ", not a public domain name",

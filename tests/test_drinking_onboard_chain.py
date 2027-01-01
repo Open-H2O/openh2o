@@ -129,7 +129,8 @@ class TestImporterHandsBackToTheBuilder:
         body = response.content.decode()
 
         # No sampling points exist, so every code in the file is unknown...
-        assert "match any sampling point in OpenH2O" in body
+        assert response.context["unknown_ps_codes"]
+        assert {r["pwsid"] for r in response.context["unknown_ps_codes"]} == {PWSID}
         # ...and each one routes back to the builder for its own system.
         assert reverse("drinking:onboard_points", args=[PWSID]) in body
 
@@ -154,8 +155,7 @@ class TestImporterHandsBackToTheBuilder:
             )
 
         response = self._upload(client_logged_in, FIXTURE.read_bytes())
-        body = response.content.decode()
-        assert "match any sampling point in OpenH2O" not in body
+        assert not response.context["unknown_ps_codes"]
 
     def test_unknown_system_says_onboard_first(self, client_logged_in, db):
         """A code whose PWSID is not carried at all routes to the wizard."""

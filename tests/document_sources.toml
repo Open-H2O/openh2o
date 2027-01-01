@@ -1696,7 +1696,7 @@ checked_at = "ea3e2b8e"
 [[section]]
 document = "docs/DATA-IMPORT.md"
 heading = "Use areas: the Import use areas screen, or `import_parcels`"
-files = ["parcels/management/commands/import_parcels.py", "parcels/models.py", "infrastructure/views.py", "parcels/use_area_import.py", "parcels/views.py", "templates/parcels/use_area_import.html", "templates/parcels/partials/_use_area_import_preview.html", "core/geofiles.py"]
+files = ["parcels/management/commands/import_parcels.py", "parcels/models.py", "infrastructure/views.py", "parcels/use_area_import.py", "parcels/views.py", "core/import_screens.py", "templates/core/import_page.html", "templates/parcels/partials/_use_area_import_preview.html", "core/geofiles.py"]
 labels = []
 checked_at = "6419a322"
 
@@ -1740,35 +1740,35 @@ checked_at = "59b5fce9"
 [[section]]
 document = "docs/DATA-IMPORT.md"
 heading = "Meter readings"
-files = ["wells/meter_reading_import.py", "measurements/readings.py", "wells/management/commands/import_meter_readings.py", "wells/views.py", "templates/wells/meter_readings.html", "templates/wells/meter_reading_import.html", "templates/wells/partials/_meter_reading_import_preview.html"]
+files = ["wells/meter_reading_import.py", "measurements/readings.py", "wells/management/commands/import_meter_readings.py", "wells/views.py", "templates/wells/meter_readings.html", "core/import_screens.py", "templates/core/import_page.html", "templates/wells/partials/_meter_reading_import_preview.html"]
 labels = []
 checked_at = "ea3e2b8e"
 
 [[section]]
 document = "docs/DATA-IMPORT.md"
 heading = "Prepare the file"
-files = ["wells/meter_reading_import.py", "measurements/readings.py", "wells/management/commands/import_meter_readings.py", "wells/views.py", "templates/wells/meter_readings.html", "templates/wells/meter_reading_import.html", "templates/wells/partials/_meter_reading_import_preview.html"]
+files = ["wells/meter_reading_import.py", "measurements/readings.py", "wells/management/commands/import_meter_readings.py", "wells/views.py", "templates/wells/meter_readings.html", "core/import_screens.py", "templates/core/import_page.html", "templates/wells/partials/_meter_reading_import_preview.html"]
 labels = []
 checked_at = "ea3e2b8e"
 
 [[section]]
 document = "docs/DATA-IMPORT.md"
 heading = "Load the file"
-files = ["wells/meter_reading_import.py", "measurements/readings.py", "wells/management/commands/import_meter_readings.py", "wells/views.py", "templates/wells/meter_readings.html", "templates/wells/meter_reading_import.html", "templates/wells/partials/_meter_reading_import_preview.html"]
+files = ["wells/meter_reading_import.py", "measurements/readings.py", "wells/management/commands/import_meter_readings.py", "wells/views.py", "templates/wells/meter_readings.html", "core/import_screens.py", "templates/core/import_page.html", "templates/wells/partials/_meter_reading_import_preview.html"]
 labels = []
 checked_at = "ea3e2b8e"
 
 [[section]]
 document = "docs/DATA-IMPORT.md"
 heading = "Why a reading waits"
-files = ["wells/meter_reading_import.py", "measurements/readings.py", "wells/management/commands/import_meter_readings.py", "wells/views.py", "templates/wells/meter_readings.html", "templates/wells/meter_reading_import.html", "templates/wells/partials/_meter_reading_import_preview.html"]
+files = ["wells/meter_reading_import.py", "measurements/readings.py", "wells/management/commands/import_meter_readings.py", "wells/views.py", "templates/wells/meter_readings.html", "core/import_screens.py", "templates/core/import_page.html", "templates/wells/partials/_meter_reading_import_preview.html"]
 labels = []
 checked_at = "ea3e2b8e"
 
 [[section]]
 document = "docs/DATA-IMPORT.md"
 heading = "Load the file with a command"
-files = ["wells/meter_reading_import.py", "measurements/readings.py", "wells/management/commands/import_meter_readings.py", "wells/views.py", "templates/wells/meter_readings.html", "templates/wells/meter_reading_import.html", "templates/wells/partials/_meter_reading_import_preview.html"]
+files = ["wells/meter_reading_import.py", "measurements/readings.py", "wells/management/commands/import_meter_readings.py", "wells/views.py", "templates/wells/meter_readings.html", "core/import_screens.py", "templates/core/import_page.html", "templates/wells/partials/_meter_reading_import_preview.html"]
 labels = []
 checked_at = "ea3e2b8e"
 
@@ -1780,7 +1780,8 @@ files = [
   "wells/views.py",
   "wells/urls.py",
   "measurements/models.py",
-  "templates/wells/water_level_import.html",
+  "core/import_screens.py",
+  "templates/core/import_page.html",
   "templates/wells/partials/_water_level_import_preview.html",
   "templates/wells/list.html",
   "templates/wells/partials/_detail_pane.html",
@@ -1808,7 +1809,7 @@ files = [
 labels = [
   { text = "Water Rights", where = "templates/surface/water_rights_list.html" },
   { text = "Import", where = "templates/surface/water_rights_list.html" },
-  { text = "Import water rights", where = "templates/surface/right_import.html" },
+  { text = "Import water rights", where = "core/import_screens.py" },
 ]
 checked_at = "60a428b8"
 
@@ -1989,7 +1990,8 @@ files = [
   "drinking/management/commands/import_schedule.py",
   "drinking/models.py",
   "templates/drinking/schedule.html",
-  "templates/drinking/schedule_import.html",
+  "core/import_screens.py",
+  "templates/core/import_page.html",
   "templates/drinking/partials/_schedule_import_preview.html",
 ]
 labels = [
@@ -2597,7 +2599,8 @@ files = [
   "parcels/management/commands/import_parcels.py",
   "infrastructure/views.py",
   "infrastructure/importer.py",
-  "templates/infrastructure/import.html",
+  "core/import_screens.py",
+  "templates/core/import_page.html",
   "wells/management/commands/import_wells.py",
   "surface/views.py",
   "surface/diversion_import.py",

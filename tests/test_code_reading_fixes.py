@@ -5,10 +5,8 @@ CONTRIBUTING lines that must match the code, and five small defects.
 Each test is its own case; none is pinned to a demonstration figure.
 """
 
-import html as html_lib
 import inspect
 import json
-import re
 from io import StringIO
 from pathlib import Path
 
@@ -23,10 +21,6 @@ from infrastructure import views as infra_views
 
 REPO = Path(__file__).resolve().parent.parent
 IMPORT_TYPES = ("well", "diversion", "recharge_site", "storage")
-ROW = re.compile(
-    r'<tr>\s*<td class="col-name">(.*?)</td>\s*<td>(.*?)</td>\s*<td>(.*?)</td>\s*</tr>',
-    re.S,
-)
 
 
 @pytest.fixture
@@ -37,14 +31,6 @@ def client(db):
     c = Client()
     c.force_login(user)
     return c
-
-
-def _table_rows(page_html):
-    rows = []
-    for name, required, holds in ROW.findall(page_html):
-        strip = lambda s: html_lib.unescape(re.sub(r"<[^>]+>", "", s)).strip()  # noqa: E731
-        rows.append((strip(name), strip(required), strip(holds)))
-    return rows
 
 
 # --- the import page lists each type's columns --------------------------------
@@ -71,23 +57,16 @@ def test_import_fields_returns_required_and_puts_required_first(infra_type):
 def test_import_page_has_one_row_per_field(client, infra_type):
     response = client.get(reverse("infrastructure:import"), {"type": infra_type})
     assert response.status_code == 200
-    rows = _table_rows(response.content.decode())
+    columns = response.context["screen"].groups[0].columns
     fields = importer.import_fields(infra_type)
-    assert [r[0] for r in rows] == [label for _f, label, _r in fields]
-    expected = []
-    for field, _label, req in fields:
-        if field in importer.REQUIRED_NOTE:
-            expected.append(importer.REQUIRED_NOTE[field])
-        else:
-            expected.append("Yes" if req else "No")
-    assert [r[1] for r in rows] == expected
-    cells = dict(zip([f for f, _l, _r in fields], [r[1] for r in rows]))
-    assert cells["name"] == "Yes"
-    assert cells["latitude"] == "Unless the file has a geometry"
-    assert cells["longitude"] == "Unless the file has a geometry"
-    assert cells["geometry"] == "Unless the file has latitude and longitude"
-    assert all(r[2] for r in rows), "every field says what it holds"
-    assert not any("The other" in r[0] for r in rows)
+    assert [c.name for c in columns] == [label for _f, label, _r in fields]
+    assert response.content.decode().count('class="col-name"') == len(fields)
+    # Only the name is starred: the location is a geometry or a latitude and
+    # longitude pair, and each of the three carries its condition as a hint.
+    assert [c.required for c in columns] == [field == "name" for field, _l, _r in fields]
+    hints = dict(zip([f for f, _l, _r in fields], [c.hint for c in columns]))
+    for field in ("latitude", "longitude", "geometry"):
+        assert hints[field], field
 
 
 def test_import_page_still_requires_login():

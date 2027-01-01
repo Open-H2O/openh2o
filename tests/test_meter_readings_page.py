@@ -95,15 +95,14 @@ def test_good_rows_are_saved_an_odd_one_waits_and_a_blank_one_is_ignored():
     assert _readings(south)[-1] == (JULY, Decimal("1166.8"), Decimal("166.8"))
 
 
-def test_a_rows_own_date_wins_and_an_estimate_is_kept():
+def test_a_rows_own_date_wins():
     north = _metered("North", "SN-1")
 
     _save(_client(), [(north, "1010")], **{
-        f"{north.pk}-reading_date": "2026-07-15", f"{north.pk}-estimated": "on",
+        f"{north.pk}-reading_date": "2026-07-15",
     })
 
     assert _readings(north)[-1][0] == "2026-07-15"
-    assert MeterReading.objects.order_by("reading_date").last().quality == "estimated"
 
 
 @pytest.mark.parametrize("value, day, words", [

@@ -524,6 +524,14 @@ def _import_type(raw):
     return raw if raw in supported_add_types() else None
 
 
+def _import_hint(infra_type, field):
+    """A column's hint; a site type left out takes the kind of file's own."""
+    hint = importer.FIELD_HOLDS.get(field, "")
+    if field == "site_type":
+        hint += f". Default: {'storage pond' if infra_type == 'storage' else 'spreading basin'}"
+    return hint
+
+
 @login_required
 @require_GET
 def infrastructure_import(request):
@@ -551,7 +559,7 @@ def infrastructure_import(request):
         ),
         # One row per field the type's file can carry, from the list the matching step uses.
         groups=(Group(tuple(
-            Column(label, importer.FIELD_HOLDS.get(field, ""), field == "name")
+            Column(label, _import_hint(infra_type, field), field == "name")
             for field, label, _required in importer.import_fields(infra_type)
         )),),
     )))

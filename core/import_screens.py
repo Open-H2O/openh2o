@@ -135,7 +135,7 @@ SCREENS = {
                 Column("AMOUNT", "Acre-feet", REQUIRED),
                 Column("APPL_POD", "Point of diversion name, used in place of APPL_ID"),
                 Column("calendar_month", "YYYY-MM, used in place of YEAR and MONTH"),
-            ), heading="California Water Use Reported export"),
+            ), heading="Water Use Reported export"),
             Group((
                 Column("date or month", "YYYY-MM-DD, YYYY-MM or M/D/YYYY", REQUIRED),
                 Column("acre_feet or af", "Or one of the next two pairs", REQUIRED),

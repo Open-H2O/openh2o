@@ -683,7 +683,7 @@ def test_import_starts_a_detached_worker_and_the_page_polls(
     assert Path(kwargs["cwd"]) == Path(settings.BASE_DIR)
     assert 'hx-trigger="every 2s"' in body
     assert reverse("core:pending_import_status", args=[token]) in body
-    assert f"OpenH2O is importing {name}." in unescape(body)
+    assert f"Importing {name}" in unescape(body)
     assert page.model.objects.count() == 0
     assert _pending().objects.get(token=token).status == "waiting"
     assert len(_stored_files(settings)) == 1

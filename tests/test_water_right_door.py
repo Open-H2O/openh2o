@@ -270,7 +270,7 @@ def test_second_import_of_the_same_file_creates_nothing(auth_client):
     body = second_commit.content.decode()
     assert "Created 0" in body
     assert "Skipped" not in body
-    assert "1 row is already on file and unchanged." in " ".join(body.split())
+    assert "Unchanged 1</span>" in body
     assert WaterRight.objects.filter(right_id="A001885").count() == 1
 
 

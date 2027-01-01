@@ -289,7 +289,7 @@ class TestImportFlowViews:
     def test_import_page_renders_with_type(self, auth_client):
         resp = auth_client.get(reverse("infrastructure:import") + "?type=well")
         assert resp.status_code == 200
-        assert b"Import well records" in resp.content
+        assert resp.context["screen"].hidden == (("infra_type", "well"),)
 
     def test_preview_returns_mapping_with_guesses(self, auth_client):
         upload = self._wells_csv()

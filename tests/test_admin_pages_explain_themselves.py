@@ -69,7 +69,6 @@ class TestTheImportPageOffersTheOtherTypes:
         html = client.get(
             reverse("infrastructure:import") + "?type=well"
         ).content.decode()
-        assert "Importing something else?" in html
         assert '?type=diversion' in html
         assert '?type=storage' in html
         assert '?type=recharge_site' in html
@@ -80,10 +79,8 @@ class TestTheImportPageOffersTheOtherTypes:
         settings.OPENH2O_MODULES = WITHOUT_SURFACE_RECHARGE
         user = _user("import-reader-wells-only")
         client = _client_for(user)
-        html = client.get(
-            reverse("infrastructure:import") + "?type=well"
-        ).content.decode()
-        assert "Importing something else?" not in html
+        response = client.get(reverse("infrastructure:import") + "?type=well")
+        assert response.context["screen"].others == ()  # no link to another type
 
 
 @pytest.mark.django_db

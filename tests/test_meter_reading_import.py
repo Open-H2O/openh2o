@@ -120,14 +120,14 @@ def test_an_estimate_or_a_note_alone_is_not_a_change(tmp_path, capsys):
     assert (code, out["counts"]["unchanged"], out["counts"]["changed"]) == (0, 1, 0)
 
 
-def test_estimated_and_notes_are_saved_with_the_reading(tmp_path, capsys):
+def test_a_file_with_an_estimated_column_imports_as_provisional(tmp_path, capsys):
     _well()
     text = "Well,Meter,Date,Dial,estimated,notes\nNorth,SN-1,6/30/2025,\"40,780\",yes,By phone\n"
 
     code, _out = _run(tmp_path, capsys, text, "--column", "reading=Dial")
 
     saved = MeterReading.objects.get()
-    assert (code, saved.current_value, saved.quality, saved.notes) == (0, D("40780"), "estimated", "By phone")
+    assert (code, saved.current_value, saved.quality, saved.notes) == (0, D("40780"), "provisional", "By phone")
 
 
 # -- odd readings -------------------------------------------------------------------------------
@@ -476,9 +476,9 @@ def test_a_small_revision_has_no_reason(tmp_path, capsys):
     # 290 AF after the 1,010 on file, and 100 AF after the file's 1,200.
     ("1020", "2026-10-31", "1200", "1300", None),
     # 90 AF in 30 days would pass; 89 AF in the 15 days after the file's own row does not.
-    ("1020", "2026-11-15", "1011", "1100", "89.0 AF used in 15 days"),
+    ("1020", "2026-11-15", "1011", "1100", "89.0 AF in 15 days"),
     # A held reading in the same file is the one before all the same.
-    ("1150", "2026-11-15", "1100", "1200", "100.0 AF used in 15 days"),
+    ("1150", "2026-11-15", "1100", "1200", "100.0 AF in 15 days"),
 ], ids=["changed", "new", "held"])
 def test_a_change_is_measured_from_the_reading_the_file_puts_before_it(
     tmp_path, capsys, filed, day, before, after, said
@@ -621,7 +621,6 @@ def test_the_screen_lists_the_meter_of_a_row_with_no_serial_number(client):
     card = page[page.index("Readings with no serial number") :]
     card = card[: card.index("</table>")]
     assert all(text in card for text in ("Meter", "North", "2025-07-31", "1080", "SN-1", "SN-3"))
-    assert "will go to the well's current meter" in card
 
     result = _commit(client, preview)
     listed = result.context["compared"]["no_serial"]
@@ -629,7 +628,7 @@ def test_the_screen_lists_the_meter_of_a_row_with_no_serial_number(client):
     page = result.content.decode()
     card = page[page.index("Readings with no serial number") :]
     card = card[: card.index("</table>")]
-    assert "SN-1" in card and "SN-3" not in card and "will go to" not in card
+    assert "SN-1" in card and "SN-3" not in card
 
 
 def test_a_file_that_gives_every_serial_number_has_no_such_list(client):

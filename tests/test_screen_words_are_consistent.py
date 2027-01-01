@@ -100,9 +100,6 @@ FIELD_WORD_KEPT: dict = {
     # on each of them. Land outside the record, measured 2026-10-31; 6 from 153.2-03,
     # the rows for the 78 OpenET fields (crop ET, rainfall, outlines).
     "templates/about_demonstration_data.html": 6,
-    # "Field outlines": the outlines in the person's own file, before any of
-    # them is a use area (the heading the maintainer approved on the drawing).
-    "templates/parcels/use_area_import.html": 1,
     # "OpenET field": OpenET's own record of a piece of land and its number, a name in
     # OpenET's data and not a use area. Measured 2026-11-14 on the field-list route.
     "core/demonstration.py": 6,

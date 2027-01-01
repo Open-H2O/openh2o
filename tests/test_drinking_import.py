@@ -1323,10 +1323,10 @@ class TestRegulatingAgency:
         response = _commit_through_the_view(auth_client, parsed["rows"])
         system["system"].refresh_from_db()
         assert system["system"].regulating_agency == "District 99"
-        assert (
-            "OpenH2O recorded District 99 as the regulating agency of "
-            f"{system['system'].name}."
-        ) in response.content.decode()
+        assert [(a["outcome"], a["value"]) for a in response.context["agency"]] == [
+            (importer.AGENCY_RECORDED, "District 99")
+        ]
+        assert "District 99" in response.content.decode()
 
     def test_a_system_that_already_has_one_keeps_it(
         self, auth_client, system, parsed
@@ -1337,12 +1337,11 @@ class TestRegulatingAgency:
         response = _commit_through_the_view(auth_client, parsed["rows"])
         ws.refresh_from_db()
         assert ws.regulating_agency == "DISTRICT 11 - MERCED"
+        assert [(a["outcome"], a["existing"], a["value"]) for a in response.context["agency"]] == [
+            (importer.AGENCY_ALREADY_SET, "DISTRICT 11 - MERCED", "District 99")
+        ]
         body = response.content.decode()
-        assert (
-            f"{ws.name} already has DISTRICT 11 - MERCED on file as its regulating "
-            "agency. OpenH2O kept DISTRICT 11 - MERCED and did not record this "
-            "file&rsquo;s District 99."
-        ) in body
+        assert "DISTRICT 11 - MERCED" in body and "District 99" in body
 
     def test_a_file_that_disagrees_with_itself_writes_nothing(
         self, auth_client, system, parsed
@@ -1352,13 +1351,10 @@ class TestRegulatingAgency:
         response = _commit_through_the_view(auth_client, rows)
         system["system"].refresh_from_db()
         assert system["system"].regulating_agency == ""
-        body = response.content.decode()
-        assert (
-            "The rows of this file name 2 different regulating agencies for "
-            f"{system['system'].name}: District 98 and District 99. OpenH2O "
-            "records a regulating agency only when every row names the same "
-            "agency."
-        ) in body
+        assert [(a["outcome"], a["values"]) for a in response.context["agency"]] == [
+            (importer.AGENCY_FILE_DISAGREES, ["District 98", "District 99"])
+        ]
+        assert "District 98, District 99" in response.content.decode()
 
     def test_a_file_without_the_column_says_nothing_about_it(
         self, auth_client, system, parsed

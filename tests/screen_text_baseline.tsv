@@ -19,7 +19,6 @@ accounting/ledger_create.html	39
 accounting/ledger_list.html	9
 accounting/methodology_settings.html	80
 accounting/partials/_account_balances.html	42
-accounting/partials/_account_import_preview.html	10
 accounting/partials/_account_import_result.html	11
 accounting/partials/_allocations_list_results.html	24
 accounting/partials/_calculation_status.html	21

@@ -316,7 +316,7 @@ def test_the_queries_for_a_headgate_column_do_not_grow_with_the_use_areas(tmp_pa
     assert many[0] <= few[0] + 1 and many[1] <= few[1] + 1
 
 
-def test_the_result_page_says_a_change_was_left(client):
+def test_the_result_page_counts_a_change_not_saved(client):
     client.force_login(get_user_model().objects.create_superuser(
         username="clerk", email="clerk@example.com", password="x-testpass-1",
     ))
@@ -338,7 +338,7 @@ def test_the_result_page_says_a_change_was_left(client):
     )
 
     assert _owner() == "Ann"
-    assert "left 1 changed record" in " ".join(done.content.decode().split())
+    assert "1 changed record not saved" in " ".join(done.content.decode().split())
 
 
 def test_the_acres_on_record_settle_an_outline_that_stays_on_file(tmp_path):

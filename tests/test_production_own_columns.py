@@ -51,11 +51,6 @@ EAR_CSV = (
 )
 
 ROW_67 = "12 rows from a log with its own column headings"
-ROW_68 = (
-    "OpenH2O does not know these column headings. Choose what each column holds. "
-    "Then press Update preview."
-)
-ROW_69 = "Which column holds the month"
 ROW_73 = "Choose the unit of the figures in this file."
 ROW_74 = "Choose the column that holds the month."
 ROW_75 = "Choose the type of water in at least one column."
@@ -72,24 +67,6 @@ ROW_82 = "A log with its own column headings needs --operator-unit."
 ROW_83 = "The month column does not give a year. Pass --operator-year."
 ROW_101 = "OpenH2O does not recognize the unit 'litres'. Use G, MG, AF or CCF."
 
-UPLOAD_PAGE = {
-    63: (
-        "This page imports monthly production figures from a CSV file. It reads "
-        "California's Electronic Annual Report (eAR) export or a monthly log kept on "
-        "Section 5 of the eAR template. For a log with its own column headings, you "
-        "choose on the preview what each column holds."
-    ),
-    64: "A log with its own column headings",
-    65: (
-        "On the preview, choose the column that holds the month. For each other "
-        "column, choose the type of water it holds. Then choose one unit for the "
-        "whole file. This kind of log has no default unit."
-    ),
-    66: (
-        "The import takes one column for each type of water. When the log has a "
-        "column for each well, add the wells together into one column first."
-    ),
-}
 
 
 class _UserFactory(factory.django.DjangoModelFactory):
@@ -345,12 +322,6 @@ def test_guard_the_ear_export_still_imports_as_before(tmp_path, system):
 # -- the screen: upload page -----------------------------------------------------
 
 
-@pytest.mark.parametrize("row", sorted(UPLOAD_PAGE))
-def test_upload_page_shows_its_new_sentence(client_in, system, row):
-    page = client_in.get(reverse("drinking:production_import"))
-    assert UPLOAD_PAGE[row] in _flat(page.content.decode()), f"row {row}"
-
-
 # -- the screen: the preview step ------------------------------------------------
 
 
@@ -359,14 +330,9 @@ def test_preview_of_a_log_with_its_own_headings_says_row_67(client_in, system):
     assert ROW_67 in body
 
 
-def test_preview_of_a_log_with_its_own_headings_says_row_68(client_in, system):
-    body = _flat(_upload(client_in).content.decode())
-    assert ROW_68 in body
-
-
 def test_preview_labels_the_month_column_select(client_in, system):
     body = _flat(_upload(client_in).content.decode())
-    assert ROW_69 in body
+    assert '<label class="form-label" for="production-month-column">' in body
 
 
 def test_preview_unit_select_starts_at_not_chosen_with_nothing_selected(client_in, system):

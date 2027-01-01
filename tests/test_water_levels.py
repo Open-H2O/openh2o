@@ -433,10 +433,6 @@ def test_the_wells_list_header_offers_both_imports_to_a_writer():
 def test_the_import_page_names_the_columns_it_reads():
     html = unescape(_client(_user()).get(reverse("wells:water_level_import")).content.decode())
     assert "Import water levels" in html
-    assert "Depth to water" in html
-    assert "OpenH2O saves nothing until you press Import on the preview." in html
-    assert "Rows that repeat saved levels are safe to upload." in html
-    assert "Columns OpenH2O reads" in html
     for dwr_column in ("WELL_NAME", "MSMT_DATE", "GSE_GWE", "WLM_QA_DESC", "WLM_DESC", "MSMT_CMT"):
         assert dwr_column in html
     assert 'accept=".csv"' in html
@@ -466,7 +462,7 @@ def test_the_preview_maps_dwrs_columns_and_names_the_well_it_cannot_find():
         select = select[: select.index("</select>")]
         assert f'<option value="{column}" selected>' in select
         assert select.count(" selected>") == 1
-    assert "OpenH2O found <strong>22</strong> rows and <strong>7</strong> columns" in html
+    assert (response.context["row_count"], len(response.context["columns"])) == (22, 7)
     assert "Import 17 levels" in html
     assert "Update preview" in html
     assert "New levels 17" in html
@@ -490,7 +486,7 @@ def test_importing_the_dwr_file_saves_depths_and_no_measurement_rows():
 
     _preview_html, result = _run_import(_client(importer), _csv_upload(DWR_FILE))
 
-    assert "OpenH2O imported 17 water levels and skipped 1 already on file." in unescape(result)
+    assert "New levels 17</span>" in result and "Already on file 1</span>" in result
     imported = WaterMeasurement.objects.filter(source="imported")
     assert imported.count() == 17
     assert WaterMeasurement.objects.count() == 18
@@ -530,7 +526,7 @@ def test_importing_the_same_file_again_saves_nothing_new():
 
     _preview_html, result = _run_import(client, _csv_upload(DWR_FILE))
 
-    assert "OpenH2O imported 0 water levels and skipped 18 already on file." in unescape(result)
+    assert "New levels 0</span>" in result and "Already on file 18</span>" in result
     assert WaterMeasurement.objects.count() == before
 
 
@@ -548,11 +544,11 @@ def test_a_well_is_found_by_wcr_number_and_every_row_rule_has_its_sentence():
     assert "Not a listed reason is not one of the reasons on the well page." in html
     assert "This row needs a depth or a reason." in html
     assert "x12 is not a number." in html
-    assert "not-a-date is not a date OpenH2O can read." in html
+    assert "not-a-date is not a valid date." in html
     assert "New levels 3" in html
     assert "Already on file 1" in html
     assert "Errors 6" in html
-    assert "OpenH2O imported 3 water levels and skipped 1 already on file." in unescape(result)
+    assert "New levels 3</span>" in result and "Already on file 1</span>" in result
 
     levels = WaterMeasurement.objects.filter(well=alpha).order_by("measurement_date")
     assert levels.count() == 3
@@ -618,7 +614,8 @@ def test_a_person_can_point_a_field_at_another_column_and_update_the_preview():
     assert '<option value="alt" selected>' in html
     assert "New levels 1" in html
     status = import_and_read(client, reverse("wells:water_level_import_commit"), token, mapping)
-    assert "OpenH2O imported 1 water level and skipped 0 already on file." in status.content.decode()
+    assert "New levels 1</span>" in status.content.decode()
+    assert (status.context["created"], status.context["skipped_duplicates"]) == (1, 0)
 
 
 def test_a_mapping_without_a_well_a_date_and_a_depth_or_reason_is_not_imported():

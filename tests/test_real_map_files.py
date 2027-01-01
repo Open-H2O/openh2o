@@ -228,12 +228,12 @@ def test_a_kml_of_points_and_lines_is_refused_as_a_boundary(two_layer_kml):
 
 def test_a_kml_of_points_and_lines_gives_no_use_areas(two_layer_kml):
     html = _text(_preview(_client(), two_layer_kml.name, two_layer_kml.read_bytes()))
-    assert "OpenH2O found 666 outlines" in html
+    assert ">666 outlines, " in html
     assert _row(html, "666", "without a readable outline")
     assert "new use area" not in html
-    assert "OpenH2O has nothing to import from this file." in html
+    assert "Nothing to import." in html
     # The names are listed up to the page cap, and the page says how many it left out.
-    assert "OpenH2O does not list the other 166" in html
+    assert "Not listed: 166 more" in html
 
 
 # ---------------------------------------------------------------------------
@@ -271,7 +271,7 @@ def test_outlines_outside_the_site_boundary_are_counted_and_not_imported():
     if inside:
         assert _row(html, str(inside), "new use area")
     else:
-        assert "OpenH2O has nothing to import from this file." in html
+        assert "Nothing to import." in html
 
 
 def test_the_outlines_with_their_centre_inside_the_boundary_are_the_ones_imported():

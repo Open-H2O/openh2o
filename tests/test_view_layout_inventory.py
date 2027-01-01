@@ -203,51 +203,42 @@ def test_v2_a_long_file_lists_two_hundred_and_says_so(auth_client):
 # V3: the lab-file preview says the agency line the commit will say
 # ---------------------------------------------------------------------------
 
-RECORDED_SENTENCE = "OpenH2O recorded District 99 as the regulating agency of "
-#: The preview says what the commit WILL do; the commit says what it did (the main session, 150-04).
-PREVIEW_SENTENCE = "OpenH2O will record District 99 as the regulating agency of "
-
-
-def test_v3_the_preview_carries_the_commits_agency_sentence_and_writes_nothing(
+def test_v3_the_preview_carries_the_commits_agency_outcome_and_writes_nothing(
     auth_client, system, fixture_text
 ):
-    """Red before: ``RECORDED_SENTENCE in preview_body`` (the outcome was
-    computed in the commit only)."""
+    """Red before: the outcome was computed in the commit only."""
     preview = auth_client.post(
         reverse("drinking:import_preview"), {"file": _csv_file(fixture_text)}
     )
-    preview_body = preview.content.decode()
     system["system"].refresh_from_db()
 
-    assert PREVIEW_SENTENCE in preview_body
-    assert RECORDED_SENTENCE not in preview_body
+    recorded = [("recorded", "District 99")]
+    assert [(a["outcome"], a["value"]) for a in preview.context["agency"]] == recorded
     assert system["system"].regulating_agency == "", "the preview wrote the agency"
 
     commit = import_and_read(
         auth_client, reverse("drinking:import_commit"), token_of(preview)
     )
     system["system"].refresh_from_db()
-    assert RECORDED_SENTENCE in commit.content.decode()
+    assert [(a["outcome"], a["value"]) for a in commit.context["agency"]] == recorded
     assert system["system"].regulating_agency == "District 99"
 
 
 def test_v3_a_system_that_already_has_one_previews_the_commits_refusal(
     auth_client, system, fixture_text
 ):
-    """Red before: the "already has one" sentence in the preview body."""
+    """Red before: the preview did not carry the "already has one" outcome."""
     ws = system["system"]
     ws.regulating_agency = "DISTRICT 11 - MERCED"
     ws.save()
 
-    body = auth_client.post(
+    preview = auth_client.post(
         reverse("drinking:import_preview"), {"file": _csv_file(fixture_text)}
-    ).content.decode()
+    )
 
-    assert (
-        f"{ws.name} already has DISTRICT 11 - MERCED on file as its regulating "
-        "agency. OpenH2O will keep DISTRICT 11 - MERCED and will not record this "
-        "file&rsquo;s District 99."
-    ) in body
+    assert [(a["outcome"], a["existing"], a["value"]) for a in preview.context["agency"]] == [
+        ("already_set", "DISTRICT 11 - MERCED", "District 99")
+    ]
 
 
 def test_v3_the_commit_still_writes_through_the_split_function(system, parsed):
