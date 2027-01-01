@@ -173,9 +173,9 @@ echo "verify-candidate: scratch project '$REBUILD_PROJECT' (golden.dump is never
 # host reaches the gates only because this script rebuilds before running them.
 # ---------------------------------------------------------------------------
 echo ""
-echo "=== building web image from $OPENH2O_DIR ==="
+echo "=== building database and web images from $OPENH2O_DIR ==="
 # shellcheck disable=SC2086
-$C build web
+$C build db web
 
 # ONLY db. Never `up web` (see the header) and never `up caddy` — caddy binds
 # host ports 80/443 and would collide with the live deployment on this box.

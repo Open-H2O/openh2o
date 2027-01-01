@@ -50,8 +50,8 @@ jobs:
       - name: Start PostGIS database
         run: docker compose up -d --wait db
 
-      - name: Build web image
-        run: docker compose build web
+      - name: Build database and web images
+        run: docker compose build db web
 
       # Fails the build if any app has model changes with no matching migration.
       # A drifted schema means the deployed database can silently diverge from the
@@ -132,8 +132,8 @@ jobs:
       - name: Start PostGIS database
         run: docker compose up -d --wait db
 
-      - name: Build web image
-        run: docker compose build web
+      - name: Build database and web images
+        run: docker compose build db web
 
       - name: Migrate (fresh schema)
         run: >-

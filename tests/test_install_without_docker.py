@@ -5,7 +5,7 @@ That document tells an operator what to install on a bare machine. Its list was
 DERIVED from the `Dockerfile` and `docker-compose.yml` line by line, not copied
 from the one clean-room run that took this path — and a derivation is verified
 exactly once, on the day it is written, and then it rots. The next person to add
-a system library to the image, or to bump the database version in Compose, has
+a system library to the image, or to move the database image's version, has
 no reason to think about a Markdown file in `docs/`. This module is what makes
 them find out.
 
@@ -16,8 +16,11 @@ them find out.
    explicit set, and every entry in that set carries the reason it is excluded.
    An exclusion set with no reasons is where a test like this goes to die.
 2. The Python version the document names matches the `Dockerfile`'s `FROM` line.
-3. The PostgreSQL and PostGIS versions the document names match
-   `docker-compose.yml`'s database image tag.
+3. The PostgreSQL major the document's package names carry is the one in
+   `docker/db/Dockerfile`, and the document names one PostGIS version, no newer
+   than the one the database image has. The two PostGIS versions differ on
+   purpose (2027-01-01): the image takes PostGIS from PostgreSQL's own archive,
+   and Ubuntu 24.04, which the document targets, supplies an older one.
 4. The document never tells an operator to run `config.settings.local`. That is
    an inherited posture decision (111-01, and `LOCAL-POSTURE.md` F4/F4-bis),
    made mechanical here so a later well-meaning edit cannot quietly undo it.
@@ -35,6 +38,8 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
+import pytest
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 #: The `apt-get install` block in the Dockerfile: everything from the
@@ -48,8 +53,8 @@ APT_BLOCK = re.compile(
 #: `FROM python:3.12-slim` -> "3.12".
 FROM_PYTHON = re.compile(r"^FROM\s+python:(\d+\.\d+)", re.MULTILINE)
 
-#: `image: postgis/postgis:16-3.4` -> ("16", "3.4").
-POSTGIS_IMAGE = re.compile(r"postgis/postgis:(\d+)-(\d+\.\d+)")
+#: `FROM postgres:16-trixie` in docker/db/Dockerfile -> "16".
+FROM_POSTGRES = re.compile(r"^FROM\s+postgres:(\d+)", re.MULTILINE)
 
 #: Anything that is a flag rather than a package name.
 _NOT_A_PACKAGE = re.compile(r"^-")
@@ -127,8 +132,7 @@ class Seam:
 
     dockerfile_packages: tuple
     dockerfile_python: str
-    compose_postgres: str
-    compose_postgis: str
+    image_postgres: str
     document_text: str
 
     @property
@@ -194,16 +198,15 @@ class Seam:
         )
 
 
-def scan(dockerfile_text: str, compose_text: str, document_text: str) -> Seam:
+def scan(dockerfile_text: str, db_dockerfile_text: str, document_text: str) -> Seam:
     """Read both sides of the seam. Every assertion and control calls this."""
     python_match = FROM_PYTHON.search(dockerfile_text)
-    image_match = POSTGIS_IMAGE.search(compose_text)
+    postgres_match = FROM_POSTGRES.search(db_dockerfile_text)
 
     return Seam(
         dockerfile_packages=_apt_packages(dockerfile_text),
         dockerfile_python=python_match.group(1) if python_match else "",
-        compose_postgres=image_match.group(1) if image_match else "",
-        compose_postgis=image_match.group(2) if image_match else "",
+        image_postgres=postgres_match.group(1) if postgres_match else "",
         document_text=document_text,
     )
 
@@ -211,7 +214,7 @@ def scan(dockerfile_text: str, compose_text: str, document_text: str) -> Seam:
 def _scan_the_real_files() -> Seam:
     return scan(
         (REPO_ROOT / "Dockerfile").read_text(),
-        (REPO_ROOT / "docker-compose.yml").read_text(),
+        (REPO_ROOT / "docker" / "db" / "Dockerfile").read_text(),
         (REPO_ROOT / "docs" / "INSTALL-WITHOUT-DOCKER.md").read_text(),
     )
 
@@ -267,25 +270,61 @@ def test_the_python_version_matches_the_image():
     )
 
 
-def test_the_database_versions_match_the_compose_image():
+def test_the_postgresql_major_matches_the_database_image():
     seam = _scan_the_real_files()
 
-    assert seam.compose_postgres and seam.compose_postgis, (
-        "docker-compose.yml no longer carries a postgis/postgis:MAJOR-MINOR "
-        "image tag, so the versions this gate compares against cannot be read."
+    assert seam.image_postgres, (
+        "docker/db/Dockerfile's FROM line no longer names a postgres:MAJOR image, "
+        "so the version this gate compares against cannot be read."
     )
-    assert set(seam.document_postgres_package_majors) == {seam.compose_postgres}, (
-        f"docker-compose.yml pins PostgreSQL {seam.compose_postgres} and the "
+    assert set(seam.document_postgres_package_majors) == {seam.image_postgres}, (
+        f"the database image is PostgreSQL {seam.image_postgres} and the "
         "document's own package names carry "
         f"{list(seam.document_postgres_package_majors)}. Those names are what "
         "an operator types, so a bump in the image is a bump in every one of "
         "them."
     )
-    assert set(seam.document_postgis_versions) == {seam.compose_postgis}, (
-        f"docker-compose.yml pins PostGIS {seam.compose_postgis} and the "
-        f"document states {list(seam.document_postgis_versions)}. Every stated "
-        "PostGIS version must match the image, so a half-finished edit fails "
-        "here rather than shipping two different answers in one document."
+
+
+def postgis_drift(document_versions: tuple, image_version: str) -> list:
+    """Each way the document's PostGIS version cannot stand beside the image's.
+
+    Versions compare by their first two numbers, as the document writes them.
+    """
+
+    def release(version: str) -> tuple:
+        return tuple(int(part) for part in version.split(".")[:2])
+
+    if len(document_versions) != 1:
+        return [f"the document states {list(document_versions)}, not one version"]
+    if release(document_versions[0]) > release(image_version):
+        return [
+            f"the document states PostGIS {document_versions[0]}, newer than the "
+            f"image's {image_version}"
+        ]
+    return []
+
+
+# The image's PostGIS version is written in no file: docker/db/Dockerfile pins no
+# version, so that a rebuild takes what PostgreSQL's archive has now. The running
+# database is the only place that says which one that was, and the suite runs
+# against the database image this repository builds.
+@pytest.mark.django_db
+def test_the_document_names_no_newer_postgis_than_the_image_has():
+    from django.db import connection
+
+    with connection.cursor() as cursor:
+        cursor.execute(
+            "SELECT default_version FROM pg_available_extensions WHERE name = 'postgis'"
+        )
+        image_version = cursor.fetchone()[0]
+
+    drift = postgis_drift(_scan_the_real_files().document_postgis_versions, image_version)
+
+    assert not drift, (
+        f"docs/INSTALL-WITHOUT-DOCKER.md and the database image disagree: {drift}. "
+        "A half-finished edit fails here rather than shipping two different "
+        "answers in one document."
     )
 
 
@@ -398,10 +437,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \\
     && rm -rf /var/lib/apt/lists/*
 """
 
-_GOOD_COMPOSE = """\
-services:
-  db:
-    image: postgis/postgis:16-3.4
+_GOOD_DB_DOCKERFILE = """\
+FROM postgres:16-trixie
 """
 
 _GOOD_DOCUMENT = """\
@@ -431,8 +468,8 @@ _DOCUMENT_WITH_A_WRONG_PYTHON = _GOOD_DOCUMENT.replace(
 )
 
 _DOCUMENT_WITH_A_WRONG_POSTGIS = _GOOD_DOCUMENT.replace(
-    "PostGIS 3.4 are", "PostGIS 3.2 are"
-)
+    "PostGIS 3.4 are", "PostGIS 3.8 are"
+).replace("3.4.2, wrapped", "3.8.0, wrapped")
 
 #: The half-finished edit: the obvious mention updated, the line-wrapped one
 #: three paragraphs down left behind. A membership check calls this clean.
@@ -451,7 +488,7 @@ _DOCUMENT_SELECTING_DEVELOPMENT_SETTINGS = _GOOD_DOCUMENT.replace(
 
 def test_the_fixtures_are_clean_before_anything_is_broken():
     """Without this, a control going red proves nothing about the mutation."""
-    seam = scan(_GOOD_DOCKERFILE, _GOOD_COMPOSE, _GOOD_DOCUMENT)
+    seam = scan(_GOOD_DOCKERFILE, _GOOD_DB_DOCKERFILE, _GOOD_DOCUMENT)
 
     assert seam.dockerfile_packages == (
         "gdal-bin",
@@ -467,19 +504,20 @@ def test_the_fixtures_are_clean_before_anything_is_broken():
     assert not seam.excluded_packages_wrongly_present
     assert seam.dockerfile_python == "3.12"
     assert set(seam.document_python_versions) == {"3.12"}
-    assert (seam.compose_postgres, seam.compose_postgis) == ("16", "3.4")
+    assert seam.image_postgres == "16"
     assert set(seam.document_postgres_package_majors) == {"16"}
     # The fixture states PostGIS 3.4 twice, once wrapped across a line break,
     # and states PostgreSQL 15 in prose as the Debian contrast. A clean fixture
     # has to carry both, or the two controls below prove nothing about the
     # cases they exist for.
     assert set(seam.document_postgis_versions) == {"3.4"}
+    assert postgis_drift(seam.document_postgis_versions, "3.7.1") == []
     assert not seam.document_recommends_development_settings
 
 
 def test_a_runtime_package_dropped_from_the_document_is_reported():
     seam = scan(
-        _GOOD_DOCKERFILE, _GOOD_COMPOSE, _DOCUMENT_MISSING_A_RUNTIME_PACKAGE
+        _GOOD_DOCKERFILE, _GOOD_DB_DOCKERFILE, _DOCUMENT_MISSING_A_RUNTIME_PACKAGE
     )
 
     assert seam.missing_from_the_document == ("gdal-bin",), (
@@ -490,7 +528,7 @@ def test_a_runtime_package_dropped_from_the_document_is_reported():
 
 
 def test_a_mismatched_python_version_is_reported():
-    seam = scan(_GOOD_DOCKERFILE, _GOOD_COMPOSE, _DOCUMENT_WITH_A_WRONG_PYTHON)
+    seam = scan(_GOOD_DOCKERFILE, _GOOD_DB_DOCKERFILE, _DOCUMENT_WITH_A_WRONG_PYTHON)
 
     assert set(seam.document_python_versions) != {seam.dockerfile_python}, (
         "a document naming Python 3.10 against an image built on 3.12 was not "
@@ -498,54 +536,46 @@ def test_a_mismatched_python_version_is_reported():
     )
 
 
-def test_a_mismatched_postgis_version_is_reported():
-    seam = scan(_GOOD_DOCKERFILE, _GOOD_COMPOSE, _DOCUMENT_WITH_A_WRONG_POSTGIS)
+def test_a_postgis_version_newer_than_the_image_is_reported():
+    seam = scan(_GOOD_DOCKERFILE, _GOOD_DB_DOCKERFILE, _DOCUMENT_WITH_A_WRONG_POSTGIS)
 
-    assert set(seam.document_postgis_versions) != {seam.compose_postgis}, (
-        "a document naming PostGIS 3.2 against a 16-3.4 image was not "
-        f"reported; the document read {seam.document_postgis_versions}"
-    )
+    assert postgis_drift(seam.document_postgis_versions, "3.7.1") == [
+        "the document states PostGIS 3.8, newer than the image's 3.7.1"
+    ]
 
 
 def test_a_half_finished_version_edit_is_reported():
     """The hole a membership check leaves, kept open as a control.
 
-    One mention updated to 3.5, one line-wrapped mention left at 3.4. The
-    document now states two different answers, and the correct one is still
-    present — which is exactly what an `in` check calls clean.
+    One mention updated to 3.5, one line-wrapped mention left at 3.4. Neither is
+    newer than the image's, and the document still states two different answers.
     """
     seam = scan(
         _GOOD_DOCKERFILE,
-        _GOOD_COMPOSE,
+        _GOOD_DB_DOCKERFILE,
         _DOCUMENT_WITH_A_HALF_FINISHED_POSTGIS_EDIT,
     )
 
-    assert seam.compose_postgis in seam.document_postgis_versions, (
-        "this control only means something while the ORIGINAL version is still "
-        "present in the document — that is the whole point of it"
-    )
-    assert set(seam.document_postgis_versions) != {seam.compose_postgis}, (
-        "a document stating both PostGIS 3.5 and PostGIS 3.4 was not reported, "
-        "so a half-finished version edit ships silently; it read "
-        f"{seam.document_postgis_versions}"
-    )
+    assert postgis_drift(seam.document_postgis_versions, "3.7.1") == [
+        "the document states ['3.4', '3.5'], not one version"
+    ]
 
 
 def test_a_stale_postgres_package_name_is_reported():
     seam = scan(
-        _GOOD_DOCKERFILE, _GOOD_COMPOSE, _DOCUMENT_WITH_A_STALE_POSTGRES_PACKAGE
+        _GOOD_DOCKERFILE, _GOOD_DB_DOCKERFILE, _DOCUMENT_WITH_A_STALE_POSTGRES_PACKAGE
     )
 
-    assert set(seam.document_postgres_package_majors) != {seam.compose_postgres}, (
+    assert set(seam.document_postgres_package_majors) != {seam.image_postgres}, (
         "a document telling an operator to install postgresql-15-postgis-3 "
-        "against a 16-3.4 image was not reported; the package names read "
+        "against a PostgreSQL 16 image was not reported; the package names read "
         f"{seam.document_postgres_package_majors}"
     )
 
 
 def test_a_planted_development_settings_module_is_reported():
     seam = scan(
-        _GOOD_DOCKERFILE, _GOOD_COMPOSE, _DOCUMENT_SELECTING_DEVELOPMENT_SETTINGS
+        _GOOD_DOCKERFILE, _GOOD_DB_DOCKERFILE, _DOCUMENT_SELECTING_DEVELOPMENT_SETTINGS
     )
 
     assert seam.document_recommends_development_settings, (
