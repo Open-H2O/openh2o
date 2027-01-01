@@ -59,6 +59,7 @@ fi
 shift
 case $1 in
   ps) echo abc123 ;;
+  up) [ -f "$S/up_fail" ] && { echo "dependency failed to start: container web exited (1)" >&2; exit 1; } ;;
   logs) echo "web log line" ;;
   exec) echo "health: ok"; [ -f "$S/health_fail" ] && exit 1 ;;
 esac
@@ -84,7 +85,7 @@ setup() {
   cat > "$CO/scripts/backup.sh" <<'EOS'
 echo "backup.sh" >> "$S/calls.log"
 [ -f "$S/backup_fail" ] && exit 1
-echo '{ "dump_file": "openh2o-SAFETY.dump" }' > "$OPENH2O_DIR/backups/last-backup.json"
+echo '{ "dump_file": "openh2o-SAFETY.dump", "media_file": "media-SAFETY.tar.gz" }' > "$OPENH2O_DIR/backups/last-backup.json"
 EOS
   : > "$S/calls.log"; : > "$S/status_out"; : > "$S/incoming"; echo OLD > "$S/head"
   LOGS="$T/case$1/logs"
@@ -116,7 +117,7 @@ check "1 the merge is a fast-forward only, to the fetched upstream" 'called "git
 check "1 up -d --build gets APP_VERSION set to the NEW describe (computed after the merge)" 'called "docker compose up -d --build APP_VERSION=$NEW_V"'
 check "1 the describe has no --dirty" '! grep -qF -- "--dirty" "$S/calls.log" && ! grep -v "^ *#" "$REPO/scripts/upgrade.sh" | grep -q "describe.*--dirty"'
 check "1 caddy is restarted after the build even when this update leaves the Caddyfile alone" 'called "docker compose restart caddy" && [ "$(at "up -d --build")" -lt "$(at "restart caddy")" ]'
-check "1 it prints old version, new version and the backup file" 'says "Old version: $OLD_V" && says "New version: $NEW_V" && says "backups/openh2o-SAFETY.dump"'
+check "1 it prints old version, new version and the backup file" 'says "Old version: $OLD_V" && says "New version: $NEW_V" && says "backups/openh2o-SAFETY.dump" && says "backups/media-SAFETY.tar.gz"'
 
 # (2) a failed backup stops before the merge and the build.
 setup 2; : > "$S/backup_fail"; run
@@ -151,6 +152,12 @@ setup 9; : > "$S/unhealthy"; run
 check "6 a health timeout exits 1" '[ $RC = 1 ] && says "did not become healthy"'
 check "6 it shows the web log and names the old version and the backup" 'says "web log line" && says "before the upgrade was v2.17-273-g1111111" && says "backups/openh2o-SAFETY.dump"'
 check "6 it does not go on to the health checks" 'not_called run_health_checks'
+
+# (6b) the website stops while it starts, as it does when the database step fails: Caddy waits for
+# it, so docker compose up itself fails, before the script's own wait.
+setup 9b; : > "$S/up_fail"; run
+check "6b a website that stops at its start exits 1 and shows the web log" '[ $RC = 1 ] && says "web log line" && not_called run_health_checks'
+check "6b it names the old version and both backup files" 'says "before the upgrade was v2.17-273-g1111111" && says "backups/openh2o-SAFETY.dump" && says "backups/media-SAFETY.tar.gz"'
 
 # (7) run_health_checks failing is an error too.
 setup 10; : > "$S/health_fail"; run
