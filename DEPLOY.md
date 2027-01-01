@@ -1152,6 +1152,54 @@ are. It runs these steps in order and stops at the first one that fails:
 The footer of every page then shows the version the site runs. `make upgrade` runs on a
 site that carries `.production-lock` (below).
 
+The same command now also brings PostgreSQL and PostGIS, the database programs, up to
+date. It rebuilds the database container with the newest PostgreSQL 16 release and the
+newest PostGIS 3 made for it.
+
+Run `git describe --tags --always` and note the version it prints before the first
+upgrade from a version of OpenH2O made before this change. That upgrade runs the earlier
+version's script. That script does not print the old version and names only one of the
+two backup files if the rebuild fails. Copy both backup files somewhere else after the
+upgrade, because the site keeps only its newest 14 backups. The files are in the
+`backups` folder and have the same date and time in their names:
+`openh2o-<date>-<time>.dump` and `media-<date>-<time>.tar.gz`.
+
+That upgrade also does a one-time step as the website starts. It removes two PostGIS
+add-ons that OpenH2O does not use, updates PostGIS inside the database and rebuilds the
+database's indexes. The records do not change. The website does not answer until the
+step is finished. The whole upgrade kept the site unreachable for about 22 seconds on a
+site with about 300,000 rows. A larger database takes longer.
+
+Read `docker compose logs web` if `make upgrade` reports a failure. It shows a line
+beginning `prepare_database:` as each part of the step finishes. It shows an error
+naming the part that failed if the step fails. Correct the cause, then run
+`docker compose up -d` and `docker compose restart caddy`, or go back, if the log shows
+an error. Run `make upgrade` again if the build itself failed. A large site may still be
+doing the step if the build finished and the log does not show an error. Wait until
+`docker compose ps` shows `web` as healthy, then run `docker compose up -d` and
+`docker compose restart caddy`.
+
+**Going back** takes more than the old code, because parts of the updated database do
+not work with the earlier PostGIS. It also restores the backup that `make upgrade` made
+before it changed anything. Run these commands with the version you noted and those two
+backup files, not later ones. Copy the two files back into `backups` first if they are
+no longer there. They work after an upgrade that finished and after one that stopped
+because the step failed.
+
+```bash
+git reset --keep <old version> &&
+APP_VERSION=<old version> docker compose up -d --build &&
+scripts/restore.sh backups/<dump file> backups/<media file> --yes &&
+docker compose restart caddy
+```
+
+Going back loses every change made on the site since that backup. `git reset --keep`
+stops if a file edited on this server differs between the two versions, and then the
+other commands do not run. Save a copy of your edits, run `git checkout -- <file>` and
+run the commands again if that happens. Then make your edits again, and run
+`docker compose up -d` and `docker compose restart caddy`. The next `make upgrade` moves
+the site to the new version again.
+
 When `make upgrade` stops at the first step and names a file, that file has local edits on
 this server. Save a copy of your edits, run `git checkout -- <file>` with that file's name
 and run `make upgrade` again. Then make your edits again in the updated file. Do not copy
@@ -1356,6 +1404,12 @@ stops the website, empties the database, loads the backup and starts the website
 The scheduled syncs and backups skip their turn while it runs. As the website starts, it
 brings a backup taken on an older version up to the version the site runs. At the end,
 the script prints the number of rows in each table and runs the health checks.
+
+On this version, `scripts/restore.sh` restores backups made before the database change
+and backups made after it. Older backups name a PostGIS add-on that the current database
+does not have, so the script leaves those entries out, prints how many it left out, and
+restores every record. A site that went back to an earlier version cannot load a backup
+made after the upgrade.
 
 ### View logs
 
