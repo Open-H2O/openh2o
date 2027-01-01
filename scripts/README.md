@@ -135,6 +135,22 @@ What it does when it runs:
 
 These tools are for people who change OpenH2O itself.
 
+### Checking for security fixes
+
+`scripts/security_check.py` fails when a fix exists that this repository does not have. It checks three things:
+
+- every version in `requirements.lock`, against the advisories OSV holds
+- the PostgreSQL release in the database image, against the newest release of its major version
+- the end of support of Django, PostgreSQL and Python, from 180 days before each date
+
+```
+uv run --no-project --with packaging python scripts/security_check.py
+```
+
+`--part advisories`, `--part postgresql` or `--part support` runs one part. `--root DIR` checks another checkout. The `postgresql` part needs Docker.
+
+The "Security check" workflow runs it every week. GitHub turns that schedule off after 60 days without repository activity, and in a fork it is off until the owner turns it on.
+
 ### Walking a deployment shape
 
 Two scripts work together. `scripts/shape_stack.sh` stands up one of six deployment shapes on a fresh instance. `scripts/walk.py` then walks that shape through its real screens.
