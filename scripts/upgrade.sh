@@ -19,8 +19,9 @@
 #      Caddyfile names its own domain is not running a different version. Then
 #      APP_VERSION=<new> docker compose up -d --build for the whole stack, then
 #      `docker compose restart caddy` every time (up --build does not reload the Caddyfile).
-#   5. Waits for the web container to report healthy (bounded). On timeout it prints the last 50
-#      log lines, names the backup to restore from, and exits 1.
+#   5. Waits for the web container to report healthy (bounded). On timeout, or when step 4 fails,
+#      it prints the website's last 50 log lines, names the old version and the backup to restore
+#      from, and exits 1.
 #   6. run_health_checks, then prints the old version, the new version and the backup file name.
 #   7. After a good upgrade, refreshes the installed schedule so a job the update added to
 #      crontab.txt takes effect: when the schedule carries the `# BEGIN OpenH2O schedule` marker,
@@ -84,10 +85,20 @@ old_version=$(git describe --tags --always)
 git merge --ff-only '@{upstream}' \
   || { echo "Upgrade stopped: this branch cannot fast-forward to the update (it has commits of its own). Nothing was rebuilt. The backup is backups/$backup_file." >&2; exit 1; }
 
-# 4. Rebuild the whole stack stamped with the new version.
+# What to read and what to go back to, for an upgrade that stops after the code has moved.
+stopped_after_update() {
+  docker compose logs --tail 50 web
+  echo "$1 The website's last 50 log lines are above." >&2
+  echo "The version before the upgrade was $old_version ($old_sha)." >&2
+  echo "The backup taken before anything changed: backups/$backup_file and backups/$media_file" >&2
+  exit 1
+}
+
+# 4. Rebuild the whole stack stamped with the new version. Caddy waits for a healthy website, so a
+# website that stops at its start (a failed database step) usually fails this command.
 new_version=$(git describe --tags --always)
 APP_VERSION="$new_version" docker compose up -d --build \
-  || { echo "Upgrade stopped: docker compose up --build failed. The backup is backups/$backup_file." >&2; exit 1; }
+  || stopped_after_update "Upgrade stopped: docker compose up --build failed."
 # Caddy reads the Caddyfile only when it starts, and `up -d --build` leaves it running. Restart
 # it every time rather than only when the Caddyfile changed between old_sha and new_sha: on a
 # site that ran `git pull` by hand first, both are the same commit and a changed Caddyfile would go unread.
@@ -103,11 +114,7 @@ while [ "$i" -lt "$TRIES" ]; do
   sleep "$SECS"
 done
 if [ "$healthy" != 1 ]; then
-  docker compose logs --tail 50 web
-  echo "Upgrade failed: the web container did not become healthy. Its last 50 log lines are above." >&2
-  echo "The version before the upgrade was $old_version ($old_sha)." >&2
-  echo "The backup taken before anything changed: backups/$backup_file and backups/$media_file" >&2
-  exit 1
+  stopped_after_update "Upgrade failed: the web container did not become healthy."
 fi
 
 # 6. Health checks and the summary.
@@ -116,7 +123,7 @@ health_rc=$?
 echo ""
 echo "Old version: $old_version"
 echo "New version: $new_version"
-echo "Backup:      backups/$backup_file"
+echo "Backup:      backups/$backup_file and backups/$media_file"
 if [ "$health_rc" != 0 ]; then
   echo "run_health_checks reported a problem (exit $health_rc). Read its output above." >&2
   exit 1

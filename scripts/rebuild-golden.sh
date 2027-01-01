@@ -100,7 +100,7 @@ echo "rebuild-golden: building $version ($commit) in scratch project '$REBUILD_P
 echo "rebuild-golden: building to $CANDIDATE only. This script never reads, writes or backs up the golden snapshot. make promote-golden promotes the candidate after the four checks pass."
 
 # shellcheck disable=SC2086
-$C build web
+$C build db web
 # ONLY db. Never `up web` (see run_step) and never `up caddy` — caddy binds host
 # ports 80/443 and would collide with the live deployment on this same box.
 # shellcheck disable=SC2086

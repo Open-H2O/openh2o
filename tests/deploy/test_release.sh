@@ -273,6 +273,7 @@ check "3 up --no-build with the previous version" 'called "docker compose up -d 
 check "3 the web container runs the previous image" 'called "make deploy REF=$NEW" && is "$S/container_image" sha256:old'
 check "3 golden.dump and golden.meta are this run's backups" 'called "make deploy REF=$NEW" && is "$SNAP/golden.dump" "old golden" && is "$SNAP/golden.meta" "migration_fingerprint=old"'
 check "3 the database is reset from the restored golden" 'called "reset-demo FORCE=1 golden=old golden meta=migration_fingerprint=old"'
+check "3 template1 can be copied again before the database is reset" 'n=$(grep -nF "ALTER DATABASE template1 REFRESH COLLATION VERSION" "$S/calls.log" | head -1 | cut -d: -f1); r=$(grep -nF "reset-demo FORCE=1" "$S/calls.log" | head -1 | cut -d: -f1); [ -n "$n" ] && [ -n "$r" ] && [ "$n" -lt "$r" ]'
 check "3 every backup is kept" '[ -f "$SNAP/golden.dump.bak-pre-new-20261017" ] && is "$SNAP/golden.dump.bak-pre-older-20261012" "older golden"'
 check "3 the previous version is smoke-tested after" 'says "smoke: PASS $SITE/" && says "$PREV_DESC"'
 check "3 the release log records exit=5" 'grep -q "exit=5" "$LOGS"/openh2o-release-*.log'

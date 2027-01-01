@@ -9,34 +9,29 @@ FROM python:3.12-slim
 ADD https://deb.debian.org/debian-security/dists/trixie-security/InRelease /var/lib/openh2o-apt/security-InRelease
 ADD https://deb.debian.org/debian/dists/trixie/InRelease /var/lib/openh2o-apt/main-InRelease
 
-# System dependencies for GeoDjango (GDAL, GEOS, PROJ), after upgrading what the
-# base image already carries.
+# System dependencies, after upgrading what the base image already carries.
+# gdal-bin brings the GDAL, GEOS and PROJ libraries that GeoDjango loads, and
+# Django finds them in Debian's standard paths. No compiler and no -dev package is
+# named here: nothing is built from source, and a running site has no use for them.
 RUN apt-get update && apt-get upgrade -y \
     && apt-get install -y --no-install-recommends \
     gdal-bin \
-    libgdal-dev \
-    libgeos-dev \
-    libproj-dev \
-    gettext \
-    gcc \
-    python3-dev \
     curl \
     gosu \
     && rm -rf /var/lib/apt/lists/*
-
-# GeoDjango library paths (Debian bookworm)
-# GDAL/GEOS libraries are in standard Debian paths; Django finds them automatically
 
 WORKDIR /app
 
 # Install Python dependencies from the hash-locked lockfile. --require-hashes
 # makes the build reproducible and tamper-evident: pip refuses any wheel whose
 # hash is not pinned in requirements.lock, so a rebuild can never silently pull a
-# newer or compromised release. Regenerate the lock after changing pyproject with:
+# newer or compromised release. --only-binary installs ready-built wheels only, so
+# a package that would need a compiler fails this build and not the running site.
+# Regenerate the lock after changing pyproject with:
 #   uv pip compile pyproject.toml --extra dev --generate-hashes --universal \
 #     --python-version 3.12 --no-emit-package ruff -o requirements.lock
 COPY requirements.lock .
-RUN pip install --no-cache-dir --require-hashes -r requirements.lock
+RUN pip install --no-cache-dir --require-hashes --only-binary :all: -r requirements.lock
 
 # Download the Tailwind standalone binary — architecture-aware so the image
 # builds NATIVELY on both amd64 servers and arm64 (Apple-silicon) dev machines.

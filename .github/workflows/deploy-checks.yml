@@ -196,7 +196,7 @@ jobs:
           trap 'dc down -v --rmi local >/dev/null 2>&1' EXIT
           # A stack that does not build or start exits 10, a code pytest never uses, so the
           # record tells it from a pytest crash (3); regress.py runs it once more either way.
-          dc build -q web || exit 10
+          dc build -q db web || exit 10
           dc up -d --wait db web || { dc logs web --tail 100; exit 10; }
           mapfile -t leave < "$RUNNER_TEMP/release-deselect.txt"
           # Side by side when this tree's conftest.py deals tests to workers (pytest_xdist_make_scheduler,
@@ -279,7 +279,7 @@ jobs:
           trap 'dc down -v --rmi local >/dev/null 2>&1' EXIT
           # A stack that does not build or start exits 10, a code pytest never uses, so the
           # record tells it from a pytest crash (3); regress.py runs it once more either way.
-          dc build -q web || exit 10
+          dc build -q db web || exit 10
           dc up -d --wait db web || { dc logs web --tail 100; exit 10; }
           # Side by side when this tree's conftest.py deals tests to workers (pytest_xdist_make_scheduler,
           # 357f0d8d, 2026-11-15, after the fixes that made the suite safe in parallel), as tests.yml does;
@@ -355,8 +355,8 @@ jobs:
           printf '%s\n' SECRET_KEY=ci-tests-not-a-secret DJANGO_SETTINGS_MODULE=config.settings.local \
             POSTGRES_DB=openh2o POSTGRES_USER=openh2o POSTGRES_PASSWORD=openh2o OPENH2O_MODULES=all > .env
 
-      - name: Build web image
-        run: APP_VERSION=deploy-checks docker compose build -q web
+      - name: Build database and web images
+        run: APP_VERSION=deploy-checks docker compose build -q db web
 
       - name: Start database and web
         run: APP_VERSION=deploy-checks docker compose up -d --wait db web

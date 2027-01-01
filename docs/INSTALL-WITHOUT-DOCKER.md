@@ -96,12 +96,15 @@ of every change to them.
 
 <!-- defines: postgis -->
 **PostgreSQL 16 and PostGIS 3.4** are the database. PostgreSQL stores every record
-the site shows, and PostGIS is its extension for maps, boundaries and locations. The
-`-scripts` package holds the files that switch PostGIS on inside a database, and the
-command in section 3 needs them. OpenH2O is built and tested against PostgreSQL 16
-with PostGIS 3.4, the versions in the Docker installation's database image. Ubuntu
-24.04's own package archive supplies those versions. Debian 12 supplies PostgreSQL
-15, so these commands target Ubuntu.
+the site shows, and PostGIS is its extension for maps, boundaries and locations.
+The `-scripts` package holds the files that switch PostGIS on inside a database,
+and the command in section 3 needs them. Ubuntu 24.04's own package archive
+supplies these versions. Debian 12 supplies PostgreSQL 15, so these commands
+target Ubuntu. The Docker installation uses PostgreSQL 16 with a newer PostGIS,
+and OpenH2O's tests run on those versions. `make upgrade` is for the Docker
+installation. Here, PostgreSQL's security fixes come with Ubuntu's updates: run
+`sudo apt-get update` and then `sudo apt-get upgrade`, which updates every package
+on the computer.
 
 <!-- defines: geospatial_libraries -->
 **`gdal-bin`** brings in GDAL, GEOS and PROJ. These open-source libraries do
@@ -373,7 +376,7 @@ password to the organization through a channel the organization already trusts.
 ### The four steps
 
 Load `.env`, then run these four steps in order. The Docker container runs the same
-steps each time it starts.
+steps each time it starts, after a check that brings an older database up to date.
 
 ```bash
 set -a && source .env && set +a
@@ -669,6 +672,6 @@ sudo systemctl start openh2o
 ## 12. What has been tested
 
 A test in this repository checks that the guide names the same map libraries and the
-same Python, PostgreSQL, PostGIS and Tailwind versions as the Docker build. If a step
-here fails, please report it at
+same Python, PostgreSQL and Tailwind versions as the Docker build. It also checks that
+PostGIS here is not newer than the Docker build's. If a step here fails, please report it at
 github.com/Open-H2O/openh2o/issues.

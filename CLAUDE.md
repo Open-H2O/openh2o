@@ -27,7 +27,7 @@ Every kind of hardware gets the same code and the same guides: an office compute
 | Component | Technology |
 |-----------|------------|
 | Framework | Django 5.x with GeoDjango |
-| Database | PostgreSQL 16 + PostGIS 3.4 |
+| Database | PostgreSQL 16 + PostGIS 3.7, built from `docker/db/Dockerfile` |
 | Web Server | Gunicorn (3 workers) |
 | Reverse Proxy | Caddy (auto-HTTPS) |
 | Frontend | HTMX (CDN), Tailwind CSS (standalone binary) |

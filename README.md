@@ -217,7 +217,7 @@ The design can be copied into another system: one list of kinds, a mapping of ea
 | --- | --- |
 | Language | Python 3.12 |
 | Web framework | Django 5.2 with GeoDjango |
-| Database | PostgreSQL 16 with PostGIS 3.4 |
+| Database | PostgreSQL 16 with PostGIS 3.7 |
 | Application server | Gunicorn |
 | Web server | Caddy |
 | Containers | Docker Compose: `db` (PostGIS), `web` (Gunicorn), `caddy` (in front) |
@@ -307,7 +307,7 @@ OpenH2O is licensed under the GNU Affero General Public License, version 3 or la
 
 Section 13 of the AGPL applies if you modify OpenH2O and let people use your version over a network. Your version must then prominently offer them its source code, at no charge. The page footer and the About page link to OpenH2O's own source. A site running a modified version should set `SOURCE_CODE_URL` in `.env` to an `http://` or `https://` address, and those links will point at your published source.
 
-Libraries OpenH2O depends on carry their own licenses, and three of them are under the LGPL: psycopg (LGPL-3.0-only), GEOS (LGPL-2.1-or-later) and GNU gettext (LGPL-2.1-or-later). [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) acknowledges the main libraries and points to their license texts.
+Libraries OpenH2O depends on carry their own licenses, and two of them are under the LGPL: psycopg (LGPL-3.0-only) and GEOS (LGPL-2.1-or-later). [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) acknowledges the main libraries and points to their license texts.
 
 ## Acknowledgments
 

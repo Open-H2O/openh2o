@@ -173,9 +173,9 @@ echo "verify-candidate: scratch project '$REBUILD_PROJECT' (golden.dump is never
 # host reaches the gates only because this script rebuilds before running them.
 # ---------------------------------------------------------------------------
 echo ""
-echo "=== building web image from $OPENH2O_DIR ==="
+echo "=== building database and web images from $OPENH2O_DIR ==="
 # shellcheck disable=SC2086
-$C build web
+$C build db web
 
 # ONLY db. Never `up web` (see the header) and never `up caddy` — caddy binds
 # host ports 80/443 and would collide with the live deployment on this box.
@@ -190,11 +190,12 @@ echo ""
 echo "=== restoring the candidate into the scratch database ==="
 # DROP+CREATE first so a re-run restores into a clean target rather than layering
 # onto whatever the previous run left. Same idiom as reset-demo.sh.
+# template0 for the reason given there.
 # shellcheck disable=SC2086,SC2016
 $C exec -T db sh -c '
   psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d postgres \
     -c "DROP DATABASE IF EXISTS \"$POSTGRES_DB\" WITH (FORCE);" \
-    -c "CREATE DATABASE \"$POSTGRES_DB\" OWNER \"$POSTGRES_USER\";"' >/dev/null
+    -c "CREATE DATABASE \"$POSTGRES_DB\" OWNER \"$POSTGRES_USER\" TEMPLATE template0;"' >/dev/null
 
 restore_status=0
 # shellcheck disable=SC2086,SC2016

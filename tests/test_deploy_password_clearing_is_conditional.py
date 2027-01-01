@@ -5,8 +5,8 @@ Phase 127's §12 rewrite told the operator that turning Google sign-in on clears
 an existing user's OpenH2O password, flatly, and to warn their staff before
 saving the switch. Measured against the installed allauth, that happens only
 when the matched email address is NOT verified on this deployment —
-``allauth/socialaccount/internal/flows/email_authentication.py`` returns early on
-a verified address, and its only caller runs it only for an email match.
+``should_wipe_credentials`` in ``allauth/account/internal/flows/login.py`` is false
+for a verified address, and Google sign-in asks it only for an email match.
 
 Because ``ACCOUNT_EMAIL_VERIFICATION`` derives to ``mandatory`` the moment
 ``EMAIL_HOST`` is set (DEPLOY.md's own environment table says so), every account
@@ -93,18 +93,23 @@ def test_the_warning_does_not_promise_it_happens_to_every_user(clearing_passage)
         )
 
 
-def test_allauth_still_behaves_the_way_this_guard_assumes():
+@pytest.mark.django_db
+def test_allauth_still_behaves_the_way_this_guard_assumes(django_user_model):
     """A control: if allauth ever wipes unconditionally, this whole guard is wrong.
 
-    Reads the installed library rather than trusting the docstring above. If
-    allauth drops the verified-address early return, the DEPLOY.md conditional
-    becomes the inaccurate sentence and this test says so first.
+    Asks the installed library rather than trusting the docstring above. If
+    allauth clears a password for a verified address, or keeps one for an
+    unverified address, the DEPLOY.md conditional becomes the inaccurate sentence
+    and this test says so first.
     """
-    import allauth.socialaccount.internal.flows.email_authentication as flow
+    from allauth.account.internal.flows.login import should_wipe_credentials
+    from allauth.account.models import EmailAddress
 
-    source = Path(flow.__file__).read_text(encoding="utf-8")
-    assert "if address and address.verified:" in source and "return" in source, (
-        "allauth's wipe_password no longer returns early on a verified address. "
-        "The conditional DEPLOY.md now carries is out of date — re-derive the "
-        "warning against the installed library before changing this guard."
-    )
+    email = "staff@example.org"
+    user = django_user_model.objects.create_user(username="staff", email=email, password="pw")
+    address = EmailAddress.objects.create(user=user, email=email, verified=False)
+    assert should_wipe_credentials(user, email=email) is True
+
+    address.verified = True
+    address.save()
+    assert should_wipe_credentials(user, email=email) is False

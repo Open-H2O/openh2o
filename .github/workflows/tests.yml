@@ -115,8 +115,8 @@ jobs:
           OPENH2O_MODULES=all
           EOF
 
-      - name: Build web image
-        run: docker compose build web
+      - name: Build database and web images
+        run: docker compose build db web
 
       # Starting web runs its normal boot (collectstatic, migrate) and waits for
       # its health check, so a broken boot fails here with the boot's own error

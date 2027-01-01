@@ -14,6 +14,11 @@ The image's system packages are kept current the same way: the Dockerfile
 fetches Debian's release files before its ``apt-get`` step, so a new Debian
 security or point release rebuilds that step, and ``apt-get upgrade`` installs
 it. Without that, every build reused the system packages of the first build.
+
+The Dockerfile also installs no compiler and no ``-dev`` package. A site never
+builds code while it runs, and those packages bring security alerts of their own,
+such as the kernel headers'. ``pip`` takes ready-built wheels only, so a locked
+package that would need a compiler fails the build.
 """
 import re
 from pathlib import Path
@@ -32,13 +37,16 @@ FLOORS = {
     "urllib3": "2.8.0",
     # 2026-11-06 security pins.
     "pillow": "13.0.0",
-    "pyjwt": "2.14.0",
     "certifi": "2026.10.18",
     # 2026-12-01: oauthlib's token-grant client_id and device-code fixes (4.0.0, 4.0.1),
     # which need django-allauth 65.19.6 or later; 65.23.0 also parses a provider's
     # email-verified claim strictly (65.22.1), which matters with email authentication on.
     "oauthlib": "4.0.1",
-    "django-allauth": "65.23.0",
+    # 2027-01-01: PyJWT's CVE-2026-101918 and CVE-2026-102275 (fixed in 2.15.0;
+    # 2.15.1 repairs the padding that release rejected), and allauth's account
+    # takeover and rate-limit fixes of 65.23.1 to 65.23.4.
+    "pyjwt": "2.15.1",
+    "django-allauth": "65.23.4",
 }
 
 PIN = re.compile(r"^([A-Za-z0-9_.-]+)==([^\s;\\]+)", re.M)
@@ -86,3 +94,49 @@ def test_dockerfile_refreshes_system_packages():
         "the Dockerfile must fetch Debian's security release file before apt-get, or a rebuild reuses old packages"
     )
     assert "apt-get upgrade" in head, "the Dockerfile's apt step must run apt-get upgrade before installing"
+
+
+#: Packages that put a compiler or a build tool in the image. Any name ending
+#: in ``-dev`` counts as well.
+BUILD_TOOLS = re.compile(
+    r"^(gcc|g\+\+|cpp|clang|make|build-essential)(-[0-9.]+)?$|-dev$"
+)
+
+
+def _build_tool_findings(dockerfile_text):
+    """What in this Dockerfile installs a build tool or lets pip compile."""
+    commands = re.sub(r"^\s*#.*\n", "", dockerfile_text, flags=re.M).replace("\\\n", " ")
+    apt = re.findall(r"apt-get\s+install\s+([^&;|\n]*)", commands)
+    pip = re.findall(r"pip3?\s+install\s+([^&;|\n]*)", commands)
+    findings = [
+        word for block in apt for word in block.split() if BUILD_TOOLS.search(word.split("=")[0])
+    ]
+    findings += [
+        f"pip install without --only-binary :all: ({args.strip()})"
+        for args in pip
+        if not re.search(r"--only-binary[ =]:all:", args)
+    ]
+    if not apt or not pip:
+        findings.append("no apt-get install or no pip install step was read")
+    return findings
+
+
+def test_the_dockerfile_installs_no_compiler_and_only_wheels():
+    assert _build_tool_findings((ROOT / "Dockerfile").read_text()) == []
+
+
+def test_a_compiler_a_dev_package_and_a_source_build_are_reported():
+    bad = (
+        "RUN apt-get update \\\n"
+        "    && apt-get install -y --no-install-recommends \\\n"
+        "    gdal-bin \\\n"
+        "    libgdal-dev \\\n"
+        "    gcc \\\n"
+        "    && rm -rf /var/lib/apt/lists/*\n"
+        "RUN pip install --require-hashes -r requirements.lock\n"
+    )
+    assert _build_tool_findings(bad) == [
+        "libgdal-dev",
+        "gcc",
+        "pip install without --only-binary :all: (--require-hashes -r requirements.lock)",
+    ]
