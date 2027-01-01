@@ -572,7 +572,7 @@ def _read_row(row, mapping, by_key):
     try:
         moment = parse_moment(date_text)
     except ValueError:
-        return f"{date_text} is not a date OpenH2O can read."
+        return f"{date_text} is not a valid date."
 
     depth_text = _cell(row, mapping, "depth")
     reason_text = _cell(row, mapping, "reason")

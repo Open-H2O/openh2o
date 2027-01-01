@@ -168,8 +168,8 @@ def test_a_map_file_becomes_use_areas_with_their_outlines(name, column, holed, t
     assert Parcel.objects.get(parcel_number=two_parts).geometry.num_geom == 2
 
     assert "Import complete" in html
-    assert "OpenH2O imported 5 use areas, " in html
-    shown = int(re.search(r"OpenH2O imported 5 use areas, ([\d,]+) acres\.", html).group(1).replace(",", ""))
+    assert "5 use areas imported, " in html
+    shown = int(re.search(r"5 use areas imported, ([\d,]+) acres", html).group(1).replace(",", ""))
     stored = sum(p.area_acres for p in Parcel.objects.all())
     # The page's figure and the stored one are two ways to measure the same
     # outlines; they agree to the percent.
@@ -189,7 +189,7 @@ def test_a_use_area_keeps_the_owner_column_when_one_is_chosen():
     parcel = Parcel.objects.get(parcel_number="5-022.04")
     assert parcel.owner_name == "SAN JOAQUIN VALLEY - MERCED"
     done = _import(_client(_user("second")), SUBBASINS_ZIP, "Basin_Subb")
-    assert "OpenH2O imported 0 use areas, 0 acres." in _text(done)
+    assert "0 use areas imported, 0 acres" in _text(done)
 
 
 # ---------------------------------------------------------------------------
@@ -201,7 +201,7 @@ def test_the_preview_replaces_the_upload_card_with_the_column_match():
     response = _preview(_client(), SUBBASINS_ZIP)
     html = _text(response)
     assert "Match the file's columns" in html
-    assert "OpenH2O found 5 outlines and 2 columns in sj_valley_subbasins_2227.zip. Changing a column updates the counts below." in html
+    assert "5 outlines, 2 columns in sj_valley_subbasins_2227.zip" in html
     assert 'hx-swap-oob="true"' in html
     assert 'id="import-card"' in html
     # Basin_Subb is picked without being asked; Owner defaults to Not imported.
@@ -253,7 +253,7 @@ def test_a_parcel_number_already_on_file_is_skipped_counted_and_unchanged():
     assert "Import 4 use areas" in preview
 
     done = _text(_import(client, SUBBASINS_ZIP, "Basin_Subb"))
-    assert "OpenH2O imported 4 use areas, " in done
+    assert "4 use areas imported, " in done
     existing.refresh_from_db()
     assert (existing.owner_name, existing.area_acres, existing.geometry.wkt, existing.status) == before
     assert Parcel.objects.count() == 5
@@ -266,7 +266,7 @@ def test_a_number_added_after_the_preview_is_on_file_at_import():
     done = _text(import_and_read(
         client, COMMIT, token_of(preview), {"map:parcel_number": "Basin_Subb", "map:owner_name": ""}
     ))
-    assert "OpenH2O imported 4 use areas, " in done
+    assert "4 use areas imported, " in done
 
 
 # ---------------------------------------------------------------------------
@@ -322,7 +322,7 @@ def test_a_file_with_nothing_to_import_says_so_and_shows_no_import_button():
         ParcelFactory(parcel_number=number)
     preview = _text(_preview(_client(), SUBBASINS_ZIP))
     assert _row(preview, "5", "already on file")
-    assert "OpenH2O has nothing to import from this file." in preview
+    assert "Nothing to import." in preview
     assert "Import 0 use areas" not in preview
     assert not re.search(r">\s*Import \d", preview)
 
@@ -487,7 +487,7 @@ def test_the_page_polls_the_status_route_while_the_import_runs(settings):
     html = _text(pressed)
     assert reverse("core:pending_import_status", args=[token]) in html
     assert 'hx-trigger="every 2s"' in html
-    assert "OpenH2O is importing sj_valley_subbasins_2227.zip." in html
+    assert "Importing sj_valley_subbasins_2227.zip" in html
 
 
 # ---------------------------------------------------------------------------
@@ -495,12 +495,8 @@ def test_the_page_polls_the_status_route_while_the_import_runs(settings):
 # ---------------------------------------------------------------------------
 
 
-def test_the_page_offers_the_upload_card_in_the_drawings_words():
+def test_the_page_offers_the_upload_card():
     html = _text(_client().get(PAGE))
-    assert "Field outlines" in html
-    assert "OpenH2O saves nothing until you press Import on the preview." in html
-    assert "OpenH2O does not import an outline already on file or outside this site's boundary." in html
-    assert "OpenH2O reads a zipped shapefile, a KML or a GeoJSON of up to 25 MB." in html
     assert 'accept=".zip,.kml,.geojson,.json"' in html
     assert 'id="import-area"' in html
 

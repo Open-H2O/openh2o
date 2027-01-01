@@ -84,7 +84,7 @@ class TestWholeFileMessages:
         csv_text = "name,lat,lon\n" + "".join(f"W{i},37.3,-120.5\n" for i in range(501))
         body = _preview(auth_client, "wells.csv", csv_text)
         assert "imports up to" not in body
-        assert "<strong>501</strong> row" in body
+        assert '<p class="text-base text-secondary mt-md">501 rows, 3 columns</p>' in body
         features = [
             {"type": "Feature", "geometry": {"type": "Point", "coordinates": [-120.5, 37.3]},
              "properties": {"name": f"W{i}"}}
@@ -93,7 +93,7 @@ class TestWholeFileMessages:
         gj = json.dumps({"type": "FeatureCollection", "features": features})
         body = _preview(auth_client, "wells.geojson", gj)
         assert "imports up to" not in body
-        assert "<strong>501</strong> map feature" in body
+        assert '<p class="text-base text-secondary mt-md">501 map features, ' in body
 
     def test_map_file_with_no_features(self, auth_client):
         gj = json.dumps({"type": "FeatureCollection", "features": []})
@@ -137,38 +137,6 @@ class TestWholeFileMessages:
         ) in body
 
 
-class TestImportPage:
-    def test_well_page_lines(self, auth_client):
-        body = auth_client.get(reverse("infrastructure:import") + "?type=well").content.decode()
-        body = body.replace("&#x27;", "'").replace("&hellip;", "…")
-        assert (
-            "This page imports well records from a CSV file, a zipped shapefile, "
-            "a GeoJSON file or a KML file."
-        ) in body
-        assert "OpenH2O saves nothing until you press Create." in body
-        assert (
-            "OpenH2O finds a saved well by its registration ID, "
-            "WCR number or name, and adds a new one when the registration ID or WCR "
-            "number is different."
-        ) in body
-        assert "To enter one well record by hand, use" in body
-        assert (
-            "OpenH2O imports a file of up to 25 MB, any number of rows or map "
-            "features."
-        ) in body
-        assert "Reading the file…" in body
-        assert "A row already on file" not in body
-
-    def test_point_of_diversion_page_lines(self, auth_client):
-        body = auth_client.get(reverse("infrastructure:import") + "?type=diversion").content.decode()
-        assert "This page imports point of diversion records from a CSV file" in body
-        assert (
-            "OpenH2O finds a saved site or point by its name. "
-            "A row with a saved name does not add a second record."
-        ) in body
-        assert "To enter one point of diversion record by hand, use" in body
-
-
 @pytest.mark.django_db
 class TestRowsAlreadyOnFile:
     MAPPING = {"name": "name", "latitude": "lat", "longitude": "lon"}
@@ -205,22 +173,10 @@ class TestRowsAlreadyOnFile:
 class TestMatchingStep:
     """Message W (2026-10-15 18:12): the column table and the matching step."""
 
-    def test_page_table(self, auth_client):
-        body = auth_client.get(reverse("infrastructure:import") + "?type=storage").content.decode()
-        body = body.replace("&#x27;", "'").replace("&rsquo;", "'")
-        assert "Columns OpenH2O reads" in body
-        assert "The storage pond's name." in body
-        assert "For a line or an area, OpenH2O records the center point." in body
-        assert "On the next step, OpenH2O matches each column to a field by name." in body
-
     def test_csv_matching_step(self, auth_client):
         body = _preview(auth_client, "wells.csv", "name,lat,lon,Casing Dia\nW1,37.3,-120.5,8\n")
         assert "Match the file's columns" in body
-        assert (
-            "OpenH2O found <strong>1</strong> row and <strong>4</strong> columns, and "
-            "matched the fields below to the file's columns by name. Change any match "
-            "that is wrong, then press Create."
-        ) in body
+        assert '<p class="text-base text-secondary mt-md">1 row, 4 columns</p>' in body
         assert ">Not imported<" in body
         assert "Local registration ID" in body
         assert "The file's first 1 row" in body
@@ -233,7 +189,7 @@ class TestMatchingStep:
              "properties": {"name": "Pond A"}},
         ]})
         body = _preview(auth_client, "ponds.geojson", gj, infra_type="storage")
-        assert "OpenH2O found <strong>1</strong> map feature and" in body
+        assert '<p class="text-base text-secondary mt-md">1 map feature, ' in body
         assert "The file's first 1 map feature" in body
         assert ">The file's geometry</option>" in body
         assert "<td>Polygon</td>" in body
@@ -380,9 +336,9 @@ class TestPageAfterCreate:
         body = self._commit(auth_client, rows, {
             "name": "name", "latitude": "lat", "longitude": "lon", "pump_type": "pump",
         })
-        assert "OpenH2O created 2 well records." in body
-        assert "1 of them has a note below." in body
-        assert "In the file, correct the rows OpenH2O did not import, then upload the file again." in body
+        assert "Created 2</span>" in body
+        assert "Skipped 1</span>" in body
+        assert "Rows not imported" in body
         assert "Imported with a note" in body
         assert '<td class="text-mono">3</td>' in body  # Y2: spreadsheet row 3
         assert '<td class="text-mono">4</td>' in body  # the blank name: row 4
@@ -394,7 +350,7 @@ class TestPageAfterCreate:
         rows = [{"name": "", importer.GEOMETRY_COL: '{"type": "Point", "coordinates": [-120.5, 37.3]}'}]
         body = self._commit(auth_client, rows, {"name": "name", "geometry": importer.GEOMETRY_COL},
                             infra_type="storage")
-        assert "OpenH2O did not create any storage pond records." in body
+        assert "Created 0</span>" in body
         assert "1 map feature total" in body
         assert ">Feature<" in body
         assert '<td class="text-mono">1</td>' in body
@@ -404,7 +360,7 @@ class TestPageAfterCreate:
         body = self._commit(auth_client, rows, {
             "name": "name", "latitude": "lat", "longitude": "lon", "parcel_number": "apn",
         }, infra_type="diversion")
-        assert "OpenH2O created 1 point of diversion record." in body
+        assert "Created 1</span>" in body
         assert (
             "No use area on file has the parcel number 024-100-001, so OpenH2O "
             "imported this point of diversion without a use area."

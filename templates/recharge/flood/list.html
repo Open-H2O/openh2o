@@ -43,7 +43,7 @@
           <td class="text-secondary flood-col-optional">{{ record.started_at|date:"M j, Y" }}</td>
           <td class="text-secondary flood-col-optional">{% if record.ended_at %}{{ record.ended_at|date:"M j, Y" }}{% else %}&mdash;{% endif %}</td>
           <td class="td-num flood-col-optional">{% if record.latest_estimate %}{{ record.latest_estimate.acre_feet|floatformat:"2g" }}{% else %}&mdash;{% endif %}</td>
-          <td class="text-secondary flood-col-wrap">{% with next=record.next_due %}{% if next %}{{ next.name }}: {% if next.state == "past" %}<span class="text-deficit">Not sent. The due date was {% if next.name == "Notice" %}{{ next.due|date:"M j, Y, g:i A T" }}{% else %}{{ next.due|date:"M j, Y" }}{% endif %}.</span>{% else %}Due {% if next.name == "Notice" %}{{ next.due|date:"M j, Y, g:i A T" }}{% else %}{{ next.due|date:"M j, Y" }}{% endif %}{% endif %}{% else %}&mdash;{% endif %}{% endwith %}</td>
+          <td class="text-secondary flood-col-wrap">{% with next=record.next_due %}{% if next %}{{ next.name }}: {% if next.state == "past" %}<span class="text-deficit">Not sent. Was due {% if next.name == "Notice" %}{{ next.due|date:"M j, Y, g:i A T" }}{% else %}{{ next.due|date:"M j, Y" }}{% endif %}</span>{% else %}Due {% if next.name == "Notice" %}{{ next.due|date:"M j, Y, g:i A T" }}{% else %}{{ next.due|date:"M j, Y" }}{% endif %}{% endif %}{% else %}&mdash;{% endif %}{% endwith %}</td>
         </tr>
         {% record_marks record 7 %}
         {% endfor %}
@@ -51,7 +51,7 @@
     </table>
     </div>
     {% else %}
-    <p class="text-tertiary text-sm" style="padding: var(--space-lg);">Flood diversions have not been recorded yet.</p>
+    <p class="text-tertiary text-sm" style="padding: var(--space-lg);">No flood diversions</p>
     {% endif %}
   </div>
 </div>

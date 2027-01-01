@@ -242,7 +242,7 @@ def test_a_face_value_in_another_unit_imports_the_right_without_it(db):
 # --- message F: the leftovers -------------------------------------------------
 
 
-def test_the_rights_result_says_records_and_counts_the_notes(db):
+def test_the_rights_result_counts_the_created_and_lists_the_notes(db):
     from django.template.loader import render_to_string
 
     html = render_to_string(
@@ -251,8 +251,8 @@ def test_the_rights_result_says_records_and_counts_the_notes(db):
          "noted": [{"index": 0, "warnings": ["A note."]}], "noted_count": 1},
     )
     text = " ".join(html.split())
-    assert "OpenH2O created 3 water right records. 1 of them has a note below." in text
-    assert "Every row was valid." not in text
+    assert '<span class="badge badge-count badge-green">Created 3</span>' in text
+    assert "<div>A note.</div>" in text
 
 
 def test_the_import_preview_labels_the_data_status(auth_client, one_point):
@@ -270,22 +270,6 @@ def test_the_import_preview_labels_the_data_status(auth_client, one_point):
 # --- message G: the two import pages, read whole ------------------------------
 
 
-def test_the_rights_page_describes_what_the_import_now_does(auth_client):
-    body = " ".join(auth_client.get(reverse("surface:water_right_import")).content.decode().split())
-    assert "skips the row" not in body
-    assert "OpenH2O adds any right type not yet on file, spelled as the file spells it." in body
-    assert "The face value is imported only when this column reads Acre-feet per Year." in body
-
-
-def test_the_diversion_page_says_what_it_imports(auth_client):
-    body = " ".join(auth_client.get(reverse("surface:diversion_import")).content.decode().split())
-    assert (
-        "This page imports monthly diversion volumes from a CSV file: California's "
-        "Water Use Reported export or your own book of deliveries."
-    ) in body.replace("&#x27;", "'").replace("&#39;", "'")
-    assert "OpenH2O saves nothing until you press Import on the preview." in body
-
-
 def test_the_rights_matching_step_says_records_not_rights(auth_client):
     upload = SimpleUploadedFile(
         "r.csv", b"APPLICATION_NUMBER,WATER_RIGHT_TYPE,PRIMARY_OWNER_NAME\nA1,Riparian,H\n",
@@ -295,10 +279,7 @@ def test_the_rights_matching_step_says_records_not_rights(auth_client):
         reverse("surface:water_right_import_preview"), {"file": upload}
     ).content.decode().split())
     assert "Match the file&#x27;s columns" in body or "Match the file's columns" in body
-    assert (
-        "OpenH2O found <strong>1</strong> row and <strong>3</strong> columns, and matched "
-        "each field below to an eWRIMS column. Change any match that is wrong, then press Create."
-    ) in body
+    assert '<p class="text-base text-secondary mt-md"> 1 row, 3 columns </p>' in body
     assert "create the rights" not in body
     # Sentence-case labels.
     assert ">Application number<" in body or "Application number</td>" in body

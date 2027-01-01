@@ -27,6 +27,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
 from core import pending_imports
+from core.import_screens import ANY_FILE, Column, Group, Screen, import_screen
 from core.modules import is_enabled
 from core.validation import FieldValidationError, coerce_decimal, coerce_int
 from infrastructure import importer
@@ -66,6 +67,14 @@ IMPORT_RECORD_NOUN = {
     "diversion": "point of diversion",
     "storage": "storage pond",
     "recharge_site": "recharge site",
+}
+
+#: What the import page calls the records a file holds.
+IMPORT_PLURAL = {
+    "well": "wells",
+    "diversion": "points of diversion",
+    "storage": "storage ponds",
+    "recharge_site": "recharge sites",
 }
 
 #: The full name of each type, as the operator reads it on the page. ADD_TYPE_LABEL
@@ -515,6 +524,14 @@ def _import_type(raw):
     return raw if raw in supported_add_types() else None
 
 
+def _import_hint(infra_type, field):
+    """A column's hint; a site type left out takes the kind of file's own."""
+    hint = importer.FIELD_HOLDS.get(field, "")
+    if field == "site_type":
+        hint += f". Default: {'storage pond' if infra_type == 'storage' else 'spreading basin'}"
+    return hint
+
+
 @login_required
 @require_GET
 def infrastructure_import(request):
@@ -528,42 +545,24 @@ def infrastructure_import(request):
         return _unsupported_import_type(request.GET.get("type"))
     back_name, back_label = ADD_TYPE_BACK[infra_type]
     _light_list_of(request, infra_type)
-    return render(
-        request,
-        "infrastructure/import.html",
-        {
-            "infra_type": infra_type,
-            "infra_label": ADD_TYPE_LABEL[infra_type],
-            "record_noun": IMPORT_RECORD_NOUN[infra_type],
-            # One row per field the type's file can carry, the required ones
-            # first, read from the same list the matching step uses.
-            "import_fields": [
-                {
-                    "label": label,
-                    "required": required,
-                    "required_text": importer.REQUIRED_NOTE.get(
-                        field, "Yes" if required else "No"
-                    ),
-                    "holds": (
-                        f"The {IMPORT_RECORD_NOUN[infra_type]}'s name."
-                        if field == "name"
-                        else importer.FIELD_HOLDS.get(field, "")
-                    ),
-                }
-                for field, label, required in importer.import_fields(infra_type)
-            ],
-            "back_url": reverse(back_name),
-            "back_label": back_label,
-            # The OTHER types this deployment can serve, built exactly as
-            # `_add_context` builds `other_add_types`, so the import
-            # page and the add page read as one pair, not two designs.
-            "other_import_types": [
-                {"value": t, "label": ADD_TYPE_LONG_LABEL[t]}
-                for t in supported_add_types()
-                if t != infra_type
-            ],
-        },
-    )
+    plural = IMPORT_PLURAL[infra_type]
+    return render(request, "core/import_page.html", import_screen(Screen(
+        title=f"Import {plural}",
+        back=back_name, back_label=back_label, preview="infrastructure:import_preview",
+        file_label=f"{plural.capitalize()} file",
+        formats=ANY_FILE, accept=".csv,.geojson,.json,.zip,.kml",
+        hidden=(("infra_type", infra_type),),
+        # The other types this deployment can serve, as the add page lists them.
+        others=tuple(
+            (IMPORT_PLURAL[t].capitalize(), f"?type={t}")
+            for t in supported_add_types() if t != infra_type
+        ),
+        # One row per field the type's file can carry, from the list the matching step uses.
+        groups=(Group(tuple(
+            Column(label, _import_hint(infra_type, field), field == "name")
+            for field, label, _required in importer.import_fields(infra_type)
+        )),),
+    )))
 
 
 @login_required

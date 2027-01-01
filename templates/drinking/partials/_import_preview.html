@@ -40,9 +40,6 @@
     the status column (a row OpenH2O skips reads Will skip) and the Blank an
     empty file cell reads are settled sentences.
   {% endcomment %}
-  {% if error_count %}
-  <p class="text-base text-secondary mt-md">Correct the rows below in the file and upload the file again.</p>
-  {% endif %}
 
   {% comment %}
     The regulating-agency line, decided before the commit by
@@ -53,15 +50,13 @@
   {% endcomment %}
   {% for a in agency %}
     {% if a.outcome == "recorded" %}
-  <p class="text-base text-secondary mt-sm">OpenH2O will record {{ a.value }} as the regulating agency of {{ a.system.name }}.</p>
+  <p class="text-base text-secondary mt-sm">Regulating agency of {{ a.system.name }}: {{ a.value }}</p>
     {% elif a.outcome == "already_set" %}
-      {% if a.existing == a.value %}
-  <p class="text-base text-secondary mt-sm">{{ a.system.name }} already has {{ a.existing }} on file as its regulating agency. This file names the same agency.</p>
-      {% else %}
-  <p class="text-base text-secondary mt-sm">{{ a.system.name }} already has {{ a.existing }} on file as its regulating agency. OpenH2O will keep {{ a.existing }} and will not record this file&rsquo;s {{ a.value }}.</p>
+      {% if a.existing != a.value %}
+  <p class="text-base text-secondary mt-sm">Regulating agency of {{ a.system.name }} stays {{ a.existing }}. This file names {{ a.value }}.</p>
       {% endif %}
     {% else %}
-  <p class="text-base text-secondary mt-sm">The rows of this file name {{ a.values|length }} different regulating agencies for {{ a.system.name }}: {{ a.values|slice:":-1"|join:", " }} and {{ a.values|last }}. OpenH2O records a regulating agency only when every row names the same agency.</p>
+  <p class="text-base text-secondary mt-sm">Regulating agency not recorded for {{ a.system.name }}: the file names {{ a.values|join:', ' }}.</p>
     {% endif %}
   {% endfor %}
 
@@ -75,7 +70,7 @@
   <div class="card-inset mt-md">
     <p class="text-base text-secondary" style="margin: 0 0 var(--space-sm) 0;">
       <strong>{{ unknown_ps_codes|length }} PS Code{{ unknown_ps_codes|length|pluralize }} in this file
-      {{ unknown_ps_codes|length|pluralize:"does,do" }} not match any sampling point in OpenH2O.</strong>
+      {{ unknown_ps_codes|length|pluralize:"does,do" }} not match a sampling point.</strong>
       Add the sampling point{{ unknown_ps_codes|length|pluralize }}, then upload the file again.
     </p>
     <table class="data-table mt-sm">
@@ -110,7 +105,7 @@
   {% if new_analytes %}
   <div class="card-inset mt-md">
     <p class="text-sm text-secondary m-0">
-      <strong>New analytes OpenH2O will add:</strong>
+      <strong>New analytes:</strong>
       <span class="text-mono">{{ new_analytes|join:", " }}</span>
     </p>
   </div>
@@ -121,7 +116,7 @@
     <summary class="text-sm text-tertiary">Columns recognized in your file ({{ recognised|length }})</summary>
     <table class="data-table mt-sm">
       <thead>
-        <tr><th>OpenH2O&rsquo;s name</th><th>Your column</th></tr>
+        <tr><th>Field</th><th>Your column</th></tr>
       </thead>
       <tbody>
         {% for label, column in recognised %}

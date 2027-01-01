@@ -4,7 +4,7 @@ The records an import could not save and the notes on its rows
 {% endcomment %}
 {% if compared.not_saved.count %}
 <div class="card-raised">
-  <h3 class="section-header-sm">Records OpenH2O did not save</h3>
+  <h3 class="section-header-sm">Not saved</h3>
   <table class="data-table mt-md">
     <thead><tr><th>Record</th><th>Reason</th></tr></thead>
     <tbody>
@@ -19,7 +19,7 @@ The records an import could not save and the notes on its rows
 
 {% if compared.notes.count %}
 <div class="card-raised">
-  <h3 class="section-header-sm">Notes on rows</h3>
+  <h3 class="section-header-sm">Notes</h3>
   <table class="data-table mt-md">
     <thead><tr><th style="width: 6rem;">Row</th><th>Note</th></tr></thead>
     <tbody>

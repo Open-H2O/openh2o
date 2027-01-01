@@ -51,7 +51,6 @@ FIELDS = (
     ("meter", "Meter serial number"),
     ("date", "Date"),
     ("reading", "Reading"),
-    ("estimated", "Estimated"),
     ("notes", "Notes"),
 )
 
@@ -66,7 +65,6 @@ ALIASES = {
              "date_read"),
     "reading": ("reading", "meter reading", "meter_reading", "current_reading", "current reading",
                 "current_value", "current value"),
-    "estimated": ("estimated",),
     "notes": ("notes",),
 }
 
@@ -75,8 +73,6 @@ CFS_SENTENCE = "This meter reads in cubic feet per second. Enter its readings on
 ON_FILE_SENTENCE = readings.ON_FILE_SENTENCE
 TAKEN_SENTENCE = "Another row on this page already gave this meter a reading for this date."
 
-_YES = {"yes", "y", "true", "1", "x", "estimated"}
-_NO = {"no", "n", "false", "0"}
 _FOUR_PLACES = Decimal("0.0001")
 #: A reading holds 14 digits, 4 after the point.
 _LARGEST_READING = Decimal("10000000000")
@@ -133,7 +129,6 @@ class Reading:
     #: The meter on file, or an unsaved one the file adds.
     meter: Meter | None = None
     #: None when the source does not say.
-    estimated: bool | None = None
     notes: str = ""
     label: str = ""
     #: Why it is refused or asked about.
@@ -450,8 +445,7 @@ def insert(book, rows, *, user):
     def build(row):
         return MeterReading(
             meter=row.meter, reading_date=level_moment(row.day), current_value=row.value,
-            quality="estimated" if row.estimated else "provisional",
-            notes=row.notes, read_by=author,
+            quality="provisional", notes=row.notes, read_by=author,
         )
 
     def figure(record, previous, meter_type):
@@ -591,7 +585,7 @@ def _read_row(line, row, mapping, book):
     try:
         day = _day_of(parse_moment(date_text))
     except ValueError:
-        return None, f"{date_text} is not a date OpenH2O can read."
+        return None, f"{date_text} is not a valid date."
     if day > timezone.localdate():
         return None, readings.FUTURE_SENTENCE
     value_text = _cell(row, mapping, "reading")
@@ -601,16 +595,12 @@ def _read_row(line, row, mapping, book):
         value = parse_reading(value_text)
     except ValueError as exc:
         return None, str(exc)
-    estimated_text = _cell(row, mapping, "estimated").casefold()
-    if estimated_text and estimated_text not in _YES | _NO:
-        return None, f"Write yes or no under Estimated, not {estimated_text}."
     serial = _cell(row, mapping, "meter")
     if len(serial) > Meter._meta.get_field("serial_number").max_length:
         return None, "The meter serial number is too long."
     (well_id,) = wells
     return Reading(
         line=line, well_id=well_id, day=day, value=value, serial=serial,
-        estimated=estimated_text in _YES if estimated_text else None,
         notes=_cell(row, mapping, "notes"),
     ), ""
 
@@ -876,9 +866,6 @@ def _compare(rows, book, comparison):
 
 def _change_of(row, record):
     old, new = {"current_value": record.current_value}, {"current_value": row.value}
-    if row.estimated is not None and row.estimated != (record.quality == "estimated"):
-        old["quality"] = record.quality
-        new["quality"] = "estimated" if row.estimated else "provisional"
     if row.notes and row.notes != record.notes:
         old["notes"], new["notes"] = record.notes, row.notes
     return _ReadingChange([row.line], row.label, record, old, new, reason=row.reason or None)

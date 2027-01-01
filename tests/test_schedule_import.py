@@ -57,17 +57,6 @@ ROW_2_SENTENCE = (
 ROW_29 = "This file has no {columns} column."
 ROW_29_SCREEN_TAIL = " The table below lists the columns OpenH2O imports."
 ROW_30 = "{n} rows from the state's schedule file"
-ROW_31 = "OpenH2O will add {n} rows to the schedule."
-ROW_32 = "OpenH2O will change {n} rows already on the schedule. Each change is listed below."
-ROW_33 = "{n} rows are already on the schedule with the same frequency and dates."
-ROW_34 = "{n} rows have errors. OpenH2O skips them."
-ROW_35 = (
-    "{n} rows repeat the sampling point and analyte of an earlier row in the "
-    "file. OpenH2O keeps the first row and skips the repeats."
-)
-ROW_36 = "Changes to rows already on the schedule"
-ROW_40 = "Rows on the schedule that this file does not have"
-ROW_41 = "OpenH2O leaves these rows as they are."
 ROW_42 = "Rows with errors"
 ROW_44 = "PSCODE is blank."
 ROW_45 = (
@@ -81,8 +70,6 @@ ROW_49 = (
     "OpenH2O cannot read the month '{value}' in NEXT SAMPLE DUE. OpenH2O reads "
     "a month in the form YYYY/MM."
 )
-ROW_51 = "OpenH2O added {n} rows to the schedule and changed {m} rows."
-ROW_52 = "OpenH2O skipped {n} rows with errors."
 ROW_58 = "OpenH2O would add {n} rows to the schedule and change {m} rows."
 ROW_59 = "Row {n}: {label} at {point}. {field}: {old} to {new}."
 ROW_60 = "Not in this file: {label} at {point}. OpenH2O leaves it as it is."
@@ -440,9 +427,9 @@ def test_the_preview_counts_the_repeats_row_35(auth_client, system, analytes):
     text = file_text([
         line(), line(), line(), line(PSCODE=PS_2),
     ])
-    shown = words(screen_preview(auth_client, text))
-    assert ROW_35.format(n=2) in shown
-    assert ROW_30.format(n=4) in shown
+    response = screen_preview(auth_client, text)
+    assert response.context["repeat_count"] == 2
+    assert ROW_30.format(n=4) in words(response)
 
 
 # -- missing columns -----------------------------------------------------------
@@ -625,19 +612,18 @@ def test_the_command_prints_row_errors_with_the_spreadsheet_row_number(second_im
 def test_the_preview_shows_every_count_and_saves_nothing(auth_client, second_import):
     rows, text = second_import
     before = snapshot()
-    shown = words(screen_preview(auth_client, text))
-    assert ROW_30.format(n=8) in shown
-    assert ROW_31.format(n=2) in shown
-    assert ROW_32.format(n=2) in shown
-    assert ROW_33.format(n=2) in shown
-    assert ROW_34.format(n=2) in shown
+    response = screen_preview(auth_client, text)
+    assert ROW_30.format(n=8) in words(response)
+    counts = ("new_count", "changed_count", "unchanged_count", "error_count")
+    assert [response.context[key] for key in counts] == [2, 2, 2, 2]
     assert snapshot() == before
 
 
 def test_the_preview_lists_each_change_in_a_changes_table(auth_client, second_import):
     rows, text = second_import
-    shown = words(screen_preview(auth_client, text))
-    assert ROW_36 in shown
+    response = screen_preview(auth_client, text)
+    assert len(response.context["changes"]) == 2
+    shown = words(response)
     for head in ("Sampling point", "What is sampled", "What changes"):
         assert head in shown
     assert "Frequency: Annual to Quarterly" in shown
@@ -654,10 +640,9 @@ def test_a_change_shows_a_day_like_aug_21_2023(auth_client, system, analytes):
 
 def test_the_preview_lists_the_rows_the_file_leaves_out(auth_client, second_import):
     rows, text = second_import
-    shown = words(screen_preview(auth_client, text))
-    assert ROW_40 in shown
-    assert ROW_41 in shown
-    assert "Left Out Group" in shown
+    response = screen_preview(auth_client, text)
+    assert [row["label"] for row in response.context["left_out"]].count("Left Out Group") == 1
+    assert "Left Out Group" in words(response)
 
 
 def test_the_preview_lists_the_errors_under_rows_with_errors(auth_client, second_import):
@@ -670,10 +655,9 @@ def test_the_preview_lists_the_errors_under_rows_with_errors(auth_client, second
 
 def test_pressing_import_writes_the_rows_and_says_row_51_and_row_52(auth_client, second_import):
     rows, text = second_import
-    shown = words(screen_import(auth_client, text))
-    assert ROW_51.format(n=2, m=2) in shown
-    assert ROW_52.format(n=2) in shown
-    assert "Back to Schedule" in shown
+    response = screen_import(auth_client, text)
+    counts = ("added_count", "changed_count", "error_count")
+    assert [response.context[key] for key in counts] == [2, 2, 2]
     assert SamplingSchedule.objects.count() == len(rows) + 2
     assert SamplingSchedule.objects.get(pk=rows["A"].pk).frequency == "quarterly"
     assert SamplingSchedule.objects.get(pk=rows["A"].pk).notes == "keep me exactly"

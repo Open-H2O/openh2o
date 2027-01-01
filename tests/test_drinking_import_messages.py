@@ -17,6 +17,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client
 from django.urls import reverse
 
+from core.import_screens import LAB_DATE
 from drinking import importer
 from tests.import_flow import import_and_read, token_of
 
@@ -72,17 +73,6 @@ class TestTheImportPage:
     def test_the_picker_accepts_the_files_the_importer_reads(self, auth_client):
         body = auth_client.get(reverse("drinking:import")).content.decode()
         assert 'accept=".csv,.tab,.txt"' in body
-
-    def test_the_page_says_what_it_imports_and_when_it_saves(self, auth_client):
-        body = auth_client.get(reverse("drinking:import")).content.decode()
-        assert "A result imports only to a sampling point already on file." in body
-        assert "OpenH2O saves nothing until you press Import on the preview." in body
-        assert (
-            "OpenH2O imports a .csv, .tab or .txt file of up to 25 MB, any number of "
-            "rows."
-        ) in body
-        assert "Upload only the rows for the water systems on file." in body
-        assert "SDWIS.CSV export" not in body
 
 
 class TestWholeFileMessages:
@@ -192,11 +182,9 @@ class TestRowErrors:
         ) in self._one(Result="high")["errors"]
 
     def test_the_page_names_the_date_formats(self, auth_client):
-        body = auth_client.get(reverse("drinking:import")).content.decode()
-        assert (
-            "The date the sample was collected, written YYYY-MM-DD, MM-DD-YYYY "
-            "or M/D/YYYY."
-        ) in body
+        screen = auth_client.get(reverse("drinking:import")).context["screen"]
+        hints = {c.name: c.hint for c in screen.groups[0].columns}
+        assert hints["Sample Date"] == hints["Analysis Date"] == LAB_DATE
 
     def test_a_failure_at_import_keeps_its_details(self, db, monkeypatch):
         from drinking.models import SampleResult
@@ -292,21 +280,22 @@ class TestThePreviewsOtherLines:
 
         point = SamplingPointFactory()
         good = f"{point.ps_code},2024-03-05,Nitrate,1\n"
-        body = _preview(
+        response = _preview(
             auth_client, "lab.csv",
             "PS Code,Sample Date,Analyte Name,Result\n" + good + good
             + "NOCODE,2024-03-05,Nitrate,1\n" + ",2024-03-05,Nitrate,1\n",
-        ).content.decode()
+        )
+        body = response.content.decode()
+        assert [r["ps_code"] for r in response.context["unknown_ps_codes"]] == ["NOCODE"]
+        assert list(response.context["new_analytes"]) == ["Nitrate"]
         assert "Will import" in body
         assert "Will skip" in body
         assert ">Blank<" in body
         assert "Not recorded" not in body
-        assert "Correct the rows below in the file and upload the file again." in body
-        assert "not match any sampling point in OpenH2O." in body
         assert "Where to add the sampling point" in body
         assert "or correct the code in the file." in body
         assert "PWSID_facility_point" not in body
-        assert "New analytes OpenH2O will add:" in body
+        assert "New analytes:" in body
         assert "Rows with a note" in body
         assert "Will create" not in body
 
@@ -347,13 +336,9 @@ class TestThePageAfterImport:
         assert "already on file</span>" not in body
         assert "1 with errors" in body
         assert "3 rows read" in body
-        assert "OpenH2O imported 1 sample result and added 1 sample event." in body
-        assert "OpenH2O added 1 new analyte from this file." in body
-        assert "Rows OpenH2O did not import" in body
-        assert (
-            "Correct these rows in the file and upload the file again. OpenH2O "
-            "skips every row already on file."
-        ) in body
+        assert "1 sample event</span>" in body
+        assert "1 new analyte</span>" in body
+        assert '<td class="text-mono">4</td>' in body  # the row not imported
 
     def test_three_agencies_state_the_rule(self, auth_client):
         from tests.factories import SamplingPointFactory
@@ -364,46 +349,16 @@ class TestThePageAfterImport:
              "Analyte Name": "Nitrate", "Result": str(n), "Regulating Agency": a}
             for n, a in enumerate(["A", "B", "C"], start=1)
         ]
-        body = _import_rows(auth_client, rows)
-        assert (
-            "The rows of this file name 3 different regulating agencies for "
-            f"{point.facility.system.name}: A, B and C. OpenH2O records a "
-            "regulating agency only when every row names the same agency."
-        ) in body
-
-
-class TestTheImportPagesTables:
-    """The tables on the import page."""
-
-    def test_the_tables(self, auth_client):
-        body = auth_client.get(reverse("drinking:import")).content.decode()
-        for line in (
-            "What OpenH2O saves from a lab file",
-            "OpenH2O imports each row that has no error, unless the same result "
-            "is already on file or appears earlier in the file.",
-            "OpenH2O never adds a sampling point or a facility from a lab file.",
-            "Columns OpenH2O reads",
-            "OpenH2O reads only the columns listed below.",
-            "OpenH2O matches an analyte on file by Analyte Code first, then by "
-            "Analyte Name.",
-        ):
-            assert line in body
-        for gone in ("Will create", "What the commit does", "needs no mapping",
-                     "the state&#x27;s file", "the state's file"):
-            assert gone not in body
-
-    def test_the_column_cells(self, auth_client):
-        """The column cells."""
-        body = auth_client.get(reverse("drinking:import")).content.decode()
-        for line in (
-            "OpenH2O stores the reporting level with every numeric result.",
-            "OpenH2O records the collector only for a sample not already on file.",
-            "OpenH2O stores the file&rsquo;s MCL with the result and does not "
-            "compare the result with the MCL.",
-            "The detection limit for purposes of reporting.",
-        ):
-            assert line in body
-        assert "stored with a result below it" not in body
+        preview = _preview(auth_client, "lab.csv", _csv_of(rows))
+        response = import_and_read(
+            auth_client, reverse("drinking:import_commit"), token_of(preview)
+        )
+        assert [(a["outcome"], a["values"]) for a in response.context["agency"]] == [
+            (importer.AGENCY_FILE_DISAGREES, ["A", "B", "C"])
+        ]
+        point.facility.system.refresh_from_db()
+        assert point.facility.system.regulating_agency == ""
+        assert "A, B, C" in response.content.decode()
 
 
 class TestRowNumbers:
@@ -430,14 +385,6 @@ class TestRowNumbers:
 
 class TestTheProductionImport:
     """The production import page."""
-
-    def test_the_page(self, auth_client):
-        body = auth_client.get(reverse("drinking:production_import")).content.decode()
-        assert "This page imports monthly production figures from a CSV file" in body
-        assert "OpenH2O saves nothing until you press Import on the preview." in body
-        assert "Rows that repeat saved months are safe to upload." in body
-        assert "OpenH2O imports a CSV file of up to 25 MB, any number of rows." in body
-        assert "Production file" in body
 
     def test_whole_file_messages(self):
         from drinking import production_import as svc
@@ -523,7 +470,7 @@ class TestTheProductionRowErrors:
         ).content.decode()
         for line in ("3 rows from an eAR export", "1 to import", "1 repeated in this file",
                      "1 with errors", "Rows with errors", "What is wrong",
-                     "OpenH2O applies this unit to every row that does not give a unit.",
+                     'name="unit_for_blank"',
                      ">Not chosen<"):
             assert line in body, line
         rows = [{"PWSID": "CA2410009", "Year": "2024", "Month": "May",
@@ -532,19 +479,7 @@ class TestTheProductionRowErrors:
                  "Quantity as in Units Reported": "1"}]
         body = _import_production_rows(auth_client, rows)
         assert "1 imported" in body
-        assert "OpenH2O imported 1 production record." in body
         assert ws.production_records.count() == 1
-
-    def test_the_column_tables(self, auth_client):
-        """The column tables."""
-        body = auth_client.get(reverse("drinking:production_import")).content.decode()
-        for line in ("Columns OpenH2O reads", "The eAR export",
-                     "A monthly log on the eAR template",
-                     "The sum of groundwater, surface water and purchased water. "
-                     "OpenH2O does not read this column.",
-                     "At least one of the six", "Gallons is the default."):
-            assert line in body, line
-        assert "totals the source columns above" not in body
 
 
 class TestThePointBuilder:

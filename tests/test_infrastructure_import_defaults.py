@@ -1,6 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""The infrastructure import: the site type a file without that column gets,
-and what the page's column table says about the three location fields."""
+"""The infrastructure import: the site type a file without that column gets."""
 
 import pytest
 
@@ -50,20 +49,6 @@ def test_recharge_import_saves_the_row_as_a_spreading_basin():
     results = _validate("recharge_site")
     assert importer.commit_rows(results, "recharge_site") == 1
     assert RechargeSite.objects.get(name="Pond A").site_type == "spreading_basin"
-
-
-def test_site_type_sentence_names_the_default_for_each_type():
-    holds = importer.FIELD_HOLDS["site_type"]
-    assert "storage pond from a storage pond file" in holds
-    assert "spreading basin from a recharge site file" in holds
-
-
-def test_location_fields_say_what_makes_them_optional():
-    notes = importer.REQUIRED_NOTE
-    assert notes["latitude"] == "Unless the file has a geometry"
-    assert notes["longitude"] == "Unless the file has a geometry"
-    assert notes["geometry"] == "Unless the file has latitude and longitude"
-    assert "name" not in notes
 
 
 SIX_TYPES = ("spreading_basin", "injection_well", "streambed", "asr_well", "storage_pond", "storage_tank")

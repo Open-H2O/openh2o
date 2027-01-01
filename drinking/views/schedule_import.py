@@ -5,6 +5,7 @@ from django.shortcuts import render
 from django.views.decorators.http import require_GET, require_POST
 
 from core import pending_imports
+from core.import_screens import import_screen
 from drinking import schedule_import as schedule_import_service
 from drinking.models import WaterSystem
 from drinking.schedule_file import read_schedule_file
@@ -63,7 +64,7 @@ def _listed(plan):
 @require_GET
 def schedule_import_page(request):
     """The upload page."""
-    return render(request, "drinking/schedule_import.html", {})
+    return render(request, "core/import_page.html", import_screen("schedule"))
 
 
 @login_required

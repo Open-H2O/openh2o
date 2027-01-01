@@ -4,13 +4,12 @@
 {% endcomment %}
 <div class="ledger-card-head">
   <h2 class="section-header-flush" style="margin-bottom: var(--space-xs);">Files</h2>
-  <div class="text-secondary text-base">Files can be PDF, JPEG or PNG, up to 10 MB each.</div>
+  <div class="text-secondary text-base">PDF, JPEG or PNG, up to 10 MB each</div>
 </div>
 {% if notice %}<p class="text-tertiary text-sm mb-sm" style="padding: 0 var(--space-lg);">{{ notice }}</p>{% endif %}
 {% for group in file_groups %}
 <div style="padding: var(--space-sm) 0;">
   <div class="field-label">{{ group.name }}</div>
-  {% if group.kind == "map" %}<div class="text-tertiary text-xs">The notice sheet names this file in section 5.</div>{% endif %}
   {% for file in group.files %}
   <div class="row-start mt-xs{% if file.is_struck %} record-void{% endif %}" id="{{ file|record_anchor }}" style="gap: var(--space-sm);">
     <a href="{% url 'recharge:flood_file_download' record.pk file.pk %}" class="data-table-link">{{ file.original_name }}</a>

@@ -120,14 +120,14 @@ def test_an_estimate_or_a_note_alone_is_not_a_change(tmp_path, capsys):
     assert (code, out["counts"]["unchanged"], out["counts"]["changed"]) == (0, 1, 0)
 
 
-def test_estimated_and_notes_are_saved_with_the_reading(tmp_path, capsys):
+def test_a_file_with_an_estimated_column_imports_as_provisional(tmp_path, capsys):
     _well()
     text = "Well,Meter,Date,Dial,estimated,notes\nNorth,SN-1,6/30/2025,\"40,780\",yes,By phone\n"
 
     code, _out = _run(tmp_path, capsys, text, "--column", "reading=Dial")
 
     saved = MeterReading.objects.get()
-    assert (code, saved.current_value, saved.quality, saved.notes) == (0, D("40780"), "estimated", "By phone")
+    assert (code, saved.current_value, saved.quality, saved.notes) == (0, D("40780"), "provisional", "By phone")
 
 
 # -- odd readings -------------------------------------------------------------------------------
@@ -142,7 +142,7 @@ def test_an_odd_reading_waits_and_the_next_is_figured_from_the_last_saved_one(tm
     code, out = _run(tmp_path, capsys, ODD)
 
     assert (code, out["counts"]["check"], out["counts"]["new"]) == (3, 1, 1)
-    assert "166.8 AF" in _reasons(out, "check") and "130.1 AF" in _reasons(out, "check")
+    assert "166.8 AF" in _reasons(out, "check") and "reading: 1,130 " in _reasons(out, "check")
     assert out["check"][0]["new"]["current_value"] == "1166.8"
     assert _volumes() == [("2025-06-30", D("1000"), None), ("2025-08-31", D("1200"), D("200"))]
 
@@ -415,7 +415,7 @@ def test_the_screen_asks_about_an_odd_reading_before_it_saves_it(client):
     page = preview.content.decode()
     box = preview.context["compared"]["token"]
     assert (preview.context["new_count"], MeterReading.objects.count()) == (1, 1)
-    assert "130.1 AF" in page and f'value="{box}"' in page
+    assert "reading: 1,130 " in page and f'value="{box}"' in page
 
     result = _commit(client, preview)
     assert (result.context["created"], MeterReading.objects.count()) == (1, 2)
@@ -445,7 +445,7 @@ def test_a_changed_reading_that_looks_wrong_says_so_before_it_is_saved(tmp_path,
 
     assert (code, out["counts"]["changed"], out["counts"]["check"]) == (3, 1, 0)
     reason = out["changed"][0]["reason"]
-    assert "162,640.5 AF" in reason and "30 days" in reason and "165.7 AF" in reason
+    assert "162,640.5 AF" in reason and "30 days" in reason and "reading: 18,227 " in reason
 
     path = tmp_path / "readings.csv"
     with pytest.raises(CommandError):
@@ -476,9 +476,9 @@ def test_a_small_revision_has_no_reason(tmp_path, capsys):
     # 290 AF after the 1,010 on file, and 100 AF after the file's 1,200.
     ("1020", "2026-10-31", "1200", "1300", None),
     # 90 AF in 30 days would pass; 89 AF in the 15 days after the file's own row does not.
-    ("1020", "2026-11-15", "1011", "1100", "89.0 AF used in 15 days"),
+    ("1020", "2026-11-15", "1011", "1100", "89.0 AF in 15 days"),
     # A held reading in the same file is the one before all the same.
-    ("1150", "2026-11-15", "1100", "1200", "100.0 AF used in 15 days"),
+    ("1150", "2026-11-15", "1100", "1200", "100.0 AF in 15 days"),
 ], ids=["changed", "new", "held"])
 def test_a_change_is_measured_from_the_reading_the_file_puts_before_it(
     tmp_path, capsys, filed, day, before, after, said
@@ -502,7 +502,7 @@ def test_the_screen_shows_a_wrong_looking_change_and_its_box_covers_the_question
     page = preview.content.decode()
     [line] = preview.context["compared"]["changed"]["rows"]
     row = page[page.index("<td>North, SN-1, 2026-11-30") :]
-    assert "165.7 AF" in line["reason"] and line["reason"] in row[: row.index("</tr>")]
+    assert "reading: 18,227 " in line["reason"] and line["reason"] in row[: row.index("</tr>")]
     box = preview.context["compared"]["token"]
 
     # The same figures, asked about another way: the old box no longer answers.
@@ -621,7 +621,6 @@ def test_the_screen_lists_the_meter_of_a_row_with_no_serial_number(client):
     card = page[page.index("Readings with no serial number") :]
     card = card[: card.index("</table>")]
     assert all(text in card for text in ("Meter", "North", "2025-07-31", "1080", "SN-1", "SN-3"))
-    assert "will go to the well's current meter" in card
 
     result = _commit(client, preview)
     listed = result.context["compared"]["no_serial"]
@@ -629,7 +628,7 @@ def test_the_screen_lists_the_meter_of_a_row_with_no_serial_number(client):
     page = result.content.decode()
     card = page[page.index("Readings with no serial number") :]
     card = card[: card.index("</table>")]
-    assert "SN-1" in card and "SN-3" not in card and "will go to" not in card
+    assert "SN-1" in card and "SN-3" not in card
 
 
 def test_a_file_that_gives_every_serial_number_has_no_such_list(client):

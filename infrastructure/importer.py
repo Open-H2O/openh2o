@@ -306,45 +306,20 @@ def sample_cell(column, value):
 #: The fields a file must carry. The name is needed for every type; a location
 #: is needed as a geometry or as a latitude and longitude pair (the matching
 #: step refuses a file with neither), so all three location fields count as
-#: required and their "What it holds" sentences say either way works.
+#: required and the hints on the import page say which is needed when.
 REQUIRED_FIELDS = ("name", "latitude", "longitude", "geometry")
 
-#: What the import page's Required cell says for a field that is required only
-#: when the other form of location is missing.
-REQUIRED_NOTE = {
-    "latitude": "Unless the file has a geometry",
-    "longitude": "Unless the file has a geometry",
-    "geometry": "Unless the file has latitude and longitude",
-}
-
-#: What each field holds, for the "What it holds" column on the import page:
-#: the software's reading of the column, never an explanation of the water.
+#: What goes in each field, for the import page: a format or a short condition.
+#: A field whose label says it all has no entry.
 FIELD_HOLDS = {
-        "latitude": "Decimal degrees inside the United States",
-    "longitude": "Decimal degrees inside the United States, negative for the western hemisphere",
-    "geometry": "The shapefile, GeoJSON or KML geometry. For a line or an area, OpenH2O records the center point.",
-    "well_registration_id": "Your own registration ID for the well",
-    "wcr_number": "The well completion report (WCR) number",
-    "state_well_number": "The state well number (SWN)",
-    "capacity_gpm": "Gallons per minute",
-    "tested_yield_gpm": "Gallons per minute",
-    "depth_ft": "Feet",
-    "casing_diameter_in": "Inches",
-    "casing_material": "Any text, such as steel or PVC",
-    "screen_top_ft": "Feet",
-    "screen_bottom_ft": "Feet",
-    "pump_type": "Submersible, turbine, centrifugal or other. OpenH2O leaves any other value out and notes it in the import's result.",
-    "year_pumping_began": "A four-digit year",
-    "measurement_method": "Certified meter, unmetered estimate, power conversion or ET method. OpenH2O leaves any other value out and notes it in the import's result.",
-    "owner_name": "The owner's name",
-    "stream_name": "The stream's name",
-    "local_name": "Your own name for this point of diversion",
-    "max_rate_cfs": "Cubic feet per second",
-    "water_right": "The application number of a water right on file. OpenH2O refuses a row whose number is not on file, so import the water right first.",
-    "parcel_number": "The parcel number of a use area on file. When it matches, OpenH2O links the point of diversion to that use area. When it does not, OpenH2O imports the point of diversion without a use area.",
-    "site_type": "Spreading basin, injection well, streambed, ASR well, storage pond or storage tank, written as the name or with underscores (spreading_basin), in any capitalization. When the file has no site type column, OpenH2O imports each site as a spreading basin from a recharge site file and as a storage pond from a storage pond file.",
-    "capacity_acre_feet": "The volume the site holds per fill, in acre-feet.",
-    "operator": "The operator's name",
+    "latitude": "Decimal degrees (37.30), required without a geometry",
+    "longitude": "Decimal degrees (-120.48), required without a geometry",
+    "geometry": "Replaces latitude and longitude; lines and areas use the center point",
+    "pump_type": "Submersible, turbine, centrifugal or other",
+    "measurement_method": "Certified meter, unmetered estimate, power conversion or ET method",
+    "water_right": "A water right on file",
+    "parcel_number": "A use area on file",
+    "site_type": "Spreading basin, injection well, streambed, ASR well, storage pond or storage tank",
 }
 
 

@@ -23,7 +23,6 @@ The two corrections from the main session that this file proves:
 """
 import csv
 import io
-from html import unescape
 from datetime import date
 from decimal import Decimal
 
@@ -400,7 +399,8 @@ def test_preview_shows_use_question_when_file_has_use_rows(auth_client, db):
 
     assert resp.status_code == 200
     body = resp.content.decode()
-    assert "How should OpenH2O count this file's USE rows?" in unescape(body)
+    assert resp.context["use_rows_present"] == 1
+    assert 'name="use_rule"' in body
 
 
 def test_preview_hides_use_question_for_the_direct_only_shape1_fixture(auth_client, shape1_points):
@@ -413,7 +413,7 @@ def test_preview_hides_use_question_for_the_direct_only_shape1_fixture(auth_clie
 
     assert resp.status_code == 200
     body = resp.content.decode()
-    assert "this file's USE rows" not in unescape(body)
+    assert 'name="use_rule"' not in body
 
 
 def test_commit_with_a_different_use_rule_saves_it_back_to_site_config(auth_client, db):
@@ -427,25 +427,6 @@ def test_commit_with_a_different_use_rule_saves_it_back_to_site_config(auth_clie
     })
 
     assert resp.status_code == 200
-    body = resp.content.decode()
-    assert "OpenH2O will treat USE rows the same way in the next file." in body
-    config.refresh_from_db()
-    assert config.diversion_use_type_rule == "as_direct"
-
-
-def test_commit_with_the_same_use_rule_as_stored_does_not_say_it_saved(auth_client, db):
-    point, text = _use_rule_fixture()
-    config = SiteConfig.objects.create(agency_name="Test Agency", diversion_use_type_rule="as_direct")
-
-    resp = _preview_then_import(auth_client, text, {
-        "method": "",
-        "data_state": "provisional",
-        "use_rule": "as_direct",
-    })
-
-    assert resp.status_code == 200
-    body = resp.content.decode()
-    assert "OpenH2O will treat USE rows the same way in the next file." not in body
     config.refresh_from_db()
     assert config.diversion_use_type_rule == "as_direct"
 
@@ -536,6 +517,7 @@ def test_rows_combined_into_one_month(book_points):
     assert len(result["combined_rows"]) == 1
     combined = result["combined_rows"][0]
     assert combined["row_count"] == 2
+    assert combined["type_label"] == "Direct Use"
     record = DiversionRecord.objects.get()
     assert record.volume_acre_feet == Decimal("15.0000")
 
@@ -647,3 +629,20 @@ def test_use_rows_present_counts_unresolved_use_rows_too(db):
     )
     assert built["unresolved_rows"], "the right does not exist, so nothing resolves"
     assert built["use_rows_present"] == 1
+
+
+def test_commit_with_the_same_use_rule_as_stored_does_not_say_it_saved(auth_client, db):
+    point, text = _use_rule_fixture()
+    config = SiteConfig.objects.create(agency_name="Test Agency", diversion_use_type_rule="as_direct")
+
+    resp = _preview_then_import(auth_client, text, {
+        "method": "",
+        "data_state": "provisional",
+        "use_rule": "as_direct",
+    })
+
+    assert resp.status_code == 200
+    body = resp.content.decode()
+    assert "choice saved as the default" not in body
+    config.refresh_from_db()
+    assert config.diversion_use_type_rule == "as_direct"

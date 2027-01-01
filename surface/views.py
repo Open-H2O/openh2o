@@ -39,6 +39,7 @@ from core import corrections
 from core.access import public_in_open_demo
 from core.corrections_views import mark_actions
 from core.history import change_note
+from core.import_screens import import_screen
 from core.reasons import check_reason
 from core.map_labels import map_label
 
@@ -1134,7 +1135,7 @@ def water_right_edit(request, pk):
 @require_GET
 def water_right_import(request):
     """Bulk import landing page for the state's own rights LIST export."""
-    return render(request, "surface/right_import.html", {})
+    return render(request, "core/import_page.html", import_screen("water_rights"))
 
 
 def _rights_mapping_context(pending, columns, rows, mapping, ticked=""):
@@ -1345,11 +1346,7 @@ def diversion_import(request):
 
     Water Use Reported export, or a book of deliveries.
     """
-    points = PointOfDiversion.objects.filter(status="active").order_by("name")
-    return render(
-        request, "surface/diversion_import.html",
-        _diversion_import_settings_context(points),
-    )
+    return render(request, "core/import_page.html", import_screen("diversions"))
 
 
 def _posted_diversion_settings(data):

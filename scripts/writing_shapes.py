@@ -223,7 +223,6 @@ DISTRICT_READER = re.compile(
 #: Phrases where "the agency" is the regulating agency of a water system, read
 #: out of a lab file, and not the reader. Removed before DISTRICT_READER counts.
 DISTRICT_ENTITY: tuple = (
-    (r"records the agency on the water system", "the lab file's regulating agency, not the reader (2026-10-15)"),
     (r"a groundwater agency's or a county's", "a local registry's keeper, not the reader (2026-10-11)"),
     (r"A water agency or district running OpenH2O", "who needs Earth Engine's paid license, not the reader (2026-10-17)"),
 )
@@ -249,7 +248,6 @@ CALIFORNIA_NAMES: tuple = (
     (r"California.s Division of Drinking Water", "DDW spelled out"),
     (r"California Central Valley Groundwater Surface Water Simulation", "C2VSim spelled out"),
     (r"California.s SDWIS4 file", "the lab file layout is California's Division of Drinking Water's (2026-10-14)"),
-    (r"California Well Completion Report", "the WCR is the California Department of Water Resources' well log"),
     (r"California Water Code section 1242\.1", "the statute a flood recharge record is for (2026-12-30)"),
     (r"California's measurement rule", "23 CCR 934(b)(3), the State Water Board's rule for diverters under California's water rights"),
     (r"licensed appropriative right in California", "Licensed is a status of a California post-1914 right"),

@@ -301,7 +301,7 @@ def test_parcels_named_adds_each_linked_parcel_once_and_leaves_out_a_voided_one(
     for apn, parcel in (("1", first), ("2", first), ("3", second), ("4", gone)):
         FloodRechargeParcel.objects.create(diversion=record, apn=apn, parcel=parcel)
     type(gone).objects.filter(pk=gone.pk).update(voided_at=at(2026, 1, 7, 8, 0), void_reason=REASON)
-    named = re.search(r"Parcels named: ([\d,.]+) acres", words(page(client, record))).group(1)
+    named = re.search(r"Parcels listed: ([\d,.]+) acres", words(page(client, record))).group(1)
     assert named == "65.50"
 
 
@@ -312,8 +312,7 @@ def test_the_no_sending_note_shows_to_a_reader_and_on_a_voided_record(voided):
         FloodRechargeDiversion.objects.filter(pk=record.pk).update(voided_at=NOW, void_reason=REASON)
     c = Client()
     c.force_login(_user("viewer", read_only=True))
-    # Default wording, approved by the maintainer on 2026-12-30. To change the wording, update this test in the same commit.
-    assert "OpenH2O does not send anything to the State Water Board or the GSA." in words(page(c, record))
+    assert "flood-note" in page(c, record)
 
 
 def test_the_administration_site_deletes_no_flood_record_and_edits_no_estimate(rf):

@@ -79,13 +79,12 @@ def test_three_outlines_make_three_zones_of_the_chosen_type(boundary):
     assert preview.status_code == 200
     page = preview.content.decode()
     assert "Name the zones" in page
-    assert "OpenH2O found 3 outlines and 2 columns in gsa-boundaries.geojson." in page
-    assert "What Import would do" in page
+    assert "3 outlines, 2 columns in gsa-boundaries.geojson" in page
     assert "Import 3 zones" in page
     result = import_and_read(
         client, COMMIT, token_of(preview), {"name_column": "GSA_Name", "zone_type": "subbasin"}
     )
-    assert "OpenH2O imported 3 zones." in result.content.decode()
+    assert result.context["created"] == 3
     zones = Zone.objects.order_by("name")
     assert [z.name for z in zones] == ["Eastside GSA", "North Fork GSA", "Westside GSA"]
     assert {z.zone_type for z in zones} == {"subbasin"}
@@ -133,7 +132,7 @@ def test_a_name_already_used_by_a_zone_of_that_type_is_listed_and_not_loaded(bou
     result = import_and_read(
         client, COMMIT, token_of(preview), {"name_column": "GSA_Name", "zone_type": "management_area"}
     )
-    assert "OpenH2O imported 2 zones and left out the 1 outline the preview listed." in result.content.decode()
+    assert (result.context["created"], result.context["left_out"]) == (2, 1)
     assert Zone.objects.filter(name="Westside GSA").count() == 1
     # A zone of another type with the same name does not block the import.
     assert Zone.objects.filter(name="Eastside GSA", zone_type="management_area").count() == 1
@@ -198,7 +197,7 @@ def test_a_second_import_of_the_same_file_writes_nothing_new(boundary):
         if "Import 3 zones" in preview.content.decode():
             import_and_read(client, COMMIT, token_of(preview), {"name_column": "GSA_Name", "zone_type": "management_area"})
     assert Zone.objects.count() == 3
-    assert "OpenH2O has nothing to import from this file." in preview.content.decode()
+    assert "Nothing to import." in preview.content.decode()
 
 
 def test_the_zones_page_carries_the_two_actions(boundary):
@@ -206,14 +205,6 @@ def test_the_zones_page_carries_the_two_actions(boundary):
     page = _client().get(reverse("geography:zone_list")).content.decode()
     assert "Import zones" in page
     assert "Assign use areas to zones" in page
-
-
-def test_the_import_page_reads_as_approved(boundary):
-    page = _client().get(reverse("geography:zone_import")).content.decode()
-    assert "This page imports zones from a map file, one zone for each name in the file." in page
-    assert "Zone outlines" in page
-    assert "On the preview you choose the column that holds each zone's name and the zone type." in unescape(page)
-    assert "Back to Zones" in page
 
 
 def test_a_multipolygon_outline_keeps_its_parts(boundary):

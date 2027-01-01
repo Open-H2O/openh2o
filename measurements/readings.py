@@ -16,7 +16,7 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 from dataclasses import dataclass
-from decimal import Decimal
+from decimal import ROUND_FLOOR, Decimal
 
 from django.utils import timezone
 
@@ -53,7 +53,7 @@ def _largest_volume(unit):
 
 def too_large_sentence(unit):
     limit = f"{_largest_volume(unit):,} {_UNIT_WORDS.get(unit, unit)}"
-    return f"OpenH2O can store a reading only when its volume is under {limit}."
+    return f"The volume must be under {limit}."
 
 
 def before_finalized_sentence(year, next_day):
@@ -191,10 +191,11 @@ def _odd(unit, day, volume, history, capacity_gpm):
         limit = capacity_gpm * 1440 * days / _GALLONS_PER_ACRE_FOOT
         if water <= limit:
             return ""
-        shown, most = _apart(water, limit)
+        before = history.value if history.meter_type == "totalizer" else Decimal("0")
+        most = _highest(before, limit * _PER_ACRE_FOOT[unit])
         return (
-            f"This reading shows {shown} AF used in {span}, more than the well could pump in that "
-            f"time. The well pumps {capacity_gpm.normalize():,f} gpm, or {most} AF at most."
+            f"{_figure(water)} AF in {span}. Highest likely reading: {most} "
+            f"({capacity_gpm.normalize():,f} gpm)."
         )
     # The averages are in the meter's own unit, so compare in that unit.
     if history.averages < 3 or volume / days <= 3 * history.highest:
@@ -202,15 +203,18 @@ def _odd(unit, day, volume, history, capacity_gpm):
     if not history.highest:
         shown, _nothing = _apart(water, Decimal("0"))
         return (
-            f"This reading shows {shown} AF used in {span}. That is more than this meter has shown "
-            "before. Its earlier saved readings did not show any water use."
+            f"{shown} AF in {span}. Highest before: 0 AF."
         )
     rate, highest = _apart(water / days, acre_feet(unit, history.highest))
     return (
-        f"This reading shows {_figure(water)} AF used in {span}, or {rate} AF a day. That is more "
-        "than this meter has shown before. The most it had averaged between earlier readings is "
-        f"{highest} AF a day."
+        f"{_figure(water)} AF in {span}, {rate} AF a day. Highest before: {highest} AF a day."
     )
+
+
+def _highest(before, allowed):
+    """``before`` plus ``allowed``, rounded down so that typing it is accepted."""
+    step = Decimal("1") if allowed >= 100 else Decimal("0.01")
+    return f"{(before + allowed).quantize(step, rounding=ROUND_FLOOR):,f}"
 
 
 def _figure(value, places=1):

@@ -9,11 +9,11 @@ accounts made and use areas assigned (and the rows the preview listed as left ou
 {% else %}
 <div class="card-raised">
   <h2 class="card-header-ruled">Import complete</h2>
-  <p class="text-base text-secondary mt-md">OpenH2O imported {{ made|intcomma }} account{{ made|pluralize }} and assigned {{ assigned|intcomma }} use area{{ assigned|pluralize }} to their accounts.</p>
-  {% if changes_saved %}<p class="text-base text-secondary mt-sm">OpenH2O saved {{ changes_saved|intcomma }} changed record{{ changes_saved|pluralize }}.</p>{% endif %}
-  {% if compared.waiting %}<p class="text-base text-secondary mt-sm">OpenH2O left {{ compared.waiting|intcomma }} changed record{{ compared.waiting|pluralize }} as {{ compared.waiting|pluralize:"it was,they were" }}.</p>{% endif %}
-  {% if tick_stale %}<p class="text-base text-secondary mt-sm" role="status">No change was saved, because a column match or record changed after the list was shown. <a href="{% url 'accounting:account_import' %}">Upload the file again</a> to see the list as it is now.</p>{% endif %}
-  {% if left_out %}<p class="text-base text-secondary mt-sm">OpenH2O left out the {{ left_out|intcomma }} row{{ left_out|pluralize }} the preview listed.</p>{% endif %}
+  <p class="text-base text-secondary mt-md">{{ made|intcomma }} account{{ made|pluralize }} imported, {{ assigned|intcomma }} use area{{ assigned|pluralize }} assigned</p>
+  {% if changes_saved %}<p class="text-base text-secondary mt-sm">{{ changes_saved|intcomma }} changed record{{ changes_saved|pluralize }} saved</p>{% endif %}
+  {% if compared.waiting %}<p class="text-base text-secondary mt-sm">{{ compared.waiting|intcomma }} changed record{{ compared.waiting|pluralize }} not saved</p>{% endif %}
+  {% if tick_stale %}<p class="text-base text-secondary mt-sm" role="status">Changes not saved: a record or setting changed after the preview. <a href="{% url 'accounting:account_import' %}">Upload the file again</a>.</p>{% endif %}
+  {% if left_out %}<p class="text-base text-secondary mt-sm">{{ left_out|intcomma }} row{{ left_out|pluralize }} left out</p>{% endif %}
   <div class="row-start pt-sm" style="margin-top: var(--space-lg); gap: var(--space-sm);">
     <a href="{% url 'accounting:accounts_list' %}" class="btn-primary">View Accounts</a>
     <a href="{% url 'accounting:account_import' %}" class="btn-secondary">Choose another file</a>

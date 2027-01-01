@@ -29,7 +29,7 @@ with the changed figures, their box and the Import button under it.
           </option>
           {% endfor %}
         </select>
-        <div class="form-help">OpenH2O assigns this point to rows that do not name a point, unless the row's water right has only one point.</div>
+        <div class="form-help">For rows that do not name a point</div>
       </div>
       <div class="form-group">
         <label class="form-label" for="diversion-import-method">Method</label>
@@ -39,7 +39,6 @@ with the changed figures, their box and the Import button under it.
           <option value="{{ value }}"{% if method == value %} selected{% endif %}>{{ label }}</option>
           {% endfor %}
         </select>
-        <div class="form-help">This method applies to every record this file creates.</div>
       </div>
     </div>
 
@@ -50,7 +49,6 @@ with the changed figures, their box and the Import button under it.
         <option value="{{ value }}"{% if data_state == value %} selected{% endif %}>{{ label }}</option>
         {% endfor %}
       </select>
-      <div class="form-help">The data status you choose here applies to every record this file creates. The data status does not change any figure OpenH2O calculates.</div>
     </div>
 
     {% comment %} The USE-row question is here, not on the
@@ -59,8 +57,8 @@ with the changed figures, their box and the Import button under it.
          sees it. {% endcomment %}
     {% if use_rows_present %}
     <div class="form-group">
-      <p class="text-secondary text-base m-0" style="margin-bottom: var(--space-sm);">How should OpenH2O count this file's USE rows?</p>
-      <p class="text-secondary text-sm" style="margin-bottom: var(--space-sm);">This file has {{ use_rows_present }} USE row{{ use_rows_present|pluralize }}. USE is the state's total-use figure and most often repeats the DIRECT figure for the same month. Where it does, counting USE rows as direct diversion would add that month's water twice.</p>
+      <p class="text-secondary text-base m-0" style="margin-bottom: var(--space-sm);">Count the {{ use_rows_present }} USE row{{ use_rows_present|pluralize }} as</p>
+      <p class="text-secondary text-sm" style="margin-bottom: var(--space-sm);">USE usually repeats DIRECT for the same month. Counting both adds the water twice.</p>
       {% for value, label in use_rule_choices %}
       <label class="radio-option">
         <input type="radio" name="use_rule" value="{{ value }}"{% if use_rule == value %} checked{% endif %}>
@@ -80,7 +78,7 @@ with the changed figures, their box and the Import button under it.
 </div>
 
 <div class="card-raised">
-  <h3 class="section-header-sm">What the import would do</h3>
+  <h3 class="section-header-sm">Preview</h3>
   <div class="row-start" style="gap: var(--space-sm); margin-top: var(--space-md);">
     <span class="badge badge-count badge-green">New records {{ created }}</span>
     <span class="badge badge-count badge-grey">File total {{ total_af }} AF</span>
@@ -117,7 +115,7 @@ with the changed figures, their box and the Import button under it.
       <tr>
         <td>{{ c.point }}</td>
         <td class="text-mono">{{ c.month }}</td>
-        <td>{{ c.diversion_type }}</td>
+        <td>{{ c.type_label }}</td>
         <td class="text-mono">{{ c.rows|join:", " }}</td>
       </tr>
       {% endfor %}

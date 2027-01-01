@@ -15,20 +15,14 @@ infrastructure/partials/_import_result.html:
 
   <div class="row-start" style="gap: var(--space-sm); margin-top: var(--space-md);">
     <span class="badge badge-count badge-green">Created {{ created }}</span>
+    {% if unchanged %}<span class="badge badge-count badge-grey">Unchanged {{ unchanged }}</span>{% endif %}
+    {% if changes_saved %}<span class="badge badge-count badge-green">Changes saved {{ changes_saved }}</span>{% endif %}
+    {% if compared.waiting %}<span class="badge badge-count badge-orange">Changes not saved {{ compared.waiting }}</span>{% endif %}
     {% if skipped_count %}<span class="badge badge-count badge-orange">Skipped {{ skipped_count }}</span>{% endif %}
     <span class="badge badge-count badge-grey">{{ total }} row{{ total|pluralize }} total</span>
   </div>
 
-  <p class="text-base text-secondary mt-md">
-    {% comment %} OpenH2O records a right, it never grants one. {% endcomment %}
-    OpenH2O created {{ created }} water right record{{ created|pluralize }}.
-    {% if noted_count %}{{ noted_count }} of them {{ noted_count|pluralize:"has a note,have notes" }} below.{% endif %}
-    {% if skipped_count %}OpenH2O skipped {{ skipped_count }} row{{ skipped_count|pluralize }} because of the problems below.{% elif not noted_count and not compared.unclear.count %}Every row was valid.{% endif %}
-    {% if unchanged %}{{ unchanged }} row{{ unchanged|pluralize }} {{ unchanged|pluralize:"is,are" }} already on file and unchanged.{% endif %}
-    {% if changes_saved %}OpenH2O saved {{ changes_saved }} changed record{{ changes_saved|pluralize }}.{% endif %}
-    {% if compared.waiting %}OpenH2O left {{ compared.waiting }} changed record{{ compared.waiting|pluralize }} as {{ compared.waiting|pluralize:"it was,they were" }}.{% endif %}
-  </p>
-  {% if tick_stale %}<p class="text-base text-secondary mt-sm" role="status">No change was saved, because a column match or record changed after the list was shown. <a href="{% url 'surface:water_right_import' %}">Upload the file again</a> to see the list as it is now.</p>{% endif %}
+  {% if tick_stale %}<p class="text-base text-secondary mt-sm" role="status">Changes not saved: a record or setting changed after the preview. <a href="{% url 'surface:water_right_import' %}">Upload the file again</a>.</p>{% endif %}
 
   {% if noted %}
   {% comment %} Imported with a note: a right created without a face value or rate given in another unit. {% endcomment %}

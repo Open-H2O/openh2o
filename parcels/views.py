@@ -30,6 +30,7 @@ from core.access import public_in_open_demo
 from core.as_of_views import as_of_box, day_words, reads_as_of
 from core.corrections_views import mark_actions
 from core.history import change_note
+from core.import_screens import import_screen
 from core.reasons import check_reason
 from core.workspace import list_response, redirect_to_selected
 
@@ -1372,7 +1373,7 @@ USE_AREA_PREVIEW_TEMPLATE = "parcels/partials/_use_area_import_preview.html"
 @require_GET
 def use_area_import(request):
     """The page that takes a zipped shapefile, a KML or a GeoJSON of field outlines."""
-    return render(request, "parcels/use_area_import.html")
+    return render(request, "core/import_page.html", import_screen("use_areas"))
 
 
 def _stored_use_areas(pending):

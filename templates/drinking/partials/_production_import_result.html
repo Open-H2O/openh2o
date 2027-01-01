@@ -27,15 +27,13 @@ and why.
     One line with the counts, or "Nothing to import." when the
     file gave nothing to create, skip or report; each arm its own <p>.
   {% endcomment %}
-  <p class="text-base text-secondary mt-md">{% if created %}OpenH2O imported {{ created }} production record{{ created|pluralize }}.{% else %}OpenH2O did not import any production records.{% endif %}{% if compared.changes_saved %} OpenH2O saved {{ compared.changes_saved }} changed figure{{ compared.changes_saved|pluralize }} as {{ compared.changes_saved|pluralize:"a correction,corrections" }}.{% endif %}</p>
 
   {% if tick_stale %}
-  <p class="text-base text-secondary mt-sm" role="status">No changed figure was saved, because a setting or record changed after the list was shown. <a href="{% url 'drinking:production_import' %}">Upload the file again</a> to see the list as it is now.</p>
+  <p class="text-base text-secondary mt-sm" role="status">Changes not saved: a record or setting changed after the preview. <a href="{% url 'drinking:production_import' %}">Upload the file again</a>.</p>
   {% endif %}
 
   {% if skipped_rows %}
-  <h3 class="section-header-sm mt-lg">Rows that are not monthly figures</h3>
-  <p class="text-base text-secondary mt-sm">OpenH2O skips these rows.</p>
+  <h3 class="section-header-sm mt-lg">Rows skipped: not monthly figures</h3>
   <table class="data-table mt-md">
     <thead><tr><th style="width: 6rem;">Row</th><th>Value</th></tr></thead>
     <tbody>

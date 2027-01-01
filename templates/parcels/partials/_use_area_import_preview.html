@@ -9,7 +9,7 @@ pressed. A count of zero has no row.
 <div id="import-card" hx-swap-oob="true"></div>
 <div class="card-raised">
   <h2 class="card-header-ruled">Match the file's columns</h2>
-  <p class="text-base text-secondary mt-md">OpenH2O found {{ outline_count|intcomma }} outline{{ outline_count|pluralize }} and {{ columns|length|intcomma }} column{{ columns|length|pluralize }} in {{ file_name }}. Changing a column updates the counts below.</p>
+  <p class="text-base text-secondary mt-md">{{ outline_count|intcomma }} outline{{ outline_count|pluralize }}, {{ columns|length|intcomma }} column{{ columns|length|pluralize }} in {{ file_name }}</p>
 
   <form class="mt-lg" id="import-mapping-form" method="post" action="{% url 'parcels:use_area_import_commit' %}">
     {% csrf_token %}
@@ -45,7 +45,7 @@ pressed. A count of zero has no row.
       </tbody>
     </table>
 
-    <h3 class="section-header-sm mt-lg">What Import would do</h3>
+    <h3 class="section-header-sm mt-lg">Preview</h3>
     <table class="data-table mt-md">
       <tbody>
         {% if new_count %}
@@ -109,7 +109,7 @@ pressed. A count of zero has no row.
       <a href="{% url 'parcels:use_area_import' %}" class="btn-secondary">Choose another file</a>
     </div>
     {% else %}
-    <p class="text-base text-secondary mt-lg">OpenH2O has nothing to import from this file.</p>
+    <p class="text-base text-secondary mt-lg">Nothing to import.</p>
     <div class="row-start pt-sm mt-md" style="gap: var(--space-sm);">
       <a href="{% url 'parcels:use_area_import' %}" class="btn-secondary">Choose another file</a>
     </div>

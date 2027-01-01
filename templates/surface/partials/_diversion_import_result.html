@@ -23,22 +23,17 @@ and why.
     {% if error_count %}<span class="badge badge-count badge-orange">Errors {{ error_count }}</span>{% endif %}
   </div>
 
-  <p class="text-base text-secondary mt-md">
-    OpenH2O created {{ created }} diversion record{{ created|pluralize }}.
-    {% if compared.changes_saved %}OpenH2O saved {{ compared.changes_saved }} changed figure{{ compared.changes_saved|pluralize }} as {{ compared.changes_saved|pluralize:"a correction,corrections" }}.{% endif %}
-    {% if skipped_duplicates %}{{ skipped_duplicates }} record{{ skipped_duplicates|pluralize }} {{ skipped_duplicates|pluralize:"matches,match" }} the file and {{ skipped_duplicates|pluralize:"is left as it is,are left as they are" }}.{% endif %}
-  </p>
 
   {% if tick_stale %}
-  <p class="text-base text-secondary mt-sm" role="status">No changed figure was saved, because a setting or record changed after the list was shown. <a href="{% url 'surface:diversion_import' %}">Upload the file again</a> to see the list as it is now.</p>
+  <p class="text-base text-secondary mt-sm" role="status">Changes not saved: a record or setting changed after the preview. <a href="{% url 'surface:diversion_import' %}">Upload the file again</a>.</p>
+  {% endif %}
+
+  {% if use_rule_saved %}
+  <p class="text-base text-secondary mt-sm">USE rows: choice saved as the default</p>
   {% endif %}
 
   {% if recalculation_line %}
   <p class="text-base text-secondary mt-sm" role="status">{{ recalculation_line }}</p>
-  {% endif %}
-
-  {% if use_rule_saved %}
-  <p class="text-base text-secondary mt-sm">OpenH2O will treat USE rows the same way in the next file.</p>
   {% endif %}
 
   {% if periods_attached %}
@@ -61,7 +56,7 @@ and why.
       <tr>
         <td>{{ c.point }}</td>
         <td class="text-mono">{{ c.month }}</td>
-        <td>{{ c.diversion_type }}</td>
+        <td>{{ c.type_label }}</td>
         <td class="text-mono">{{ c.rows|join:", " }}</td>
       </tr>
       {% endfor %}

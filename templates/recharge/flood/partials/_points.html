@@ -10,7 +10,7 @@
         <th class="flood-col-wide">Name</th>
         <th class="th-right">Latitude</th>
         <th class="th-right">Longitude</th>
-        <th class="flood-col-optional">Point of diversion in OpenH2O</th>
+        <th class="flood-col-optional">Linked point of diversion</th>
         {% if editable %}<th class="row-actions"><span class="sr-only">Actions</span></th>{% endif %}
       </tr>
     </thead>
@@ -19,7 +19,7 @@
       <tr{% if point.editing or point.removing %} class="row-editing"{% endif %}>
         <td>{{ point.name }}</td>
         <td class="td-num">{{ point.location.y|floatformat:5 }}</td>
-        <td class="td-num">{{ point.location.x|floatformat:5 }}{% if point.positive_longitude %}<div class="form-help text-furnace" data-positive-longitude>This longitude is positive, and longitudes west of 0 degrees are negative. The sheet prints the value as saved, so correct it on this page if the minus sign is missing.</div>{% endif %}</td>
+        <td class="td-num">{{ point.location.x|floatformat:5 }}{% if point.positive_longitude %}<div class="form-help text-furnace" data-positive-longitude>Check for a missing minus sign</div>{% endif %}</td>
         <td class="text-secondary flood-col-optional">{% if point.point_of_diversion %}<a href="{% url 'surface:pod_detail' point.point_of_diversion.pk %}" class="data-table-link">{{ point.point_of_diversion.name }}</a>{% else %}&mdash;{% endif %}</td>
         {% if editable %}<td class="row-actions">{% with number=point.pk|stringformat:"d" %}{% include "recharge/flood/partials/_point_parcel_menu.html" with menu_id="flood-point-"|add:number label=point.name opens="point" row_pk=point.pk anchor="points" %}{% endwith %}</td>{% endif %}
       </tr>

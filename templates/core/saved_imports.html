@@ -9,7 +9,6 @@
     {% include "partials/_crumb_root.html" %}
     <span class="breadcrumb-current">Saved Imports</span>
   </nav>
-  <p class="page-description">Each saved import remembers how a file was loaded so that next month's file loads the same way.</p>
 </div>
 {% endblock %}
 
@@ -27,14 +26,14 @@
       <div class="field-group">
         <div class="field-label">Last loaded</div>
         <div class="field-value">{% if item.record.last_loaded_at %}{{ item.record.last_loaded_at|date:"M j, Y, P" }} from {{ item.record.last_file }}{% else %}Never{% endif %}</div>
-        {% if item.record.last_loaded_at %}<div class="text-sm text-secondary">{{ item.counts|default:"No rows" }}{% if item.waiting %}. Some changed or waiting rows from this load were not saved.{% elif item.incomplete %}. Some rows from this load were not saved.{% endif %}</div>{% endif %}
+        {% if item.record.last_loaded_at %}<div class="text-sm text-secondary">{{ item.counts|default:"No rows" }}{% if item.waiting or item.incomplete %}. Some rows not saved.{% endif %}</div>{% endif %}
       </div>
       <div class="field-group field-grid-2-span">
         <div class="field-label">File location</div>
         <div class="field-value">{{ item.record.location|default:"Not given" }}</div>
       </div>
       <div class="field-group field-grid-2-span">
-        <div class="field-label">Getting and preparing the file</div>
+        <div class="field-label">Where to get the file</div>
         <div class="field-value">{% if item.record.how_to_get %}{{ item.record.how_to_get|linebreaksbr }}{% else %}Not given{% endif %}</div>
       </div>
     </div>
@@ -42,7 +41,7 @@
         <div class="field-label">Matched columns</div>
         {% if item.columns %}
         <table class="data-table mt-sm">
-          <thead><tr><th>Column in the file</th><th>OpenH2O's name</th></tr></thead>
+          <thead><tr><th>Column in the file</th><th>Field</th></tr></thead>
           <tbody>
             {% for theirs, mine in item.columns %}
             <tr><td>{{ mine }}</td><td>{{ theirs }}</td></tr>
@@ -57,7 +56,7 @@
   </div>
   {% empty %}
   <div class="card-raised">
-    <p class="text-base text-secondary">There are no saved imports.</p>
+    <p class="text-base text-secondary">No saved imports</p>
   </div>
   {% endfor %}
 </div>

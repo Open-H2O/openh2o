@@ -127,15 +127,13 @@ def _save_boundary(request, form, name, geom, attrs, description=""):
         if not new:
             messages.info(
                 request,
-                f"This boundary is the same as the saved one named {saved.name}. OpenH2O is "
-                "using the saved one.",
+                f"Already saved as {saved.name}.",
             )
             return saved, "", None
         if request.POST.get("replace") != str(saved.pk):
             error = (
-                "Nothing was saved. The outline or details of this boundary differ from those "
-                f"of the saved boundary named {saved.name}. OpenH2O does not keep the old "
-                "outline. Check the box in the form below to replace the saved boundary."
+                f"Not saved: {saved.name} is already saved with a different outline or details. "
+                "Check Replace below to replace it."
             )
             return None, error, {"form": form, "pk": saved.pk, "name": saved.name}
         for field, value in values.items():

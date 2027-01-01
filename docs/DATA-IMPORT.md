@@ -540,7 +540,7 @@ Check three things before you load it:
 
 #### Load the file
 
-1. Choose the file on the import screen and select **Upload & preview**. OpenH2O does not save anything yet. The screen asks you to match any column it does not recognize.
+1. Choose the file on the import screen and select **Preview**. OpenH2O does not save anything yet. The screen asks you to match any column it does not recognize.
 2. Read the preview. It shows what will not go in and why. The rest of the file still goes in.
 3. Look at any readings that are waiting for you.
    - Correct a wrong number in the spreadsheet and load the file again.
@@ -567,7 +567,7 @@ docker compose exec web python manage.py import_meter_readings /tmp/meter-readin
 
 Add `--accept-changes` to the last command to save the readings that are waiting.
 
-Add `--column` for each heading OpenH2O does not recognize, such as `--column "reading=Dial"`. Its names are `well`, `meter`, `date`, `reading`, `estimated` and `notes`.
+Add `--column` for each heading OpenH2O does not recognize, such as `--column "reading=Dial"`. Its names are `well`, `meter`, `date`, `reading` and `notes`.
 
 ### Water levels: the Import water levels screen
 

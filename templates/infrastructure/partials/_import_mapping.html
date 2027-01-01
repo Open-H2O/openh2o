@@ -24,7 +24,7 @@ location; the step comes back with one sentence saying why.
 <div class="card-raised">
   {% comment %} The heading and "Not imported" reuse the water rights step's words. {% endcomment %}
   <h2 class="card-header-ruled">Match the file's columns</h2>
-  <p class="text-base text-secondary mt-md">OpenH2O found <strong>{{ row_count }}</strong> {% if map_file %}map feature{{ row_count|pluralize }}{% else %}row{{ row_count|pluralize }}{% endif %} and <strong>{{ columns|length }}</strong> column{{ columns|pluralize }}, and matched the fields below to the file's columns by name. Change any match that is wrong, then press Create.</p>
+  <p class="text-base text-secondary mt-md">{{ row_count }} {% if map_file %}map feature{{ row_count|pluralize }}{% else %}row{{ row_count|pluralize }}{% endif %}, {{ columns|length }} column{{ columns|pluralize }}</p>
 
   <div class="mt-lg">
     <table class="data-table">
@@ -63,7 +63,7 @@ location; the step comes back with one sentence saying why.
 
 {% if compared %}
 <div class="card-raised">
-  <h3 class="section-header-sm">What the import would do</h3>
+  <h3 class="section-header-sm">Preview</h3>
   <div class="row-start" style="gap: var(--space-sm); margin-top: var(--space-md);">
     <span class="badge badge-count badge-green">New records {{ new_count }}</span>
     {% if unchanged_count %}<span class="badge badge-count badge-grey">Unchanged {{ unchanged_count }}</span>{% endif %}
@@ -80,7 +80,7 @@ location; the step comes back with one sentence saying why.
     <span id="commit-spinner" class="htmx-indicator text-tertiary text-sm">Creating&hellip;</span>
   </div>
   {% else %}
-  <p class="text-base text-secondary mt-lg">OpenH2O has nothing to import from this file.</p>
+  <p class="text-base text-secondary mt-lg">Nothing to import.</p>
   {% endif %}
 </div>
 {% endif %}

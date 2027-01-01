@@ -12,7 +12,7 @@
     <span class="breadcrumb-separator">/</span>
     <span class="breadcrumb-current">{% if choosing %}Start{% else %}Boundary{% endif %}</span>
   </nav>
-  <p class="page-description">{% if choosing %}How do you want to start?{% else %}Choose a boundary on file, upload one, type an extent, or start without one.{% endif %}</p>
+  {% if choosing %}<p class="page-description">How do you want to start?</p>{% endif %}
 </div>
 {% endblock %}
 
@@ -97,12 +97,10 @@
           <option value="{{ b.pk }}">{{ b.name }}{% if b.area_sq_miles %} ({{ b.area_sq_miles|floatformat:1 }} sq mi){% endif %}</option>
           {% endfor %}
         </select>
-        <p class="form-help">Select the boundary of the land your records cover.</p>
         {% else %}
-        <select name="boundary_id" id="boundary_id" class="form-select" disabled aria-describedby="boundary-none-yet">
+        <select name="boundary_id" id="boundary_id" class="form-select" disabled>
           <option value="">None yet</option>
         </select>
-        <p class="form-help" id="boundary-none-yet">None on file yet. The first boundary you upload or type below will be listed here.</p>
         {% endif %}
       </div>
       <div class="form-footer">
@@ -134,13 +132,13 @@
           ondragleave="this.classList.remove('dragover');"
           ondrop="event.preventDefault(); this.classList.remove('dragover'); document.getElementById('geojson_file').files = event.dataTransfer.files; updateZoneLabel(event.dataTransfer.files[0]);"
         >
-          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="margin: 0 auto var(--space-sm); display: block; opacity: 0.5;">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="opacity: 0.5;">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
             <polyline points="17 8 12 3 7 8"/>
             <line x1="12" y1="3" x2="12" y2="15"/>
           </svg>
           <p id="zone-label" style="margin: 0; font-size: 0.875rem;">
-            Drag and drop a zipped shapefile (<strong>.zip</strong>), a KML (<strong>.kml</strong>) or a GeoJSON (<strong>.geojson</strong> or <strong>.json</strong>) file here, or click to browse.
+            Drop a file here or click to browse
           </p>
         </div>
         <input
@@ -151,17 +149,16 @@
           style="display: none;"
           onchange="updateZoneLabel(this.files[0])"
         >
-        <p class="form-help">When the file holds several polygons, OpenH2O combines them into one boundary.</p>
-        <p class="form-help">OpenH2O reads a shapefile's projection from the .prj file in its zip and converts the coordinates to WGS84 longitude and latitude when needed. A KML or GeoJSON file is read as WGS84.</p>
+        <p class="form-help">Zipped shapefile, KML or GeoJSON</p>
       </div>
 
       {% if replace.form == "upload" %}
       <div class="form-group">
         <div class="row-start">
           <input type="checkbox" id="replace-upload" name="replace" value="{{ replace.pk }}">
-          <label for="replace-upload" class="text-secondary text-base label-pointer">Replace the saved boundary named {{ replace.name }} with this file</label>
+          <label for="replace-upload" class="text-secondary text-base label-pointer">Replace the saved boundary {{ replace.name }}</label>
         </div>
-        <p class="form-help">Check the box and choose the file again to replace the saved boundary. The name comes from inside the file, or from the file's own name. Change the name and leave the box unchecked to keep both boundaries.</p>
+        <p class="form-help">To keep both, rename the boundary in the file.</p>
       </div>
       {% endif %}
 
@@ -186,7 +183,7 @@
       </div>
 
       <div class="form-group">
-        <label class="form-label">Extent, in decimal degrees</label>
+        <label class="form-label">Extent, in decimal degrees (WGS84)</label>
         <div class="coord-inputs">
           <div class="form-group">
             <label class="field-label" for="extent_north">North</label>
@@ -205,16 +202,15 @@
             <input type="text" inputmode="decimal" id="extent_west" name="west" class="form-input" placeholder="-120.700000" value="{{ typed.west }}">
           </div>
         </div>
-        <p class="form-help">The four values draw a rectangle in WGS84 (EPSG:4326): north and south are latitude, east and west are longitude.</p>
       </div>
 
       {% if replace.form == "extent" %}
       <div class="form-group">
         <div class="row-start">
           <input type="checkbox" id="replace-extent" name="replace" value="{{ replace.pk }}">
-          <label for="replace-extent" class="text-secondary text-base label-pointer">Replace the saved boundary named {{ replace.name }} with these corners</label>
+          <label for="replace-extent" class="text-secondary text-base label-pointer">Replace the saved boundary {{ replace.name }}</label>
         </div>
-        <p class="form-help">Check the box and select Use this extent to replace the saved boundary. Type another name in Name and leave the box unchecked to keep both boundaries.</p>
+        <p class="form-help">To keep both, enter another name.</p>
       </div>
       {% endif %}
 
@@ -229,7 +225,7 @@
   {% comment %}3. Start without one{% endcomment %}
   <div class="card-raised">
     <h2 class="card-header-ruled">Start without one</h2>
-    <p class="text-secondary text-sm">The map and Populate need a boundary. Every other page works without it, and you can come back here any time.</p>
+    <p class="text-secondary text-sm">The map and Populate need a boundary.</p>
     <div class="form-footer">
       <a href="{% url 'index' %}" class="btn-secondary" id="btn-skip">Start without one →</a>
     </div>

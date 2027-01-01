@@ -100,17 +100,13 @@ def test_the_preview_counts_and_writes_nothing(site):
     page = _text(_upload(_client()))
     assert (WaterAccount.objects.count(), WaterAccountParcel.objects.count()) == before
     for words in [
-        "Match the file's columns",
-        "OpenH2O found 12 rows and 5 columns in accounts.csv. Changing a choice updates the counts below.",
+        "12 rows, 5 columns in accounts.csv",
         "Choose a type",
-        "OpenH2O gives each new account the type you choose here.",
-        "What Import would do",
         # Accounts: NEW-1, NEW-2, NEW-3, NEW-4, NEW-6 and NEW-7 are new; EX-1 and EX-2 are on file.
         "6 new accounts Imported",
         "2 accounts already on file Use areas added",
         "Account EX-1 name Dutra Farms, contact J. Dutra name Dutra Farms LLC, contact Someone Else",
         "1 new account has a contact email that is not a valid address. OpenH2O imports it without the email.",
-        "Rows of the file",
         "4 use areas Assigned to their accounts",
         "1 row that repeats an earlier row Unchanged",
         "1 parcel number not on file 999-999-999-999 Not imported",
@@ -126,10 +122,9 @@ def test_the_preview_counts_and_writes_nothing(site):
 
 def test_import_makes_accounts_and_assigns_use_areas(site):
     client = _client()
-    result = _import(client, _upload(client)).content.decode()
-    assert "Import complete" in result
-    assert "OpenH2O imported 6 accounts and assigned 4 use areas to their accounts." in result
-    assert "OpenH2O left out the 7 rows the preview listed." in result
+    response = _import(client, _upload(client))
+    assert "Import complete" in response.content.decode()
+    assert (response.context["made"], response.context["assigned"], response.context["left_out"]) == (6, 4, 7)
     rios = WaterAccount.objects.get(account_number="NEW-1")
     assert (rios.name, rios.contact_name, rios.contact_email) == ("Rios Ranch", "Ana Rios", "ana@rios.example")
     assert {a.unit_kind for a in WaterAccount.objects.filter(account_number__startswith="NEW-")} == {"farm_unit"}
@@ -187,7 +182,7 @@ def test_a_second_import_of_the_same_file_writes_nothing_new(site):
     _import(client, _upload(client))
     accounts, links = WaterAccount.objects.count(), _links()
     preview = _upload(client)
-    if "OpenH2O has nothing to import from this file." not in preview.content.decode():
+    if preview.context["has_work"]:
         _import(client, preview)
     assert WaterAccount.objects.count() == accounts
     assert _links() == links
@@ -241,11 +236,8 @@ def test_a_file_with_no_rows_is_refused(site):
     ) in response.content.decode()
 
 
-def test_the_accounts_page_carries_the_action_and_the_import_page_reads_as_approved(site):
+def test_the_accounts_page_carries_the_action_and_the_import_page_links_back(site):
     client = _client()
     assert "Import accounts" in client.get(reverse("accounting:accounts_list")).content.decode()
-    page = client.get(reverse("accounting:account_import")).content.decode()
-    assert "This page imports water accounts from a spreadsheet and assigns use areas already on file to them." in page
-    assert "Accounts and their use areas" in page
-    assert "On the preview you choose the account type for the new accounts." in page
-    assert "Back to Accounts" in page
+    response = client.get(reverse("accounting:account_import"))
+    assert response.context["back_url"] == reverse("accounting:accounts_list")

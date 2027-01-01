@@ -45,22 +45,25 @@ not saved keeps what was typed, with its reason on the line under it.
   </div>
   {% endif %}
 
-  {% if waiting_count %}
-  <div class="alert-error"><p>{% if waiting_count == 1 %}{{ waiting_count }} row was not saved. The reason is shown under the row.{% else %}{{ waiting_count }} rows were not saved. The reason is shown under each row.{% endif %}</p></div>
+  {% if refused_count %}
+  <div class="alert-error"><p>{{ refused_count }} reading{{ refused_count|pluralize }} not saved</p></div>
+  {% endif %}
+  {% if high_count %}
+  <div class="alert-warning"><p>{{ high_count }} reading{{ high_count|pluralize }} look{{ high_count|pluralize:"s," }} too high</p></div>
   {% endif %}
   {% if nothing_typed %}
-  <div class="alert-error"><p>Nothing was saved because no row has a reading. Type a reading in at least one row and select Save readings.</p></div>
+  <div class="alert-error"><p>Enter at least one reading.</p></div>
   {% endif %}
 
   <div class="card-raised">
     {% if not rows %}
-    <p class="text-base text-secondary">No well has a current meter.</p>
+    <p class="text-base text-secondary">No well has a current meter</p>
     {% else %}
     <form method="post" action="{% url 'wells:meter_readings' %}">
       {% if user_can_write %}
       {% csrf_token %}
       <div class="form-group">
-        <label class="form-label" for="all-date">Reading date for every row</label>
+        <label class="form-label" for="all-date">Reading date for all</label>
         <input type="date" id="all-date" name="all_date" value="{{ all_date }}" class="form-input" style="max-width: 14rem;">
       </div>
       {% endif %}
@@ -69,27 +72,26 @@ not saved keeps what was typed, with its reason on the line under it.
           <thead>
             <tr>
               <th>Well</th><th>Meter</th><th>Unit</th><th class="th-right">Last reading</th><th>Last reading date</th>
-              {% if user_can_write %}<th>New reading</th><th>New reading date</th><th>Estimated</th>{% endif %}
+              {% if user_can_write %}<th>New reading</th><th>New reading date</th>{% endif %}
             </tr>
           </thead>
           <tbody>
             {% for row in rows %}
             <tr>
               <td class="col-name stack-full"><a href="{% url 'wells:detail' row.link.well_id %}" class="data-table-link">{{ row.link.well.name }}</a></td>
-              <td class="stack-full">{{ row.link.meter.serial_number }}</td>
-              <td>{{ row.link.meter.get_unit_display }}</td>
+              <td class="stack-full nowrap-item">{{ row.link.meter.serial_number }}</td>
+              <td class="nowrap-item">{{ row.link.meter.get_unit_display }}</td>
               <td class="td-num" data-label="Last reading">{% if row.last %}{{ row.last.current_value|floatformat:"2g" }}{% else %}None{% endif %}</td>
               <td{% if row.last %} data-label="Last reading date"{% endif %}>{% if row.last %}{{ row.last.reading_date|date:"M j, Y" }}{% endif %}</td>
               {% if user_can_write %}
-              <td class="stack-full" data-label="New reading"><input type="number" step="0.0001" name="{{ row.link.pk }}-current_value" value="{{ row.current_value }}" class="form-input" style="min-width: 9rem;" aria-label="New reading for {{ row.link.well.name }}, meter {{ row.link.meter.serial_number }}"{% if row.reason %} aria-invalid="true" aria-describedby="reason-{{ row.link.pk }}"{% endif %}></td>
+              <td class="stack-full" data-label="New reading"><input type="number" step="0.0001" name="{{ row.link.pk }}-current_value" value="{{ row.current_value }}" class="form-input" style="min-width: 9rem;" aria-label="New reading for {{ row.link.well.name }}, meter {{ row.link.meter.serial_number }}"{% if row.reason %}{% if not row.odd_key %} aria-invalid="true"{% endif %} aria-describedby="reason-{{ row.link.pk }}"{% endif %}></td>
               <td class="stack-full" data-label="New reading date"><input type="date" name="{{ row.link.pk }}-reading_date" value="{{ row.reading_date }}" class="form-input js-row-date" aria-label="New reading date for {{ row.link.well.name }}, meter {{ row.link.meter.serial_number }}"{% if row.reason %} aria-describedby="reason-{{ row.link.pk }}"{% endif %}></td>
-              <td class="stack-full" data-label="Estimated"><input type="checkbox" name="{{ row.link.pk }}-estimated"{% if row.estimated %} checked{% endif %} aria-label="Estimated reading for {{ row.link.well.name }}, meter {{ row.link.meter.serial_number }}"></td>
               {% endif %}
             </tr>
             {% if row.reason %}
             <tr class="stack-attached">
-              <td colspan="8" class="stack-full">
-                <span class="text-sm" id="reason-{{ row.link.pk }}" style="color: var(--color-error);">{{ row.reason }}</span>
+              <td colspan="7" class="stack-full">
+                <span class="text-sm" id="reason-{{ row.link.pk }}" style="color: var({% if row.odd_key %}--color-warning{% else %}--color-error{% endif %});">{{ row.reason }}</span>
                 {% if row.odd_key %}
                 <label class="radio-option"><input type="checkbox" name="{{ row.link.pk }}-accept_odd" value="{{ row.odd_key }}"><span class="text-secondary text-base">Save this reading as typed</span></label>
                 {% endif %}

@@ -16,7 +16,7 @@ from surface.models import PointOfDiversion
 
 #: The words beside the Reason box of an edit.
 REASON_LABEL = "Reason for change"
-REASON_HELP = "Change history keeps this reason with the edit."
+REASON_HELP = ""
 
 #: Django's own words for a box left empty, as every other form prints them.
 _REQUIRED = forms.Field.default_error_messages["required"]

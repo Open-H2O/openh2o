@@ -189,13 +189,10 @@ class FloodRechargeDiversion(CorrectableRecord):
     county = models.CharField("County", max_length=100, blank=True)
     started_at = models.DateTimeField(
         "Diversion began",
-        help_text="OpenH2O sets the due dates of the notice and the preliminary "
-        "report from this time.",
     )
     ended_at = models.DateTimeField(
         "Diversion ended", null=True, blank=True,
-        help_text="Leave this blank until diversion ends. OpenH2O sets the final "
-        "report's due date from this time.",
+        help_text="Blank until diversion ends",
     )
 
     notice_agency = models.CharField(
@@ -218,8 +215,7 @@ class FloodRechargeDiversion(CorrectableRecord):
     gsas = models.TextField("GSAs", blank=True)
     no_applicable_gsa = models.BooleanField(
         "No GSA applies", default=False,
-        help_text="When this box is checked, the page shows each filing for the "
-        "State Water Board only and does not show GSA filings as due.",
+        help_text="Filings go to the State Water Board only",
     )
 
     notice_sent_board_at = models.DateTimeField(
@@ -244,9 +240,8 @@ class FloodRechargeDiversion(CorrectableRecord):
     recharge_site = models.ForeignKey(
         RechargeSite, on_delete=models.SET_NULL, null=True, blank=True,
         related_name="flood_diversions",
-        verbose_name="Recharge site that took the water (optional)",
-        help_text="The recharge site's page lists this record. Naming a site does "
-        "not log a recharge event there.",
+        verbose_name="Recharge site",
+        help_text="Does not log a recharge event",
     )
     notes = models.TextField("Notes", blank=True)
     created_at = models.DateTimeField("created", auto_now_add=True)
@@ -302,8 +297,8 @@ class FloodRechargePoint(models.Model):
     )
     point_of_diversion = models.ForeignKey(
         "surface.PointOfDiversion", on_delete=models.SET_NULL, null=True, blank=True,
-        related_name="flood_points", verbose_name="Point of diversion in OpenH2O",
-        help_text="Picking a point of diversion fills in its latitude and longitude.",
+        related_name="flood_points", verbose_name="Linked point of diversion",
+        help_text="Fills in latitude and longitude",
     )
 
     class Meta:
@@ -327,13 +322,11 @@ class FloodRechargeParcel(models.Model):
     )
     apn = models.CharField(
         "APN", max_length=50,
-        help_text="Enter one assessor parcel number (APN) for each parcel that "
-        "could be or was under water.",
+        help_text="A parcel that could be or was under water",
     )
     parcel = models.ForeignKey(
         "parcels.Parcel", on_delete=models.SET_NULL, null=True, blank=True,
-        related_name="flood_parcels", verbose_name="Parcel in OpenH2O",
-        help_text="Picking a parcel shows its acres.",
+        related_name="flood_parcels", verbose_name="Linked parcel",
     )
 
     class Meta:

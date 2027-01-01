@@ -20,9 +20,8 @@ and skipped, with the row errors grouped by message.
     {% if error_count %}<span class="badge badge-count badge-orange">Errors {{ error_count }}</span>{% endif %}
   </div>
 
-  <p class="text-base text-secondary mt-md">OpenH2O imported {{ created }} water level{{ created|pluralize }} and skipped {{ skipped_duplicates }} already on file.{% if compared.changes_saved %} OpenH2O saved {{ compared.changes_saved }} changed figure{{ compared.changes_saved|pluralize }} as {{ compared.changes_saved|pluralize:"a correction,corrections" }}.{% endif %}</p>
   {% if tick_stale %}
-  <p class="text-base text-secondary mt-sm" role="status">No changed figure was saved, because a setting or record changed after the list was shown. <a href="{% url 'wells:water_level_import' %}">Upload the file again</a> to see the list as it is now.</p>
+  <p class="text-base text-secondary mt-sm" role="status">Changes not saved: a record or setting changed after the preview. <a href="{% url 'wells:water_level_import' %}">Upload the file again</a>.</p>
   {% endif %}
 
   {% if error_count %}

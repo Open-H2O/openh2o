@@ -73,10 +73,7 @@ SQUARE_EXTENT = (-120.6, 37.2, -120.5, 37.3)
 
 # --- Sentences the new code must say, verbatim ------------------------------
 
-DROP_ZONE_SENTENCE = (
-    "Drag and drop a zipped shapefile (.zip), a KML (.kml) or a GeoJSON "
-    "(.geojson or .json) file here, or click to browse."
-)
+FORMATS_LABEL = "Zipped shapefile, KML or GeoJSON"
 # 150.1-02: the Setup Wizard's wrong-type sentence; the not-text,
 # not-JSON and empty sentences reuse the bulk import's.
 UNSUPPORTED_SENTENCE = "This page imports .zip, .kml, .geojson and .json files only."
@@ -549,12 +546,10 @@ class TestTheDropZone:
         assert accept, "the upload input has no accept list"
         assert set(accept.group(1).split(",")) == {".geojson", ".json", ".zip", ".kml"}
 
-    def test_drop_zone_sentence_names_the_three_formats(self):
+    def test_the_three_formats_are_named_under_the_drop_zone(self):
         body = self._page()
-        match = re.search(r'<p id="zone-label"[^>]*>(.*?)</p>', body, re.S)
-        assert match, "no drop-zone sentence"
-        text = re.sub(r"<[^>]+>", "", match.group(1))
-        assert " ".join(text.split()) == DROP_ZONE_SENTENCE
+        zone = body.index('id="zone-label"')
+        assert FORMATS_LABEL in body[zone:body.index('id="btn-upload"')]
 
 
 # --------------------------------------------------------------------------
