@@ -12,7 +12,7 @@ them find out.
 **Four things it asserts**, each one a thing that would otherwise rot silently:
 
 1. Every RUNTIME system library the `Dockerfile` installs is named in the
-   document. The build-only and container-only packages are excluded by an
+   document. The container-only packages are excluded by an
    explicit set, and every entry in that set carries the reason it is excluded.
    An exclusion set with no reasons is where a test like this goes to die.
 2. The Python version the document names matches the `Dockerfile`'s `FROM` line.
@@ -70,27 +70,6 @@ EXCLUDED_FROM_THE_DOCUMENT: dict = {
     # runs as root in the first place: systemd's `User=` is the same guarantee,
     # applied earlier. This package has no meaning outside a container.
     "gosu": "container-only — systemd's User= replaces it",
-    # Build-only: C headers and the unversioned .so symlinks, needed only if a
-    # Python package has to COMPILE against these libraries. Measured 2026-08-04
-    # on Ubuntu 24.04: GeoDjango's own ctypes.util.find_library resolves and
-    # loads GDAL and GEOS from the runtime libraries `gdal-bin` pulls in, with
-    # these packages absent. On Ubuntu they drag in ~200 further packages.
-    "libgdal-dev": "build-only — GDAL loads from gdal-bin's runtime library",
-    "libgeos-dev": "build-only — GEOS loads from gdal-bin's runtime library",
-    "libproj-dev": "build-only — PROJ is loaded by GDAL, not by Django",
-    # Build-only compiler and Python headers, for the same reason. Measured
-    # 2026-08-04: `pip install --require-hashes -r requirements.lock` completed
-    # with exit 0 and every dependency resolving to a prebuilt wheel, with no
-    # compiler and no Python.h present. The document names both as the REMEDY
-    # for a build failure rather than as part of the ordinary install, because
-    # that measurement covers one architecture.
-    "gcc": "build-only — the lockfile resolves to prebuilt wheels",
-    "python3-dev": "build-only — the lockfile resolves to prebuilt wheels",
-    # Build tooling with nothing to build. gettext supplies `msgfmt` for
-    # `manage.py compilemessages`; this repository has no .po file, no locale/
-    # directory and no compilemessages call anywhere. USE_I18N=True loads .mo
-    # catalogues through Python's own gettext module, not the binary.
-    "gettext": "build-only, and nothing to build — no .po files exist here",
 }
 
 #: The settings module that must never be recommended to an operator.
@@ -154,12 +133,7 @@ class Seam:
 
     @property
     def excluded_packages_wrongly_present(self) -> tuple:
-        """A container-only package the document tells an operator to install.
-
-        Only ``gosu`` is checked. The build-only packages are DELIBERATELY named
-        in the document, as the remedy for a compile failure, so their presence
-        is correct and only their absence from the required list matters.
-        """
+        """A container-only package the document tells an operator to install."""
         return tuple(
             package
             for package in ("gosu",)
@@ -428,10 +402,6 @@ FROM python:3.12-slim
 
 RUN apt-get update && apt-get install -y --no-install-recommends \\
     gdal-bin \\
-    libgdal-dev \\
-    gettext \\
-    gcc \\
-    python3-dev \\
     curl \\
     gosu \\
     && rm -rf /var/lib/apt/lists/*
@@ -492,10 +462,6 @@ def test_the_fixtures_are_clean_before_anything_is_broken():
 
     assert seam.dockerfile_packages == (
         "gdal-bin",
-        "libgdal-dev",
-        "gettext",
-        "gcc",
-        "python3-dev",
         "curl",
         "gosu",
     ), f"the apt block parser read {seam.dockerfile_packages}"
