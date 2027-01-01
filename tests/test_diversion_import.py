@@ -628,3 +628,20 @@ def test_use_rows_present_counts_unresolved_use_rows_too(db):
     )
     assert built["unresolved_rows"], "the right does not exist, so nothing resolves"
     assert built["use_rows_present"] == 1
+
+
+def test_commit_with_the_same_use_rule_as_stored_does_not_say_it_saved(auth_client, db):
+    point, text = _use_rule_fixture()
+    config = SiteConfig.objects.create(agency_name="Test Agency", diversion_use_type_rule="as_direct")
+
+    resp = _preview_then_import(auth_client, text, {
+        "method": "",
+        "data_state": "provisional",
+        "use_rule": "as_direct",
+    })
+
+    assert resp.status_code == 200
+    body = resp.content.decode()
+    assert "choice saved as the default" not in body
+    config.refresh_from_db()
+    assert config.diversion_use_type_rule == "as_direct"
