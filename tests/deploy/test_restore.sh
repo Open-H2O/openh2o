@@ -152,7 +152,8 @@ check "11 an existing marker is refused and kept" '[ $RC = 1 ] && [ -f "$CO/.res
 
 # (15) to (18): which entries of the dump are loaded. The lines are as pg_restore -l prints them.
 # A backup made on the postgis/postgis image: both add-ons, their schemas and their data, beside
-# tables of the site's own whose names only look like theirs.
+# tables of the site's own whose names only look like theirs. Only the geocoder is left out: the
+# database image still has postgis_topology, and a site's own topology needs it to load.
 old_listing() {
   cat <<'EOL'
 ;
@@ -191,20 +192,13 @@ left_out() { grep -v '^;' "$S/listing" | while IFS= read -r line; do grep -qxF -
 setup 15; old_listing > "$S/listing"; run "$DUMP" --yes
 EXPECT='SCHEMA - tiger
 SCHEMA - tiger_data
-SCHEMA - topology
-COMMENT - SCHEMA topology
 ACL - SCHEMA tiger
 EXTENSION - postgis_tiger_geocoder
 COMMENT - EXTENSION postgis_tiger_geocoder
-EXTENSION - postgis_topology
-COMMENT - EXTENSION postgis_topology
 TABLE DATA tiger geocode_settings
-TABLE DATA tiger pagc_gaz
-TABLE DATA topology topology
-TABLE DATA topology layer
-SEQUENCE SET topology topology_id_seq'
-check "15 an older backup: exactly the two add-ons and their schemas are left out" '[ $RC = 0 ] && [ "$(left_out)" = "$EXPECT" ]'
-check "15 the number left out is logged" 'says "left out 14 entries"'
+TABLE DATA tiger pagc_gaz'
+check "15 an older backup: exactly the geocoder and its schemas are left out" '[ $RC = 0 ] && [ "$(left_out)" = "$EXPECT" ]'
+check "15 the number left out is logged" 'says "left out 7 entries of the unused add-on postgis_tiger_geocoder"'
 check "15 pg_restore loads only the listed entries, from the copy in the container" 'grep -F "pg_restore --no-owner" "$S/calls.log" | grep -F -- "-L \"\$1/list\"" | grep -qF "\"\$1/dump\" sh $(box)"'
 check "15 the dump is copied in and listed before the website stops or the database is dropped" '
   a=$(at "cat >\"\$1/dump\""); b=$(at "pg_restore -l"); c=$(at "compose stop web"); d=$(at "dropdb")
@@ -219,18 +213,22 @@ setup 16; { old_listing; cat <<'EOL'
 EOL
 } > "$S/listing"; run "$DUMP" --yes
 EXPECT='SCHEMA - tiger_data
-SCHEMA - topology
-COMMENT - SCHEMA topology
 EXTENSION - postgis_tiger_geocoder
 COMMENT - EXTENSION postgis_tiger_geocoder
-EXTENSION - postgis_topology
-COMMENT - EXTENSION postgis_topology
 TABLE DATA tiger geocode_settings
-TABLE DATA tiger pagc_gaz
-TABLE DATA topology topology
-TABLE DATA topology layer
-SEQUENCE SET topology topology_id_seq'
+TABLE DATA tiger pagc_gaz'
 check "16 a site table inside the tiger schema is kept, with its schema" '[ $RC = 0 ] && [ "$(left_out)" = "$EXPECT" ]'
+
+# A topology the site made itself: a trigger on its tables calls a function of postgis_topology.
+setup 21; { old_listing; cat <<'EOL'
+13; 2615 301 SCHEMA - canals openh2o
+304; 1259 302 TABLE canals edge_data openh2o
+305; 1259 303 TABLE canals relation openh2o
+5704; 0 302 TABLE DATA canals edge_data openh2o
+7000; 2620 304 TRIGGER canals relation relation_integrity_checks openh2o
+EOL
+} > "$S/listing"; run "$DUMP" --yes
+check "21 a site's own topology is loaded with the add-on, its list and its triggers" '[ $RC = 0 ] && ! left_out | grep -qE "topology|canals" && says "left out 7 entries"'
 
 # Without the add-ons, schemas of these names are the site's own or empty: everything is loaded.
 setup 17; cat > "$S/listing" <<'EOL'

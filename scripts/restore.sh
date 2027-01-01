@@ -22,12 +22,14 @@
 #      connections first, and creates the new database from template0, so it starts empty. A
 #      dump that cannot be copied or listed stops the script before anything is dropped.
 #   4. pg_restore --no-owner --exit-on-error -L, loading the entries in that list. A backup made
-#      on the postgis/postgis image names two add-ons that OpenH2O never used and the current
-#      database image may not have: postgis_tiger_geocoder and postgis_topology. Their entries
-#      are left out, with their schemas (tiger, tiger_data, topology) and the rows they kept
-#      there, and the number left out is logged. A table of the site's own inside one of those
-#      schemas is loaded, and so is its schema. The copy is removed after the load, and on
-#      every other way out of the script, including an interrupt.
+#      on the postgis/postgis image names an add-on that OpenH2O never used and the current
+#      database image does not have: postgis_tiger_geocoder. Its entries are left out, with its
+#      schemas (tiger, tiger_data) and the rows it kept there, and the number left out is
+#      logged. A table of the site's own inside one of those schemas is loaded, and so is its
+#      schema. postgis_topology is loaded: the image has it, and a topology the site made
+#      cannot load without it. Starting web then drops it if the site made none. The copy of
+#      the dump is removed after the load, and on every other way out of the script, including
+#      an interrupt.
 #   5. Uploaded files, when a media file is given: the web container is stopped, so a one-off
 #      `docker compose run --rm --no-deps --entrypoint sh web` mounts the same media volume,
 #      empties /app/media and unpacks the archive into it. (The normal entrypoint would
@@ -155,10 +157,9 @@ awk '
   /^;/ { if (NR != FNR) print; next }
   NR == FNR {
     if ($4 == "EXTENSION" && $6 == "postgis_tiger_geocoder") { addon[$6] = 1; theirs["tiger"] = 1; theirs["tiger_data"] = 1 }
-    if ($4 == "EXTENSION" && $6 == "postgis_topology") { addon[$6] = 1; theirs["topology"] = 1 }
     i = at(); if (!i || $i == "-") next
     t = type(i)
-    # An add-on leaves only rows behind in a dump, so a definition here belongs to the site.
+    # The add-on leaves only rows behind in a dump, so a definition here belongs to the site.
     if (t != "TABLE DATA" && t != "SEQUENCE SET" && t != "ACL" && t != "COMMENT") {
       ours[$i] = 1; defined[$i, $(i + 1)] = 1
     }
@@ -180,7 +181,7 @@ awk '
     print (out ? ";left-out " : "") $0
   }
 ' "$listing" "$listing" >"$wanted" || unchanged "could not read the list of the dump"
-log "left out $(grep -c '^;left-out ' "$wanted") entries of the unused add-ons postgis_tiger_geocoder and postgis_topology"
+log "left out $(grep -c '^;left-out ' "$wanted") entries of the unused add-on postgis_tiger_geocoder"
 docker compose exec -T db sh -c 'umask 077; cat >"$1/list"' sh "$box" \
   <"$wanted" >>"$LOG" 2>&1 || unchanged "could not copy the list into the db container"
 
