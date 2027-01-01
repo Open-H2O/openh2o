@@ -142,7 +142,7 @@ def test_an_odd_reading_waits_and_the_next_is_figured_from_the_last_saved_one(tm
     code, out = _run(tmp_path, capsys, ODD)
 
     assert (code, out["counts"]["check"], out["counts"]["new"]) == (3, 1, 1)
-    assert "166.8 AF" in _reasons(out, "check") and "130.1 AF" in _reasons(out, "check")
+    assert "166.8 AF" in _reasons(out, "check") and "reading: 1,130 " in _reasons(out, "check")
     assert out["check"][0]["new"]["current_value"] == "1166.8"
     assert _volumes() == [("2025-06-30", D("1000"), None), ("2025-08-31", D("1200"), D("200"))]
 
@@ -415,7 +415,7 @@ def test_the_screen_asks_about_an_odd_reading_before_it_saves_it(client):
     page = preview.content.decode()
     box = preview.context["compared"]["token"]
     assert (preview.context["new_count"], MeterReading.objects.count()) == (1, 1)
-    assert "130.1 AF" in page and f'value="{box}"' in page
+    assert "reading: 1,130 " in page and f'value="{box}"' in page
 
     result = _commit(client, preview)
     assert (result.context["created"], MeterReading.objects.count()) == (1, 2)
@@ -445,7 +445,7 @@ def test_a_changed_reading_that_looks_wrong_says_so_before_it_is_saved(tmp_path,
 
     assert (code, out["counts"]["changed"], out["counts"]["check"]) == (3, 1, 0)
     reason = out["changed"][0]["reason"]
-    assert "162,640.5 AF" in reason and "30 days" in reason and "165.7 AF" in reason
+    assert "162,640.5 AF" in reason and "30 days" in reason and "reading: 18,227 " in reason
 
     path = tmp_path / "readings.csv"
     with pytest.raises(CommandError):
@@ -502,7 +502,7 @@ def test_the_screen_shows_a_wrong_looking_change_and_its_box_covers_the_question
     page = preview.content.decode()
     [line] = preview.context["compared"]["changed"]["rows"]
     row = page[page.index("<td>North, SN-1, 2026-11-30") :]
-    assert "165.7 AF" in line["reason"] and line["reason"] in row[: row.index("</tr>")]
+    assert "reading: 18,227 " in line["reason"] and line["reason"] in row[: row.index("</tr>")]
     box = preview.context["compared"]["token"]
 
     # The same figures, asked about another way: the old box no longer answers.

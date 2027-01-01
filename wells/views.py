@@ -737,6 +737,9 @@ def meter_readings(request):
     )
     saved, reasons, keys, sentence = [], {}, {}, ""
     all_date_text = request.POST.get("all_date", "")
+    if request.method == "GET":
+        # Safari draws an empty date in gray as today's, which reads as filled in.
+        all_date_text = timezone.localdate().isoformat()
     nothing_typed = False
     if request.method == "POST":
         try:
@@ -782,9 +785,11 @@ def meter_readings(request):
             "link": link, "last": last.get(link.meter_id), "reason": reason,
             "odd_key": keys.get(link.pk, ""), **typed_values,
         })
+    high_count = sum(1 for key in keys.values() if key)
     return render(request, "wells/meter_readings.html", {
         "rows": rows, "saved": saved, "all_date": all_date_text,
-        "waiting_count": len(reasons), "nothing_typed": nothing_typed,
+        "refused_count": len(reasons) - high_count, "high_count": high_count,
+        "nothing_typed": nothing_typed,
         "recalculation_line": sentence,
     })
 

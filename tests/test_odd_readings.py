@@ -46,8 +46,21 @@ def test_more_than_the_well_can_pump_in_the_days_between_is_odd():
     before = _history((dt.date(2026, 6, 30), "1000"))
     high = _judge("1166.8", before)
     assert (high.volume, high.refusal) == (Decimal("166.8"), None)
-    assert all(figure in high.odd for figure in ("166.8 AF", "31 days", "950 gpm", "130.1 AF"))
+    assert all(figure in high.odd for figure in ("166.8 AF", "31 days", "950 gpm", "reading: 1,130 "))
     assert _judge("1120", before).odd == ""
+
+
+@pytest.mark.parametrize("unit, before, typed, highest", [
+    ("acre_feet", "1000", "1166.8", "1,130"),  # 1,000 + 130.145
+    ("gallons", "0", "43000000", "42,408,000"),  # 950 x 1,440 x 31
+    ("acre_feet", "1000", "1200", "1,004.19"),  # one day: 4.198 AF
+])
+def test_the_reading_the_message_gives_is_accepted(unit, before, typed, highest):
+    day = dt.date(2026, 7, 31) if highest != "1,004.19" else dt.date(2026, 7, 1)
+    history = _history((dt.date(2026, 6, 30), before))
+    odd = _judge(typed, history, unit=unit, day=day).odd
+    assert f"Highest likely reading: {highest} (950 gpm)" in odd
+    assert _judge(highest.replace(",", ""), history, unit=unit, day=day).odd == ""
 
 
 def test_an_extra_digit_is_odd_and_the_reading_meant_is_not():
@@ -146,7 +159,7 @@ def test_the_form_asks_about_an_odd_reading_and_the_box_saves_it(client):
     page = response.content.decode()
     key = response.context["reading_form"].odd_key
     assert MeterReading.objects.count() == 1
-    assert "130.1 AF" in page and 'name="accept_odd"' in page and f'value="{key}"' in page
+    assert "reading: 1,130 " in page and 'name="accept_odd"' in page and f'value="{key}"' in page
 
     # A tick made for another figure saves nothing.
     _post(client, well, reading_date="2026-07-31", current_value="11668", accept_odd=key)
