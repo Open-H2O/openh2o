@@ -40,7 +40,8 @@
 #      version; passing the same one keeps compose's build argument in step with it.
 #   3. If this run replaced golden.dump, this run's backups of golden.dump and golden.meta (found
 #      by their sha256) are copied back over them and FORCE=1 scripts/reset-demo.sh restores the
-#      live database from them, keeping feedback as it does every night. If it did not, both are
+#      live database from them, keeping feedback as it does every night, after template1's
+#      text-sorting version is set to the previous database image's. If it did not, both are
 #      left alone, because the live database was never replaced either.
 #   4. The smoke test again, for the previous version.
 #
@@ -243,6 +244,11 @@ rollback() {
       bad=1
     elif put_back "$dump_bak" "$golden" "$golden_before" && { [ -z "$meta_bak" ] || put_back "$meta_bak" "$meta" "$meta_before"; }; then
       say "golden.dump and golden.meta put back from $(basename "$dump_bak")${meta_bak:+ and $(basename "$meta_bak")} (sha256 as before)"
+      # The release may have recorded a newer text-sorting version on template1 than the previous
+      # database image has. PostgreSQL then refuses to copy template1, and a previous release's
+      # reset-demo.sh, which does, would drop the database and fail to make it again. Recording
+      # the running image's version lifts that; when nothing changed it does nothing.
+      docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d postgres -c "ALTER DATABASE template1 REFRESH COLLATION VERSION"' 2>&1 | tee -a "$log"
       FORCE=1 bash scripts/reset-demo.sh 2>&1 | tee -a "$log"
       [ "${PIPESTATUS[0]}" = 0 ] || { say "reset-demo.sh failed"; bad=1; }
     else
